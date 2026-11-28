@@ -1651,6 +1651,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
                     case Tower if r == MountainBoard.Pass =>
                         val (x, y) = (1127, 1014)
                         fixed :+= DrawItem(r, p.faction, p.piece, x, y)
+                    case BirdsongTower if r == MountainBoard.Pass && game.board == MountainBoard =>
+                        val (x, y) = (1127, 1014)
+                        fixed :+= DrawItem(r, p.faction, p.piece, x, y)
                     case _ =>
                         saved.find(o => o.region == r && o.piece == p.piece && o.faction == p.faction) match {
                             case Some(o) if o.rect.key == DrawItem(r, p.faction, p.piece, 0, 0).rect.key =>
@@ -6094,11 +6097,40 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
                 (m.elem ~ (game.monster.has(m) && game.monsterHealth > 0).?(" (health " ~ (game.monsterHealth > 1).?(game.monsterHealth.hl).|("the ghost".hh) ~ ")")).div
             ), onClick)
 
+        // a Simple Landmark has no card: its piece, its rule and where the game stands with it (2026-11-28, asked for)
+        case ("view-landmark", p : Piece, r : Region) if simpleLandmark(p).any =>
+            val l = simpleLandmark(p).get
+            def line(e : Elem) = e.div(xstyles.info)(xstyles.xx)(xstyles.chm)(xstyles.chp)(xstyles.thu)(styles.extrachp)
+            val c = r.as[Clearing]
+            val rulers = c./~(c => factions.%(game.states.contains).%(_.rules(c)))
+            val present = c./~(c => factions.%(game.states.contains).%(_.present(c)))
+            def names(l : $[Faction]) = l./(_.elem).some./(_.reduce(_ ~ ", " ~ _)).|("nobody".txt)
+            val image = p @@ {
+                case SimpleForge => "simple-forge"
+                case SimpleMarket => "simple-market"
+                case RoyalTree => "royal-tree"
+                case _ => "tower"
+            }
+
+            val now : Elem = l @@ {
+                case BirdsongTowerLandmark => line("Rules " ~ r.elem ~ " now: " ~ names(rulers))
+                case SimpleForgeLandmark => line("Can craft with it now: " ~ names(present))
+                case SimpleMarketLandmark => line("Can use it now: " ~ names(present) ~ " (on their own turn, once a turn)")
+                case RoyalTreeLandmark => line("Rules " ~ r.elem ~ " now: " ~ names(rulers) ~ "; on their own turn: " ~ names(present))
+            }
+
+            showOverlay(overlayScrollX(
+                ("Simple Landmark: ".txt ~ l.name.hh ~ " in " ~ r.elem).div ~
+                Image(image, styles.landmarkpiece).div ~
+                l.explain.drop(1)./(e => line(e)).merge ~
+                now ~
+                line("Setup".hh ~ ": " ~ l.explain.head)
+            ), onClick)
+
         case ("view-landmark", p : Piece, r : Region) =>
             showOverlay(overlayFitX(
                 landmarkCard(p)./(c => Image("landmark-card:" + c, styles.landmarkcard)).|(Empty) ~
-                simpleLandmark(p)./(l => (l.elem ~ " in " ~ r.elem).div ~ l.explain.drop(1)./(_.div).merge).|(
-                ((p == LostCity).?("Lost City").|(p.name).hh ~ " in " ~ r.elem).div)
+                ((p == LostCity).?("Lost City").|(p.name).hh ~ " in " ~ r.elem).div
             ), onClick)
 
         // the Outsiders maps' own rules, with where the game stands (root/outsiders-maps.scala)
