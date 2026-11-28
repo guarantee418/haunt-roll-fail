@@ -432,12 +432,22 @@ object LfgSetup {
     // the rules; the panel lists the Commanders, the Lost Brigades and the map options. Several sections in one command option are
     // joined with "|"
     def isTactics(meta : String) = meta == Lfg.coh.meta
-    // (two options, as a menu lists 25 at most: the core missions, skirmishes and 3-panel maps, which a 3v3 needs; the 2-panel Large Map Pack)
+    // (several options, as a menu lists 25 at most: the core missions, skirmishes and 3-panel maps, which a 3v3 needs; the 2-panel Large
+    // Map Pack; its 4-panel and square maps; the 3rd printing's scenarios; and the free-for-alls, each for as many players as its Spawn
+    // Areas (since 2026-11-28, with every map's player counts in the catalog, MetaGame.lfgPlayersFor, so a map picked takes the players
+    // it needs, `open`, and a game whose seats don't fit it isn't created, Lfg.cohPicks))
     val tacticsMaps = List("Map: Core missions", "Map: Skirmishes", "Map: Core panels, 3 panels", "Map: Large Map Pack, 3 panels")
     val tacticsLargeMaps = List("Map: Large Map Pack, 2 panels")
+    val tacticsBigMaps = List("Map: Large Map Pack, 4 panels", "Map: Large Map Pack, square")
+    val tacticsPrintingMaps = List("Map: 3rd printing")
+    val tacticsFreeForAll = List("Map: Free-for-all")
     val tacticsCommand = List(("ranked", "Ranked or unranked (ranked if not given)", rankingSection), ("map", "The map (skirmishes for two; a 3v3 needs a 3-panel map)", tacticsMaps.mkString("|")),
-        ("large_map", "Or a Large Map Pack 2-panel map (up to five players)", tacticsLargeMaps.mkString("|")), ("length", "The game's length", "Game length"), ("rules", "Full or First Game Rules", "Rules"))
-    val tacticsPanel = List("Commanders", "Lost Brigades", "Map: options")
+        ("large_map", "Or a Large Map Pack 2-panel map (up to five players)", tacticsLargeMaps.mkString("|")),
+        ("big_map", "Or a Large Map Pack map of 4 panels or square", tacticsBigMaps.mkString("|")),
+        ("printing_map", "Or a 3rd printing scenario", tacticsPrintingMaps.mkString("|")),
+        ("ffa_map", "Or a free-for-all, each player on their own (sets the players)", tacticsFreeForAll.mkString("|")),
+        ("length", "The game's length", "Game length"), ("rules", "Full or First Game Rules", "Rules"))
+    val tacticsPanel = List("Commanders", "Lost Brigades", "3rd printing", "Map: options")
 
     // the panel's sections, for a game whose panel lists sections by name (Root's has its own pages)
     def panelSections(meta : String) : Option[List[String]] = if (isNort(meta)) Some(nortPanel) else if (isTactics(meta)) Some(tacticsPanel) else None
@@ -497,22 +507,40 @@ object LfgSetup {
     // landmarks and the insurgent lock are given with /root (else the site's defaults), so the panel has the hits and ambushes, the
     // factions in the draft (the first section of them: the official ones) and, with hirelings, the hirelings in their draft. The rest
     // (faction rules, fan factions...) keep the site's defaults.
-    def pages(d : Draft) : List[List[Menu]] = if (panelSections(d.state.c.meta).nonEmpty) {
-        // Northgard (and Company of Heroes): a menu for each of its panel's sections, of several when it has toggles
+    //
+    // EVERY OPTION (asked for on 2026-11-28): after those, every other section the command doesn't set, in the setup screen's order,
+    // a section of more than 25 options in several menus, on as many pages as it takes (Back and Next), so the panel offers every option
+    // the setup screen does. Left out: the options the command sets (`covered`), the hirelings' and Turnlings' drafts with no hirelings,
+    // and Northgard's Card edition, always the site's default (the owner, 2026-11-21)
+    val panelSkip = Set("Card edition")
+    val hirelingSections = hirelingDraft ++ List("Hirelings Clash", "Turnlings", "Demoted Turnlings", "Staunch Turnlings")
+
+    // the options the command sets, by name
+    def covered(k : Lfg.Kind) : Set[String] = commandOptions(k).flatMap { case (n, _, l) => l.flatMap { case (_, v) => translate(k, n, v) } }.toSet
+
+    def menus(d : Draft) : List[Menu] = {
         val s = d.state
+        val k = Lfg.kind(s.c.meta)
         def listed(g : List[Opt]) = g.filter(o => !s.mandatory.contains(o.name) && (s.selected.contains(o.name) || s.enabled(o.name)))
         val shown = s.c.options.filter(s.shown)
-        List(panelSections(d.state.c.meta).get.map(g => listed(shown.filter(_.group == g)).take(25)).filter(_.nonEmpty).map(oo => Menu(oo.head.group, oo, oo.exists(_.toggle))).take(4))
-    } else {
-        val s = d.state
-        def listed(g : List[Opt]) = g.filter(o => !s.mandatory.contains(o.name) && (s.selected.contains(o.name) || s.enabled(o.name)))
-        val shown = s.c.options.filter(s.shown)
-        def section(g : String) = shown.filter(_.group == g)
-        val hits = shown.find(_.group.startsWith(hitsSection)).map(o => Menu(hitsSection, listed(section(o.group)), true)).toList
-        val pool = s.c.need.map(_._1).flatMap(p => shown.find(_.name.startsWith(p))).map(o => Menu("Factions in the draft", listed(section(o.group)), true)).toList
+        val set = covered(k)
         val hirelings = s.actual.exists(o => s.c.byName.get(o).exists(_.group == "Hirelings")) && !s.actual.contains(noHirelings)
-        val draft = if (hirelings) hirelingDraft.map(g => Menu(g, listed(section(g)), true)) else Nil
-        List((hits ++ pool ++ draft).take(4).filter(_.options.nonEmpty))
+        val groups = shown.map(_.group).distinct.filter(g => !panelSkip.contains(g) && (hirelings || !hirelingSections.contains(g)))
+        // first, the sections the panel always listed: Root's hits and ambushes, factions in the draft and the hirelings in their draft
+        val hits = groups.find(_.startsWith(hitsSection))
+        val pool = s.c.need.map(_._1).flatMap(p => shown.find(_.name.startsWith(p))).map(_.group)
+        val first = panelSections(s.c.meta).getOrElse(hits.toList ++ pool.toList ++ hirelingDraft)
+        def title(g : String) = if (hits.contains(g)) hitsSection else if (pool.contains(g)) "Factions in the draft" else g
+        (first.filter(groups.contains) ++ groups.filterNot(first.contains)).flatMap { g =>
+            val parts = listed(shown.filter(o => o.group == g && !set.contains(o.name))).grouped(25).toList
+            parts.zipWithIndex.map { case (oo, i) => Menu(title(g) + (if (parts.size > 1) " (" + (i + 1) + " of " + parts.size + ")" else ""), oo, oo.exists(_.toggle)) }
+        }
+    }
+
+    // four menus on a page, or three with the row of Back and Next when there is more than one page
+    def pages(d : Draft) : List[List[Menu]] = {
+        val all = menus(d)
+        if (all.size <= 4) List(all) else all.grouped(3).toList
     }
 
     def cut(s : String, n : Int) = if (s.length <= n) s else s.take(n - 1) + "…"
@@ -558,28 +586,33 @@ object LfgSetup {
             }
         }
 
+        val paging = if (pp.size <= 1) Nil else List("{\"type\":1,\"components\":[" + List(
+            button("◀ Back", 2, k + "back", page == 0), button("Page " + (page + 1) + " of " + pp.size, 2, k + "page", true),
+            button("Next ▶", 2, k + "next", page == pp.size - 1)).mkString(",") + "]}")
+
         val buttons = "{\"type\":1,\"components\":[" + List(
             button("−", 2, k + "fewer", !s.c.players.exists(_ < d.n)), button(d.n + " players", 2, k + "count", true), button("+", 2, k + "more", !s.c.players.exists(_ > d.n)),
             button("Open the game", 3, k + "open"), button("Cancel", 4, k + "cancel")).mkString(",") + "]}"
 
         val kind = Lfg.kind(s.c.meta)
+        val more = if (pp.size > 1) " (every option is here: **Next ▶** for the other pages)" else ""
         val text = emojiText(kind.emoji) + "**" + kind.label + ": " + d.title + "**, " + d.n + " players\n" +
             rankingLine(s.c, s.actual) +
             paceLine(s.c, s.actual) +
             summary(s.c, d.picked, s.actual) +
             (if (d.note.nonEmpty) "**" + d.note + "**\n" else "") +
             (if (isTactics(kind.meta))
-            "Ranked or unranked, the map, the game length and the rules are as given with /" + kind.command + " (or the site's defaults). Pick the Commanders, the Lost Brigades and the map options, " +
-            "then press **Open the game** to post it here for players to join; each player picks a faction on Join. Only you see this."
+            "Ranked or unranked, the map, the game length and the rules are as given with /" + kind.command + " (or the site's defaults). Pick the Commanders, the Lost Brigades, the 3rd printing's additions and the map options" + more +
+            ", then press **Open the game** to post it here for players to join; each player picks a faction on Join. Only you see this."
             else if (isNort(kind.meta))
             "Ranked or unranked, the game length, victory conditions, " + (if (kind.clans) "Creatures, " else "the expansion drafted, ") + "Wilderness and Wastelands parts, warchiefs, " + (if (kind.clans) "central tile, " else "") + "fame and undo are as given with /" + kind.command + " (or the site's defaults). " +
-            "Pick the Uncharted Horizons modules, the Development cards and any fan content, then press **Open the game** to post it here for players to join. Only you see this."
+            "Pick the Uncharted Horizons modules, the Development cards, any fan content and the rest" + more + ", then press **Open the game** to post it here for players to join. Only you see this."
             else
             "Ranked or unranked, the map, deck, clearings, hirelings, landmarks and insurgent lock are as given with /root (or the site's defaults). Pick the hits and ambushes, the factions in the draft" +
-            (if (menus.exists(m => hirelingDraft.contains(m.group))) " and the hirelings in their draft" else "") +
-            ", then press **Open the game** to post it here for players to join. Only you see this.")
+            (if (menus.exists(m => hirelingDraft.contains(m.group))) ", the hirelings in their draft" else "") +
+            " and the rest" + more + ", then press **Open the game** to post it here for players to join. Only you see this.")
 
-        "{\"content\":" + Lfg.json(cut(text, 1990)) + ",\"flags\":64,\"components\":[" + (rows :+ buttons).mkString(",") + "],\"allowed_mentions\":{\"parse\":[]}}"
+        "{\"content\":" + Lfg.json(cut(text, 1990)) + ",\"flags\":64,\"components\":[" + (rows ++ paging :+ buttons).mkString(",") + "],\"allowed_mentions\":{\"parse\":[]}}"
     }
 
     def reply(kind : Int, data : String) = "{\"type\":" + kind + ",\"data\":" + data + "}"
@@ -587,7 +620,10 @@ object LfgSetup {
     // /root: a new panel, or nothing without a catalog (the plain post then, as before the panel)
     // picks: the options given with the command (map, deck...), picked over the defaults as if tapped on the panel
     def open(k : Lfg.Kind, uid : String, name : String, n : Int, title : String, picks : List[String] = Nil) : Option[String] = catalog(k.meta).map { c =>
-        val players = if (c.players.contains(n)) n else c.players.find(_ >= n).getOrElse(c.players.last)
+        val asked = if (c.players.contains(n)) n else c.players.find(_ >= n).getOrElse(c.players.last)
+        // a pick offered only for some player counts (a free-for-all map) takes the nearest of them (2026-11-28)
+        val fit = c.players.filter(m => picks.flatMap(c.byName.get).forall(o => o.ns.isEmpty || o.ns.contains(m)))
+        val players = if (fit.isEmpty || fit.contains(asked)) asked else fit.minBy(m => (m - asked).abs)
         var state = State.defaults(c, players)
         picks.foreach(o => if (!state.selected.contains(o) && state.enabled(o)) state = state.click(o))
         val d = Draft(Tournament.newSecret(10), uid, name, players, title, state, 0, chosen = picks.filter(state.selected.contains).distinct)
@@ -598,12 +634,27 @@ object LfgSetup {
     // THE COMMAND'S OPTIONS (asked for on 2026-11-20): /root map, deck, clearings, hirelings and landmarks, their choices the panel's
     // (the catalog's, for four players), registered with the command (Lfg.register, again when the catalog changes)
     // (Northgard's: the choices of its sections that are always listed, so a victory card waits for the panel)
+    // (Company of Heroes': for every player count, as a free-for-all map takes three or five; 2026-11-28)
     def commandOptions(k : Lfg.Kind) : List[(String, String, List[(String, String)])] = catalog(k.meta).toList.flatMap { c =>
         val s = State.defaults(c, 4)
         val main = mainSections(s)
-        val shown = c.options.filter(s.shown).filter(o => !s.mandatory.contains(o.name))
+        val states = if (isTactics(k.meta)) c.players.map(State.defaults(c, _)) else List(s)
+        val shown = c.options.filter(o => states.exists(x => x.shown(o) && !x.mandatory.contains(o.name)))
         def section(g : String) = if (g.startsWith("#")) main.lift(g.drop(1).toInt).getOrElse(Nil) else shown.filter(o => g.split('|').contains(o.group)).filter(o => !isNort(k.meta) || !o.cond)
         sections(k).map { case (n, d, g) => (n, d, if (g.startsWith("@")) parts.getOrElse(g, Nil) else section(g).take(25).map(o => (o.label, o.name))) }.filter(_._3.nonEmpty)
+    }
+
+    // the options for another player count: a one-pick section whose pick isn't offered for it (Company of Heroes' free-for-all map,
+    // a 2-panel map for six) gets that count's default for the section, if any (2026-11-28)
+    def recount(c : Catalog, n : Int, old : State) : State = {
+        var s = State.of(c, n, old.selected)
+        // one choice: the same section, or one whose picks turn each other off (Company of Heroes' Map sections, Root's Map and Fan Maps)
+        def together(a : String, b : String) = c.byName.get(a).map(_.group) == c.byName.get(b).map(_.group) || c.off.getOrElse(a, Nil).contains(b) || c.off.getOrElse(b, Nil).contains(a)
+        old.selected.filterNot(s.selected.contains).filter(o => c.byName.get(o).exists(!_.toggle)).foreach { x =>
+            if (!s.selected.exists(together(x, _)))
+                c.defaults.getOrElse(n, Nil).find(o => together(x, o) && s.all.contains(o) && s.enabled(o)).foreach(o => s = s.click(o))
+        }
+        s
     }
 
     // a menu picked or a button pressed on a panel
@@ -618,10 +669,10 @@ object LfgSetup {
         parts.drop(2) match {
             case ("fewer" | "more") :: Nil =>
                 val n = (if (parts(2) == "fewer") c.players.filter(_ < d.n).lastOption else c.players.find(_ > d.n)).getOrElse(d.n)
-                show(d.copy(n = n, state = State.of(c, n, d.state.selected), note = ""))
+                show(d.copy(n = n, state = recount(c, n, d.state), note = "", page = 0))
             case "players" :: Nil =>
                 val n = values.headOption.flatMap(_.toIntOption).filter(c.players.contains).getOrElse(d.n)
-                show(d.copy(n = n, state = State.of(c, n, d.state.selected), note = ""))
+                show(d.copy(n = n, state = recount(c, n, d.state), note = "", page = 0))
             case "preset" :: Nil =>
                 val l = c.presets.getOrElse(d.n, Nil)
                 values.headOption.flatMap(_.toIntOption).flatMap(l.lift) match {

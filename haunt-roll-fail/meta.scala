@@ -248,6 +248,9 @@ trait MetaBase {
     // as the players plus k (Root's Advanced Setup: the factions in the draft, "IncludeFaction(" and 0)
     def lfgPlayers : $[Int] = $
     def lfgNeed : |[(String, Int)] = None
+    // The player counts an option is offered for in a game started from Discord (Company of Heroes' free-for-all maps take as many as
+    // their Spawn Areas, its skirmishes two; 2026-11-28), the catalog's fourth field with the counts optionsFor offers it for
+    def lfgPlayersFor(o : O) : $[Int] = lfgPlayers
     // Every setup option, for the Discord setup panel (good-game/Lfg.scala; 2026-11-20): tab-separated lines the server turns into
     // menus, so the options are never written out on the server. For each player count, the mandatory options, the defaults and
     // the presets; for each option, its page on the setup screen (-1: not listed), the player counts it's offered for, whether it
@@ -273,7 +276,7 @@ trait MetaBase {
         } ++
         all./~{ o =>
             val n = writeOption(o)
-            $("option\t" + n + "\t" + page(o) + "\t" + lfgPlayers.%(k => optionsFor(k, seats(k)).contains(o)).mkString(",") + "\t" + o.toggle.?(1).|(0) + "\t" +
+            $("option\t" + n + "\t" + page(o) + "\t" + lfgPlayers.%(k => optionsFor(k, seats(k)).contains(o) && lfgPlayersFor(o).contains(k)).mkString(",") + "\t" + o.toggle.?(1).|(0) + "\t" +
                 optionShown(o, $).?(0).|(1) + "\t" + o.is[ImportantOption].?(1).|(0) + "\t" + clean(o.group.text) + "\t" + clean(o.valueOn.text) + "\t" + rankingUnapproved(o).?(1).|(0),
                 "required\t" + n + "\t" + alts(o.required(base)),
                 "blocked\t" + n + "\t" + alts(o.blocked(base)),

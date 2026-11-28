@@ -100,14 +100,21 @@ object Lfg {
     // the maps of three panels or more, which six players need (a 3v3; 2026-11-27): their setup sections, from the site's catalog
     def wideMap(o : String) = LfgSetup.catalog("tactics").flatMap(_.byName.get(o)).exists(x => x.group == "Map: Core panels, 3 panels" || x.group.startsWith("Map: Large Map Pack, 3") ||
         x.group.startsWith("Map: Large Map Pack, 4") || x.group.startsWith("Map: Large Map Pack, square"))
+    // the map picked, from the site's catalog, and whether it's a free-for-all, each player on their own (2026-11-28)
+    def mapFor(options : List[String]) = LfgSetup.catalog("tactics").toList.flatMap(c => options.flatMap(c.byName.get)).find(o => o.group.startsWith("Map: ") && !o.toggle)
+    def freeForAll(o : String) = LfgSetup.catalog("tactics").flatMap(_.byName.get(o)).exists(_.group == "Map: Free-for-all")
     val cohPicks = Picks("faction", "Pick a faction",
         List(Side("US", "US Forces", "🇺🇸"), Side("BR", "British Forces", "🇬🇧"), Side("SU", "Soviet Forces", "⭐"), Side("WM", "Wehrmacht", "🦅"), Side("OKW", "Oberkommando West", "🛡️"), Side("DAK", "Deutsches Afrikakorps", "🌴")),
         List(("RandomAllies", "Random Allied faction", allies), ("RandomAxis", "Random Axis faction", axis), ("Random", "Random faction", allies ++ axis)),
         check = (ss, options) =>
-            if (ss.size != 2 && options.exists(skirmishes.contains)) Some("That map is a skirmish, for two players.")
-            else if (ss.size > 2 && (!ss.exists(allies.contains) || !ss.exists(axis.contains))) Some("With three players or more the game is Allies (US, British, Soviet) against Axis (Wehrmacht, OKW, DAK): someone has to play the other side.")
-            else if (ss.size > 5 && !options.exists(wideMap)) Some("A 3v3 needs a map of three panels or more: pick one of the 3-panel maps in /coh's map.")
-            else None)
+            // the player counts each option is offered for (a free-for-all takes one player for each of its Spawn Areas), from the site's catalog
+            // (MetaGame.lfgPlayersFor; 2026-11-28), else the skirmishes' two, for a catalog from before
+            mapFor(options).filter(o => o.ns.nonEmpty && !o.ns.contains(ss.size)).map(o => o.label + " is for " + o.ns.toList.sorted.mkString(" or ") + " players.")
+            .orElse(if (ss.size != 2 && options.exists(skirmishes.contains)) Some("That map is a skirmish, for two players.") else None)
+            .orElse(if (ss.size > 2 && !options.exists(freeForAll) && (!ss.exists(allies.contains) || !ss.exists(axis.contains))) Some("With three players or more the game is Allies (US, British, Soviet) against Axis (Wehrmacht, OKW, DAK): someone has to play the other side.") else None)
+            .orElse(
+            if (ss.size > 5 && !options.exists(wideMap)) Some("A 3v3 needs a map of three panels or more: pick one of the 3-panel maps in /coh's map.")
+            else None))
 
     // CYCLADES (2026-11-27): its players are its colors, 2 to 5
     val cycladesPicks = Picks("color", "Pick a color", List(Side("Red", "Red", "🔴"), Side("Yellow", "Yellow", "🟡"), Side("Blue", "Blue", "🔵"), Side("Black", "Black", "⚫"), Side("Green", "Green", "🟢")),

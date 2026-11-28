@@ -63,6 +63,12 @@ object Meta extends MetaGame { mmm =>
     // Discord LFG games (good-game/Lfg.scala, /coh; 2026-11-27): the site's defaults, two to five players, each picking a faction on Join
     override def lfgOptions : $[O] = (mandatoryFor(2, factions.take(2)) ++ completeSaved(2, factions.take(2), defaultsFor(2, factions.take(2)))).distinct
     override def lfgPlayers = $(2, 3, 4, 5, 6)
+    // a map's player counts for the Discord setup panel, as validateFactionSeatingOptions checks them: a free-for-all takes one player
+    // for each of its Spawn Areas (or the count it names), a skirmish two, and a 3v3 a map of three panels or more (2026-11-28)
+    override def lfgPlayersFor(o : O) : $[Int] = o match {
+        case c : MapChoice => c.map.players./($(_)).|((c.map.areas.num > 2).?($(c.map.areas.num)).|(lfgPlayers.%(n => n < 6 || c.map.panels * c.map.rows >= 3)))
+        case _ => lfgPlayers
+    }
 
     // Rankings, turn ping reasons and the Assault Specialist's jests (online.scala; 2026-11-27): a ladder of its own, a team one side,
     // its Victory Points the score; the games list shows the map, then each player's faction
