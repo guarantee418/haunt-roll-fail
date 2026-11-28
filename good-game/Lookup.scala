@@ -27,7 +27,7 @@ trait BotCommand {
 }
 
 object BotCommands {
-    val all : List[BotCommand] = List(CardLookup, RuleLookup, SelfRoles)
+    val all : List[BotCommand] = List(CardLookup, RuleLookup, SelfRoles, MyLinks)
 
     def of(name : String) = all.find(_.name == name)
 }
