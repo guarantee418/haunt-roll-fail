@@ -242,6 +242,7 @@ package object elem {
         object hirelingcardbig extends CustomStyle(display("block"), width("72ch"), max.width("94vw"), border.radius("1.6ch"))
         object landmarkcard extends CustomStyle(display("block"), width("auto"), height("auto"), max.width("min(54ch, 94%)"), max.height("calc(100% - 4ch)"), min.height("0"), border.radius("1.6ch"))
         object hirelingmarker extends CustomStyle(height("7ch"))
+        object landmarkpiece extends CustomStyle(height("16ch"), margin("1ch"))
         object factionboard extends CustomStyle(height("64ex"))
 
         object quasi extends CustomStyle(background.color("transparent"), padding("0.2ch"), margin("0.1ch"), outline.style("none"), border.style("solid"), border.width("0.2ch"), border.color("transparent"))

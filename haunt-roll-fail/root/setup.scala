@@ -386,6 +386,24 @@ object SetupExpansion extends MandatoryExpansion {
                     game.tower = board.tower
             }
 
+            // the Birdsong Tower on the Mountain starts where the Tower goes, taking the Tower's place with Map Default landmarks
+            if (options.has(BirdsongTowerAtTower) && options.has(BirdsongTowerLandmark) && board == MountainBoard && board.tower.any) {
+                val c = board.tower.head
+
+                if (game.tower.has(c)) {
+                    game.tower = game.tower.but(c)
+                    game.birdsongTower :+= c
+
+                    log(BirdsongTowerLandmark, "was placed in", c, "instead of the", TowerLandmark)
+                }
+                else
+                if (game.landmarks.has(c).not) {
+                    game.birdsongTower :+= c
+
+                    log(BirdsongTowerLandmark, "was placed in", c)
+                }
+            }
+
             SetupLandmarksAction
 
         case SetupLandmarksAction =>

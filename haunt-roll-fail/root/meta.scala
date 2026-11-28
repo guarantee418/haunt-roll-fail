@@ -686,6 +686,14 @@ case object SuitedLandmarkAnySuit extends GameOption with ToggleOption {
     val valueOn = "Suited landmark".hh ~ " of any suit"
 }
 
+// On the Mountain map the Birdsong Tower starts in the Tower's clearing (Pass), where the Tower would go (owner, 2026-11-28): with Map
+// Default landmarks it takes the Tower's place, otherwise it goes there when no landmark has; older games had a player place it in a
+// ruin clearing. Hidden, in RulesVersion9; it only changes setup, so running games need no switch.
+case object BirdsongTowerAtTower extends GameOption with ToggleOption {
+    val group = "Card Draft"
+    val valueOn = "Birdsong Tower".hh ~ " in the " ~ "Tower".hh ~ " clearing"
+}
+
 // On the Mountain map the Twilight Council may clear a path in Evening, after Convene Woodfolk, if it didn't in Daylight: its cards
 // are revealed in Birdsong and come back to hand only in Evening, so its Daylight had none to discard (Discord,
 // 2026-11-04). Hidden and on by default for new games; older games keep their Evening so their replays don't change
@@ -1543,7 +1551,7 @@ case object SimpleMarketLandmark extends SimpleLandmark {
 case object BirdsongTowerLandmark extends SimpleLandmark {
     val name = "Birdsong Tower"
     override val explain = $(
-        "Simple Landmarks".hh ~ ", with the " ~ "Tower".hh ~ " piece; placed in a clearing with a ruin and no landmark.",
+        "Simple Landmarks".hh ~ ", with the " ~ "Tower".hh ~ " piece; placed in a clearing with a ruin and no landmark (on the " ~ "Mountain".hh ~ " map, in the " ~ "Tower".hh ~ "'s clearing, in place of the " ~ "Tower".hh ~ ").",
         "If you rule its clearing at the start of your " ~ "Birdsong".hh ~ ", score a point."
     )
 }
@@ -2128,7 +2136,7 @@ object Meta extends MetaGame {
 
     // The hidden options of rules fixes, each gating a fix so the games started before it replay the same (most new games get through
     // their RulesVersion); not listed in a game's log (OptionsAction)
-    lazy val fixes : $[O] = $(FrogCardsAfterStartingHands, FrogCardsSkipLostSouls, FrogsCraftByClearing, LizardsCraftByClearing, CompanionsUntilSpent, HirelingsByTheCard, GovernorsStopEnclaveFlips, OutragePeekNeedsOk, CounterMiceInABush, KnavesCaptainsInDraft, SkipIdleRallyReconcile, GovernorsStopDelve, FrogAmbushToPondBottom, FrogAmbushBottomOnlyAsAmbush, CouncilRevealOnce, EntreatGainUnasked, BanishNeedsWarriors, FeatherRufflersOnCraft, SilverTongueOneEffect, GovernorsStopCrafting, MouseholdFromSupply, BuyServicesAgain, BanishAfterIgnoredHits, CouncilEveningClearPath, ReconcileOneAtATime, FearsAfterRemoval, RiverfolkCraftUngoverned, PrisonersFromCodefenders, GovernorsStopExposure, FrogCardsAtDiasporaSetup, HitsAndAmbushesSetup, DuskDeckFixes, BanishCaptainsLast, SuitedLandmarkAnySuit, NabFearsOrder, CharismaticPlacesWhatItCan, SilverTongueWholeRecover, LizardsOutcastOnly)
+    lazy val fixes : $[O] = $(FrogCardsAfterStartingHands, FrogCardsSkipLostSouls, FrogsCraftByClearing, LizardsCraftByClearing, CompanionsUntilSpent, HirelingsByTheCard, GovernorsStopEnclaveFlips, OutragePeekNeedsOk, CounterMiceInABush, KnavesCaptainsInDraft, SkipIdleRallyReconcile, GovernorsStopDelve, FrogAmbushToPondBottom, FrogAmbushBottomOnlyAsAmbush, CouncilRevealOnce, EntreatGainUnasked, BanishNeedsWarriors, FeatherRufflersOnCraft, SilverTongueOneEffect, GovernorsStopCrafting, MouseholdFromSupply, BuyServicesAgain, BanishAfterIgnoredHits, CouncilEveningClearPath, ReconcileOneAtATime, FearsAfterRemoval, RiverfolkCraftUngoverned, PrisonersFromCodefenders, GovernorsStopExposure, FrogCardsAtDiasporaSetup, HitsAndAmbushesSetup, DuskDeckFixes, BanishCaptainsLast, SuitedLandmarkAnySuit, NabFearsOrder, CharismaticPlacesWhatItCan, SilverTongueWholeRecover, LizardsOutcastOnly, BirdsongTowerAtTower)
 
     def unlisted : $[O] = fixes ++ settled ++ RulesVersion.all
 
@@ -5071,9 +5079,14 @@ case object RulesVersion8 extends RulesVersion(8) {
     def fixes = RulesVersion7.fixes.diff($[Meta.O](CouncilEveningClearPath))
 }
 
+// The Birdsong Tower starts in the Mountain's Tower clearing (2026-11-28)
+case object RulesVersion9 extends RulesVersion(9) {
+    def fixes = RulesVersion8.fixes ++ $[Meta.O](BirdsongTowerAtTower)
+}
+
 object RulesVersion {
-    val all : $[RulesVersion] = $(RulesVersion1, RulesVersion2, RulesVersion3, RulesVersion4, RulesVersion5, RulesVersion6, RulesVersion7, RulesVersion8)
-    def latest : RulesVersion = RulesVersion8
+    val all : $[RulesVersion] = $(RulesVersion1, RulesVersion2, RulesVersion3, RulesVersion4, RulesVersion5, RulesVersion6, RulesVersion7, RulesVersion8, RulesVersion9)
+    def latest : RulesVersion = RulesVersion9
     def implied : $[Meta.O] = all./~(_.fixes).distinct
 
     def expand(l : $[Meta.O]) : $[Meta.O] = l ++ l.of[RulesVersion]./~(_.fixes).distinct.diff(l)
