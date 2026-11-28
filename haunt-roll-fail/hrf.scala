@@ -3269,7 +3269,8 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
     // entries is headed only where it starts. A group in Meta.foldedFactionGroups folds under its heading (Folds): folded, it is
     // one line saying how many it holds; tapping the heading or that line opens it, and again (the heading) closes it
     def grouped(l : $[(|[Elem], Elem => ZOption)], reask : () => Unit) : $[ZOption] = {
-        val ordered = l.filter(_._1.none) ++ l.filter(_._1.any)
+        // each group kept together, in the order the groups first come (Company of Heroes' Allies, Axis and Doubled Factions)
+        val ordered = l.filter(_._1.none) ++ l.filter(_._1.any)./(_._1.get.text).distinct./~(t => l.filter(_._1.exists(_.text == t)))
         def key(g : Elem) = "picker." + meta.name + "." + g.text
         def foldable(g : |[Elem]) = g.exists(g => meta.foldedFactionGroups.has(g.text))
         def toggle(g : Elem) = (_ : Any) => { Folds.toggle(key(g)) ; reask() }

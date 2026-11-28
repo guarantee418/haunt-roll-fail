@@ -26,6 +26,12 @@ object Meta extends MetaGame { mmm =>
     // the five factions and their second seats ("Wehrmacht II", ...), for 3v3 team games (2026-11-27)
     val factions = Faction.seats
 
+    // The picker in two sides, Allies and Axis, and the second seats ("Wehrmacht II") folded apart under "Doubled Factions",
+    // opened by a tap (asked for on 2026-11-28); display only
+    override def factionGroup(f : Faction) : |[Elem] = |(f.second.?("Doubled Factions").|(f.axis.?("Axis").|("Allies")).txt)
+
+    override def foldedFactionGroups : $[String] = $("Doubled Factions")
+
     override val maxPlayers = 6
 
     val minPlayers = 2
