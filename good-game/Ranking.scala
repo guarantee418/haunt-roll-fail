@@ -250,11 +250,23 @@ object Ranking {
                             }
                             "merged " + cc.get(k).map(_.display).getOrElse(n(from) + " (not claimed)") + " into " + target.display + ": " + keys.size + " device(s), " + moved.size + " seat(s)"
                     }
+                // a new player code for a name (2026-11-28: a tournament player on a new phone couldn't sign in, and a code can't be read
+                // back, as only its hash is kept): "key <name> -> <SHA-256 of a new 24-letter code>"; the owner gives the player the code,
+                // which signs a device in as the name like any other player code. Only the hash is ever in the change file.
+                case ("key", name :: h :: Nil) =>
+                    val k = n(name).toLowerCase
+                    claims().get(k) match {
+                        case Some(c) if h.length == 64 && h.forall(ch => (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f')) =>
+                            append(names, row(k, c.display, h, now()))
+                            "added a player code to " + c.display
+                        case Some(_) => "not done: not a SHA-256 hash"
+                        case None => "not done: " + n(name) + " is not claimed"
+                    }
                 case ("seat", u :: Nil) if u.contains(' ') && n(u.dropWhile(_ != ' ')).nonEmpty =>
                     val (user, name) = (u.takeWhile(_ != ' '), n(u.dropWhile(_ != ' ')))
                     append(seats, row(user, name.toLowerCase))
                     "seat " + user + " counts as " + name
-                case _ => "not done: not a change (release, rename, merge or seat)"
+                case _ => "not done: not a change (release, rename, merge, seat or key)"
             }
             line + ": " + result
         }
