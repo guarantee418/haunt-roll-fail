@@ -2973,8 +2973,15 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         def folder(open : Boolean, label : String, turns : Int, toggle : () => Unit) =
             ZBasic(" ", ((open.?("▾ ").|("▸ ") + label).hh ~ (turns > 0).?(" · ".txt ~ Span(Text("Your turn" + (turns > 1).??(" (" + turns + ")")), $(ExternalStyle("hrf-my-turn-tag")))).|(Empty)).div($(xlo.fullwidth, xlo.fullheight)), toggle)
 
+        // Your Active Games (the ranked ones still going) fold like the folders under them: open unless the player folded
+        // them, remembered in the browser (Folds; asked for on 2026-11-28)
+        val activeKey = "online.active-folded"
+        val activeOpen = Folds.isOpen(activeKey).not
+        val activeTurns = active.%(myTurn).num
+
         val myGameRows =
-            active./(r => myGame(("Your Active Games" + (names.num == 1).??(" · " + names.head)).hl, r)) ++
+            active.any.$(folder(activeOpen, "Your Active Games" + (names.num == 1).??(" · " + names.head) + " (" + active.num + ")", activeTurns, () => { Folds.toggle(activeKey) ; onlineGame(tour, mine, doneOpen, held, false, unrankedOpen) })) ++
+            activeOpen.??(active./(r => myGame(" ".spn, r))) ++
             (myGames.any && active.none).$(ZOption("Your Active Games".hl, Div("None right now.".txt, ZBasic.info))) ++
             fan.any.$(folder(fanOpen, "Unranked Games (" + fan.num + ")", fanTurns, () => onlineGame(tour, mine, doneOpen, held, false, |(fanOpen.not)))) ++
             fanOpen.??(fan.any.$(ZOption(" ".spn, Div("Games with bots, content not approved for ranked play, or picked as Unranked count toward no rating.".txt, ZBasic.info))) ++ fan./(r => myGame(" ".spn, r))) ++
@@ -3064,11 +3071,16 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         }
 
         // My Online Games: a new game is started on its game's own Play Online; a device holding no name has no games to list
+        // (the games to start one of are in a folder, folded until opened, remembered in the browser; 2026-11-28, asked for)
+        val newKey = "online.new-open"
+        val newOpen = Folds.isOpen(newKey)
+        // (Root's is an Advanced Setup game, as players start (owner, 2026-11-23))
+        val newGames = HRF.menuMetas./(m => (m == root.Meta).?((root.MetaAdset : MetaGame, "Root: Advanced Setup")).|((m, m.label)))
         val siteRows : $[ZOption] = siteWide.??(
             (held.exists(_.none) && mine.forall(_.none)).$(ZOption("My Online Games".hl, Div(("This device isn't signed in, so it has no games to list. The name you type when you join an online game is claimed for this device; played on another device? " ~ "Sign in".hl ~ " above.").spn, ZBasic.info))) ++
             (held.exists(_.any) && mine.forall(_.none) && tour.none).$(ZOption("Your Active Games".hl, Div("No online games yet.".txt, ZBasic.info))) ++
-            // (Root's is an Advanced Setup game, as players start (owner, 2026-11-23))
-            HRF.menuMetas./(m => (m == root.Meta).?((root.MetaAdset : MetaGame, "Root: Advanced Setup")).|((m, m.label)))./{ case (m, label) => ZBasic("Start a new online game".hl, label.hh, () => dom.document.location.assign("/play/" + m.name + "/online/new")) })
+            newGames.any.$(folder(newOpen, "Start a New Online Game (" + newGames.num + ")", 0, () => { Folds.toggle(newKey) ; onlineGame(tour, mine, doneOpen, held, false, unrankedOpen) })) ++
+            newOpen.??(newGames./{ case (m, label) => ZBasic(" ", label.hh, () => dom.document.location.assign("/play/" + m.name + "/online/new")) }))
 
         ui.action.asker.zask(
             siteWide.not.??(meta.recommendedVersion.but("")./(v => ZBasic("This version is currently under development or testing.".styled(xstyles.error) ~ Break ~ "If you are not feeling adventurous, please use the following version instead:".styled(xstyles.warning), v.styled(xstyles.link).styled(xstyles.larger125), () => {

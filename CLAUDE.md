@@ -440,6 +440,9 @@ cd haunt-roll-fail && sbt fullOptJS
   go on (finished ones go to Completed Games, marked "Unranked"; open by default while one waits on the player; 2026-11-21): the turn report adds a fifth line "fan" (`Runner.run`'s
   `unranked`), kept in `turns.tsv`'s fifth field (`Turns.fan`), and a finished game's result says it ("X:fan"); `/my-games` gives it as
   the tenth field. A game nobody has opened since that was deployed stays under Your Active Games until a player opens it.
+  Your Active Games is a folder too, "Your Active Games (n)" with "Your turn (n)" beside it, open until the player folds it
+  (remembered in the browser, `Folds` key `online.active-folded`), and My Online Games' "Start a new online game" buttons are one
+  folder, "Start a New Online Game (n)", with each game inside, folded until opened (`online.new-open`; both 2026-11-28, asked for).
 - The main page (`/play`) has "My Online Games" and "My Account" above About (`topMenu` in `hrf.scala`; asked for on 2026-11-22),
   each its own page, `/play/my-games` and `/play/account` (served like a meta's page, `data-meta` naming them, and shown by a Root
   `HRFMetaUI` with `siteWide` set, whose Back loads `/play`). My Online Games is Play Online's list for every game (`onlineGame` with
