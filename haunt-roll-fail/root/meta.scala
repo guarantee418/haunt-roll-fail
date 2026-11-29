@@ -45,6 +45,7 @@ case object RankedGame extends RankingOption {
         "Counts toward the " ~ "Elo ratings".hh ~ " and the faction and turn order stats, when every seat is a person (a game with a bot never counts).",
         "Approved for ranked play: the official factions (base, expansions and " ~ "Homeland".hh ~ ") and the " ~ "Negabond".styled(NB) ~ " as a second " ~ "Vagabond".styled(VB) ~ ", the official maps and the fan maps " ~ "Tidal Flats".styled(ED) ~ ", " ~ "Tundra".styled(RF) ~ " and " ~ "Gloom".styled(styles.forest) ~ ", the decks " ~ "Capitalists and Anarchists".hh ~ ", " ~ "Exiles and Partisans".hh ~ ", " ~ "Squires and Disciples".hh ~ ", " ~ "Might and Right".hh ~ ", " ~ "Mixed".hh ~ " and " ~ "Dawn and Dusk".hh ~ ", the official landmarks and the " ~ "Simple Landmarks".hh ~ ", and the official hirelings.",
         "Not approved: fan, playtest and the other mirror factions, the other fan maps and decks, the " ~ "Action! Deck Booster".hh ~ ", " ~ "Turnlings".hh ~ ", " ~ "Doomed Vagabonds".hh ~ " and " ~ "Knave Captains".hh ~ ", and the " ~ "Legends Scenarios".hh ~ ". The setup screen marks each of them " ~ "unranked".styled(xstyles.warning) ~ ".",
+        "Undo can't go back past a die roll, a shuffle or a card drawn.",
     )
 }
 

@@ -182,6 +182,25 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
 
     def classicRelics = callbacks.settings.has(ClassicRelics)
 
+    // A Ranked game's log offers no "Undo to here" past a die roll, a shuffle or a random pick (an OracleAction), nor past a
+    // card drawn from the deck or a quest revealed (the deck, or the quests under the three face up, must still end with what
+    // they held then; owner, 2026-11-29). Display only, so no game records change; Unranked games and games made before the
+    // Ranking choice keep unlimited undo. The state after n actions is overrideGame while the log is rewound
+    override def undoBlocked(n : Int, actions : $[ExternalAction]) : |[Elem] = {
+        val now = currentGame
+
+        if (now.options.has(RankedGame).not)
+            None
+        else
+        if (actions.drop(n).exists(_.unwrap.is[OracleAction]))
+            |("Ranked game: ".hl ~ "can't go back past a die roll or a shuffle")
+        else
+        if (overrideGame.exists(before => now.deck.$.endsWith(before.deck.$).not || now.quests.drop(3).endsWith(before.quests.drop(3)).not))
+            |("Ranked game: ".hl ~ "can't go back past a card drawn or a quest revealed")
+        else
+            None
+    }
+
     case class DrawItem(region : Region, faction : Faction, piece : Piece, x : Int, y : Int, scale : Double = 1.0) {
         val pr = faction.but(Neutral).?(_.style + "-")
 
