@@ -1948,19 +1948,22 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
 
     // The setup's Undo choice (UndoChoice in options.scala): none, or with Limited undo none past a die roll, a shuffle or a
     // random pick, or past a card, tile or token taken from a face-down pile (Game.revealedSince); the state after n actions is
-    // overrideGame while the log is rewound
+    // overrideGame while the log is rewound. A Ranked game (RankedGame) always has at least Limited undo, whatever the Undo choice
+    // (owner, 2026-11-29: no undoing card draws and dice rolls in ranked games); display only, so no game records change
     override def undoBlocked(n : Int, actions : $[ExternalAction]) : |[Elem] = {
         val now = currentGame
+        val ranked = now.options.has(RankedGame) && now.options.has(LimitedUndo).not
+        val label = ranked.?("Ranked game: ").|("Limited undo: ")
 
         if (now.options.has(NoUndo))
             |("No undo in this game".hl)
         else
-        if (now.options.has(LimitedUndo)) {
+        if (now.options.has(LimitedUndo) || ranked) {
             if (actions.drop(n).exists(_.unwrap.is[OracleAction]))
-                |("Limited undo: ".hl ~ "can't go back past a die roll or a shuffle")
+                |(label.hl ~ "can't go back past a die roll or a shuffle")
             else
             if (overrideGame.exists(now.revealedSince))
-                |("Limited undo: ".hl ~ "can't go back past a card or tile drawn or seen")
+                |(label.hl ~ "can't go back past a card or tile drawn or seen")
             else
                 None
         }

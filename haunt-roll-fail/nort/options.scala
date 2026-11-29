@@ -437,6 +437,7 @@ case object RankedGame extends RankingOption {
     override val explain = $(
         "Counts toward the Elo ratings and the clan and turn order stats, when every seat is a person (a game with a bot never counts).",
         "Everything is approved for ranked play, the fan modules and options too, but the fan clans: the Lion Kingdom, the lower skill floor Dragon and the Bear variant.",
+        "Undo can't go back past a combat die roll, a shuffle or a card or tile drawn, as with Limited undo, whatever the Undo choice (No undo still allows none).",
     )
 }
 
