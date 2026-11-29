@@ -687,8 +687,8 @@ case object SuitedLandmarkAnySuit extends GameOption with ToggleOption {
 }
 
 // On the Mountain map the Birdsong Tower starts in the Tower's clearing (Pass), where the Tower would go (owner, 2026-11-28): with Map
-// Default landmarks it takes the Tower's place, otherwise it goes there when no landmark has; older games had a player place it in a
-// ruin clearing. Hidden, in RulesVersion9; it only changes setup, so running games need no switch.
+// Default landmarks it stands beside the Tower, which stays (owner, 2026-11-29), otherwise it goes there when no landmark has; older
+// games had a player place it in a ruin clearing. Hidden, in RulesVersion9; it only changes setup, so running games need no switch.
 case object BirdsongTowerAtTower extends GameOption with ToggleOption {
     val group = "Card Draft"
     val valueOn = "Birdsong Tower".hh ~ " in the " ~ "Tower".hh ~ " clearing"
@@ -1551,7 +1551,7 @@ case object SimpleMarketLandmark extends SimpleLandmark {
 case object BirdsongTowerLandmark extends SimpleLandmark {
     val name = "Birdsong Tower"
     override val explain = $(
-        "Simple Landmarks".hh ~ ", with the " ~ "Tower".hh ~ " piece; placed in a clearing with a ruin and no landmark (on the " ~ "Mountain".hh ~ " map, in the " ~ "Tower".hh ~ "'s clearing, in place of the " ~ "Tower".hh ~ ").",
+        "Simple Landmarks".hh ~ ", with the " ~ "Tower".hh ~ " piece; placed in a clearing with a ruin and no landmark (on the " ~ "Mountain".hh ~ " map, in the " ~ "Tower".hh ~ "'s clearing, beside the " ~ "Tower".hh ~ " with " ~ "Map Default".hh ~ " landmarks).",
         "If you rule its clearing at the start of your " ~ "Birdsong".hh ~ ", score a point."
     )
 }
