@@ -759,6 +759,23 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
     // (2026-10-30): pale with a dark outline, to read on the woods
     def forestNames = $[Board](AutumnBoard, WinterBoard, LakeBoard, MountainBoard, GorgeBoard, MarshBoard, TidalBoard, TundraBoard, GloomBoard, UrbanBoard, LegendsBoard, DeepWoodsBoard, WastelandsBoard).has(game.board)
 
+    // Where each forest's name is drawn (drawForestNames: 46 pixel bold monospace, about 28 pixels a letter, with its outline)
+    def forestNameSpot(f : Forest) : (Int, Int) = game.board.forestLabel(f).use { case (x, y) => (x, y + game.legendForest.has(f).??(200)) }
+
+    def forestNameRects : $[DrawRect] = forestNames.??(game.board.forests./~(f => f.label./ { name =>
+        val (x, y) = forestNameSpot(f)
+        val w = name.length * 28 + 20
+        DrawRect("", x - w / 2, y - 32, w, 64)
+    }.$))
+
+    // Where each clearing's name and suit icons are drawn (drawRule)
+    def clearingNameRects : $[DrawRect] = game.clearings./ { c =>
+        val (x, y) = center(c)
+        val dx = c.name.length * 12 + 38
+        val ny = nameOverTrack(x, y + 165, dx + 70)
+        DrawRect("", x - dx - 40, ny, 2 * dx + 80, 60)
+    }
+
     def drawForestNames(g : dom.CanvasRenderingContext2D) {
         if (forestNames.not)
             return
@@ -775,7 +792,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
 
         game.board.forests.foreach { f =>
             f.label.foreach { name =>
-                val (x, y) = game.board.forestLabel(f).use { case (x, y) => (x, y + game.legendForest.has(f).??(200)) }
+                val (x, y) = forestNameSpot(f)
                 g.strokeText(name, x, y)
                 g.fillText(name, x, y)
             }
@@ -1394,7 +1411,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
         else
             g.drawImage(mp, 0, 0)
 
-        val overlays = overlayRects
+        // the forest names are kept clear too: relics, Knaves, the Vagabond and the rest in a forest are placed off them
+        // (2026-11-29: they covered the names)
+        val overlays = overlayRects ++ forestNameRects
 
         // The Mountain map's closed paths, loaded with the map's own prefix like its other images
         game.rubble.foreach { case (from, to) =>
@@ -1721,8 +1740,18 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
 
             val flag = flagSpots.get(r)./((flagRect _).tupled)
 
+            // a named forest's region can be a small patch round its name (the Marsh's are 90 pixels across), so its pieces
+            // may also go anywhere near the name, where the costs below keep them off it
+            val nearName = r.as[Forest].$.%(_ => forestNames).%(_.label.any)./~ { f =>
+                val (lx, ly) = forestNameSpot(f)
+                for (dx <- -160.to(160, 40).$; dy <- -180.to(180, 30).$) yield (lx + dx, ly + dy)
+            }
+
+            // and, out there, off the clearings' names
+            val clearingNames = nearName.any.??(clearingNameRects)
+
             free.sortBy(d => -rank(d)).foreach { d =>
-                sticking +:= Array.tabulate(60)(n => (r == LegendSpace).?((px + (math.random() * 240 - 120).toInt, py + (math.random() * 240 - 120).toInt)).|(findAnother(px, py)))
+                sticking +:= (Array.tabulate(60)(n => (r == LegendSpace).?((px + (math.random() * 240 - 120).toInt, py + (math.random() * 240 - 120).toInt)).|(findAnother(px, py))) ++ nearName)
                   .sortBy { case (x, y) => ((x - px).abs * 5 + (y - py).abs) }
                   .map { case (x, y) => DrawItem(d.region, d.faction, d.piece, x, y) }
                   .minBy { dd =>
@@ -1734,7 +1763,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
                         val s = (w > 0 && h > 0).?(w * h).|(0)
                         s * (1.0 / (o.width * o.height) + 1.0 / (d.width * d.height))
                     }.sum + flag./(f => overlap(dd.rect, f) * 3.0 / (dd.rect.width * dd.rect.height)).|(0.0) +
-                    overlays./(o => overlap(dd.rect, o)).sum * 10.0 / (dd.rect.width * dd.rect.height)
+                    (overlays ++ clearingNames)./(o => overlap(dd.rect, o)).sum * 10.0 / (dd.rect.width * dd.rect.height)
                 }
             }
 
