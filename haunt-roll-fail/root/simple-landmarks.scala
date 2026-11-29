@@ -62,6 +62,11 @@ object SimpleLandmarksExpansion extends MandatoryExpansion {
         }
         val near = l != BirdsongTowerLandmark
 
+        // with the Tower in the game (Mountain, Map Default) the Birdsong Tower keeps apart from the landmarks as the others do, even
+        // if that leaves the ruins (every Mountain ruin is next to Pass): the two Towers never share a clearing or a path (owner, 2026-11-29)
+        if (l == BirdsongTowerLandmark && game.options.has(BirdsongTowerAtTower) && game.tower.any)
+            apart.%(fit).some.|(apart).some.|(open)
+        else
         near.?(apart.%(fit)).|($).some.|(open.%(c => fit(c))).some.|(apart).some.|(open)
     }
 
