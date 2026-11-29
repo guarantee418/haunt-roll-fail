@@ -1759,20 +1759,29 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
 
             val flag = flagSpots.get(r)./((flagRect _).tupled)
 
-            // a named forest's region can be a small patch round its name (the Marsh's are 90 pixels across), so its pieces
-            // may also go anywhere near the name, where the costs below keep them off it
-            val nearName = r.as[Forest].$.%(_ => forestNames).%(_.label.any)./~ { f =>
-                val (lx, ly) = forestNameSpot(f)
-                for (dx <- -160.to(160, 40).$; dy <- -180.to(180, 30).$) yield (lx + dx, ly + dy)
+            // a named forest's region is a small patch round its name (90 to 120 pixels across on the Marsh and the Mountain, and
+            // not always under the name), so its pieces go in a column through the name, as close to it as they fit, above first; the costs below
+            // keep them off it: out to the sides they looked to be in the next clearing (2026-11-29: the Knaves in the Mountain's
+            // Sequoia, beside Pass)
+            val nameSpot = r.as[Forest].$.%(_ => forestNames).%(_.label.any)./(forestNameSpot).headOption
+
+            val column = nameSpot.$./~ { case (lx, ly) =>
+                for (dx <- $(-20, 0, 20); dy <- -240.to(240, 15).$) yield (lx + dx, ly + dy)
             }
 
-            // and, out there, off the clearings' names
-            val clearingNames = nearName.any.??(clearingNameRects)
+            // and off the clearings' names, with some room beside them
+            val clearingNames = column.any.??(clearingNameRects./(o => o.copy(x = o.x - 100, width = o.width + 200)))
 
             free.sortBy(d => -rank(d)).foreach { d =>
-                sticking +:= (Array.tabulate(60)(n => (r == LegendSpace).?((px + (math.random() * 240 - 120).toInt, py + (math.random() * 240 - 120).toInt)).|(findAnother(px, py))) ++ nearName)
-                  .sortBy { case (x, y) => ((x - px).abs * 5 + (y - py).abs) }
+                sticking +:= nameSpot./(_ => column.toArray).|(Array.tabulate(60)(n => (r == LegendSpace).?((px + (math.random() * 240 - 120).toInt, py + (math.random() * 240 - 120).toInt)).|(findAnother(px, py))))
                   .map { case (x, y) => DrawItem(d.region, d.faction, d.piece, x, y) }
+                  .sortBy { dd => nameSpot match {
+                      // by the gap between the piece and the name, below it a little farther
+                      case Some((lx, ly)) =>
+                          val o = dd.rect
+                          (dd.x - lx).abs * 5 + max(o.y - (ly + 32), (ly - 32) - (o.y + o.height)).max(0) + (dd.y > ly).??(100)
+                      case None => (dd.x - px).abs * 5 + (dd.y - py).abs
+                  } }
                   .minBy { dd =>
                     (draws ++ fixed ++ sticking).map { oo =>
                         val d = dd.rect
