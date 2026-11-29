@@ -215,7 +215,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
             case Rabbittown => { DrawRect("rabbittown", -77, -98, 154, 102) }
             case SimpleForge => { DrawRect("simple-forge", -64, -91, 128, 91) }
             case SimpleMarket => { DrawRect("simple-market", -59, -91, 118, 91) }
-            case BirdsongTower => { DrawRect("tower", -49, -145, 97, 153) }
+            case BirdsongTower => { DrawRect(game.tower.any.?("birdsong-tower-inverted").|("tower"), -49, -145, 97, 153) }
             case RoyalTree => { DrawRect("royal-tree", -53, -100, 105, 100) }
 
             case Wood => { DrawRect(pr + "wood", -45, -45, 90, 90) }
@@ -1652,8 +1652,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
                         val (x, y) = (1127, 1014)
                         fixed :+= DrawItem(r, p.faction, p.piece, x, y)
                     case BirdsongTower if r == MountainBoard.Pass && game.board == MountainBoard =>
-                        // on the Tower's spot, or beside the Tower when both are there (Map Default landmarks)
-                        val (x, y) = game.tower.has(MountainBoard.Pass).?((1020, 900)).|((1127, 1014))
+                        // on the Tower's spot, as it takes the Tower's place
+                        val (x, y) = (1127, 1014)
                         fixed :+= DrawItem(r, p.faction, p.piece, x, y)
                     case _ =>
                         saved.find(o => o.region == r && o.piece == p.piece && o.faction == p.faction) match {
@@ -6110,7 +6110,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
                 case SimpleForge => "simple-forge"
                 case SimpleMarket => "simple-market"
                 case RoyalTree => "royal-tree"
-                case _ => "tower"
+                case _ => game.tower.any.?("birdsong-tower-inverted").|("tower")
             }
 
             val now : Elem = l @@ {

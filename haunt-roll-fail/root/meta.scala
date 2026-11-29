@@ -686,9 +686,9 @@ case object SuitedLandmarkAnySuit extends GameOption with ToggleOption {
     val valueOn = "Suited landmark".hh ~ " of any suit"
 }
 
-// On the Mountain map the Birdsong Tower starts in the Tower's clearing (Pass), where the Tower would go (owner, 2026-11-28): with Map
-// Default landmarks it stands beside the Tower, which stays (owner, 2026-11-29), otherwise it goes there when no landmark has; older
-// games had a player place it in a ruin clearing. Hidden, in RulesVersion9; it only changes setup, so running games need no switch.
+// On the Mountain map the Birdsong Tower replaces the Tower: with no landmark in the Tower's clearing (Pass) it starts there, on the
+// Tower's spot (owner, 2026-11-28 and 29); with Map Default landmarks the Tower stays there and the Birdsong Tower is placed in another
+// clearing, apart from the landmarks, drawn in inverted colors; older games had a player place it in a ruin clearing. Hidden, in RulesVersion9; it only changes setup, so running games need no switch.
 case object BirdsongTowerAtTower extends GameOption with ToggleOption {
     val group = "Card Draft"
     val valueOn = "Birdsong Tower".hh ~ " in the " ~ "Tower".hh ~ " clearing"
@@ -1551,7 +1551,7 @@ case object SimpleMarketLandmark extends SimpleLandmark {
 case object BirdsongTowerLandmark extends SimpleLandmark {
     val name = "Birdsong Tower"
     override val explain = $(
-        "Simple Landmarks".hh ~ ", with the " ~ "Tower".hh ~ " piece; placed in a clearing with a ruin and no landmark (on the " ~ "Mountain".hh ~ " map, in the " ~ "Tower".hh ~ "'s clearing, beside the " ~ "Tower".hh ~ " with " ~ "Map Default".hh ~ " landmarks).",
+        "Simple Landmarks".hh ~ ", with the " ~ "Tower".hh ~ " piece; placed in a clearing with a ruin and no landmark (on the " ~ "Mountain".hh ~ " map it replaces the " ~ "Tower".hh ~ ": it starts in the " ~ "Tower".hh ~ "'s clearing when no landmark is there; with " ~ "Map Default".hh ~ " landmarks it goes in another clearing, apart from the " ~ "Tower".hh ~ ", in inverted colors).",
         "If you rule its clearing at the start of your " ~ "Birdsong".hh ~ ", score a point."
     )
 }
@@ -2500,6 +2500,7 @@ object Meta extends MetaGame {
         ImageAsset("ruins"                ) ::
         ImageAsset("ferry"                ) ::
         ImageAsset("tower"                ) ::
+        ImageAsset("birdsong-tower-inverted") ::
         ImageAsset("lost-city"            ) ::
         ImageAsset("simple-forge"         ) ::
         ImageAsset("simple-market"        ) ::

@@ -17,6 +17,8 @@ object ReplayCheck {
     var marsh = false
     // "mountain": the Mountain map (its rubble paths) with the Twilight Council, to check Clear Path in its Evening
     var mountain = false
+    // "nolm": the Mountain map with No Landmarks in place of Map Default (with "birdsong", the Birdsong Tower takes the Tower's place)
+    var noLandmarks = false
     var exiles = false
     var oldFrogs = false
     // "hire:Forest Patrol,Street Band" (names or short codes): every game gets those hirelings
@@ -85,7 +87,7 @@ object ReplayCheck {
     )).|($[Meta.O](
         AutumnMap, DefaultClearings, SetupTypeCorners, MixedDeck, AdSetBuffOn, NoHirelings,
         FerryLandmark, LostCityLandmark, SeatingGiven, FactionSeatingGiven, SetupOrderPriority, CardDraftStandard,
-    ))).flatMap(o => fanMap match {
+    ))).map(o => (noLandmarks && o == MapDefaultLandmarks).?[Meta.O](NoLandmarks).|(o)).flatMap(o => fanMap match {
         case Some(m) => o match {
             case AutumnMap => $(m)
             case DefaultClearings => $(AllRandomClearings)
@@ -207,6 +209,7 @@ object ReplayCheck {
         val games = args.lift(0)./(_.toInt).|(6)
         marsh = args.exists(_.startsWith("marsh"))
         mountain = args.exists(_.startsWith("mountain"))
+        noLandmarks = args.contains("nolm")
         exiles = args.contains("exiles")
         squires = args.contains("squires")
         franken = args.contains("franken")
