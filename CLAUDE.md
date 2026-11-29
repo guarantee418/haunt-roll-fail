@@ -1455,7 +1455,7 @@ server. No session can reach the server, and none needs to.
   comments give the Law of Root diagram numbers. The seven forests are named after wetland trees and woods (owner,
   2026-10-17): Alder (north-west), Willow (west), Osier (north), Cypress (centre), Tamarack (east), Mangrove
   (south-west, by the Delta) and Carr (south); only their labels, so saved games are unchanged. The names are drawn on
-  the map at the forests' centres, under the pieces (`drawForestNames` in `root/ui.scala`). The Autumn, Winter, Lake,
+  the map at the forests' centres, under the pieces (`drawForestNames` in `root/ui.scala`), which are placed off them (`forestNameRects` with the overlays in `drawMap`; where a forest's region is a small patch, as on the Marsh, they may go just round the name, off the clearing names, `clearingNameRects`; 2026-11-29: relics, Knaves and the Vagabond covered them). The Autumn, Winter, Lake,
   Mountain and Gorge maps got the same that day: their unnamed forests (and the Gorge's, once compass points) are named
   after trees (Maple, Fir, Linden, Cedar, Mesquite, ...), the old names (Witchwood, Deadwood, Mirkwood, Acres Wild,
   Heart of Oak, Liar Wind, Nada Moonshine) stay, and `Board.forestLabel` places a name where `center` picks at random
