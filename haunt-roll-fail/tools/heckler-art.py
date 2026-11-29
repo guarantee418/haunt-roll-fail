@@ -7,7 +7,7 @@
 #                                                2026-11-25), to upload by hand
 #   webp2/lfg/webhooks/heckler-ratatoskr.png     Ratatoskr's avatar: the painting of the glowing-eyed squirrel on a branch Gman sent
 #                                                (2026-11-29, 1920x1080, kept in the project files, not here), cut square round the
-#                                                squirrel (256); only with the painting's path. It was the Squirrel Clan's emblem
+#                                                squirrel, in a gold ring (256); only with the painting's path. It was the Squirrel Clan's emblem
 #                                                (heckler-nort.png until then; a new name, as Discord keeps an avatar URL's picture)
 # Run from the repository root: python3 haunt-roll-fail/tools/heckler-art.py [<ratatoskr painting>]
 import math
@@ -407,8 +407,18 @@ def ratatoskr(picture):
     im = Image.open(picture).convert("RGB")
     sx, sy = im.width / 1920, im.height / 1080
     cx, cy, h = 770 * sx, 485 * sy, 350 * sy      # the squirrel, tail to paws, with room for Discord's round crop
-    sq = im.crop((round(cx - h), round(cy - h), round(cx + h), round(cy + h))).resize((256, 256), Image.LANCZOS)
-    sq.save(os.path.join(BASE, "lfg/webhooks/heckler-ratatoskr.png"), optimize=True)
+    size = 1024                                    # drawn large, then shrunk, for smooth ring edges
+    sq = im.crop((round(cx - h), round(cy - h), round(cx + h), round(cy + h))).resize((size - 112, size - 112), Image.LANCZOS)
+    # a gold ring round it, as the Court Crow's badge has (asked for on 2026-11-29)
+    out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(out)
+    d.ellipse((8, 8, size - 8, size - 8), fill=(140, 104, 34, 255))
+    d.ellipse((24, 24, size - 24, size - 24), fill=(214, 172, 74, 255))
+    d.ellipse((48, 48, size - 48, size - 48), fill=(140, 104, 34, 255))
+    mask = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(mask).ellipse((56, 56, size - 56, size - 56), fill=255)
+    out.paste(sq, (56, 56), mask.crop((56, 56, size - 56, size - 56)))
+    out.resize((256, 256), Image.LANCZOS).save(os.path.join(BASE, "lfg/webhooks/heckler-ratatoskr.png"), optimize=True)
 
 
 if __name__ == "__main__":
