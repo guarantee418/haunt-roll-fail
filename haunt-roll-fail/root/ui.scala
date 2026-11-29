@@ -1652,7 +1652,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
                         val (x, y) = (1127, 1014)
                         fixed :+= DrawItem(r, p.faction, p.piece, x, y)
                     case BirdsongTower if r == MountainBoard.Pass && game.board == MountainBoard =>
-                        val (x, y) = (1127, 1014)
+                        // on the Tower's spot, or beside the Tower when both are there (Map Default landmarks)
+                        val (x, y) = game.tower.has(MountainBoard.Pass).?((1020, 900)).|((1127, 1014))
                         fixed :+= DrawItem(r, p.faction, p.piece, x, y)
                     case _ =>
                         saved.find(o => o.region == r && o.piece == p.piece && o.faction == p.faction) match {
