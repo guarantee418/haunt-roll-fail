@@ -5,8 +5,11 @@
 #   webp2/lfg/server-emoji/root_crowjester.png   the same crow for a Discord server emoji (128, transparent), to upload by hand
 #   webp2/lfg/server-emoji/root_jestercan.png    the capped crow peeking out of a trash can, lid up (128, transparent; asked for on
 #                                                2026-11-25), to upload by hand
-#   webp2/lfg/webhooks/heckler-nort.png          Ratatoskr's avatar: the Squirrel Clan's emblem (nort/images/clan/squirrel.webp) as a PNG
-# Run from the repository root: python3 haunt-roll-fail/tools/heckler-art.py
+#   webp2/lfg/webhooks/heckler-ratatoskr.png     Ratatoskr's avatar: the painting of the glowing-eyed squirrel on a branch Gman sent
+#                                                (2026-11-29, 1920x1080, kept in the project files, not here), cut square round the
+#                                                squirrel (256); only with the painting's path. It was the Squirrel Clan's emblem
+#                                                (heckler-nort.png until then; a new name, as Discord keeps an avatar URL's picture)
+# Run from the repository root: python3 haunt-roll-fail/tools/heckler-art.py [<ratatoskr painting>]
 import math
 import os
 from PIL import Image, ImageDraw, ImageFilter
@@ -378,8 +381,6 @@ def main():
     os.makedirs(os.path.join(BASE, "lfg/server-emoji"), exist_ok=True)
     emoji.resize((128, 128), Image.LANCZOS).save(os.path.join(BASE, "lfg/server-emoji/root_crowjester.png"), optimize=True)
     os.makedirs(os.path.join(BASE, "lfg/webhooks"), exist_ok=True)
-    sq = Image.open(os.path.join(BASE, "nort/images/clan/squirrel.webp")).convert("RGBA")
-    sq.resize((256, 256), Image.LANCZOS).save(os.path.join(BASE, "lfg/webhooks/heckler-nort.png"), optimize=True)
     bare = crow(with_collar=False)
     bin_ = edged(fit(can(bare), 512, 12))
     bin_.resize((128, 128), Image.LANCZOS).save(os.path.join(BASE, "lfg/server-emoji/root_jestercan.png"), optimize=True)
@@ -402,5 +403,17 @@ def main():
     can_gif(lambda r: cache.setdefault(r, pad(scene(r))))
 
 
+def ratatoskr(picture):
+    im = Image.open(picture).convert("RGB")
+    sx, sy = im.width / 1920, im.height / 1080
+    cx, cy, h = 770 * sx, 485 * sy, 350 * sy      # the squirrel, tail to paws, with room for Discord's round crop
+    sq = im.crop((round(cx - h), round(cy - h), round(cx + h), round(cy + h))).resize((256, 256), Image.LANCZOS)
+    sq.save(os.path.join(BASE, "lfg/webhooks/heckler-ratatoskr.png"), optimize=True)
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    if len(sys.argv) > 1:
+        ratatoskr(sys.argv[1])
+    else:
+        main()

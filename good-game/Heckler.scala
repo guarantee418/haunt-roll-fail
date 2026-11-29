@@ -12,7 +12,7 @@ import java.nio.file.Files
 //
 // The hecklers, one a game, each in its own setting:
 //   Root              the Court Crow: a Corvid in a jester's cap (art by haunt-roll-fail/tools/heckler-art.py, served from /art/)
-//   Northgard         Ratatoskr (the Squirrel Clan's emblem), the squirrel of Norse myth who runs up and down Yggdrasil carrying insults between the eagle at
+//   Northgard         Ratatoskr (a painting of a glowing-eyed squirrel on a branch, 2026-11-29; the Squirrel Clan's emblem before), the squirrel of Norse myth who runs up and down Yggdrasil carrying insults between the eagle at
 //                     the top (Vedrfolnir) and the dragon at the roots (Nidhogg); so his jabs are what "the eagle says"
 //   Pincer            the Pamphleteer, an 18th-century broadsheet satirist
 //   Company of Heroes the Assault Specialist (the Sergeant Major until 2026-11-27), over the field radio
@@ -760,7 +760,7 @@ object Heckler {
             "{name}, the Woodland has grown a new forest waiting for you. Several, actually.")))
 
     // NORTHGARD: Ratatoskr, carrying the eagle's insults down Yggdrasil (a library equal to the crow's, 2026-11-26, asked for)
-    val ratatoskr = Voice("Ratatoskr", "lfg/webhooks/heckler-nort.png", Map(
+    val ratatoskr = Voice("Ratatoskr", "lfg/webhooks/heckler-ratatoskr.png", Map(
         "turn" -> List(
             "Up the tree and down again, {name}! The eagle says it's your turn, and that you'd better not waste it.",
             "{name}! The eagle at the top of Yggdrasil says it has seen better clans. It names several. Your turn.",
