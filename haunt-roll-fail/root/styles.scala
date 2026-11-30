@@ -269,6 +269,7 @@ package object elem {
 
         object fund extends CustomStyle(width("1.5ch"), height("2.0ch"), objectFit("contain"), vertical.align("middle"), padding.left("0.25ch"), padding.right("0.25ch"))
         object piece extends CustomStyle(width("3.0ch"), height("3.0ch"), objectFit("contain"), vertical.align("middle"), padding.left("0.25ch"), padding.right("0.25ch"), padding.top("0.25ch"), padding.bottom("0.25ch"))
+        object regionpiece extends CustomStyle(width("4.0ch"), height("4.0ch"), objectFit("contain"), vertical.align("middle"), padding.left("0.25ch"), padding.right("0.25ch"))
         object widepiece extends CustomStyle(width("4.0ch"), height("3.0ch"), objectFit("contain"), vertical.align("middle"), padding.left("0.25ch"), padding.right("0.25ch"), padding.top("0.25ch"), padding.bottom("0.25ch"))
         object warrior extends CustomStyle(width("3.0ch"), height("4.0ch"), objectFit("contain"), vertical.align("middle"), padding.left("0.25ch"), padding.right("0.25ch"))
 
