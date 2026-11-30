@@ -258,6 +258,11 @@ case class ReturnToWoodAction(self : Faction, c : Clearing, e : Expedition, p : 
 // the ruled clearings once for all its relics (game.silverTongueWholeRecover), then goes on with then
 case class SilverTongueWholeRecoverAction(then : ForcedAction) extends ForcedAction with SkipValidate
 
+// A one-time fix added to a live game's log by hand: puts the Keepers' cards l from hand into the retinue columns r (one each),
+// then goes on with then. Wood against Victory, 2026-11-30: the Keepers skipped adding cards in Evening, and a ranked game
+// can't be undone past the draw that followed.
+case class RetinueFixAction(self : Expedition, l : $[Card], r : $[Retinue], then : ForcedAction) extends ForcedAction with SkipValidate
+
 object ExpeditionExpansion extends FactionExpansion[Expedition] {
     val OrderingDie = Die.range(0 -> 999999)
 
@@ -266,6 +271,14 @@ object ExpeditionExpansion extends FactionExpansion[Expedition] {
     def perform(action : Action, soft : Void)(implicit game : Game) = action @@ {
         case SilverTongueWholeRecoverAction(then) =>
             game.silverTongueWholeRecover = true
+
+            then
+
+        case RetinueFixAction(f, l, r, then) =>
+            l.lazyZip(r).foreach { (d, q) =>
+                f.hand --> d --> f.retinue(q)
+                f.log("added", d, "to", q)
+            }
 
             then
 
