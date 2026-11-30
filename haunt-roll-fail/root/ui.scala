@@ -1059,11 +1059,13 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
         // that can be tapped is under the water's info too (2026-11-27: a Knaves move into Witchwood, by the river, couldn't be tapped)
         pileTargets.find { case (px, py, pw, ph, _) => x >= px && x < px + pw && y >= py && y < py + ph }./ { case (_, _, _, _, target) => target } match {
             case Some(target) => onClick(target)
+            // with no choice about it, a clearing or a forest shows what is in it, the water before a forest (2026-11-30, asked for)
             case None => clearingAt(x, y) match {
-                case Some(c) => tapClearing(c)
-                case None => forestAt(x, y).%(tappable.has) match {
-                    case Some(f) => tapClearing(f)
-                    case None => waterAt(x, y).foreach(onClick)
+                case Some(c) if tappable.has(c) || tapMarked.has(c) => tapClearing(c)
+                case Some(c) => onClick(("view-region", c))
+                case None => forestAt(x, y) match {
+                    case Some(f) if tappable.has(f) || tapMarked.has(f) => tapClearing(f)
+                    case f => waterAt(x, y).orElse(f./(f => ("view-region", f))).foreach(onClick)
                 }
             }
         }
@@ -1089,17 +1091,43 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
         game.clearings.but(LegendSpace)./(c => c -> center(c)).%{ case (_, (cx, cy)) => (cx - x) * (cx - x) + (cy - y) * (cy - y) < 230 * 230 }
             .sortBy { case (_, (cx, cy)) => (cx - x) * (cx - x) + (cy - y) * (cy - y) }.headOption./(_._1)
 
-    // The forest at (x, y) on the map: the region of the map-regions image its centre is in
+    // The forest at (x, y) on the map: anywhere in its woods (2026-11-30, asked for; it was only the small patch of the
+    // map-regions image round its centre, the size of its name on the Marsh and the Mountain): the region of the map-regions
+    // image its centre is in, else the forest whose clearings, taken in turn round its centre, enclose the point (the
+    // nearest centre if several do), else, on the map's edge where the woods run past the clearings, the nearest forest
+    // centre within 450 pixels
     def forestAt(x : Double, y : Double) : |[Forest] = {
         val px = x.toInt
         val py = y.toInt
         if (px < 0 || py < 0 || px >= place.length || py >= place(0).length)
             None
-        else
-            game.board.forests.find { f =>
+        else {
+            val forests = game.board.forests
+
+            def dist(f : Forest) = center(f).use { case (cx, cy) => math.hypot(x - cx, y - cy) }
+
+            def encloses(f : Forest) : Boolean = {
+                val (fx, fy) = center(f)
+                val around = game.board.fromForest(f)./(center).sortBy { case (cx, cy) => math.atan2(cy - fy, cx - fx) }
+                around.num >= 3 && {
+                    var inside = false
+                    around.indices.foreach { i =>
+                        val (ax, ay) = around(i)
+                        val (bx, by) = around((i + 1) % around.num)
+                        if ((ay > y) != (by > y) && x < ax + (bx - ax) * (y - ay) / (by - ay + 0.0))
+                            inside = !inside
+                    }
+                    inside
+                }
+            }
+
+            forests.find { f =>
                 val (cx, cy) = center(f)
                 cx >= 0 && cy >= 0 && cx < place.length && cy < place(0).length && place(cx)(cy) == place(px)(py)
             }
+            .orElse(forests.%(encloses).some./(_.minBy(dist)))
+            .orElse(forests.some./(_.minBy(dist)).%(f => dist(f) < 450))
+        }
     }
 
     // A choice's own clearings (and forests, which a move can go to): those it names one by one, and those in its lists
@@ -6315,6 +6343,44 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
                 ) ~
                 line("Each time every player has taken a turn, a die is rolled and the blizzard moves to one of its", game.board.blizzard.num.toString, "spots at random (it may stay where it is):") ~
                 spots./(_.div(xstyles.info)(xstyles.xx)(xstyles.chm)(xstyles.chp)(xstyles.thu)(styles.extrachp)).merge
+            ), onClick)
+
+        // what is in a clearing or a forest, tapped on the map with no choice about it (2026-11-30, asked for): its pieces by
+        // faction, drawn as on the map (so face-down relics, plots and insight stay face down), who rules it, its building
+        // slots and what it is next to
+        case ("view-region", r : Region) =>
+            def line(e : Elem) = e.div(xstyles.info)(xstyles.xx)(xstyles.chm)(xstyles.chp)(xstyles.thu)(styles.extrachp)
+            def names(l : $[Elem]) = l.some./(l => game.desc(l.commaAnd)).|("none".txt)
+
+            val figures = currentGame.ui.graveyard.?(game.graveyard.get(r).|(Nil)).|(game.displayRegion(r))
+            val owners = figures./(_.faction).distinct
+
+            val pieces = owners./{ f =>
+                val mine = figures.%(_.faction == f)./(_.piece).distinct./{ p =>
+                    val n = figures.count(o => o.faction == f && o.piece == p)
+                    Image(DrawItem(r, f, p, 0, 0).icon.key, styles.regionpiece) ~ (n > 1).?(("×" + n).hl).|(Empty) ~ " " ~ (f == Neutral).?(p.name.hl).|(p.of(f))
+                }
+                line((f == Neutral).?("On the map".hh).|(f.elem) ~ ": " ~ mine.reduce(_ ~ ", " ~ _))
+            }
+
+            val body = r @@ {
+                case c : Clearing =>
+                    val rulers = factions.%(game.states.contains).%(_.rules(c))
+                    line("Clearing".hh ~ (game.mapping.get(c)./(_./(_.elem)).|($).some./(l => ", " ~ l.reduce(_ ~ " and " ~ _)).|(Empty))) ~
+                    line("Ruled by".hh ~ ": " ~ names(rulers./(_.elem))) ~
+                    line("Building slots".hh ~ ": " ~ game.slots(c).hl ~ ", free " ~ game.freeSlots(c).hl) ~
+                    line("Adjacent clearings".hh ~ ": " ~ names(game.connected(c)./(_.elem))) ~
+                    line("Forests beside it".hh ~ ": " ~ names(game.board.forests.%(f => game.board.fromForest(f).has(c))./(_.elem)))
+                case f : Forest =>
+                    line("Forest".hh) ~
+                    line("Clearings around it".hh ~ ": " ~ names(game.fromForest(f)./(_.elem)))
+                case _ => Empty
+            }
+
+            showOverlay(overlayScrollX(
+                r.elem.div ~
+                body ~
+                pieces.some./(_.merge).|(line("Nothing is here".txt))
             ), onClick)
 
         case ("notifications", Some(f : Faction)) =>
