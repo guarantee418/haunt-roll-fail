@@ -1766,11 +1766,32 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
             val nameSpot = r.as[Forest].$.%(_ => forestNames).%(_.label.any)./(forestNameSpot).headOption
 
             val column = nameSpot.$./~ { case (lx, ly) =>
-                for (dx <- $(-20, 0, 20); dy <- -240.to(240, 15).$) yield (lx + dx, ly + dy)
+                for (dx <- $(-40, -20, 0, 20, 40); dy <- -240.to(240, 15).$) yield (lx + dx, ly + dy)
             }
 
             // and off the clearings' names, with some room beside them
             val clearingNames = column.any.??(clearingNameRects./(o => o.copy(x = o.x - 100, width = o.width + 200)))
+
+            // and in the woods: off the clearings round the forest and the paths between them, taken as straight lines from
+            // centre to centre (2026-11-30: the Mountain's Bristlecone relic sat on the Valley - Ridge path, and the Harrier
+            // over Lodgepole's name looked to be in Ledge)
+            val around = column.any.??(r.as[Forest].$./~(f => game.board.fromForest(f)))
+            val aroundPaths = around./~(a => around.%(b => b.id > a.id && game.board.connected(a).has(b))./(b => (center(a), center(b))))
+
+            def offWoods(o : DrawRect) : Double = {
+                val x = o.x + o.width / 2.0
+                val y = o.y + o.height / 2.0
+
+                def near(d : Double, reach : Double) = (1 - d / reach).max(0) * 4
+
+                around./(c => center(c).use { case (cx, cy) => near(math.hypot(x - cx, y - cy), 230) }).sum +
+                aroundPaths./ { case ((ax, ay), (bx, by)) =>
+                    val dx = bx - ax
+                    val dy = by - ay
+                    val t = (((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy + 0.0)).max(0).min(1)
+                    near(math.hypot(x - ax - t * dx, y - ay - t * dy), 110)
+                }.sum
+            }
 
             free.sortBy(d => -rank(d)).foreach { d =>
                 sticking +:= nameSpot./(_ => column.toArray).|(Array.tabulate(60)(n => (r == LegendSpace).?((px + (math.random() * 240 - 120).toInt, py + (math.random() * 240 - 120).toInt)).|(findAnother(px, py))))
@@ -1791,7 +1812,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
                         val s = (w > 0 && h > 0).?(w * h).|(0)
                         s * (1.0 / (o.width * o.height) + 1.0 / (d.width * d.height))
                     }.sum + flag./(f => overlap(dd.rect, f) * 3.0 / (dd.rect.width * dd.rect.height)).|(0.0) +
-                    (overlays ++ clearingNames)./(o => overlap(dd.rect, o)).sum * 10.0 / (dd.rect.width * dd.rect.height)
+                    (overlays ++ clearingNames)./(o => overlap(dd.rect, o)).sum * 10.0 / (dd.rect.width * dd.rect.height) +
+                    (if (around.any) offWoods(dd.rect) else 0.0)
                 }
             }
 
