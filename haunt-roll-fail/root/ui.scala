@@ -1766,7 +1766,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
             val nameSpot = r.as[Forest].$.%(_ => forestNames).%(_.label.any)./(forestNameSpot).headOption
 
             val column = nameSpot.$./~ { case (lx, ly) =>
-                for (dx <- $(-40, -20, 0, 20, 40); dy <- -240.to(240, 15).$) yield (lx + dx, ly + dy)
+                for (dx <- $(-40, -20, 0, 20, 40); dy <- -165.to(165, 15).$) yield (lx + dx, ly + dy)
             }
 
             // and off the clearings' names, with some room beside them
@@ -1778,13 +1778,17 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
             val around = column.any.??(r.as[Forest].$./~(f => game.board.fromForest(f)))
             val aroundPaths = around./~(a => around.%(b => b.id > a.id && game.board.connected(a).has(b))./(b => (center(a), center(b))))
 
+            // and not far from the name: away from the paths it went to the map's edge (2026-11-30: Autumn's Maple relic and Cheat
+            // in the cliffs over Creek), so the column is shorter and every step past 80 pixels from the name costs
             def offWoods(o : DrawRect) : Double = {
                 val x = o.x + o.width / 2.0
                 val y = o.y + o.height / 2.0
 
                 def near(d : Double, reach : Double) = (1 - d / reach).max(0) * 4
 
-                around./(c => center(c).use { case (cx, cy) => near(math.hypot(x - cx, y - cy), 230) }).sum +
+                val far : Double = nameSpot./ { case (lx, ly) => (math.hypot(x - lx, y - ly) - 80).max(0) / 50 }.|(0.0)
+
+                far + around./(c => center(c).use { case (cx, cy) => near(math.hypot(x - cx, y - cy), 230) }).sum +
                 aroundPaths./ { case ((ax, ay), (bx, by)) =>
                     val dx = bx - ax
                     val dy = by - ay
