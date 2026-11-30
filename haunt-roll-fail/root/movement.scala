@@ -108,9 +108,10 @@ case object TunnelRoads extends Transport {
         case (f : InvasiveCCC, o : Clearing) => f.at(o).of[PeacefulCCC].any
         case (f : InvasiveBBB, o : Clearing) => f.at(o).use(l => l.of[PeacefulBBB].any || l.of[MilitantBBB].any)
         case (f : InvasiveAAA, o : Clearing) => f.at(o).of[PeacefulAAA].any || (f.has(FrogEngineers) && f.at(o).of[MilitantAAA].any)
-        // Homeland: the Lilypad Diaspora crafts with its enclaves, the Twilight Council with its assemblies (2026-11-30: no Tunnels move between Diaspora enclaves)
+        // Homeland: the Lilypad Diaspora crafts with its enclaves, the Twilight Council with its assemblies, the Knaves with their acclaim (2026-11-30: no Tunnels move between Diaspora enclaves)
         case (f : InvasiveEEE, o : Clearing) => f.at(o).of[EnclaveEEE].any
         case (f : Council, o : Clearing) => f.at(o).of[CouncilAssembly].any
+        case (f : Knaves, o : Clearing) => f.at(o).has(Acclaim)
         case _ => false
     }
 
