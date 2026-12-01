@@ -867,12 +867,28 @@
             .rk-tier-stone .rk-tier-letter { background: linear-gradient(135deg, #a8a49a, #5e5b54); color: #121210; }
             .rk-tier-wood { border-color: #7a5634; background-color: #1e160e; }
             .rk-tier-wood .rk-tier-letter { background: linear-gradient(135deg, #b58556, #6a4526); color: #140d06; }
+            /* Company of Heroes' leagues (CoH3's; iron and gold above) */
+            .rk-tier-challenger { border-color: #d0453a; background-color: #2a1210; color: #ffd9c8; }
+            .rk-tier-challenger .rk-tier-letter { background: radial-gradient(circle at 35% 30%, #ffb08a, #b3261e); color: #1c0806; }
+            .rk-tier-silver { border-color: #a9b3bc; background-color: #1c1f22; color: #e6ecf0; }
+            .rk-tier-silver .rk-tier-letter { background: linear-gradient(135deg, #eef2f5, #8a949c); color: #12161a; }
+            .rk-tier-bronze { border-color: #a8693a; background-color: #22160d; }
+            .rk-tier-bronze .rk-tier-letter { background: linear-gradient(135deg, #e0a070, #8a4e24); color: #160c05; }
+            .rk-tier-brass { border-color: #9c8c3c; background-color: #1f1c0d; }
+            .rk-tier-brass .rk-tier-letter { background: linear-gradient(135deg, #d6c36a, #7a6a22); color: #151206; }
+            .rk-tier-placement { padding: 0.15ex 0.9ex; border-style: dashed; border-color: #555555; background: none; color: #8c8c8c; }
             .rk-title { align-self: flex-start; color: #c9b98f; font-size: 78%; letter-spacing: 0.06em; text-transform: uppercase; }
             .rk-title-big { align-self: center; font-size: 92%; }
 
             .rk-row.rk-lb, .rk-lb-head {
                 grid-template-columns: 2.2em 5.4em minmax(0, 1fr) 4.2em 2.6em 2.6em 3.2em 3em 2.8em;
                 column-gap: 0.9ex;
+            }
+            /* Company of Heroes' leagues are longer ("Challenger 1"): a wider column, and no letter, as the name says it */
+            body[data-meta=tactics] .rk-row.rk-lb > .rk-tier { padding-left: 0.8ex; }
+            body[data-meta=tactics] .rk-row.rk-lb > .rk-tier > .rk-tier-icon { display: none; }
+            @media (min-width: 641px) {
+                body[data-meta=tactics] .rk-row.rk-lb, body[data-meta=tactics] .rk-lb-head { grid-template-columns: 2.2em 6.4em minmax(0, 1fr) 4.2em 2.6em 2.6em 3.2em 3em 2.8em; }
             }
             .rk-row.rk-lb > .rk-lb-c { font-size: 92%; }
             .rk-row.rk-lb > .rk-lb-c { justify-self: end; color: #c9c3b6; }

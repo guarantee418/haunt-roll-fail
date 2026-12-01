@@ -76,6 +76,27 @@ object Meta extends MetaGame { mmm =>
     override def rankingSides(g : G, winners : $[Any]) = Online.rankSides(g, winners)
     override def rankingSeat(g : G, f : F) = Online.rankSeat(g, f)
     override def rankingFan(g : G) = Online.rankFan(g)
+    // The ladder's leagues follow Company of Heroes 3's ranked play (asked for on 2026-12-01; coh3stats.com's wiki, "Ranking Tiers and
+    // Leagues", patch 3.0.3): Brass, Bronze, Iron, Silver and Gold, three tiers each, at its Elo thresholds (1000, where ratings start
+    // here, is Bronze 2 there too), and Challenger 5 to 1 at 1600+ for the top of the ladder: the game's top 50 (#1, 2-5, 6-10, 11-25,
+    // 26-50), here the first five places, as the ladder is small; Placement until the provisional games are played (the game's 10 there)
+    override def rankingTiers = {
+        def ch(n : Int, note : String) = RankingTier("Challenger " + n, |(1600), note, None, |("challenger"), |(n))
+        def t(league : String, n : Int, min : |[Double], note : String) = RankingTier(league + " " + n, min, note, None, |(league.toLowerCase))
+        $(
+            ch(1, "The top of the ladder"), ch(2, "Second place at 1600 or more"), ch(3, "Third place at 1600 or more"), ch(4, "Fourth place at 1600 or more"), ch(5, "Fifth place at 1600 or more"),
+            t("Gold", 1, |(1600), "1600 or more, outside the top five"), t("Gold", 2, |(1500), "1500 to 1599"), t("Gold", 3, |(1400), "1400 to 1499"),
+            t("Silver", 1, |(1350), "1350 to 1399"), t("Silver", 2, |(1300), "1300 to 1349"), t("Silver", 3, |(1250), "1250 to 1299"),
+            t("Iron", 1, |(1200), "1200 to 1249"), t("Iron", 2, |(1150), "1150 to 1199"), t("Iron", 3, |(1100), "1100 to 1149"),
+            t("Bronze", 1, |(1050), "1050 to 1099"), t("Bronze", 2, |(1000), "1000 to 1049, where everyone starts"), t("Bronze", 3, |(800), "800 to 999"),
+            t("Brass", 1, |(600), "600 to 799"), t("Brass", 2, |(300), "300 to 599"), t("Brass", 3, None, "Under 300"))
+    }
+    override def rankingTierWord = "League"
+    override def rankingUnplaced = |("Placement")
+    override def rankingModes = true
+    override def rankingModeNames = $("1v1", "2v2", "3v3", "FFA", "Teams")
+    override def rankingTiersNote(provisional : Int, start : Double) = |("The leagues are Company of Heroes 3's: Brass, Bronze, Iron, Silver and Gold, each with three tiers (3 the lowest), at the game's Elo thresholds, and Challenger at 1600 or more for the top of the ladder (the game's top 50; here the first five places, Challenger 1 the first). Everyone starts at " + start.round + ", Bronze 2, and plays " + provisional + " rated games to be placed (the game's 10); until then a rating is provisional, shows a ? and the league says Placement.")
+    override def rankingNotTracked = |("A ladder for each faction and each mode, rank decay and seasons: one rating per player counts every rated game; pick a mode to see a ladder of its games only.")
     override def rankingSetup(g : G) = $("M" -> g.options.of[MapChoice].single./(_.map.name).|(MoroRiver.name))
     override def overviewIcons = MapChoice.all./(c => c.toString -> ("coh_" + c.toString.toLowerCase.stripSuffix("map")))
     override def overview(g : G) = overviewOptions(g.options./(writeOption)) ++ g.setup./~(f => glyph(f))

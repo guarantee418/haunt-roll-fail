@@ -164,6 +164,13 @@ trait MetaBase {
     def rankingTiers : $[RankingTier] = $
     // what a tier is called ("Tier", Northgard's "League")
     def rankingTierWord : String = "Tier"
+    // what a provisional player's tier shows (Company of Heroes' "Placement"; none: a dash)
+    def rankingUnplaced : |[String] = None
+    // the Codex's note on the tiers and its "Not tracked here" (none: the ones written for Root and Northgard)
+    def rankingTiersNote(provisional : Int, start : Double) : |[String] = None
+    def rankingNotTracked : |[String] = None
+    // the modes the ladder can be filtered by, when rankingModes (a mode the games have; "Teams" takes any other teams)
+    def rankingModeNames : $[String] = $("1v1", "2v2", "FFA", "Teams")
     // titles by wins, lowest first (Northgard's player ranks)
     def rankingTitles : $[(String, Int)] = $
     // the ladder and stats can be filtered by mode (1v1, 2v2, free-for-all, teams), as Northgard's ranked play is
@@ -483,8 +490,16 @@ trait MetaBots extends MetaBase {
 
 
 // A tier of the rankings page (MetaGame.rankingTiers): its name, the lowest rating in it (None: the bottom tier), a line about it
-// and its icon among the game's images
-case class RankingTier(name : String, min : |[Double], note : String, icon : |[String])
+// and its icon among the game's images; style names its colours ("rk-tier-<style>", else its name), top keeps it to the ladder's
+// first places among the players rated at least its min (Company of Heroes' Challenger, the top of the ladder at 1600+)
+case class RankingTier(name : String, min : |[Double], note : String, icon : |[String], style : |[String] = None, top : |[Int] = None)
+
+object RankingTier {
+    // a player's tier: the first one, best first, whose min the rating reaches and whose top their place (0 the first) is within;
+    // place: among the players past the provisional games, by rating
+    def of(tiers : $[RankingTier], rating : Double, place : Int) : |[RankingTier] =
+        tiers.find(t => t.min.forall(rating >= _) && t.top.forall(place < _))
+}
 
 // A seat of a finished ranked game (MetaGame.rankingSeat)
 object RankingSeat {
