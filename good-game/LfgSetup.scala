@@ -321,7 +321,7 @@ object LfgSetup {
         "DuskDeck" -> "🌅", "DarkDeck" -> "💀", "FrankenDeck" -> "🧟", "SorceryDeck" -> "🔮", "UpstartsDeck" -> "🐣", "ActionBooster" -> "⚡",
         "RandomOfficialMap" -> "🎲", "RandomMap" -> "🎲", "AllRandomClearings" -> "🎲", "DefaultClearings" -> "🌲", "ConnectedClearings" -> "🔗",
         "NoClustersClearings" -> "✳️", "SuitPairsClearings" -> "👯", "ThreeFourFiveClearings" -> "🔢", "MixedDeck" -> "🔀",
-        "MapDefaultLandmarks" -> "🗺️", "MountainSuitedLandmark" -> "⛰️", "NoLandmarks" -> "🚫", "NoHirelings" -> "🚫",
+        "MapDefaultLandmarks" -> "🗺️", "MountainSuitedLandmark" -> "⛰️", "MountainBirdsongTower" -> "🗼", "NoLandmarks" -> "🚫", "NoHirelings" -> "🚫",
         "ThreeRandomHirelings" -> "🎲", "SelectedHirelings" -> "✅", "HirelingsByTheCard" -> "📇", "TurnOverHirelings" -> "🔄",
         "InsurgentLockOn" -> "🔒", "InsurgentLockOff" -> "🔓", "SeatingRandom" -> "🎲", "SeatingGiven" -> "📋", "TotalWarDominance" -> "⚔️",
         "BluffMode" -> "🃏", "AutoHitsAssignmentMode" -> "🤖", "LiveGameMode" -> "🟢", "OffTurnHitsPreset" -> "📋",

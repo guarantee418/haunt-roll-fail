@@ -1483,6 +1483,18 @@ case object MountainSuitedLandmark extends LandmarksOption {
     )
 }
 
+// Map Default, but on the Mountain map the Birdsong Tower (a Simple Landmark) starts in the Tower's clearing (Pass), on the Tower's
+// spot, instead of the Tower, for players who dislike the Tower (owner, 2026-12-01); root/setup.scala
+case object MountainBirdsongTower extends LandmarksOption {
+    val valueOn = "Map Default".hh ~ ", or " ~ "Birdsong Tower".hh ~ " on " ~ "Mountain".hh
+    override def forcedOff(all : $[BaseOption]) = all.of[LandmarksOption].but(this).%(_.group == this.group)
+    override val explain = $(
+        "On the " ~ "Mountain".hh ~ " map, instead of its " ~ "Tower".hh ~ ", the " ~ "Birdsong Tower".hh ~ " starts in the " ~ "Tower".hh ~ "'s clearing.",
+        "If you rule its clearing at the start of your " ~ "Birdsong".hh ~ ", score a point.",
+        "On any other map, the map's own landmarks."
+    )
+}
+
 case object NoLandmarks extends LandmarksOption {
     val valueOn = "None".hh
     override def forcedOff(all : $[BaseOption]) = all.of[LandmarksOption].but(this).%(_.group == this.group)
@@ -1490,23 +1502,23 @@ case object NoLandmarks extends LandmarksOption {
 
 case object FerryLandmark extends Landmark {
     val name = "Ferry"
-    override def forcedOff(all : $[BaseOption]) = $(MapDefaultLandmarks, MountainSuitedLandmark, NoLandmarks)
+    override def forcedOff(all : $[BaseOption]) = $(MapDefaultLandmarks, MountainSuitedLandmark, MountainBirdsongTower, NoLandmarks)
 }
 
 case object LostCityLandmark extends Landmark {
     val name = "Lost City"
-    override def forcedOff(all : $[BaseOption]) = $(MapDefaultLandmarks, MountainSuitedLandmark, NoLandmarks)
+    override def forcedOff(all : $[BaseOption]) = $(MapDefaultLandmarks, MountainSuitedLandmark, MountainBirdsongTower, NoLandmarks)
 }
 
 case object TowerLandmark extends Landmark {
     val name = "Tower"
-    override def forcedOff(all : $[BaseOption]) = $(MapDefaultLandmarks, MountainSuitedLandmark, NoLandmarks)
+    override def forcedOff(all : $[BaseOption]) = $(MapDefaultLandmarks, MountainSuitedLandmark, MountainBirdsongTower, NoLandmarks)
 }
 
 case object MouseholdLandmark extends Landmark {
     val name = "Mousehold"
     override def elem = name.styled(Mouse)
-    override def forcedOff(all : $[BaseOption]) = $(MapDefaultLandmarks, MountainSuitedLandmark, NoLandmarks)
+    override def forcedOff(all : $[BaseOption]) = $(MapDefaultLandmarks, MountainSuitedLandmark, MountainBirdsongTower, NoLandmarks)
     override val explain = $(
         "Homeland".hh ~ " landmark, placed in a " ~ "mouse".styled(Mouse) ~ " clearing.",
         "Adds the " ~ "mouse".styled(Mouse) ~ " suit to its clearing.",
@@ -1517,7 +1529,7 @@ case object MouseholdLandmark extends Landmark {
 case object FoxburrowLandmark extends Landmark {
     val name = "Foxburrow"
     override def elem = name.styled(Fox)
-    override def forcedOff(all : $[BaseOption]) = $(MapDefaultLandmarks, MountainSuitedLandmark, NoLandmarks)
+    override def forcedOff(all : $[BaseOption]) = $(MapDefaultLandmarks, MountainSuitedLandmark, MountainBirdsongTower, NoLandmarks)
     override val explain = $(
         "Homeland".hh ~ " landmark, placed in a " ~ "fox".styled(Fox) ~ " clearing.",
         "Adds the " ~ "fox".styled(Fox) ~ " suit to its clearing.",
@@ -1568,7 +1580,7 @@ case object RoyalTreeLandmark extends SimpleLandmark {
 case object RabbittownLandmark extends Landmark {
     val name = "Rabbittown"
     override def elem = name.styled(Rabbit)
-    override def forcedOff(all : $[BaseOption]) = $(MapDefaultLandmarks, MountainSuitedLandmark, NoLandmarks)
+    override def forcedOff(all : $[BaseOption]) = $(MapDefaultLandmarks, MountainSuitedLandmark, MountainBirdsongTower, NoLandmarks)
     override val explain = $(
         "Homeland".hh ~ " landmark, placed in a " ~ "rabbit".styled(Rabbit) ~ " clearing.",
         "Adds the " ~ "rabbit".styled(Rabbit) ~ " suit to its clearing.",
@@ -2013,7 +2025,7 @@ object Meta extends MetaGame {
         $(AutumnMap, WinterMap, LakeMap, MountainMap, GorgeMap, MarshMap, RandomOfficialMap, TidalMap, TundraMap, GloomMap, UrbanMap, LegendsMap, DeepWoodsMap, WastelandsMap) ++
         $(DeepWoodsSettling, WastelandsWater) ++
         $(DefaultClearings, NoClustersClearings, AllRandomClearings, SuitPairsClearings, ConnectedClearings, ThreeFourFiveClearings) ++
-        $(MapDefaultLandmarks, MountainSuitedLandmark, NoLandmarks, FerryLandmark, LostCityLandmark, TowerLandmark, MouseholdLandmark, FoxburrowLandmark, RabbittownLandmark) ++
+        $(MapDefaultLandmarks, MountainSuitedLandmark, MountainBirdsongTower, NoLandmarks, FerryLandmark, LostCityLandmark, TowerLandmark, MouseholdLandmark, FoxburrowLandmark, RabbittownLandmark) ++
         $(SimpleForgeLandmark, SimpleMarketLandmark, BirdsongTowerLandmark, RoyalTreeLandmark) ++
         legendsOptions ++
         $,
@@ -2107,7 +2119,7 @@ object Meta extends MetaGame {
         l.of[Expedition].any.$(ColumnBonusCardVP) ++
         l.of[Knaves].any.$(DoomedCaptains) ++
         l.of[Horde].any.$(SeparateItemsInRuins) ++
-        $(MapDefaultLandmarks, MountainSuitedLandmark, NoLandmarks, FerryLandmark, LostCityLandmark, TowerLandmark, MouseholdLandmark, FoxburrowLandmark, RabbittownLandmark) ++
+        $(MapDefaultLandmarks, MountainSuitedLandmark, MountainBirdsongTower, NoLandmarks, FerryLandmark, LostCityLandmark, TowerLandmark, MouseholdLandmark, FoxburrowLandmark, RabbittownLandmark) ++
         $(SimpleForgeLandmark, SimpleMarketLandmark, BirdsongTowerLandmark, RoyalTreeLandmark) ++
         $(NoHirelings, ThreeDemotedHirelings, TwoDemotedOneNormalHirelings, OneDemotedTwoNormalHirelings, ThreeNormalHirelings, ThreeRandomHirelings, SelectedHirelings) ++
         $(HirelingHirelingClash, FactionHirelingClash) ++

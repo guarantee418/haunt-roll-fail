@@ -1530,6 +1530,10 @@ server. No session can reach the server, and none needs to.
   before the hidden `SuitedLandmarkAnySuit`, in `RulesVersion3`, 2026-11-19, never drew the clearing's own suit). Air of
   Conquest was switched to it after its draft (Foxburrow), lobby and game options both, as an Adset game won't load
   when its `OptionsAction` differs from the lobby's `options` line.
+  The Landmarks choice "Map Default, or Birdsong Tower on Mountain" (`MountainBirdsongTower`; owner, 2026-12-01) plays Map Default,
+  except that on the Mountain map the Simple Landmarks' Birdsong Tower starts in the Tower's clearing (Pass), on the Tower's spot, instead
+  of the Tower (`SetupLandmarksAction` in `root/setup.scala`; a new choice, so older games are unchanged). `ReplayCheck <games> mountain
+  mtbirdsong` plays it.
 - Root has a French display language: the "Language" setting (`EnglishLanguage`,
   `FrenchLanguage` in `root/meta.scala`, shared by all the Root metas) and a "Root en français"
   entry on the main menu (`rootLanguage` in `hrf.scala`, which only saves that setting). It is
