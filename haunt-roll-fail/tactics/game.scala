@@ -2055,6 +2055,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     var opsCard : |[OpCard] = None
     var opsPicker : Faction = null
     var opsUpper = true
+    // the Maneuver Phase's turn (1 on), and the most turns it may have: the First Game Rules' four, or the top of the Operation's side
+    var turnNum = 0
+    def maxTurns = full.?(opsUpper.?(4).|(5)).|(4)
     var opsTurns = 4
     // the hex side a Heavy Vehicle, or a set-up Weapon Team, faces (0 north-east, clockwise)
     var facing = Map[Squad, Int]()
@@ -3881,10 +3884,12 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     current = f
                     cpLeft = 3
                     bonus = Map()
+                    // the Operation's side gives only the most turns it may have (4 on top, 5 at the bottom), so the log says "max"
+                    turnNum = k / teams.num + 1
                     if (full)
-                        log("Turn", (k / teams.num + 1).hl, "for", f)
+                        log("Turn", turnNum.hl, "of max", maxTurns.hl, "for", f)
                     else
-                        log("Turn", (k / teams.num + 1).hl, "of", 4.hl, "for", f)
+                        log("Turn", turnNum.hl, "of", 4.hl, "for", f)
                     ManeuverAction(f, k)
                 }
 

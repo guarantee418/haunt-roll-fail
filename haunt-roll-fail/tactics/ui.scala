@@ -126,6 +126,85 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         i
     })
 
+    // a unit's label: a green heart with its health, and in the Maneuver Phase a cube with the CP it may still take this round
+    // (ironhide on Discord, 2026-12-01: icons for both, so the CP aren't taken for health), and for a unit with Speed Dice the die's
+    // Speed face with how many are left (the Spent face once they're used, or once the unit spent a CP, as they come before any CP)
+    def statWidth(cpLeft : Option[Int], speed : Option[Int]) = 160 + cpLeft.any.??(96) + speed.any.??(104)
+
+    def statImage(health : Int, max : Int, cpLeft : Option[Int], speed : Option[Int], bg : String) = {
+        val key = "stat:" + health + "/" + max + ":" + cpLeft + ":" + speed + bg
+        textImages.getOrElse(key, {
+            val canvas = dom.document.createElement("canvas").asInstanceOf[dom.html.Canvas]
+            canvas.width = statWidth(cpLeft, speed)
+            canvas.height = 72
+            val g = canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
+            g.font = "bold 46px 'Avenir Next', 'Segoe UI', Roboto, Arial, sans-serif"
+            g.textBaseline = "middle"
+            g.textAlign = "left"
+            val hs = health + "/" + max
+            val cs = cpLeft./(_.toString).|("")
+            val hw = 44 + 6 + g.measureText(hs).width
+            val cw = cpLeft.any.?(14 + 40 + 6 + g.measureText(cs).width).|(0.0)
+            val ss = speed./(_.toString).|("")
+            val sw = speed.any.?(14 + 48 + 6 + g.measureText(ss).width).|(0.0)
+            val w = hw + cw + sw + 24
+            val x0 = (canvas.width - w) / 2 + 12
+            g.fillStyle = bg
+            g.fillRect(x0 - 12, 6, w, 60)
+
+            // the heart
+            val hx = x0 + 22
+            g.beginPath()
+            g.moveTo(hx, 58)
+            g.bezierCurveTo(hx - 4, 53, hx - 22, 42, hx - 22, 27)
+            g.bezierCurveTo(hx - 22, 13, hx - 6, 11, hx, 22)
+            g.bezierCurveTo(hx + 6, 11, hx + 22, 13, hx + 22, 27)
+            g.bezierCurveTo(hx + 22, 42, hx + 4, 53, hx, 58)
+            g.closePath()
+            g.fillStyle = "#4fd05a"
+            g.fill()
+            g.lineWidth = 3
+            g.strokeStyle = "#14181f"
+            g.stroke()
+            g.fillStyle = "#f3eee2"
+            g.fillText(hs, x0 + 50, 38)
+
+            cpLeft.foreach { n =>
+                // the cube: top, left and right faces
+                val cx = x0 + hw + 14 + 20
+                val r = 20.0
+                def face(pts : List[(Double, Double)], c : String) {
+                    g.beginPath()
+                    g.moveTo(pts.head._1, pts.head._2)
+                    pts.tail.foreach { case (x, y) => g.lineTo(x, y) }
+                    g.closePath()
+                    g.fillStyle = c
+                    g.fill()
+                    g.lineWidth = 2
+                    g.strokeStyle = "#14181f"
+                    g.stroke()
+                }
+                val (top, left, right) = (n > 0).?(("#ffe07a", "#e0a82a", "#a8741a")).|(("#a0a0a0", "#787878", "#505050"))
+                face(List((cx, 12), (cx + r, 22), (cx, 32), (cx - r, 22)), top)
+                face(List((cx - r, 22), (cx, 32), (cx, 58), (cx - r, 48)), left)
+                face(List((cx + r, 22), (cx, 32), (cx, 58), (cx + r, 48)), right)
+                g.fillStyle = "#f3eee2"
+                g.fillText(cs, cx + r + 6, 38)
+            }
+
+            speed.foreach { n =>
+                val sx = x0 + hw + cw + 14
+                g.drawImage(img((n > 0).?("face:facespeed").|("face:facespent")), sx, 12, 48, 48)
+                g.fillStyle = "#f3eee2"
+                g.fillText(ss, sx + 48 + 6, 38)
+            }
+
+            val i = new CanvasImage(canvas)
+            textImages += key -> i
+            i
+        })
+    }
+
     // sandbags along an edge of a hex
     var bagImages = Map[Int, CanvasImage]()
 
@@ -478,7 +557,12 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             val y = Board.y(h) + passenger.?(-36).|(assaulting.?(40).|(6))
             val token = scaled("token:" + u.utype.id + "-" + u.faction.id, size)
             val box = Rectangle(token.rect.x, token.rect.y, token.rect.width, token.rect.height)
-            val hp = ImageRect(textImage(game.health(u) + "/" + game.maxHealth(u), "#f3eee2", u.faction.color), Rectangle(-size * 0.28, size * 0.22, size * 0.56, size * 0.31), 0.95)
+            val cpLeft = (game.phase == "Maneuver" && passenger.not).?(math.max(0, game.cap(u) - game.cp.getOrElse(u, 0)))
+            val speed = (game.phase == "Maneuver" && passenger.not && game.speedOf(u) > 0).?(game.speedLeft(u))
+            val cw = statWidth(cpLeft, speed).toDouble
+            // the old 128 px label at 0.56 of the token, a little smaller
+            val scale = size * 0.0042
+            val hp = ImageRect(statImage(game.health(u), game.maxHealth(u), cpLeft, speed, u.faction.color), Rectangle(-cw * scale / 2, size * 0.22, cw * scale, 72 * scale), 0.95)
             val st = $[ImageRect]() ++
                 game.pinned.contains(u).$(ImageRect(new RawImage(img("status:pinned")), Rectangle(-size / 2, -size / 2, size * 0.32, size * 0.32), 1.0)) ++
                 (game.setsUp(u) && passenger.not).$(ImageRect(new RawImage(img(game.setUp.contains(u).?("status:setup").|("status:nofire"))), Rectangle(size * 0.18, -size / 2, size * 0.32, size * 0.32), 1.0)) ++
@@ -549,7 +633,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         val dice = game.lastRolls.takeRight(12)./(_.elem).merge
 
         val phase = game.phase @@ {
-            case "Maneuver" => "Maneuver".hl ~ " " ~ Option(game.current)./(f => f.elem ~ " " ~ game.cpLeft.hlb ~ " CP").|(Empty)
+            case "Maneuver" => "Maneuver".hl ~ " " ~ Option(game.current)./(f => f.elem ~ " " ~ game.cpLeft.hlb ~ " CP").|(Empty) ~
+                (game.turnNum > 0).?(Div("Turn " ~ game.turnNum.hl ~ game.full.?(" of max ").|(" of ") ~ game.maxTurns.hl)).|(Empty)
             case p => p.hl
         }
 
@@ -707,6 +792,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 Res.points./(r => line(r.icon, r.name + ": stockpile, and income each round")).merge ~
                 line(XP.icon, "Experience: 1 a round, 1 for each enemy unit you hurt, 1 for each of your units lost") ~
                 $(AI, AP, HE, Flame)./(d => line(d.icon, d.name + " damage")).merge ~
+                line("💚".txt, "Health, under each unit: what it has left of its most") ~
+                line("🟨".txt, "CP, beside the health in the Maneuver Phase: how many more the unit may take this round (3, 4 for Ranger Riflemen, one less with Slow), grayed out at 0") ~
+                line(Image("face:facespeed", styles.icon), "Speed Dice, beside the CP: free moves the unit may still take this round, before any CP (the Spent face once used)") ~
                 line(Image("status:pinned", styles.icon), "Pinned (by a machine gun): can't attack, neutralize or capture this round") ~
                 line(Image("status:setup", styles.icon), "Set up: the weapon team can fire, not move") ~
                 line(Image("status:nofire", styles.icon), "Packed up: the weapon team can move, not fire") ~
