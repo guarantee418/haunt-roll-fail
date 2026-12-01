@@ -28,6 +28,9 @@ import java.nio.file.{Files, Path, Paths}
 //   merge <name> -> <into> one player under two names (a second device that couldn't take the name, 2026-11-22): <into>, which
 //                          must be claimed, gets every key of <name> (so those devices play under it), the seats that played
 //                          under <name> move to it, and <name> is free again; <name> needn't be claimed (its seats still move)
+//   rate <game> ...        those games count toward the ratings although reported as fan content ("X:fan"), as what made them fan
+//                          was approved after (2026-11-30: a Root game of 2026-11-19 on the Tidal Flats, approved on 2026-11-22)
+//   unrate <game> ...      those games count toward no rating, as fan content (undoes "rate"); kept in rated.tsv
 // Names may have spaces; "#" starts a comment line. The files are only appended to: a release is a row with no key.
 object Ranking {
     import Backup.{esc, unesc, rows, row}
@@ -38,6 +41,8 @@ object Ranking {
     val results = dir.resolve("results.tsv")
     val codes = dir.resolve("codes.tsv")
     val requests = dir.resolve("requests.tsv")
+    // game journal, "rated" or "fan", time: the "rate" and "unrate" changes, the last row of a game wins
+    val rated = dir.resolve("rated.tsv")
     val seed = Paths.get("ranking-seed.tsv")
 
     def sha(s : String) = java.security.MessageDigest.getInstance("SHA-256").digest(s.getBytes(UTF_8)).map("%02x".format(_)).mkString
@@ -266,7 +271,17 @@ object Ranking {
                     val (user, name) = (u.takeWhile(_ != ' '), n(u.dropWhile(_ != ' ')))
                     append(seats, row(user, name.toLowerCase))
                     "seat " + user + " counts as " + name
-                case _ => "not done: not a change (release, rename, merge, seat or key)"
+                case (w @ ("rate" | "unrate"), g :: Nil) if g.nonEmpty =>
+                    val known = recorded().flatMap(_.headOption).toSet
+                    g.split("[ ,]+").toList.filter(_.nonEmpty).map { id =>
+                        if (known.contains(id)) {
+                            append(rated, row(id, if (w == "rate") "rated" else "fan", now()))
+                            id + (if (w == "rate") " rated" else " unrated")
+                        }
+                        else
+                            id + " not done: no result reported"
+                    }.mkString(", ")
+                case _ => "not done: not a change (release, rename, merge, seat, key, rate or unrate)"
             }
             line + ": " + result
         }
@@ -305,8 +320,10 @@ object Ranking {
 
         def nameOf(u : String) = seated.get(u).orElse(typedNames.get(u).map(clean(_).toLowerCase)).map(k => cc.get(k).getOrElse(typedNames.get(u).map(clean).filter(_.toLowerCase == k).getOrElse(k)))
 
+        val overrides = rows(rated).collect { case g :: v :: _ => g -> v }.toMap
+
         rr.flatMap { r =>
-            val sides = r(4).split(';').toList.filter(_.length > 2).map { s =>
+            val sides0 = r(4).split(';').toList.filter(_.length > 2).map { s =>
                 // "X:fan", a game with fan content, and a draft's "U:" and "B:" factions, as they are
                 if (s.startsWith("X:") || isList(s)) s else
                 s.take(2) + s.drop(2).split(',').toList.flatMap { t =>
@@ -314,6 +331,13 @@ object Ranking {
                     (if (u == "*") Some("*") else nameOf(u)).map(_.replace(",", " ").replace(";", " ").replace("/", " ") + t.drop(u.length))
                 }.mkString(",")
             }.filter(_.length > 2)
+
+            // a "rate" or "unrate" change overrides the fan mark the game was reported with
+            val sides = overrides.get(r(0)) match {
+                case Some("rated") => sides0.filterNot(_.startsWith("X:"))
+                case Some("fan") if !sides0.exists(_.startsWith("X:")) => sides0 :+ "X:fan"
+                case _ => sides0
+            }
 
             // a game with a bot in it counts nowhere, ratings or stats (owner, 2026-11-21): its lobby has a "bot <seat> <level>" line
             // (games before this were rated between their people, leaving the bots out); TurnPings.lobbyOf keeps the lobbies read
