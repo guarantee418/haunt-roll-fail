@@ -131,8 +131,17 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     // Speed face with how many are left (the Spent face once they're used, or once the unit spent a CP, as they come before any CP)
     def statWidth(cpLeft : Option[Int], speed : Option[Int]) = 160 + cpLeft.any.??(96) + speed.any.??(104)
 
-    def statImage(health : Int, max : Int, cpLeft : Option[Int], speed : Option[Int], bg : String) = {
-        val key = "stat:" + health + "/" + max + ":" + cpLeft + ":" + speed + bg
+    // the heart takes the colour the Building Boards print it in for the unit's kind (their G, Y, R and P): green Infantry, yellow
+    // Light Vehicles (and planes), red Heavy Vehicles, purple Emplacements (Gman, 2026-12-01: the game's own icons wherever they can be)
+    def heartColor(k : Kind) = k match {
+        case LightVehicle | Plane => "#f6ba0c"
+        case HeavyVehicle => "#c60606"
+        case Emplacement => "#64246c"
+        case _ => "#3f7e00"
+    }
+
+    def statImage(health : Int, max : Int, cpLeft : Option[Int], speed : Option[Int], heart : String, bg : String) = {
+        val key = "stat:" + health + "/" + max + ":" + cpLeft + ":" + speed + heart + bg
         textImages.getOrElse(key, {
             val canvas = dom.document.createElement("canvas").asInstanceOf[dom.html.Canvas]
             canvas.width = statWidth(cpLeft, speed)
@@ -161,11 +170,12 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             g.bezierCurveTo(hx + 6, 11, hx + 22, 13, hx + 22, 27)
             g.bezierCurveTo(hx + 22, 42, hx + 4, 53, hx, 58)
             g.closePath()
-            g.fillStyle = "#4fd05a"
-            g.fill()
-            g.lineWidth = 3
-            g.strokeStyle = "#14181f"
+            // a light rim, as the boards print it on parchment and the label is in the faction's colour
+            g.lineWidth = 6
+            g.strokeStyle = "#f3eee2"
             g.stroke()
+            g.fillStyle = heart
+            g.fill()
             g.fillStyle = "#f3eee2"
             g.fillText(hs, x0 + 50, 38)
 
@@ -562,7 +572,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             val cw = statWidth(cpLeft, speed).toDouble
             // the old 128 px label at 0.56 of the token, a little smaller
             val scale = size * 0.0042
-            val hp = ImageRect(statImage(game.health(u), game.maxHealth(u), cpLeft, speed, u.faction.color), Rectangle(-cw * scale / 2, size * 0.22, cw * scale, 72 * scale), 0.95)
+            val hp = ImageRect(statImage(game.health(u), game.maxHealth(u), cpLeft, speed, heartColor(u.utype.kind), u.faction.color), Rectangle(-cw * scale / 2, size * 0.22, cw * scale, 72 * scale), 0.95)
             val st = $[ImageRect]() ++
                 game.pinned.contains(u).$(ImageRect(new RawImage(img("status:pinned")), Rectangle(-size / 2, -size / 2, size * 0.32, size * 0.32), 1.0)) ++
                 (game.setsUp(u) && passenger.not).$(ImageRect(new RawImage(img(game.setUp.contains(u).?("status:setup").|("status:nofire"))), Rectangle(size * 0.18, -size / 2, size * 0.32, size * 0.32), 1.0)) ++
@@ -792,7 +802,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 Res.points./(r => line(r.icon, r.name + ": stockpile, and income each round")).merge ~
                 line(XP.icon, "Experience: 1 a round, 1 for each enemy unit you hurt, 1 for each of your units lost") ~
                 $(AI, AP, HE, Flame)./(d => line(d.icon, d.name + " damage")).merge ~
-                line("💚".txt, "Health, under each unit: what it has left of its most") ~
+                line("💚💛❤️💜".txt, "Health, under each unit: what it has left of its most; the heart green for Infantry, yellow for Light Vehicles, red for Heavy Vehicles, purple for Emplacements") ~
                 line("🟨".txt, "CP, beside the health in the Maneuver Phase: how many more the unit may take this round (3, 4 for Ranger Riflemen, one less with Slow), grayed out at 0") ~
                 line(Image("face:facespeed", styles.icon), "Speed Dice, beside the CP: free moves the unit may still take this round, before any CP (the Spent face once used)") ~
                 line(Image("status:pinned", styles.icon), "Pinned (by a machine gun): can't attack, neutralize or capture this round") ~
@@ -805,6 +815,18 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                     line(Image("status:splash", styles.icon), "HE Splash: the HE dice hit every unit the attacker's team sees in the target hex and around it, allies too")
                 ).|(Empty) ~
                 line(Image("status:flag-us", styles.icon), "Control Point held") ~
+                Div("Hex colors".hlb) ~
+                game.setup./(f => line(Image("hex-spawn-" + f.id, styles.icon), "Spawn Area of the " + f.name + " (tinted in its color): where its units come onto the map" + game.full.??(", and its Retreat Points"))).merge ~
+                line(Image("hex-select", styles.icon), "Outlined pale yellow: a hex you can pick for the choice on offer (doubled for the one you point at or the one the log line names)") ~
+                line(Image("hex-target", styles.icon), "Outlined red: a unit you can attack, or the damage already assigned (fainter for the hexes an HE Splash also hits)") ~
+                line("⬛".txt, "Ringed black (printed on the map): a Building") ~
+                line("🟪".txt, "Ringed purple (printed on the map, or drawn darkened once destroyed): a Destroyed Building") ~
+                game.full.?(
+                    line("Building 1/2".spn(styles.buildingTag), "Above a damaged Building: the health it has left of 2 (HE and Flame damage it; at 0 it becomes a Destroyed Building, and nothing repairs it)") ~
+                    line("⬜".txt, "Filled white: Smoke, which blocks sight") ~
+                    line("🟥".txt, "Filled red: a Commander's strike still to come") ~
+                    line("🟦".txt, "Filled blue: the hexes a Recon Sweep shows")
+                ).|(Empty) ~
                 Div("Yellow lines are Light Cover (1 Defense Die), green ones Heavy Cover (2), for Infantry in the hex when an attack crosses them. Infantry in a Building gets 3 Defense Dice, in a Destroyed Building 1. Red lines and water ringed in red can't be crossed. Buildings block sight and fire, except indirect fire.".txt) ~
                 game.full.?(Div("Full Game Rules: tank traps (the map's, and the steel hedgehogs units build) keep Vehicles out of their hex, barbed wire (a coil across the hex) keeps Infantry out, and two damage to the hex destroys what was built; a Building has 2 health against HE and Flame and becomes a Destroyed Building (darkened); a unit moving into an enemy's hex Assaults it; a set-up machine gun deals 1 Overwatch damage to enemy Infantry moving onto a hex in its arc.".txt)).|(Empty), styles.legend)), onClick)
 

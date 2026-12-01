@@ -48,6 +48,8 @@ package object elem {
         object tutorialSite extends CustomStyle(SimpleCSSRule("border-left", "0.5ex solid #8fbf6f"), padding.left("1ex"))
         object tutorialTip extends CustomStyle(text.align("left"), SimpleCSSRule("border-left", "0.5ex solid #8fbf6f"))
         object menuText extends CustomStyle(text.align("center"))
+        // the "Building 1/2" tag the map draws over a damaged Building, in the Icons list
+        object buildingTag extends CustomStyle(color("#f3eee2"), SimpleCSSRule("background-color", "#5a4a3a"), padding("0 0.5ex"), border.radius("0.3em"))
         object opCard extends CustomStyle(height("6em"), vertical.align("middle"), border.radius("0.4em"))
 
         object name extends CustomStyle()
