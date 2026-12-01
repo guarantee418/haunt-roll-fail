@@ -276,6 +276,7 @@ trait MetaBase {
 
         $("players\t" + lfgPlayers.mkString(" ")) ++
         lfgNeed./{ case (p, k) => "need\t" + p + "\t" + k }.$ ++
+        rankingNeeds./(g => "rankneed\t" + w(g)) ++
         lfgPlayers./~{ n =>
             val l = seats(n)
             $("mandatory\t" + n + "\t" + w(mandatoryFor(n, l)), "defaults\t" + n + "\t" + w(completeSaved(n, l, defaultsFor(n, l)))) ++
@@ -323,6 +324,9 @@ trait MetaBase {
     // an option not approved for ranked play (2026-11-22): marked "unranked" on the setup screen and in the Discord setup panel, and a
     // ranked game can't be started with it (validateFactionSeatingOptions)
     def rankingUnapproved(o : O) : Boolean = false
+    // option groups a ranked game needs one of each (2026-12-01; Root's Advanced Setup: every official faction in the draft): a
+    // Ranked game without them can't be started, and the Discord setup makes it Unranked (the catalog's "rankneed" lines)
+    def rankingNeeds : $[$[O]] = $
     // a draft's factions no seat took (2026-11-22, asked for: Advanced Setup's offered factions, for pick rates): "U" and the
     // faction, as rankingSeat names it, for one offered and not picked, "B" for one banned from the draft (Northgard's Adset)
     def rankingDraft(g : G) : $[(String, String)] = $
