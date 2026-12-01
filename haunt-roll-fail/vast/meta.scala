@@ -52,9 +52,15 @@ object Meta extends MetaGame {
     def factionName(f : Faction) = f.name
     def factionElem(f : Faction) = f.name.styled(f)
 
-    // override def glyph(g : G) : |[String] = g.current.?./(_.style + "-glyph")
-    // override def glyph(f : F) : |[String] = |(f.style + "-glyph")
-    // override def glyph(g : G, f : F) : |[String] = glyph(f).%!(_ => g.highlightFaction.has(f) && hrf.HRF.uptime() / 1000 % 2 == 1)
+    override def glyph(f : F) : |[String] = f @@ {
+        case Knight => |("knight")
+        case Goblins => |("tribe-eye")
+        case Dragon => |("dragon-awake")
+        case Cave => |("cave")
+        case _ => None
+    }
+    override def glyph(g : G) : |[String] = Option(g.current)./~(glyph)
+    override def glyph(g : G, f : F) : |[String] = glyph(f).%!(_ => g.highlightFaction.has(f) && hrf.HRF.uptime() / 1000 % 2 == 1)
 
     def createGame(factions : $[Faction], options : $[O]) = new Game(factions, options)
 
