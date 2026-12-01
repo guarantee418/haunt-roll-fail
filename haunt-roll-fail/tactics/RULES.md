@@ -99,7 +99,8 @@ The Mission Booklet's 8.0, **Moro River, 3 Way Free-for-all** (`MoroRiverFFA` in
 
 1. **Maneuver**: the first team alternates every round. Four turns each, alternating, starting with the first team; each
    turn 3 CP, spent on any units, unused CP forfeited. One CP: move one hex, set up or pack up a weapon team, or build
-   Sandbags (a unit with a Wrench, not in a Building). A unit takes at most 3 CP a round (2 with Slow). A Speed Die is a
+   Sandbags (a unit with a Wrench, not in a Building; its six orientations are listed with the one facing the enemy first, then
+   clockwise: the nearest enemy units the team sees, else the nearest hexes of the enemy Spawn Areas, `sandbagOrder`). A unit takes at most 3 CP a round (2 with Slow). A Speed Die is a
    free CP, used before any CP on that unit. One unit a hex; units move through others (allied or enemy) but not end
    there, and a move through costs both CP at once. No moving into water hexes or across red lines; vehicles don't enter
    Buildings or Destroyed Buildings. Weapon teams move only packed up and fire only set up (Mortars and the AT Gun not in
