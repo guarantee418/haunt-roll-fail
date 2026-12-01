@@ -815,6 +815,17 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                     line(Image("status:splash", styles.icon), "HE Splash: the HE dice hit every unit the attacker's team sees in the target hex and around it, allies too")
                 ).|(Empty) ~
                 line(Image("status:flag-us", styles.icon), "Control Point held") ~
+                Div("Hex colors".hlb) ~
+                game.setup./(f => line(Image("hex-spawn-" + f.id, styles.icon), "Spawn Area of the " + f.name + " (tinted in its color): where its units come onto the map" + game.full.??(", and its Retreat Points"))).merge ~
+                line(Image("hex-select", styles.icon), "Outlined pale yellow: a hex you can pick for the choice on offer (doubled for the one you point at or the one the log line names)") ~
+                line(Image("hex-target", styles.icon), "Outlined red: a unit you can attack, or the damage already assigned (fainter for the hexes an HE Splash also hits)") ~
+                line("⬛".txt, "Ringed black (printed on the map): a Building") ~
+                line("🟪".txt, "Ringed purple (printed on the map, or drawn darkened once destroyed): a Destroyed Building") ~
+                game.full.?(
+                    line("⬜".txt, "Filled white: Smoke, which blocks sight") ~
+                    line("🟥".txt, "Filled red: a Commander's strike still to come") ~
+                    line("🟦".txt, "Filled blue: the hexes a Recon Sweep shows")
+                ).|(Empty) ~
                 Div("Yellow lines are Light Cover (1 Defense Die), green ones Heavy Cover (2), for Infantry in the hex when an attack crosses them. Infantry in a Building gets 3 Defense Dice, in a Destroyed Building 1. Red lines and water ringed in red can't be crossed. Buildings block sight and fire, except indirect fire.".txt) ~
                 game.full.?(Div("Full Game Rules: tank traps (the map's, and the steel hedgehogs units build) keep Vehicles out of their hex, barbed wire (a coil across the hex) keeps Infantry out, and two damage to the hex destroys what was built; a Building has 2 health against HE and Flame and becomes a Destroyed Building (darkened); a unit moving into an enemy's hex Assaults it; a set-up machine gun deals 1 Overwatch damage to enemy Infantry moving onto a hex in its arc.".txt)).|(Empty), styles.legend)), onClick)
 
