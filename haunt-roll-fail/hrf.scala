@@ -44,7 +44,56 @@ object HRF {
 
     val defaultGlyph = getElem("icon").asInstanceOf[dom.html.Link].href
 
-    def glyph(s : String) = getElem("icon").asInstanceOf[dom.html.Link].href = s
+    // The tab's icon. Safari (iPad and Mac) keeps the first icon it saw and ignores a later change to the link's href, and
+    // won't take a blob: URL or a WebP picture, so each picture is turned once into a 64x64 PNG data URL and put in a new
+    // <link> that replaces the old one (2026-12-01: only the drop ever showed on an iPad).
+    private var glyphShown = ""
+    private val glyphPng = mutable.Map[String, String]()
+
+    def glyph(s : String) : Unit = if (s != glyphShown) {
+        glyphShown = s
+
+        if (s.startsWith("data:"))
+            setIcon(s)
+        else
+        glyphPng.get(s) match {
+            case Some(png) => setIcon(png)
+            case None =>
+                val img = dom.document.createElement("img").asInstanceOf[dom.html.Image]
+                img.onload = (_ : dom.Event) => {
+                    val png = try {
+                        val c = dom.document.createElement("canvas").asInstanceOf[dom.html.Canvas]
+                        c.width = 64
+                        c.height = 64
+                        val k = math.min(64.0 / img.naturalWidth.max(1), 64.0 / img.naturalHeight.max(1))
+                        val w = img.naturalWidth * k
+                        val h = img.naturalHeight * k
+                        c.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D].drawImage(img, (64 - w) / 2, (64 - h) / 2, w, h)
+                        c.toDataURL("image/png")
+                    }
+                    catch { case _ : Throwable => s }
+                    glyphPng(s) = png
+                    if (glyphShown == s)
+                        setIcon(png)
+                }
+                img.addEventListener("error", (_ : dom.Event) => {
+                    glyphPng(s) = s
+                    if (glyphShown == s)
+                        setIcon(s)
+                })
+                img.src = s
+        }
+    }
+
+    private def setIcon(href : String) {
+        val old = getElem("icon")
+        val link = dom.document.createElement("link").asInstanceOf[dom.html.Link]
+        link.id = "icon"
+        link.rel = "icon"
+        link.`type` = "image/png"
+        link.href = href
+        old.parentNode.replaceChild(link, old)
+    }
 
     val imageCache = new CachedBlobImageLoader("hrf-image-cache-" + imageDataVersion)
 
