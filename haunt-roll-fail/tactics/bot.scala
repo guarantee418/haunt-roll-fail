@@ -56,6 +56,8 @@ class GameEvaluation(val game : Game, val self : Faction) {
             case SandbagsAction(_, u, _, _) => (Board.points.contains(where(u))) |=> 150 -> "dig in"
             case PlaneUnlockAction(_, t) => true |=> 200 -> "plane"
             case BoatUnlockAction(_) => true |=> 150 -> "boats"
+            // the bots move a hex (or two) at a time, as before multi-hex moves
+            case LongMoveAction(_, _, _, _) => true |=> -10000 -> "one hex at a time"
             case PlaneMoveAction(_, u, p, e, _) =>
                 (nearest(p.last) < nearest(where(u))) |=> 200 -> "closer"
                 (facingAway(p.last, e) < 60) |=> 100 -> "facing"

@@ -223,7 +223,7 @@ object Tutorial {
                 (has[OpeningAction] || has[OpeningHexAction] || has[OpeningLineStartAction]).?(("Your Commander's start-of-Maneuver abilities are listed too: they can be used only now, before you spend any CP this round.").txt.div).|(Empty) ~
                 standing(game, f).div)
         else
-        if (has[MoveAction] || has[SetUpAction] || has[PackUpAction] || has[EmbarkAction] || has[DisembarkAction] || has[HeavyMoveAction] || has[SetUpFacingAction] || has[AssaultAction] || has[RetreatAction] || has[DefensesAction])
+        if (has[MoveAction] || has[LongMoveAction] || has[SetUpAction] || has[PackUpAction] || has[EmbarkAction] || has[DisembarkAction] || has[HeavyMoveAction] || has[SetUpFacingAction] || has[AssaultAction] || has[RetreatAction] || has[DefensesAction])
             |(("Pick what this unit does. Each hex moved costs 1 CP (a move through another unit costs both at once). " ~
                 has[SetUpAction].?("Set up".hl ~ " lets a weapon team fire in the Damage phase; it can't move until it packs up again. ").|(Empty) ~
                 has[SetUpFacingAction].?("Set up".hl ~ " picks the side it faces: it fires only into the arc in front of it, so point it where the enemy will come. ").|(Empty) ~

@@ -1460,6 +1460,12 @@ case object TeamRetreatPoints extends GameOption with ToggleOption {
     val group = "Team games".txt
     def valueOn = "Teammates' Retreat Points".txt
 }
+// every new game (2026-12-01, ironhide on Discord): a unit may move as far as its CP left take it in one choice (LongMoveAction);
+// games made before offer one hex (or two through an occupied one) at a time
+case object MultiHexMoves extends GameOption with ToggleOption {
+    val group = "Maneuver".txt
+    def valueOn = "Multi-hex moves".txt
+}
 // every new game (2026-12-01): Moro River, Between Two Rivers, Ardennes Forest and Frozen Lake spawn under the Mission Booklet's
 // "Team 1/2 Spawn" boxes, not on the whole back rows (MapData.booklet), and the Control Points of Moro River, Trois Ponts, Carentan,
 // Stalingrad, Hill 331, Caen and Hilltop Monastery (its half-hex point) are where the booklet's pictures put them, not where the mod's bags did (MapData.points)
@@ -1721,6 +1727,9 @@ case class TurnAction(f : Faction, k : Int) extends ForcedAction
 case class ManeuverAction(f : Faction, k : Int) extends ForcedAction
 case class UnitMenuAction(self : Faction, squad : Squad, k : Int) extends BaseAction((g : Game) => g.cpNote(self))(squad, (g : Game) => g.unitNote(squad)) with Soft with SquadKey
 case class MoveAction(self : Faction, squad : Squad, path : $[Hex], k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Move to", path.last, (path.num > 1).?(("(through " + path.head.name + ", " + path.num + " CP)").txt).|(Empty), (g : Game) => g.costNote(squad, path.num)) with HexKey { def hex = path.last }
+// a move of several hexes at once with the CP the unit has left (the hidden MultiHexMoves, every new game; ironhide on Discord,
+// 2026-12-01): the same as one Move after another along the path, stopping where the unit takes Overwatch damage
+case class LongMoveAction(self : Faction, squad : Squad, path : $[Hex], k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Move to", path.last, ("(through " + path.dropRight(1)./(_.name).mkString(", ") + ", " + path.num + " CP)").txt, (g : Game) => g.costNote(squad, path.num)) with HexKey { def hex = path.last }
 case class EmbarkAction(self : Faction, squad : Squad, vehicle : Squad, hex : Hex, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Board", vehicle, "in", hex, (g : Game) => g.costNote(squad, 1)) with HexKey
 case class DisembarkAction(self : Faction, squad : Squad, hex : Hex, k : Int) extends BaseAction(squad, "in", (g : Game) => g.carrier(squad).get.elem)("Leave to", hex, (g : Game) => g.costNote(squad, 1)) with HexKey
 case class SetUpAction(self : Faction, squad : Squad, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Set up to fire", (g : Game) => g.costNote(squad, 1))
@@ -2341,6 +2350,37 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         (left >= 2).??(one.%(occupant(_).any)./~(m => stepsFrom(u, m).%(n => n != h && occupant(n).none && one.has(n).not)./($(m, _)))).distinctBy(_.last)
     }
 
+    // the moves of two hexes or more within the unit's CP left (MultiHexMoves), each a chain of the moves above, to every empty hex
+    // the moves above don't reach: the cheapest path, then the one fewest set-up enemy machine guns cover (Overwatch), then the first
+    def longMoves(u : Squad) : $[$[Hex]] = (options.has(MultiHexMoves) && pointsLeft(u) >= 2).??{
+        val start = where(u)
+        val left = pointsLeft(u)
+        val mgs = (full && u.kind == Infantry && escorted(u).not).??(enemies(u.faction)./~(units).%(m => m.utype.machineGun && setUp.contains(m) && isPassenger(m).not && retreating.contains(m).not))
+        def danger(h : Hex) = mgs.count(m => covers(m, h))
+        // the best (cost, danger, path) to each empty hex
+        var best = Map[Hex, (Int, Int, $[Hex])](start -> (0, 0, $))
+        var queue = $(start)
+        while (queue.any) {
+            val l = queue.sortBy(h => (best(h)._1, best(h)._2))
+            val h = l.head
+            queue = l.drop(1)
+            val (c, d, p) = best(h)
+            val one = stepsFrom(u, h)
+            val next = one.%(occupant(_).none)./(n => $(n)) ++ one.%(m => m != start && occupant(m).any)./~(m => stepsFrom(u, m).%(n => n != start && occupant(n).none)./(n => $(m, n)))
+            next.foreach { s =>
+                val n = s.last
+                val nc = c + s.num
+                val nd = d + s./(danger).sum
+                if (nc <= left && best.get(n).forall { case (bc, bd, _) => nc < bc || (nc == bc && nd < bd) }) {
+                    best += n -> (nc, nd, p ++ s)
+                    queue = queue.%(_ != n) :+ n
+                }
+            }
+        }
+        val near = moves(u)./(_.last)
+        Board.hexes.%(h => h != start && best.contains(h) && near.has(h).not)./(h => best(h)._3).%(_.num >= 2)
+    }
+
     def transports(u : Squad) : $[Squad] = (u.kind == Infantry && pointsLeft(u) >= 1).??(stepsFrom(u, where(u))./~(occupant).%(v => v.faction == u.faction && carries(v) && passenger(v).none)) ++
         // a Vehicle (not a Troop Transport, nor a transport with a passenger) boards a Troop Transport next to it
         (u.utype.vehicle && boat(u).not && passenger(u).none && pointsLeft(u) >= 1).??(Board.neighbors(where(u)).%(n => Board.joined(where(u), n))./~(occupant).%(v => v.faction == u.faction && boat(v) && passenger(v).none))
@@ -2363,7 +2403,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             heavyOptions(u)./{ case (p, e, true) => AssaultAction(f, u, p.last, e, k) ; case (p, e, false) => HeavyMoveAction(f, u, p, e, k) } ++ mayMove(u).??(transports(u)./(v => EmbarkAction(f, u, v, where(v), k))) ++ noFireMode(u).$(NoFireModeAction(f, u, k)) ++ commanderActions(f, u, k) ++ printingActions(f, u, k)
         else
         if (full && isPassenger(u).not) {
-            val m = mayMove(u).??(moves(u)./(p => MoveAction(f, u, p, k)) ++ assaultHexes(u)./(h => AssaultAction(f, u, h, -1, k)) ++ transports(u)./(v => EmbarkAction(f, u, v, where(v), k)) ++
+            val m = mayMove(u).??(moves(u)./(p => MoveAction(f, u, p, k)) ++ longMoves(u)./(p => LongMoveAction(f, u, p, k)) ++ assaultHexes(u)./(h => AssaultAction(f, u, h, -1, k)) ++ transports(u)./(v => EmbarkAction(f, u, v, where(v), k)) ++
                 // a Kradschützen at 2 Health may leave a rider on the hex it leaves
                 (u.utype == Kradschutzen && health(u) == 2 && passenger(u).none).??(moves(u)./(p => KradDropAction(f, u, p, k))))
             val s = setsUp(u).??(setUp.contains(u).?($(PackUpAction(f, u, k))).|((u.utype.noBuildingSetup && onBuilding(u)).not.??(0.until(6).$./(e => SetUpFacingAction(f, u, e, k)))))
@@ -2374,7 +2414,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         if (isPassenger(u))
             stepsFrom(u, where(u)).%(occupant(_).none)./(h => DisembarkAction(f, u, h, k))
         else {
-            val m = mayMove(u).??(moves(u)./(p => MoveAction(f, u, p, k)) ++ transports(u)./(v => EmbarkAction(f, u, v, where(v), k)) ++
+            val m = mayMove(u).??(moves(u)./(p => MoveAction(f, u, p, k)) ++ longMoves(u)./(p => LongMoveAction(f, u, p, k)) ++ transports(u)./(v => EmbarkAction(f, u, v, where(v), k)) ++
                 (u.utype == Kradschutzen && health(u) == 2 && passenger(u).none).??(moves(u)./(p => KradDropAction(f, u, p, k))))
             val s = weaponTeam(u).??(setUp.contains(u).?($(PackUpAction(f, u, k))).|((u.utype.noBuildingSetup && onBuilding(u)).not.$(SetUpAction(f, u, k))))
             val b = (wrenchesOf(u) > 0 && onBuilding(u).not && terrainAt(where(u)) != Fortification).??(sandbagOrder(f, u).%(e => Sandbags.edges(e).forall(sandbags.getOrElse(where(u), Set()).contains).not)./(e => SandbagsAction(f, u, e, k)))
@@ -3963,6 +4003,25 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 log(u, "moved from", from, "to", path.last, (path.num > 1).??("through " + path.head.name))
                 // Overwatch on each hex it moved onto
                 path.foreach(h => overwatch(u, h, None))
+                ManeuverAction(f, k)
+
+            // one Move after another along the path, each logged as its own, stopping once the unit takes Overwatch damage
+            case LongMoveAction(f, u, path, k) =>
+                val hp = health(u)
+                var rest = path
+                while (rest.any && pos.contains(u) && health(u) == hp) {
+                    val step = (occupant(rest.head).any && rest.num > 1).?(rest.take(2)).|(rest.take(1))
+                    rest = rest.drop(step.num)
+                    val from = where(u)
+                    noteLeave(u)
+                    spend(u, step.num)
+                    moveSquad(u, step.last, step)
+                    log(u, "moved from", from, "to", step.last, (step.num > 1).??("through " + step.head.name))
+                    step.foreach(h => overwatch(u, h, None))
+                    settleAssaults()
+                }
+                if (rest.any && pos.contains(u))
+                    log(u, "stopped in", where(u))
                 ManeuverAction(f, k)
 
             case MatildaPointAction(f, u, h, k) =>
