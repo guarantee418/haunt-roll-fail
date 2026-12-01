@@ -64,6 +64,8 @@ object Lfg {
         // its players pick their side (clan, color, faction) on Join
         def clans = picks.nonEmpty
         def word = picks.map(_.word).getOrElse("clan")
+        // its command takes a start time (StartTime.scala): Root's, as asked for its live games (2026-12-01)
+        def times = command == "root"
     }
 
     // THE SIDES PICKED ON JOIN (2026-11-27, Pincer and Company of Heroes, as Northgard's clans): each side's value (as the lobby's
@@ -252,7 +254,7 @@ object Lfg {
 
     // options: the ones its host picked on the setup panel (LfgSetup.scala); none, the site's defaults (the template)
     // chosen: the options its host picked, which the post lists (none: an older post, which lists none)
-    case class Post(id : String, host : String, size : Int, title : String, players : List[(String, String)], cancelled : Boolean, game : Option[Started], options : List[String] = Nil, meta : String = root.meta, clans : Map[String, String] = Map(), chosen : List[String] = Nil, hues : Map[String, String] = Map()) {
+    case class Post(id : String, host : String, size : Int, title : String, players : List[(String, String)], cancelled : Boolean, game : Option[Started], options : List[String] = Nil, meta : String = root.meta, clans : Map[String, String] = Map(), chosen : List[String] = Nil, hues : Map[String, String] = Map(), start : Option[Long] = None, where : Option[(String, String)] = None, reminded : Boolean = false) {
         def kind = Lfg.kind(meta)
         def clan(u : String) = clans.getOrElse(u, "")
         // every player has a clan (always, in a game whose clans aren't picked on Join)
@@ -268,7 +270,10 @@ object Lfg {
     def posts() : Map[String, Post] = {
         var m = Map[String, Post]()
         rows(file).foreach {
-            case _ :: "open" :: id :: host :: name :: size :: title :: rest => m += id -> Post(id, host, size.toIntOption.getOrElse(4), title, List(host -> name), false, None, rest.headOption.toList.flatMap(_.split(' ').toList.filter(_.nonEmpty)), rest.lift(1).filter(_.nonEmpty).getOrElse(root.meta), chosen = rest.lift(2).toList.flatMap(_.split(' ').toList.filter(_.nonEmpty)))
+            case _ :: "open" :: id :: host :: name :: size :: title :: rest => m += id -> Post(id, host, size.toIntOption.getOrElse(4), title, List(host -> name), false, None, rest.headOption.toList.flatMap(_.split(' ').toList.filter(_.nonEmpty)), rest.lift(1).filter(_.nonEmpty).getOrElse(root.meta), chosen = rest.lift(2).toList.flatMap(_.split(' ').toList.filter(_.nonEmpty)), start = rest.lift(3).flatMap(_.toLongOption))
+            // where the post is (its channel and message), for the reminder at its start time; and that reminder sent
+            case _ :: "where" :: id :: ch :: msg :: _ => m.get(id).foreach(p => if (p.where.isEmpty) m += id -> p.copy(where = Some(ch -> msg)))
+            case _ :: "remind" :: id :: _ => m.get(id).foreach(p => m += id -> p.copy(reminded = true))
             case _ :: "join" :: id :: u :: name :: rest => m.get(id).foreach(p => if (!p.players.exists(_._1 == u)) m += id -> p.copy(players = p.players :+ (u -> name), clans = p.clans ++ rest.headOption.filter(_.nonEmpty).map(u -> _)))
             case _ :: "clan" :: id :: u :: c :: _ => m.get(id).foreach(p => m += id -> p.copy(clans = p.clans + (u -> c)))
             case _ :: "color" :: id :: u :: rest => m.get(id).foreach(p => m += id -> p.copy(hues = rest.headOption.filter(colors.contains).map(c => p.hues + (u -> c)).getOrElse(p.hues - u)))
@@ -535,12 +540,13 @@ object Lfg {
     def message(p : Post) : String = {
         val label = p.kind.label
         // the options its host chose
-        val picks = if (p.game.nonEmpty || p.cancelled) "" else LfgSetup.catalog(p.meta).map(c => LfgSetup.rankingLine(c, p.options) + LfgSetup.paceLine(c, p.options) + LfgSetup.summary(c, p.chosen, p.options)).getOrElse("")
+        val picks = if (p.game.nonEmpty || p.cancelled) "" else LfgSetup.catalog(p.meta).map(c => LfgSetup.rankingLine(c, p.options) + LfgSetup.paceLine(c, p.options) + p.start.map(StartTime.line).getOrElse("") + LfgSetup.summary(c, p.chosen, p.options)).getOrElse("")
         val head = LfgSetup.emojiText(p.kind.emoji)
         val (text, bb) = p.game match {
             case Some(s) =>
                 (head + "✅ **" + label + ": " + p.title + "** has started with " + s.ids.size + " players: " + s.ids.map(mention).mkString(", ") + "\n" +
                     LfgSetup.catalog(p.meta).map(c => LfgSetup.paceLine(c, p.options)).getOrElse("") +
+                    p.start.map(StartTime.line).getOrElse("") +
                     "📩 Your seat link was sent to you by DM; **Get my link** gives it again (only you see it). 🔔 Your turns are pinged in the game's post in the games channel.\n" +
                     "👁️ Watch: <" + link(p, s.spectate) + ">",
                     buttons(button("Get my link", 1, "link", p.id, "🔗")))
@@ -575,11 +581,42 @@ object Lfg {
     // a game set up on the panel (LfgSetup.scala): its post in the channel, as a follow-up to the panel (the host already in)
     def posted(d : LfgSetup.Draft, app : String, token : String) = synchronized {
         val id = Tournament.newSecret(10)
-        event("open", id, d.host, clean(d.name), d.n, d.title, d.state.actual.mkString(" "), d.state.c.meta, d.picked.mkString(" "))
+        event("open", id, d.host, clean(d.name), d.n, d.title, d.state.actual.mkString(" "), d.state.c.meta, d.picked.mkString(" "), d.start.map(_.toString).getOrElse(""))
         val body = announced(posts()(id))
         Tournament.poster.execute { () =>
-            try DiscordBot.send("POST", "https://discord.com/api/v10/webhooks/" + app + "/" + token, body, None)
+            try DiscordBot.send("POST", "https://discord.com/api/v10/webhooks/" + app + "/" + token, body, None).foreach(b => if (d.start.nonEmpty) placed(id, b))
             catch { case e : Exception => println("LFG: post not made: " + e) }
+        }
+    }
+
+    // where a post went (the follow-up's answer, the message), kept for its start time's reminder
+    def placed(id : String, body : String) = {
+        val m = obj(Json.parse(body))
+        val (ch, msg) = (str(m.get("channel_id")), str(m.get("id")))
+        if (ch.nonEmpty && msg.nonEmpty)
+            synchronized { event("where", id, ch, msg) }
+    }
+
+    // THE REMINDER AT THE START TIME (2026-12-01): under a post with a start time, once it's time, a reply mentioning its players: the
+    // game's ready, or how many seats are taken and that the host can press Start. Once (the event "remind"), not for a cancelled post,
+    // nor one whose time passed more than an hour before (the server was down then). Needs the bot (it posts in the post's channel)
+    def remind() : Unit = if (DiscordBot.configured) {
+        val now = java.time.Instant.now().getEpochSecond
+        val due = synchronized {
+            val l = posts().values.filter(p => p.start.exists(t => t <= now && t > now - 3600) && !p.reminded && !p.cancelled && p.where.nonEmpty).toList
+            l.foreach(p => event("remind", p.id))
+            l
+        }
+        due.foreach { p =>
+            val (ch, msg) = p.where.get
+            val ids = p.game.map(_.ids).getOrElse(p.players.map(_._1)).filter(_.nonEmpty).distinct.take(100)
+            val text = "⏰ " + ids.map(mention).mkString(" ") + ": it's time for **" + p.title + "**! " + (p.game match {
+                case Some(_) => "Your seat links are in your DMs from the bot (or press **Get my link** above)."
+                case None => p.players.size + " of " + p.size + " seats are taken. " + (if (p.players.size >= p.kind.minSeats) "The host can press **Start** to play with the players here." else "It needs " + p.kind.minSeats + " players or more to start.")
+            })
+            val body = "{\"content\":" + json(text) + ",\"message_reference\":{\"message_id\":" + json(msg) + ",\"fail_if_not_exists\":false},\"allowed_mentions\":{\"parse\":[],\"users\":[" + ids.map(json).mkString(",") + "]}}"
+            try DiscordBot.send("POST", "https://discord.com/api/v10/channels/" + ch + "/messages", body, DiscordBot.token)
+            catch { case e : Exception => println("LFG: reminder not sent: " + e) }
         }
     }
 
@@ -669,6 +706,8 @@ object Lfg {
                 case "2" if uid.nonEmpty && kinds.exists(_.command == str(data.get("name"))) => command(str(data.get("name")), uid, name, data)
                 // the other commands (Lookup.scala: /card), and the suggestions while their options are typed
                 case "2" if uid.nonEmpty && BotCommands.of(str(data.get("name"))).nonEmpty => BotCommands.of(str(data.get("name"))).get.run(uid, name, data)
+                // /root's start time and time zone (StartTime.scala)
+                case "4" if kinds.exists(k => k.command == str(data.get("name")) && k.times) => StartTime.autocomplete(uid, data)
                 case "4" => BotCommands.of(str(data.get("name"))).map(_.autocomplete(data)).getOrElse("{\"type\":8,\"data\":{\"choices\":[]}}")
                 // the role picker (SelfRoles.scala): the button under its post and the menu only the member sees
                 case "3" if uid.nonEmpty && str(data.get("custom_id")).startsWith("roles:") =>
@@ -698,9 +737,13 @@ object Lfg {
         val title = Some(clean(str(options.get("title").flatMap(Option(_))).replace("*", "").replace("~", "").replace("`", ""))).filter(_.nonEmpty).getOrElse(randomTitle(k))
         // the setup panel, with every option, once the site has sent them (LfgSetup.scala); else the post with the site's defaults
         val picks = LfgSetup.sections(k).map(_._1).flatMap(n => options.get(n).flatMap(v => Option(v)).collect { case v : String => v }.toList.flatMap(v => LfgSetup.translate(k, n, v)))
-        (if (k.panel) LfgSetup.open(k, uid, clean(name), size, title, picks) else None).getOrElse {
+        // the start time (StartTime.scala), for a command that takes one
+        val start = if (k.times) StartTime.of(uid, options) else None
+        start.foreach(s => s.left.foreach(e => return privately(e + " Nothing was posted: type /" + k.command + " again.")))
+        val at = start.flatMap(_.toOption)
+        (if (k.panel) LfgSetup.open(k, uid, clean(name), size, title, picks, at) else None).getOrElse {
             val id = Tournament.newSecret(10)
-            event("open", id, uid, clean(name), size, title, "", k.meta)
+            event("open", id, uid, clean(name), size, title, "", k.meta, "", at.map(_.toString).getOrElse(""))
             reply(4, announced(posts()(id)))
         }
     }
@@ -804,6 +847,10 @@ object Lfg {
                             clanMenu(q, uid, ch, msg, playing(q, uid, q.clan(uid), h) + " in **" + p.title + "**.", 7)
                         }
                 }
+            // (a post with a start time whose place isn't known, the one posted with no panel, is placed by any button on it)
+            case "lfg" :: action :: id :: Nil if channel.nonEmpty && messageId.nonEmpty && posts().get(id).exists(p => p.start.nonEmpty && p.where.isEmpty) =>
+                event("where", id, channel, messageId)
+                press(uid, name, custom, app, token, values, channel, messageId)
             case "lfg" :: action :: id :: Nil =>
                 posts().get(id) match {
                     case None => privately("This game isn't known any more.")
@@ -879,6 +926,7 @@ object Lfg {
                                 "{\"name\":" + json(k.command) + ",\"type\":1,\"description\":" + json(k.description) + ",\"options\":[" +
                                 "{\"type\":4,\"name\":\"players\",\"description\":\"How many players (" + k.minSeats + " to " + k.maxSeats + ", " + k.size + " if not given)\",\"required\":false,\"min_value\":" + k.minSeats + ",\"max_value\":" + k.maxSeats + "}," +
                                 "{\"type\":3,\"name\":\"title\",\"description\":\"The game's name (a random one if not given)\",\"required\":false,\"max_length\":32}" + mode +
+                                (if (k.times) StartTime.registration else "") +
                                 opts.map { case (n, d, cc) =>
                                     ",{\"type\":3,\"name\":" + json(n) + ",\"description\":" + json(d + " (the site's default if not given)") + ",\"required\":false,\"choices\":[" +
                                     cc.map { case (label, value) => "{\"name\":" + json(LfgSetup.cut(label, 100)) + ",\"value\":" + json(value) + "}" }.mkString(",") + "]}"
@@ -904,5 +952,8 @@ object Lfg {
             if (DiscordBot.configured)
                 println("LFG: " + syncClanEmojis())
         }).start()
+        // the start times' reminders, checked every 30 seconds
+        val timer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
+        timer.scheduleAtFixedRate(() => try remind() catch { case e : Throwable => println("LFG: reminders failed: " + e) }, 30, 30, java.util.concurrent.TimeUnit.SECONDS)
     }
 }
