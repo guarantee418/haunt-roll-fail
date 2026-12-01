@@ -75,6 +75,8 @@ object ReplayCheck {
     var adset = false
     // "tournament": with "adset", the tournament draft (TournamentDraft): no map or deck, picked by the first seats in the game
     var tournament = false
+    // "mtbirdsong": with "mountain", the Landmarks choice Map Default, or Birdsong Tower on Mountain (MountainBirdsongTower)
+    var mtBirdsong = false
 
     def players(seating : $[Faction]) : $[Player] = adset.?(1.to(seating.num - 1).$./(n => PlayerN(n) : Player)).|(seating)
 
@@ -87,7 +89,7 @@ object ReplayCheck {
     )).|($[Meta.O](
         AutumnMap, DefaultClearings, SetupTypeCorners, MixedDeck, AdSetBuffOn, NoHirelings,
         FerryLandmark, LostCityLandmark, SeatingGiven, FactionSeatingGiven, SetupOrderPriority, CardDraftStandard,
-    ))).map(o => (noLandmarks && o == MapDefaultLandmarks).?[Meta.O](NoLandmarks).|(o)).flatMap(o => fanMap match {
+    ))).map(o => (noLandmarks && o == MapDefaultLandmarks).?[Meta.O](NoLandmarks).|(o)).map(o => (mtBirdsong && o == MapDefaultLandmarks).?[Meta.O](MountainBirdsongTower).|(o)).flatMap(o => fanMap match {
         case Some(m) => o match {
             case AutumnMap => $(m)
             case DefaultClearings => $(AllRandomClearings)
@@ -242,6 +244,7 @@ object ReplayCheck {
         draft = args.contains("draft")
         adset = args.contains("adset") || args.contains("tournament")
         tournament = args.contains("tournament")
+        mtBirdsong = args.contains("mtbirdsong")
         fanMap = args.contains("urban").$(UrbanMap).++(args.contains("legendsmap").$(LegendsMap)).++(args.contains("deepwoods").$(DeepWoodsMap)).++(args.contains("wastelands").$(WastelandsMap)).headOption
         mapRules = args.contains("settling").$(DeepWoodsSettling) ++ args.contains("water").$(WastelandsWater)
         // "simplelm": the four Simple Landmarks (root/simple-landmarks.scala), beside the map's own landmarks

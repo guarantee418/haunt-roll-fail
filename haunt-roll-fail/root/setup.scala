@@ -370,6 +370,21 @@ object SetupExpansion extends MandatoryExpansion {
 
             SetupLandmarksAction
 
+        // MountainBirdsongTower: the map's own landmarks, but on the Mountain the Birdsong Tower in the Tower's clearing instead of the
+        // Tower (set before the Simple Landmarks, so a Birdsong Tower toggle finds it placed)
+        case SetupLandmarksAction if options.has(MountainBirdsongTower) && game.landmarkDefaultsSet.not =>
+            game.landmarkDefaultsSet = true
+
+            game.ferry = board.ferry
+
+            board.tower.foreach { c =>
+                game.birdsongTower :+= c
+
+                log(BirdsongTowerLandmark, "was placed in", c, "instead of the", TowerLandmark)
+            }
+
+            SetupLandmarksAction
+
         // Simple Landmarks go with any Landmarks choice: the map's own landmarks are set first, so they keep away from them
         case SetupLandmarksAction if options.of[SimpleLandmark].any && game.landmarkDefaultsSet.not =>
             game.landmarkDefaultsSet = true
