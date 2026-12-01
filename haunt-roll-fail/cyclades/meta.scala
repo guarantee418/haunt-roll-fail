@@ -107,6 +107,8 @@ object Meta extends MetaGame { mmm =>
     override def factionChosenElem(f : Faction) = factionRowIcon(f) ~ factionElem(f).spn(xstyles.bold)
 
     override def glyph(f : F) : |[String] = |("piece:troop-" + f.id)
+    override def glyph(g : G) : |[String] = Option(g.current)./~(glyph)
+    override def glyph(g : G, f : F) : |[String] = glyph(f).%!(_ => g.highlightFaction.has(f) && hrf.HRF.uptime() / 1000 % 2 == 1)
 
     def createGame(factions : $[Faction], options : $[O]) = new Game(factions, options)
 

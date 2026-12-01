@@ -45,6 +45,12 @@ object Meta extends MetaGame { mmm =>
 
     def factionName(f : Faction) = f.name
     def factionElem(f : Faction) = f.name.styled(f)
+    override def glyph(f : F) : |[String] = f @@ {
+        case Pirates => |("captain")
+        case FireKnights => |("fire-knight")
+        case Mages => |("mage")
+        case _ => None
+    }
 
     def createGame(factions : List[Faction], options : List[O]) = new Game(factions)
 
