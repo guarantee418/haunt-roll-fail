@@ -54,7 +54,7 @@ case class Hex(c : Int, r : Int) extends Record with Elementary {
 // are multi-hex Buildings (Full Game Rules 10.2: units see and fire inside one, and get no Cover from units in the same Building)
 // (and how many panels wide it is, 1200 px a panel; the starting Infantry each player places, else 3, 2 in team games; how many
 // players it takes, if not any; how far from the edge, in hexes, its side Spawn Areas reach)
-class MapData(val id : String, val name : String, val image : String, val stock : (Int, Int, Int), val multiHex : Boolean, val data : $[String], val x0 : Double = 185.2, val sides : Boolean = false, val areas : $[$[Hex]] = $(), val trigger : |[Int] = None, val panels : Int = 2, val infantry : |[Int] = None, val players : |[Int] = None, val edge : Double = 0.75, val rows : Int = 1, val optional : $[String] = $(), val boats : |[$[Int]] = None) {
+class MapData(val id : String, val name : String, val image : String, val stock : (Int, Int, Int), val multiHex : Boolean, val data : $[String], val x0 : Double = 185.2, val sides : Boolean = false, val areas : $[$[Hex]] = $(), val trigger : |[Int] = None, val panels : Int = 2, val infantry : |[Int] = None, val players : |[Int] = None, val edge : Double = 0.75, val rows : Int = 1, val optional : $[String] = $(), val boats : |[$[Int]] = None, val booklet : $[$[Hex]] = $(), val bookletPoints : $[String] = $()) {
     val width = 1200 * panels
     val height = 1800 * rows
 
@@ -65,7 +65,43 @@ class MapData(val id : String, val name : String, val image : String, val stock 
         new MapData(id, name, image, stock, multiHex, data./{ l =>
             val p = l.split(" ")
             o.get(p(0) + " " + p(1))./(n => $(p(0), p(1), n(2), (n(2) == "B").?("......").|(p(3)), n(3)).mkString(" ")).|(l)
-        }, x0, sides, areas, trigger, panels, infantry, players, edge, rows, $(), boats)
+        }, x0, sides, areas, trigger, panels, infantry, players, edge, rows, $(), boats, booklet, bookletPoints)
+    }
+
+    // the Spawn Areas under the Mission Booklet's "Team 1/2 Spawn" boxes, for the core missions that took the whole back rows
+    // (hidden option BookletMaps, every new game since 2026-12-01; older games keep the back rows)
+    // and the Control Points where the booklet's mission picture has them, where the mod's bag put them elsewhere: "<hex> <resources>"
+    // ("-" for none) replacing the hex's Control Point (2026-12-01, the same option)
+    def withBooklet : MapData = {
+        val p = bookletPoints./(_.split(" ").$)./(l => Hex(l(0).takeWhile(_.isLetter).foldLeft(0)((a, ch) => a * 26 + (ch - 'A' + 1)) - 1, l(0).dropWhile(_.isLetter).toInt - 1) -> l(1)).toMap
+        new MapData(id, name, image, stock, multiHex, data./{ l =>
+            val q = l.split(" ")
+            p.get(Hex(q(1).toInt, q(0).toInt))./{ n =>
+                val kept = q(4).filterNot("VMUF-".contains(_)) + (n != "-").??(n)
+                $(q(0), q(1), q(2), q(3), kept.nonEmpty.?(kept).|("-")).mkString(" ")
+            }.|(l)
+        }, x0, sides, booklet.any.?(booklet).|(areas), trigger, panels, infantry, players, edge, rows, optional, boats)
+    }
+
+    // a half hex cut by the map's outer edge (the top and bottom rows, and every other row's first or last hex); the seams between
+    // panels join their half hexes into whole ones
+    def half(h : Hex) : Boolean = x(h) - dx / 2 < -5 || x(h) + dx / 2 > width + 5 || y(h) - side < -5 || y(h) + side > height + 5
+
+    // the half hexes on the edges are never playable (the owner, 2026-12-01; hidden option NoEdgeHalfHexes, every new game since): they
+    // leave the map, and a Spawn Area on the top or bottom half row moves onto the whole hexes next to it (the first whole row under
+    // the booklet's "Team 1/2 Spawn" box); half hexes on the left and right edges just leave a Spawn Area, as the whole hexes of the
+    // edge column (the booklet's numbered badges) are in it
+    def withoutHalves : MapData = {
+        val cut = hexes.%(half).toSet
+        def inward(h : Hex) : $[Hex] =
+            if (cut.contains(h).not) $(h)
+            else if (y(h) - side < -5) $(2, 3)./~(e => toward(h, e)).%(n => cut.contains(n).not)
+            else if (y(h) + side > height + 5) $(0, 5)./~(e => toward(h, e)).%(n => cut.contains(n).not)
+            else $()
+        // the back rows, where a map has no Spawn Areas of its own, become its areas, moved like the others
+        def moved(l : $[$[Hex]]) = l./(a => a./~(inward).distinct)
+        def keep(l : String) = { val p = l.split(" "); cut.contains(Hex(p(1).toInt, p(0).toInt)).not }
+        new MapData(id, name, image, stock, multiHex, data.%(keep), x0, sides, moved((areas.any || sides).?(areas).|($(spawn(0), spawn(1)))), trigger, panels, infantry, players, edge, rows, optional.%(keep), boats, moved(booklet), bookletPoints)
     }
 
     val dx = 184.6

@@ -20,6 +20,18 @@ With the Full Game Rules come the twelve core Commanders (**Commanders**, furthe
   and Munitions, Munitions and Manpower (`Board.data`).
 - The Spawn Areas are the back rows: the first player in the seating (team 1) at the top, the second at the bottom (on
   Across the Don and Road to Moscow, the left and right edges).
+- **Mission Booklet maps** (every new game since 2026-12-01, hidden `BookletMaps`, `MapData.withBooklet`; asked for by a player,
+  "the spawn area is determined, not the whole last row"): Moro River, Between Two Rivers, Ardennes Forest and Frozen Lake spawn
+  under the booklet's "Team 1/2 Spawn" boxes, not the whole back rows (`MapData.booklet`), and the Control Points the mod's bags put
+  elsewhere are where the booklet's pictures have them (`MapData.bookletPoints`): Moro River's FU on I4 (I5 before), Trois Ponts
+  (M3 MV, E5 MU, I5 FU, B6 FV, L6 M, F7 V, I7 V, D8 M, N8 FV, F9 FU, J9 MU, B11 MV), Carentan (K5 U, I7 MV, G9 MU, K9 M, J11 UV in
+  place of K6, H8, I10 and K10), Stalingrad (M2 M, H7 FV, C12 M in place of K4 and F10), Hill 331 (F9 UV, E10 V, J10 V, D12 FM in
+  place of E10 MV, H10 UV and D11 FV), Caen (H7 FM, not F7) and Hilltop Monastery (C11 FM and D11 U, not A11 on a half hex). Every
+  other map's points, spawns and stockpile were checked against the booklet and match. Older games keep their maps.
+- **No edge half hexes** (every new game since 2026-12-01, hidden `NoEdgeHalfHexes`, `MapData.withoutHalves`; the owner: "Half hex
+  is never playable on the edges"): the half hexes cut by the map's outer edges leave the map. A Spawn Area on the top or bottom half
+  row moves onto the whole hexes next to it; side Spawn Areas keep the edge column's whole hexes. The seams between panels are whole
+  hexes. Older games keep the half hexes.
 - Income 1 Manpower, 1 Munitions, 1 Fuel; stockpile 4 Manpower, 2 Munitions, 3 Fuel (the mission's own on the others); 0 VP and XP.
 - Game length (setup option): Short 18 VP (default, the rulebook's suggestion for a first game), Medium 21, Long 24.
 - Each team rolls three Damage Dice; the most green symbols, then black, goes first (a tie rolls again). The team going

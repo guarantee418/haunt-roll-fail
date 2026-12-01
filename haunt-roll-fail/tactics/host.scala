@@ -17,7 +17,7 @@ object Rules {
     // TACTICS_FACTIONS=BR,OKW plays those two (the first goes first in the seating); US and Wehrmacht by default
     def factions : $[Faction] = sys.env.get("TACTICS_FACTIONS")./(_.split(",").toList./(x => Meta.parseFaction(x).get)).|($(US, Wehrmacht))
 
-    def options : $[Meta.O] = (sys.env.get("TACTICS_RULES") == Some("first")).?($[Meta.O]()).|($[Meta.O](FullGameRules) ++ (sys.env.get("TACTICS_COMMANDERS") != Some("0")).$(DrawCommanders)) ++ MapChoice.all.%(_.map.id == sys.env.getOrElse("TACTICS_MAP", "")) ++ (sys.env.get("TACTICS_EXPANSION") == Some("1")).$(ExpansionCommanders) ++ (sys.env.get("TACTICS_BRIGADES") == Some("1")).$(LostBrigades) ++ (sys.env.get("TACTICS_OPTIONAL") == Some("1")).$(OptionalMapFeatures) ++ (sys.env.get("TACTICS_BARRICADES") == Some("1")).$(Barricades) ++ (sys.env.get("TACTICS_BLITZ") == Some("1")).$(BlitzCubes) ++ (sys.env.get("TACTICS_PLANES") == Some("1")).$(Planes) ++ (sys.env.get("TACTICS_TRANSPORTS") == Some("1")).$(TroopTransports) ++ (sys.env.get("TACTICS_PRINTING") == Some("1")).$(ThirdPrintingCommanders, ThirdPrintingBrigades) ++ $(TeamRetreatPoints)
+    def options : $[Meta.O] = (sys.env.get("TACTICS_RULES") == Some("first")).?($[Meta.O]()).|($[Meta.O](FullGameRules) ++ (sys.env.get("TACTICS_COMMANDERS") != Some("0")).$(DrawCommanders)) ++ MapChoice.all.%(_.map.id == sys.env.getOrElse("TACTICS_MAP", "")) ++ (sys.env.get("TACTICS_EXPANSION") == Some("1")).$(ExpansionCommanders) ++ (sys.env.get("TACTICS_BRIGADES") == Some("1")).$(LostBrigades) ++ (sys.env.get("TACTICS_OPTIONAL") == Some("1")).$(OptionalMapFeatures) ++ (sys.env.get("TACTICS_BARRICADES") == Some("1")).$(Barricades) ++ (sys.env.get("TACTICS_BLITZ") == Some("1")).$(BlitzCubes) ++ (sys.env.get("TACTICS_PLANES") == Some("1")).$(Planes) ++ (sys.env.get("TACTICS_TRANSPORTS") == Some("1")).$(TroopTransports) ++ (sys.env.get("TACTICS_PRINTING") == Some("1")).$(ThirdPrintingCommanders, ThirdPrintingBrigades) ++ $(TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes)
 }
 
 object Host extends hrf.host.BaseHost {
@@ -230,7 +230,7 @@ object Replay {
 object MapDump {
     def main(args : Array[String]) {
         MapChoice.all.foreach { c =>
-            val m = c.map
+            val m = (c.map.booklet.any || c.map.bookletPoints.any).?(c.map.withBooklet).|(c.map).withoutHalves
             val teams = m.areas.any.?(m.areas.num).|(2)
             val spawns = 0.until(teams).$./(t => m.spawn(t)./(h => m.x(h).round + "," + m.y(h).round).mkString(";"))
             val points = m.points.toList./{ case (h, l) => m.x(h).round + "," + m.y(h).round + "," + l./(_.id).mkString("+") }.mkString(";")

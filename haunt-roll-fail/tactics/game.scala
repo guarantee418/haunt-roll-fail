@@ -1457,6 +1457,18 @@ case object TeamRetreatPoints extends GameOption with ToggleOption {
     val group = "Team games".txt
     def valueOn = "Teammates' Retreat Points".txt
 }
+// every new game (2026-12-01): Moro River, Between Two Rivers, Ardennes Forest and Frozen Lake spawn under the Mission Booklet's
+// "Team 1/2 Spawn" boxes, not on the whole back rows (MapData.booklet), and the Control Points of Moro River, Trois Ponts, Carentan,
+// Stalingrad, Hill 331, Caen and Hilltop Monastery (its half-hex point) are where the booklet's pictures put them, not where the mod's bags did (MapData.points)
+case object BookletMaps extends GameOption with ToggleOption {
+    val group = "Map".txt
+    def valueOn = "Booklet Spawn Areas and Control Points".txt
+}
+// every new game (2026-12-01, the owner): the half hexes on the map's edges are never playable (MapData.withoutHalves)
+case object NoEdgeHalfHexes extends GameOption with ToggleOption {
+    val group = "Map".txt
+    def valueOn = "No edge half hexes".txt
+}
 
 case object FullGameRules extends RulesChoice("Full Game Rules", "The whole game: the Operations deck sets the number of turns, Retreats, Assaults, machine gun Overwatch, firing arcs and Heavy Vehicle facing, HE Splash, Frontal Armor, destructible Buildings and Moro River's tank traps.")
 case object FirstGameRules extends RulesChoice("First Game Rules", "The rulebook's rules for a first game: four turns a round, no Retreats, Assaults, Overwatch, arcs or facing.")
@@ -1942,7 +1954,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // the map: Board answers for it
     val map : MapData = {
         val m = options.of[MapChoice].single./(_.map).|(MoroRiverFirst)
-        (options.has(OptionalMapFeatures) && m.optional.any).?(m.withOptional).|(m)
+        val b = (options.has(BookletMaps) && (m.booklet.any || m.bookletPoints.any)).?(m.withBooklet).|(m)
+        val o = (options.has(OptionalMapFeatures) && b.optional.any).?(b.withOptional).|(b)
+        options.has(NoEdgeHalfHexes).?(o.withoutHalves).|(o)
     }
     Board.current = map
     setup.foreach { f =>
