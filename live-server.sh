@@ -11,6 +11,9 @@
 #   ./live-server.sh install-auto-deploy  run auto-deploy from cron every 2 minutes
 #   ./live-server.sh install-backup     copy the games to the private GitHub repository
 #   ./live-server.sh backup-sync        push the games copy, pull fixes (cron, every 5 minutes)
+#   ./live-server.sh watchdog           restart the server if it stopped answering (cron, every 2 minutes)
+#   ./live-server.sh install-watchdog   run the watchdog from cron (start does this too)
+#   ./live-server.sh watchdog-off|on    pause or resume the watchdog
 set -uo pipefail
 
 # cron runs @reboot jobs with a minimal environment
@@ -23,6 +26,9 @@ URL="https://games.clean5110.com"
 ARGS="../good-game-database ../haunt-roll-fail $URL $URL/hrf/ $PORT"
 # Last commit of the deploy branch that auto-deploy handled
 DEPLOYED="$HOME/hrf-deployed"
+# Watchdog: state, its pause switch, and where it keeps what it saw before a restart
+WATCHDOG_DIR="$HOME/hrf-watchdog"
+WATCHDOG_OFF="$HOME/hrf-watchdog-off"
 # Private repository the server copies the games to (player secrets included),
 # its clone, and the deploy key that can write to it
 BACKUP_REPO="${HRF_BACKUP_REPO:-git@github.com:guarantee418/hrf-games.git}"
@@ -46,6 +52,7 @@ start() {
     for i in $(seq 1 60); do
         if tmux capture-pane -pt "$SESSION" | grep -q "Started server"; then
             echo "Server started at $URL/play"
+            install_watchdog > /dev/null 2>&1
             return
         fi
         sleep 5
@@ -195,6 +202,142 @@ backup_sync() {
     git push -q origin HEAD:main || stamp "Push failed"
 }
 
+server_pid() {
+    pgrep -f "hrf[.]gg[.]GoodGame" | head -1
+}
+
+# Answers at all (any HTTP status, even an error page or an expired certificate),
+# asked on this machine so a network problem elsewhere is not taken for a freeze
+answers() {
+    local code
+    code="$(curl -sk -o /dev/null -w '%{http_code}' --max-time 20 \
+        --resolve "${URL#https://}:$PORT:127.0.0.1" "$URL/play" 2>/dev/null)"
+    [ -n "$code" ] && [ "$code" != "000" ]
+}
+
+# Restarts the server when it stops answering. Guard rails:
+# - paused while ~/hrf-watchdog-off exists (watchdog-off / watchdog-on)
+# - never while a deploy runs (it shares auto-deploy's lock), nor in the
+#   first 10 minutes after the server started (sbt builds and starts slowly)
+# - leaves a stopped server alone (no tmux session: someone stopped it)
+# - restarts only after 3 failed checks in a row (about 4 to 6 minutes)
+# - at most 2 restarts in 6 hours; after that it only reports, so a server
+#   that can't start (a bad deploy) isn't restarted over and over
+# - before restarting it saves the server's log and a thread dump of the
+#   frozen program to ~/hrf-watchdog and to watchdog/ in the games copy,
+#   which backup-sync pushes to hrf-games, so every restart can be seen there
+watchdog() {
+    if [ -z "${HRF_WATCHDOG_LOCKED:-}" ]; then
+        HRF_WATCHDOG_LOCKED=1 exec flock -n -E 0 -o "$HOME/.hrf-auto-deploy.lock" "$HRF_DIR/live-server.sh" watchdog
+    fi
+
+    [ -f "$WATCHDOG_OFF" ] && return 0
+    mkdir -p "$WATCHDOG_DIR"
+    local fails="$WATCHDOG_DIR/fails" restarts="$WATCHDOG_DIR/restarts"
+
+    running || { rm -f "$fails"; return 0; }
+
+    local pid age
+    pid="$(server_pid)"
+    if [ -n "$pid" ]; then
+        age="$(ps -o etimes= -p "$pid" | tr -d ' ')"
+        if [ "${age:-0}" -lt 600 ]; then
+            rm -f "$fails"
+            return 0
+        fi
+        if answers; then
+            rm -f "$fails"
+            return 0
+        fi
+    else
+        # tmux is there but the server program isn't: it crashed, or sbt is
+        # still building it. Count it as a failed check like a freeze.
+        local session_age
+        session_age=$(( $(date +%s) - $(tmux display -p -t "$SESSION" '#{session_created}' 2>/dev/null || date +%s) ))
+        [ "$session_age" -lt 600 ] && { rm -f "$fails"; return 0; }
+    fi
+
+    local n=$(( $(cat "$fails" 2>/dev/null || echo 0) + 1 ))
+    echo "$n" > "$fails"
+    stamp "Check $n failed (server pid ${pid:-none})"
+    [ "$n" -lt 3 ] && return 0
+
+    local now cutoff recent
+    now="$(date +%s)"
+    cutoff=$(( now - 6 * 3600 ))
+    recent="$(awk -v c="$cutoff" '$1 >= c' "$restarts" 2>/dev/null | wc -l)"
+
+    # Given up: the report was written at the third failed check, once per streak
+    [ "$recent" -ge 2 ] && [ "$n" -gt 3 ] && return 0
+
+    local name="$(date -u '+%Y-%m-%d-%H%M%S')"
+    local report="$WATCHDOG_DIR/$name.txt"
+    {
+        echo "Watchdog: the server did not answer $URL/play in $n checks in a row ($(date -u '+%Y-%m-%d %H:%M UTC'))."
+        if [ "$recent" -ge 2 ]; then
+            echo "Not restarting: it already restarted the server $recent times in the last 6 hours."
+            echo "Look at the server by hand (live-server.sh log, restart)."
+        fi
+        echo
+        echo "== uptime, memory, disk"
+        uptime; free -h; df -h "$HOME"
+        if [ -n "$pid" ]; then
+            echo
+            echo "== server process"
+            ps -o pid,etime,pcpu,pmem,rss,nlwp,stat,cmd -p "$pid" | cut -c1-200
+            echo
+            echo "== thread dump"
+            if command -v jcmd > /dev/null; then
+                timeout 30 jcmd "$pid" Thread.print 2>&1 | head -3000
+                timeout 30 jcmd "$pid" GC.heap_info 2>&1 | head -40
+            else
+                kill -3 "$pid"; sleep 5
+                echo "(no jcmd: sent SIGQUIT, the dump is in the log below)"
+            fi
+        fi
+        echo
+        echo "== server log"
+        tmux capture-pane -pt "$SESSION" -S -3000 | grep -v '^\s*$' | tail -1500
+    } > "$report" 2>&1
+
+    if [ -d "$BACKUP_DIR/.git" ]; then
+        mkdir -p "$BACKUP_DIR/watchdog"
+        cp "$report" "$BACKUP_DIR/watchdog/$name.txt"
+    fi
+
+    if [ "$recent" -ge 2 ]; then
+        stamp "Not restarting: $recent restarts in the last 6 hours (report $report)"
+        return 0
+    fi
+
+    echo "$now" >> "$restarts"
+    rm -f "$fails"
+    stamp "Restarting the server (report $report)"
+    stop
+    start
+}
+
+install_watchdog() {
+    # Only on a server the check can see, so it never restarts a healthy one
+    local i
+    for i in 1 2 3 4 5 6; do answers && break; sleep 5; done
+    if ! answers; then
+        echo "Not installing the watchdog: the check can't reach $URL/play on this machine"
+        return 1
+    fi
+
+    local line="*/2 * * * * $HRF_DIR/live-server.sh watchdog >> $HOME/hrf-watchdog.log 2>&1"
+
+    if crontab -l 2>/dev/null | grep -qF "live-server.sh watchdog"; then
+        echo "The watchdog is already installed:"
+    else
+        (crontab -l 2>/dev/null; echo "$line") | crontab -
+        echo "Installed the watchdog:"
+    fi
+
+    crontab -l | grep -F "live-server.sh watchdog"
+}
+
 install_backup() {
     mkdir -p "$HOME/.ssh"
 
@@ -247,8 +390,12 @@ case "${1:-}" in
     install-auto-deploy) install_auto_deploy ;;
     install-backup) install_backup ;;
     backup-sync) backup_sync ;;
+    watchdog) watchdog ;;
+    install-watchdog) install_watchdog ;;
+    watchdog-off) touch "$WATCHDOG_OFF"; echo "Watchdog paused (watchdog-on resumes it)" ;;
+    watchdog-on) rm -f "$WATCHDOG_OFF"; echo "Watchdog resumed" ;;
     *)
-        sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+        sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'
         exit 1
         ;;
 esac
