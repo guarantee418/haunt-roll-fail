@@ -254,7 +254,9 @@ object Lfg {
 
     // options: the ones its host picked on the setup panel (LfgSetup.scala); none, the site's defaults (the template)
     // chosen: the options its host picked, which the post lists (none: an older post, which lists none)
-    case class Post(id : String, host : String, size : Int, title : String, players : List[(String, String)], cancelled : Boolean, game : Option[Started], options : List[String] = Nil, meta : String = root.meta, clans : Map[String, String] = Map(), chosen : List[String] = Nil, hues : Map[String, String] = Map(), start : Option[Long] = None, where : Option[(String, String)] = None, reminded : Boolean = false) {
+    case class Post(id : String, host : String, size : Int, title : String, players : List[(String, String)], cancelled : Boolean, game : Option[Started], options : List[String] = Nil, meta : String = root.meta, clans : Map[String, String] = Map(), chosen : List[String] = Nil, hues : Map[String, String] = Map(), start : Option[Long] = None, where : Option[(String, String)] = None, reminded : Boolean = false, invited : List[String] = Nil) {
+        // an invite-only game: only the host and the players invited may join
+        def invites = invited.nonEmpty
         def kind = Lfg.kind(meta)
         def clan(u : String) = clans.getOrElse(u, "")
         // every player has a clan (always, in a game whose clans aren't picked on Join)
@@ -270,7 +272,7 @@ object Lfg {
     def posts() : Map[String, Post] = {
         var m = Map[String, Post]()
         rows(file).foreach {
-            case _ :: "open" :: id :: host :: name :: size :: title :: rest => m += id -> Post(id, host, size.toIntOption.getOrElse(4), title, List(host -> name), false, None, rest.headOption.toList.flatMap(_.split(' ').toList.filter(_.nonEmpty)), rest.lift(1).filter(_.nonEmpty).getOrElse(root.meta), chosen = rest.lift(2).toList.flatMap(_.split(' ').toList.filter(_.nonEmpty)), start = rest.lift(3).flatMap(_.toLongOption))
+            case _ :: "open" :: id :: host :: name :: size :: title :: rest => m += id -> Post(id, host, size.toIntOption.getOrElse(4), title, List(host -> name), false, None, rest.headOption.toList.flatMap(_.split(' ').toList.filter(_.nonEmpty)), rest.lift(1).filter(_.nonEmpty).getOrElse(root.meta), chosen = rest.lift(2).toList.flatMap(_.split(' ').toList.filter(_.nonEmpty)), start = rest.lift(3).flatMap(_.toLongOption), invited = rest.lift(4).toList.flatMap(_.split(',').toList.filter(_.nonEmpty)))
             // where the post is (its channel and message), for the reminder at its start time; and that reminder sent
             case _ :: "where" :: id :: ch :: msg :: _ => m.get(id).foreach(p => if (p.where.isEmpty) m += id -> p.copy(where = Some(ch -> msg)))
             case _ :: "remind" :: id :: _ => m.get(id).foreach(p => m += id -> p.copy(reminded = true))
@@ -535,7 +537,13 @@ object Lfg {
     // the players the post lists (the host and the players, or the started game's), allowed as mentions so the post is highlighted
     // for each of them, as Discord highlights a message only for those it lets it mention (2026-11-21: the owner saw his own name
     // in a post that wasn't highlighted for him); an edit notifies no one, so a Join or Leave pings nobody
-    def listed(p : Post) : List[String] = (p.game.map(_.ids).getOrElse(p.host :: p.players.map(_._1))).filter(_.nonEmpty).distinct.take(100)
+    def listed(p : Post) : List[String] = (p.game.map(_.ids).getOrElse(p.host :: p.players.map(_._1) ++ p.invited)).filter(_.nonEmpty).distinct.take(100)
+
+    // how many players /root can invite
+    val invites = 5
+
+    // the invited players' line, under the host's
+    def invitedLine(p : Post) = if (!p.invites) "" else "✉️ Invited (only they can join): " + p.invited.map(mention).mkString(", ") + "\n"
 
     def message(p : Post) : String = {
         val label = p.kind.label
@@ -555,7 +563,7 @@ object Lfg {
             case None if p.kind.clans =>
                 val minSeats = p.kind.minSeats
                 (head + "**" + label + ": " + p.title + "**, looking for players 🪑 " + p.players.size + "/" + p.size + "\n" + picks +
-                    "👑 Host: " + mention(p.host) + "\n" +
+                    "👑 Host: " + mention(p.host) + "\n" + invitedLine(p) +
                     "👥 Players: " + p.players.map(x => mention(x._1) + " " + (p.clan(x._1) match {
                         case c if !p.kind.picks.exists(_.colors) && c.nonEmpty => clanShown(p.kind, c)
                         case c if p.kind.picks.exists(_.random(c).nonEmpty) || clanIcon(c).nonEmpty => clanShown(p.kind, c)
@@ -567,13 +575,16 @@ object Lfg {
             case None =>
                 val minSeats = p.kind.minSeats
                 (head + "**" + label + ": " + p.title + "**, looking for players 🪑 " + p.players.size + "/" + p.size + "\n" + picks +
-                    "👑 Host: " + mention(p.host) + "\n" +
+                    "👑 Host: " + mention(p.host) + "\n" + invitedLine(p) +
                     "👥 Players: " + p.players.map(x => mention(x._1)).mkString(", ") + "\n" +
                     "👍 Press **Join** to play. The game starts by itself when all " + p.size + " seats are taken, or when the host presses **Start** (" + minSeats + " players or more).",
                     buttons(button("Join", 1, "join", p.id, "👍"), button("Leave", 2, "leave", p.id, "🚪"), button("Start", 3, "start", p.id, "▶️"), button("Cancel", 4, "cancel", p.id, "✖️")))
         }
-        "{\"content\":" + json(role(p.kind).map("<@&" + _ + "> ").getOrElse("") + text) + ",\"components\":" + bb +
-            ",\"allowed_mentions\":{\"parse\":[],\"users\":[" + listed(p).map(json).mkString(",") + "]" + role(p.kind).map(r => ",\"roles\":[" + json(r) + "]").getOrElse("") + "}}"
+        // (an invite-only game pings its invited players, not the role; 2026-12-01)
+        val pinged = if (p.invites) None else role(p.kind)
+        val inviting = if (p.invites && p.game.isEmpty && !p.cancelled) p.invited.map(mention).mkString(" ") + " " else ""
+        "{\"content\":" + json(pinged.map("<@&" + _ + "> ").getOrElse("") + inviting + text) + ",\"components\":" + bb +
+            ",\"allowed_mentions\":{\"parse\":[],\"users\":[" + listed(p).map(json).mkString(",") + "]" + pinged.map(r => ",\"roles\":[" + json(r) + "]").getOrElse("") + "}}"
     }
 
     def reply(kind : Int, data : String) = "{\"type\":" + kind + ",\"data\":" + data + "}"
@@ -581,7 +592,7 @@ object Lfg {
     // a game set up on the panel (LfgSetup.scala): its post in the channel, as a follow-up to the panel (the host already in)
     def posted(d : LfgSetup.Draft, app : String, token : String) = synchronized {
         val id = Tournament.newSecret(10)
-        event("open", id, d.host, clean(d.name), d.n, d.title, d.state.actual.mkString(" "), d.state.c.meta, d.picked.mkString(" "), d.start.map(_.toString).getOrElse(""))
+        event("open", id, d.host, clean(d.name), d.n, d.title, d.state.actual.mkString(" "), d.state.c.meta, d.picked.mkString(" "), d.start.map(_.toString).getOrElse(""), d.invited.mkString(","))
         val body = announced(posts()(id))
         Tournament.poster.execute { () =>
             try DiscordBot.send("POST", "https://discord.com/api/v10/webhooks/" + app + "/" + token, body, None).foreach(b => if (d.start.nonEmpty) placed(id, b))
@@ -741,9 +752,17 @@ object Lfg {
         val start = if (k.times) StartTime.of(uid, options) else None
         start.foreach(s => s.left.foreach(e => return privately(e + " Nothing was posted: type /" + k.command + " again.")))
         val at = start.flatMap(_.toOption)
-        (if (k.panel) LfgSetup.open(k, uid, clean(name), size, title, picks, at) else None).getOrElse {
+        // INVITES (2026-12-01, asked for on Discord: "invite players and avoid pinging everyone"): the members picked in invite1...invite5
+        // (no bots, not the host); the post pings them instead of the role, only they can join, and the seats are the host and them
+        // unless more players are given
+        val bots = obj(obj(data.get("resolved")).get("users")).collect { case (id, u) if obj(u).get("bot").contains(true) => id }.toSet
+        val invited = if (!k.times) Nil else (1 to invites).toList.flatMap(i => options.get("invite" + i).flatMap(Option(_)).collect { case v : String => v }).filter(v => v.nonEmpty && v != uid && !bots.contains(v)).distinct
+        val seats = if (invited.isEmpty) size else (if (options.contains("players")) size else invited.size + 1).max(invited.size + 1).max(minSeats).min(maxSeats)
+        if (invited.size + 1 > maxSeats)
+            return privately("That's " + (invited.size + 1) + " players with you; a game takes " + maxSeats + " at most. Nothing was posted.")
+        (if (k.panel) LfgSetup.open(k, uid, clean(name), seats, title, picks, at, invited) else None).getOrElse {
             val id = Tournament.newSecret(10)
-            event("open", id, uid, clean(name), size, title, "", k.meta, "", at.map(_.toString).getOrElse(""))
+            event("open", id, uid, clean(name), seats, title, "", k.meta, "", at.map(_.toString).getOrElse(""), invited.mkString(","))
             reply(4, announced(posts()(id)))
         }
     }
@@ -868,6 +887,8 @@ object Lfg {
                         }
 
                         (action, p.game) match {
+                            case ("join" | "clan", None) if p.invites && !seated && !host && !p.invited.contains(uid) && !p.cancelled =>
+                                privately("**" + p.title + "** is invite-only: only the players its host invited can join.")
                             case ("link", Some(s)) =>
                                 s.ids.indexOf(uid) match {
                                     case -1 => privately("You aren't playing in **" + p.title + "**. Watch it: <" + link(p, s.spectate) + ">")
@@ -926,7 +947,7 @@ object Lfg {
                                 "{\"name\":" + json(k.command) + ",\"type\":1,\"description\":" + json(k.description) + ",\"options\":[" +
                                 "{\"type\":4,\"name\":\"players\",\"description\":\"How many players (" + k.minSeats + " to " + k.maxSeats + ", " + k.size + " if not given)\",\"required\":false,\"min_value\":" + k.minSeats + ",\"max_value\":" + k.maxSeats + "}," +
                                 "{\"type\":3,\"name\":\"title\",\"description\":\"The game's name (a random one if not given)\",\"required\":false,\"max_length\":32}" + mode +
-                                (if (k.times) StartTime.registration else "") +
+                                (if (k.times) StartTime.registration + (1 to invites).map(i => ",{\"type\":6,\"name\":\"invite" + i + "\",\"description\":\"" + (if (i == 1) "Invite a player: the post pings only those invited, and only they can join" else "Invite another player") + "\",\"required\":false}").mkString else "") +
                                 opts.map { case (n, d, cc) =>
                                     ",{\"type\":3,\"name\":" + json(n) + ",\"description\":" + json(d + " (the site's default if not given)") + ",\"required\":false,\"choices\":[" +
                                     cc.map { case (label, value) => "{\"name\":" + json(LfgSetup.cut(label, 100)) + ",\"value\":" + json(value) + "}" }.mkString(",") + "]}"
