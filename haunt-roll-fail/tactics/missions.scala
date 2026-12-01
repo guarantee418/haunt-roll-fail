@@ -21,7 +21,7 @@ object MoroRiver extends MapData("moro", "Moro River", "map", (4, 2, 3), false, 
     case "3 8 . ...HHH FU" => "3 8 . ...HHH -"
     case "4 8 . ..HHH. -" => "4 8 . ..HHH. FU"
     case l => l
-})
+}, booklet = $($(Hex(4, 0), Hex(5, 0), Hex(6, 0), Hex(7, 0), Hex(8, 0), Hex(9, 0), Hex(10, 0), Hex(11, 0), Hex(12, 0)), $(Hex(1, 12), Hex(2, 12), Hex(3, 12), Hex(4, 12), Hex(5, 12), Hex(6, 12), Hex(7, 12), Hex(8, 12))), bookletPoints = $("I5 -", "I4 FU"))
 
 // Moro River, 3 Way Free-for-all (Mission Booklet 8.0, 2026-11-24): MR1 | MR2 with its own Control Points (from the mod's bag
 // "6VP 3FFA Moro River", the same as the booklet's picture), stockpile 6/4/2, the game ending at 15 VP, and three numbered Spawn
@@ -228,7 +228,7 @@ object AcrossTheDonRows {
 }
 
 // Between Two Rivers (MR2 | MR1)
-object BetweenTwoRivers extends MapData("rivers", "Between Two Rivers", "map-mr2mr1", (4, 4, 4), false, BetweenTwoRiversRows.rows, x0 = 92.9)
+object BetweenTwoRivers extends MapData("rivers", "Between Two Rivers", "map-mr2mr1", (4, 4, 4), false, BetweenTwoRiversRows.rows, x0 = 92.9, booklet = $($(Hex(0, 0), Hex(1, 0), Hex(2, 0), Hex(3, 0), Hex(4, 0), Hex(5, 0), Hex(6, 0), Hex(7, 0)), $(Hex(7, 12), Hex(8, 12), Hex(9, 12), Hex(10, 12), Hex(11, 12), Hex(12, 12), Hex(13, 12))))
 
 object BetweenTwoRiversRows {
     val rows = $(
@@ -412,7 +412,7 @@ object BetweenTwoRiversRows {
 }
 
 // Ardennes Forest (AF1 | AF2): the frozen lake split at both edges, the Cathedral on the left
-object ArdennesForest extends MapData("ardennes", "Ardennes Forest", "map-af1af2", (6, 2, 3), true, ArdennesForestRows.rows, x0 = 92.9)
+object ArdennesForest extends MapData("ardennes", "Ardennes Forest", "map-af1af2", (6, 2, 3), true, ArdennesForestRows.rows, x0 = 92.9, booklet = $($(Hex(7, 0), Hex(8, 0), Hex(9, 0), Hex(10, 0), Hex(11, 0), Hex(12, 0), Hex(13, 0)), $(Hex(0, 12), Hex(1, 12), Hex(2, 12), Hex(3, 12), Hex(4, 12), Hex(5, 12), Hex(6, 12))))
 
 object ArdennesForestRows {
     val rows = $(
@@ -596,7 +596,7 @@ object ArdennesForestRows {
 }
 
 // Frozen Lake (AF2 | AF1): the frozen lake in the middle
-object FrozenLake extends MapData("frozen", "Frozen Lake", "map-af2af1", (6, 4, 3), true, FrozenLakeRows.rows)
+object FrozenLake extends MapData("frozen", "Frozen Lake", "map-af2af1", (6, 4, 3), true, FrozenLakeRows.rows, booklet = $($(Hex(1, 0), Hex(2, 0), Hex(3, 0), Hex(4, 0), Hex(5, 0), Hex(6, 0)), $(Hex(7, 12), Hex(8, 12), Hex(9, 12), Hex(10, 12), Hex(11, 12), Hex(12, 12))))
 
 object FrozenLakeRows {
     val rows = $(
@@ -1707,7 +1707,7 @@ object ArdennesForestWideRows {
 // Buildings, Water, Ice and the Hill 331 Bunker read by hand off the panels and the Spawn Areas under the booklet's spawn boxes; the
 // optional Modular Bunkers are left out. Stockpiles are the booklet's (Trois Ponts' bag says 4/4/3, the booklet 4/2/3).
 
-object HillThreeThirtyOne extends MapData("hill331", "Hill 331", "map-hl1hl2", (6, 4, 2), false, HillThreeThirtyOneRows.rows, sides = true, optional = HillThreeThirtyOneRows.optional)
+object HillThreeThirtyOne extends MapData("hill331", "Hill 331", "map-hl1hl2", (6, 4, 2), false, HillThreeThirtyOneRows.rows, sides = true, optional = HillThreeThirtyOneRows.optional, bookletPoints = $("D11 -", "H10 -", "E10 V", "F9 UV", "J10 V", "D12 FM"))
 
 object HillThreeThirtyOneRows {
     // the booklet's optional Modular Bunker around the Bunker (its B hexes; OptionalMapFeatures)
@@ -2264,7 +2264,7 @@ object VerrieresRidgeRows {
     )
 }
 
-object TroisPonts extends MapData("troisponts", "Trois Ponts", "map-tp1tp2", (4, 2, 3), false, TroisPontsRows.rows, x0 = 92.9, areas = TroisPontsRows.areas)
+object TroisPonts extends MapData("troisponts", "Trois Ponts", "map-tp1tp2", (4, 2, 3), false, TroisPontsRows.rows, x0 = 92.9, areas = TroisPontsRows.areas, bookletPoints = $("H6 -", "J6 -", "C7 -", "B8 -", "K8 -", "H9 -", "D10 -", "I5 FU", "B6 FV", "L6 M", "F7 V", "I7 V", "D8 M", "F9 FU", "J9 MU", "B11 MV"))
 
 object TroisPontsRows {
     val areas = $($(Hex(0, 0), Hex(1, 0), Hex(2, 0), Hex(3, 0), Hex(4, 0), Hex(5, 0), Hex(6, 0), Hex(7, 0), Hex(8, 0), Hex(9, 0)), $(Hex(3, 12), Hex(4, 12), Hex(5, 12), Hex(6, 12), Hex(7, 12), Hex(8, 12), Hex(10, 12), Hex(11, 12), Hex(12, 12)))
@@ -2449,7 +2449,7 @@ object TroisPontsRows {
     )
 }
 
-object Caen extends MapData("caen", "Caen", "map-tp2tp1", (2, 6, 0), false, CaenRows.rows, areas = CaenRows.areas)
+object Caen extends MapData("caen", "Caen", "map-tp2tp1", (2, 6, 0), false, CaenRows.rows, areas = CaenRows.areas, bookletPoints = $("F7 -", "H7 FM"))
 
 object CaenRows {
     val areas = $($(Hex(4, 0), Hex(5, 0), Hex(6, 0), Hex(7, 0), Hex(8, 0), Hex(9, 0)), $(Hex(5, 12), Hex(6, 12), Hex(7, 12), Hex(8, 12)))
@@ -2633,7 +2633,7 @@ object CaenRows {
     )
 }
 
-object Carentan extends MapData("carentan", "Carentan", "map-tp1tp2", (6, 4, 4), false, CarentanRows.rows, x0 = 92.9, sides = true)
+object Carentan extends MapData("carentan", "Carentan", "map-tp1tp2", (6, 4, 4), false, CarentanRows.rows, x0 = 92.9, sides = true, bookletPoints = $("K6 -", "H8 -", "I10 -", "K10 -", "K5 U", "I7 MV", "G9 MU", "K9 M", "J11 UV"))
 
 object CarentanRows {
     val rows = $(
@@ -2816,7 +2816,7 @@ object CarentanRows {
     )
 }
 
-object Stalingrad extends MapData("stalingrad", "Stalingrad", "map-sg1sg2", (2, 4, 0), true, StalingradRows.rows, x0 = 92.9, areas = StalingradRows.areas)
+object Stalingrad extends MapData("stalingrad", "Stalingrad", "map-sg1sg2", (2, 4, 0), true, StalingradRows.rows, x0 = 92.9, areas = StalingradRows.areas, bookletPoints = $("K4 -", "F10 -", "M2 M", "H7 FV", "C12 M"))
 
 object StalingradRows {
     val areas = $($(Hex(0, 0), Hex(1, 0), Hex(2, 0), Hex(3, 0), Hex(4, 0), Hex(5, 0), Hex(6, 0)), $(Hex(6, 12), Hex(7, 12), Hex(8, 12), Hex(9, 12), Hex(10, 12), Hex(11, 12), Hex(12, 12)))
@@ -5587,7 +5587,7 @@ object AirfieldMissionRows {
 }
 
 // Hilltop Monastery: HL2 | MO1 | MO2 (the bag "hilltop")
-object HilltopMonastery extends MapData("hilltop", "Hilltop Monastery", "map-hl2mo1mo2", (6, 6, 4), true, HilltopMonasteryRows.rows, x0 = 92.9, areas = HilltopMonasteryRows.areas, panels = 3, optional = HilltopMonasteryRows.optional)
+object HilltopMonastery extends MapData("hilltop", "Hilltop Monastery", "map-hl2mo1mo2", (6, 6, 4), true, HilltopMonasteryRows.rows, x0 = 92.9, areas = HilltopMonasteryRows.areas, panels = 3, optional = HilltopMonasteryRows.optional, bookletPoints = $("A11 -", "C11 FM", "D11 U"))
 
 object HilltopMonasteryRows {
     val optional = $("6 16 B K", "6 3 B K", "7 3 B K", "5 17 B K", "6 11 B V")

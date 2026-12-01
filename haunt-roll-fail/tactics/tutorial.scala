@@ -86,7 +86,7 @@ object Tutorial {
             site("Company of Heroes runs in your browser, on a computer, tablet or phone, with nothing to install and no account needed."),
         )),
         ("The map and Control Points".txt, $(
-            p("The map is made of " ~ "hexes".hl ~ ", and each holds at most one unit. Your units come on at your " ~ "Spawn Area".hl ~ ", the back row on your side; the enemy's is the other edge."),
+            p("The map is made of " ~ "hexes".hl ~ ", and each holds at most one unit. Your units come on at your " ~ "Spawn Area".hl ~ ", part of the back row on your side, outlined on the map; the enemy's is at the other edge."),
             p("Control Points".hl ~ " are the round tokens on the map. Each gives you resources: " ~ mp ~ " Manpower, " ~ mu ~ " Munitions, " ~ fu ~ " Fuel, and some " ~ vp ~ " VP. They are the reason to fight over the middle of the map."),
             p("Capturing".hl ~ ": at the end of a round, an Infantry unit standing on a neutral Control Point captures it, and it stays yours until the enemy takes it away. An enemy standing on your Control Point first " ~ "neutralizes".hl ~ " it (it becomes neutral), and can capture it the round after."),
             p("Cover".hl ~ ": lines on the map protect Infantry. A yellow line is Light Cover (1 Defense Die), a green one Heavy Cover (2), when the attack crosses it. A Building gives 3. Red lines and water can't be crossed, and Buildings block sight."),
