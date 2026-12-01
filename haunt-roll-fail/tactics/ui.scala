@@ -822,6 +822,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 line("⬛".txt, "Ringed black (printed on the map): a Building") ~
                 line("🟪".txt, "Ringed purple (printed on the map, or drawn darkened once destroyed): a Destroyed Building") ~
                 game.full.?(
+                    line("Building 1/2".spn(styles.buildingTag), "Above a damaged Building: the health it has left of 2 (HE and Flame damage it; at 0 it becomes a Destroyed Building, and nothing repairs it)") ~
                     line("⬜".txt, "Filled white: Smoke, which blocks sight") ~
                     line("🟥".txt, "Filled red: a Commander's strike still to come") ~
                     line("🟦".txt, "Filled blue: the hexes a Recon Sweep shows")
