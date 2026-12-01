@@ -1332,6 +1332,10 @@ server. No session can reach the server, and none needs to.
   who asked only (Discord's ephemeral flag, `Lfg.privately`, as a seat link lets anyone play the seat), with the link of each of their seats in
   games still going, their turn first: the seats under a ranking name whose stored Discord ID is theirs (`Tournament.storedId`,
   `Ranking.seatsOf`: Play Online and tournament games) and the LFG seats they joined (`Lfg.Started`). `good-game/MyLinks.scala`, a `BotCommand`.
+- `/newcode [name]` (2026-12-01, asked for after a player wanting a second device had to wait for a `key` change): the bot gives the one who
+  asked, privately, a new 24-letter player code for the ranking name whose stored Discord ID is theirs (`Tournament.storedId`, as `/mylinks`),
+  and adds its SHA-256 to the name's keys in `names.tsv`, like the `key` change; the name's other devices keep working. One a user every
+  10 minutes. `good-game/NewCode.scala`, a `BotCommand`.
 - The "Roast Me" role (2026-11-25, asked for: a notification role that makes fun of you while you play): a member with it gets each of their
   turn pings from the game's heckler instead of the turns webhook's plain ping: one message, the ping with a jab on its second line, posted
   by the same webhook in the same thread under the heckler's own name and picture (a webhook post's `username` and `avatar_url`, `persona` in
