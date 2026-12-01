@@ -55,6 +55,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     lazy val units = new OrderedLayer
     lazy val structures = new OrderedLayer
     lazy val highlighted = new OrderedLayer
+    // the enemies' moves (Opponent Moves): under the Control Points and units
+    lazy val moves = new OrderedLayer
     lazy val labels = new OrderedLayer
 
     val width = Board.width
@@ -77,7 +79,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         val areas = new HitLayer(regions)
 
-        new Scene($(background, spawns, highlighted, structures, areas, units, labels), mp.width, mp.height, margins)
+        new Scene($(background, spawns, highlighted, moves, structures, areas, units, labels), mp.width, mp.height, margins)
     }
 
     override def adjustCenterZoomX() {
@@ -368,6 +370,119 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         i
     })
 
+    // Opponent Moves: each enemy's moves since it began its last turn (Game.movesSince), in its color (ironhide on Discord,
+    // 2026-12-01: to see them on the map, not only in the log); the hex it left outlined in dashes, the hexes it went through and
+    // ended in tinted, and an arrow along the way, under the units, its head by the token that moved
+    var viewer : |[Faction] = None
+
+    def rgba(color : String, a : Double) = {
+        val c = color.stripPrefix("#")
+        val v = 0.until(3)./(i => Integer.parseInt(c.substring(i * 2, i * 2 + 2), 16))
+        "rgba(" + v.mkString(", ") + ", " + a + ")"
+    }
+
+    var moveHexImages = Map[(String, Boolean), CanvasImage]()
+
+    def moveHexImage(color : String, start : Boolean) = moveHexImages.getOrElse((color, start), {
+        val canvas = dom.document.createElement("canvas").asInstanceOf[dom.html.Canvas]
+        canvas.width = 200
+        canvas.height = 210
+        val g = canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
+        val w = Board.dx / 2
+        val sd = Board.side
+        val corners = $((0.0, -sd), (w, -sd / 2), (w, sd / 2), (0.0, sd), (-w, sd / 2), (-w, -sd / 2))
+        g.beginPath()
+        corners.zipWithIndex.foreach { case ((x, y), i) => if (i == 0) g.moveTo(100 + x * 0.88, 105 + y * 0.88) else g.lineTo(100 + x * 0.88, 105 + y * 0.88) }
+        g.closePath()
+        if (start.not) {
+            g.fillStyle = rgba(color, 0.22)
+            g.fill()
+        }
+        g.lineJoin = "round"
+        if (start)
+            g.asInstanceOf[scalajs.js.Dynamic].setLineDash(scalajs.js.Array(14, 10))
+        g.strokeStyle = "#14181f"
+        g.lineWidth = 11
+        g.stroke()
+        g.strokeStyle = color
+        g.lineWidth = 6
+        g.stroke()
+        val i = new CanvasImage(canvas)
+        moveHexImages += (color, start) -> i
+        i
+    })
+
+    // an arrow from a hex's center toward another's (dx, dy away), with a head short of the other's token when last
+    var moveArrowImages = Map[(Int, Int, String, Boolean), CanvasImage]()
+
+    def moveArrowImage(dx : Int, dy : Int, color : String, last : Boolean) = moveArrowImages.getOrElse((dx, dy, color, last), {
+        val r = math.max(dx.abs, dy.abs) + 30
+        val canvas = dom.document.createElement("canvas").asInstanceOf[dom.html.Canvas]
+        canvas.width = 2 * r
+        canvas.height = 2 * r
+        val g = canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
+        val d = math.sqrt(dx * dx + dy * dy)
+        val (ux, uy) = (dx / d, dy / d)
+        val tip = last.?(d - 60).|(d)
+        val base = last.?(tip - 34).|(tip)
+        g.lineCap = "round"
+        g.lineJoin = "round"
+        $(("#14181f", 20.0), (color, 11.0)).foreach { case (c, lw) =>
+            g.strokeStyle = c
+            g.lineWidth = lw
+            g.beginPath()
+            g.moveTo(r, r)
+            g.lineTo(r + ux * base, r + uy * base)
+            g.stroke()
+        }
+        if (last) {
+            g.beginPath()
+            g.moveTo(r + ux * tip, r + uy * tip)
+            g.lineTo(r + ux * base - uy * 24, r + uy * base + ux * 24)
+            g.lineTo(r + ux * base + uy * 24, r + uy * base - ux * 24)
+            g.closePath()
+            g.fillStyle = color
+            g.strokeStyle = "#14181f"
+            g.lineWidth = 4
+            g.fill()
+            g.stroke()
+        }
+        val i = new CanvasImage(canvas)
+        moveArrowImages += (dx, dy, color, last) -> i
+        i
+    })
+
+    def drawOpponentMoves() {
+        if (callbacks.settings.has(HideOpponentMoves) || game.phase == "Setup")
+            return
+
+        val seer = viewer.orElse(Option(game.current)).orElse(Option(game.first))
+
+        seer.foreach { f =>
+            val l = game.movesSince(f)
+            // the hexes, the starts first, so a hex a unit left and another entered is tinted
+            l.foreach { t =>
+                val c = t.squad.faction.color
+                moves.add(Sprite($(ImageRect(moveHexImage(c, true), Rectangle(-100, -105, 200, 210), 0.9)), $))(Board.x(t.hexes.head), Board.y(t.hexes.head))
+            }
+            l.foreach { t =>
+                val c = t.squad.faction.color
+                t.hexes.drop(1).foreach { h =>
+                    moves.add(Sprite($(ImageRect(moveHexImage(c, false), Rectangle(-100, -105, 200, 210), 0.9)), $))(Board.x(h), Board.y(h))
+                }
+            }
+            l.foreach { t =>
+                val c = t.squad.faction.color
+                t.hexes.zip(t.hexes.drop(1)).zipWithIndex.foreach { case ((a, b), i) =>
+                    val dx = (Board.x(b) - Board.x(a)).round.toInt
+                    val dy = (Board.y(b) - Board.y(a)).round.toInt
+                    val r = math.max(dx.abs, dy.abs) + 30
+                    moves.add(Sprite($(ImageRect(moveArrowImage(dx, dy, c, i == t.hexes.num - 2), Rectangle(-r, -r, 2 * r, 2 * r), 0.9)), $))(Board.x(a), Board.y(a))
+                }
+            }
+        }
+    }
+
     // a destroyed Building: the hex darkened
     lazy val ruinImage = {
         val canvas = dom.document.createElement("canvas").asInstanceOf[dom.html.Canvas]
@@ -477,6 +592,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         units.clear()
         structures.clear()
         highlighted.clear()
+        moves.clear()
         labels.clear()
 
         val hexes = lastActions./~(_.unwrap @@ {
@@ -503,6 +619,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 highlighted.add(Sprite($(ImageRect(new RawImage(img("hex-target")), Rectangle(-90, -98, 180, 196), 0.85)), $))(Board.x(h), Board.y(h))
             }
         }
+
+        drawOpponentMoves()
 
         // the Control Points: their resources, and the flag of the team holding them
         Board.points.foreach { case (h, l) =>
@@ -942,6 +1060,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     }
 
     override def wait(self : $[F], factions : $[F], message : Elem) {
+        viewer = self.single
         lastActions = $
         lastThen = null
 
@@ -980,6 +1099,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     override def ask(faction : |[F], actions : $[UserAction], then : UserAction => Unit) {
         lastActions = actions
         lastThen = then
+        viewer = faction
         listedHexes = $
         highlightHex = None
         unfolded = false
