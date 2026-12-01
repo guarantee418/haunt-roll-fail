@@ -107,6 +107,10 @@ The Mission Booklet's 8.0, **Moro River, 3 Way Free-for-all** (`MoroRiverFFA` in
    Buildings). Infantry boards its own transport (Jeep, Kubelwagen) next to it for 1 CP and leaves to a hex next to it
    for 1 CP; the vehicle carries it; regular Infantry fires from inside, nobody can target it, and it is destroyed with
    the vehicle.
+   In games made since 2026-12-01 (hidden `MultiHexMoves`; ironhide on Discord) a unit's moves also reach every empty hex its CP
+   left take it to (`longMoves`, `LongMoveAction`): the cheapest path, then the one fewest set-up enemy machine guns cover, then the
+   first found; it is played as one Move after another, each logged, and stops where the unit takes Overwatch damage (the CP of the
+   rest kept). The Easy bot still moves a hex at a time. Heavy Vehicles (facing) and planes keep their own moves.
 2. **Damage**: set-up machine guns pick their targets first and pin the Infantry they hit (not in Buildings or
    transports, not set-up machine guns). Then units on the other team's Control Points neutralize them (not pinned
    Infantry). Then every unit able to fire (not pinned) picks one target in its range and the team's sight, in turn order,

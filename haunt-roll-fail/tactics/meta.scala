@@ -39,7 +39,7 @@ object Meta extends MetaGame { mmm =>
     val options = $[O]() ++ RankingOption.all ++ RulesChoice.all ++ CommandersChoice.all ++ $(ExpansionCommanders) ++ $(LostBrigades) ++ $(ThirdPrintingCommanders, ThirdPrintingBrigades, Barricades, BlitzCubes, Planes, TroopTransports) ++ MapChoice.ordered ++ $(OptionalMapFeatures) ++ Length.all ++ hiddenOptions
 
     // hidden rules fixes every new game gets, so games made before keep their rules
-    override def hiddenOptions = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, TutorialOption)
+    override def hiddenOptions = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, TutorialOption)
 
     // The main menu's "Tutorial" (tutorial.scala): lessons on the First Game Rules as the US Forces, then on the Full Game Rules,
     // each part with a practice game against the Wehrmacht's Easy bot with a tip for every choice
@@ -48,7 +48,7 @@ object Meta extends MetaGame { mmm =>
     override def tutorialGames = Tutorial.games
     override def tutorialLessonGroup(i : Int) = Tutorial.groupOf(i)
 
-    override def mandatoryFor(n : Int, l : $[F]) = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes)
+    override def mandatoryFor(n : Int, l : $[F]) = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves)
 
     // new games play the Full Game Rules (2026-11-24); a game with neither choice (made before) plays the First Game Rules
     override def defaultsFor(n : Int, l : $[F]) = $(FullGameRules, DrawCommanders, MoroRiverMap, ShortGame, RankedGame)
@@ -136,6 +136,7 @@ object Meta extends MetaGame { mmm =>
         ("Making your moves".txt, $[Elem](
             "When it's your turn, your choices are listed in the action pane on the right, and the hexes and units they concern are outlined on the map.",
             "Tap a choice in the list, or tap an outlined unit or hex on the map. If it has several choices, they open over the map: pick one, or Cancel.",
+            "A unit's moves reach every hex its CP left take it to: tapping a hex three away moves it there in one go, one hex after another, stopping if Overwatch hits it on the way (games made before 2026-12-01 move a hex at a time).",
             "With many hexes to choose from, the list folds into \"Tap a highlighted hex on the map\"; \"Show the choices as a list\" unfolds it.",
             "Zoom the map with the mouse wheel or by pinching, and drag it to look around.",
         )),
@@ -293,3 +294,4 @@ object Meta extends MetaGame { mmm =>
     ) ::
     $)
 }
+
