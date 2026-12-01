@@ -2346,7 +2346,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 // a Kradschützen at 2 Health may leave a rider on the hex it leaves
                 (u.utype == Kradschutzen && health(u) == 2 && passenger(u).none).??(moves(u)./(p => KradDropAction(f, u, p, k))))
             val s = setsUp(u).??(setUp.contains(u).?($(PackUpAction(f, u, k))).|((u.utype.noBuildingSetup && onBuilding(u)).not.??(0.until(6).$./(e => SetUpFacingAction(f, u, e, k)))))
-            val b = (wrenchesOf(u) > 0 && onBuilding(u).not && terrainAt(where(u)) != Fortification).??(0.until(6).$.%(e => Sandbags.edges(e).forall(sandbags.getOrElse(where(u), Set()).contains).not)./(e => SandbagsAction(f, u, e, k)))
+            val b = (wrenchesOf(u) > 0 && onBuilding(u).not && terrainAt(where(u)) != Fortification).??(sandbagOrder(f, u).%(e => Sandbags.edges(e).forall(sandbags.getOrElse(where(u), Set()).contains).not)./(e => SandbagsAction(f, u, e, k)))
             m ++ s ++ b ++ defenseChoices(f, u, k) ++ barricadeChoices(f, u, k) ++ noFireMode(u).$(NoFireModeAction(f, u, k)) ++ commanderActions(f, u, k) ++ blitzMoves(u, k)./(p => BlitzMoveAction(f, u, p, k)) ++ printingActions(f, u, k)
         }
         else
@@ -2356,8 +2356,28 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             val m = mayMove(u).??(moves(u)./(p => MoveAction(f, u, p, k)) ++ transports(u)./(v => EmbarkAction(f, u, v, where(v), k)) ++
                 (u.utype == Kradschutzen && health(u) == 2 && passenger(u).none).??(moves(u)./(p => KradDropAction(f, u, p, k))))
             val s = weaponTeam(u).??(setUp.contains(u).?($(PackUpAction(f, u, k))).|((u.utype.noBuildingSetup && onBuilding(u)).not.$(SetUpAction(f, u, k))))
-            val b = (wrenchesOf(u) > 0 && onBuilding(u).not && terrainAt(where(u)) != Fortification).??(0.until(6).$.%(e => Sandbags.edges(e).forall(sandbags.getOrElse(where(u), Set()).contains).not)./(e => SandbagsAction(f, u, e, k)))
+            val b = (wrenchesOf(u) > 0 && onBuilding(u).not && terrainAt(where(u)) != Fortification).??(sandbagOrder(f, u).%(e => Sandbags.edges(e).forall(sandbags.getOrElse(where(u), Set()).contains).not)./(e => SandbagsAction(f, u, e, k)))
             m ++ s ++ b ++ noFireMode(u).$(NoFireModeAction(f, u, k)) ++ blitzMoves(u, k)./(p => BlitzMoveAction(f, u, p, k)) ++ printingActions(f, u, k)
+        }
+    }
+
+    // the Sandbags choices, the one facing the enemy first, then the rest clockwise (ironhide on Discord, 2026-12-01): the enemy is
+    // the nearest enemy units the team sees, else the nearest hexes of the enemy Spawn Areas; display order only, the actions are the same
+    def sandbagOrder(f : Faction, u : Squad) : $[Int] = {
+        val h = where(u)
+        def nearest(l : $[Hex]) = l.any.??(l.%(t => Board.distance(h, t) == l./(Board.distance(h, _)).min))
+        val seen = nearest(enemies(f)./~(units).%(t => visible(f, t))./(where).%(_ != h))
+        val targets = seen.any.?(seen).|(nearest(enemies(f)./(team).distinct./~(Board.spawn).%(_ != h)))
+        if (targets.none)
+            0.until(6).$
+        else {
+            val tx = targets./(Board.x).sum / targets.num - Board.x(h)
+            val ty = targets./(Board.y).sum / targets.num - Board.y(h)
+            val a = math.atan2(ty, tx)
+            // edge e points (e - 1) * 60 degrees clockwise from east on the screen, so Sandbags e (edges e and e + 1) face (e - 1) * 60 + 30
+            def off(e : Int) = { val d = (a - math.toRadians((e - 1) * 60 + 30)).abs % (2 * math.Pi) ; d.min(2 * math.Pi - d) }
+            val best = 0.until(6).minBy(off)
+            0.until(6).$./(i => (best + i) % 6)
         }
     }
 
