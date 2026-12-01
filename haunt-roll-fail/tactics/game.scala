@@ -1419,6 +1419,9 @@ object Tiers {
     def board(f : Faction, tier : Int) = f.id + "-" + tier
 }
 
+// a unit's move, the hexes it went through from where it was, for the map's Opponent Moves (display only, ui.scala)
+case class Trail(squad : Squad, hexes : $[Hex])
+
 case class Squad(faction : Faction, utype : UnitType, n : Int) extends Record with Elementary {
     def elem = (Image("token:" + utype.id + "-" + faction.id, styles.icon, "") ~ utype.name.styled(faction) ~ (n > 1).?((" " + n).styled(faction) : Elem).|(Empty)).spn(xlo.nowrap)
     def kind = utype.kind
@@ -2046,6 +2049,24 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     // what happened to whom, for the Assault Specialist's jests (display only: online.scala)
     var jests : $[String] = $
+
+    // the units' moves (Trail), and where each faction's last Maneuver turn started in them, for the map's Opponent Moves (ironhide
+    // on Discord, 2026-12-01: the hexes the opponent moved through since your turn, besides the log); display only, rebuilt with
+    // the game, so no records change
+    var trails : $[Trail] = $
+    var turnStarts = Map[Faction, Int]()
+
+    def noteTrail(u : Squad, path : $[Hex]) {
+        pos.get(u).foreach { from =>
+            val l = (from +: path).foldLeft($[Hex]())((l, h) => (l.lastOption.has(h)).?(l).|(l :+ h))
+            if (l.num > 1)
+                trails :+= Trail(u, l)
+        }
+    }
+
+    // f's enemies' moves since each began its last turn: what each did then, and any move after it (a retreat, a fall back),
+    // shown until it starts its next turn
+    def movesSince(f : Faction) : $[Trail] = trails.zipWithIndex.collect { case (t, i) if team(t.squad.faction) != team(f) && i >= turnStarts.getOrElse(t.squad.faction, 0) => t }
     var first : Faction = null
     var gameFirst : Faction = null
     var current : Faction = null
@@ -2421,7 +2442,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         }
     }
 
-    def moveSquad(u : Squad, h : Hex) {
+    def moveSquad(u : Squad, h : Hex, path : $[Hex] = $) {
+        noteTrail(u, path.any.?(path).|($(h)))
         if (hullDown.contains(u)) {
             hullDown -= u
             log("The sandbags around", u, "were destroyed")
@@ -2890,6 +2912,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             setUp -= u
             facing -= u
         }
+        noteTrail(u, $(end))
         pos += u -> end
         settleAssaults()
     }
@@ -2901,6 +2924,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         carried -= u
         fallBack(u) match {
             case Some(x) =>
+                noteTrail(u, $(x))
                 pos += u -> x
                 log(u, "left the vehicle in", h, "for", x)
             case None =>
@@ -3459,6 +3483,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def collapse(x : Hex) {
         standing(x).foreach { u =>
             fallBack(u).foreach { y =>
+                noteTrail(u, $(y))
                 pos += u -> y
                 passenger(u).foreach(p => pos += p -> y)
                 if (u.kind == Infantry) {
@@ -3942,6 +3967,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 }
                 else {
                     current = f
+                    turnStarts += f -> trails.num
                     cpLeft = 3
                     bonus = Map()
                     // the Operation's side gives only the most turns it may have (4 on top, 5 at the bottom), so the log says "max"
@@ -3973,7 +3999,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 val from = where(u)
                 noteLeave(u)
                 spend(u, path.num)
-                moveSquad(u, path.last)
+                moveSquad(u, path.last, path)
                 log(u, "moved from", from, "to", path.last, (path.num > 1).??("through " + path.head.name))
                 // Overwatch on each hex it moved onto
                 path.foreach(h => overwatch(u, h, None))
@@ -3989,7 +4015,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     val from = where(u)
                     noteLeave(u)
                     spend(u, step.num)
-                    moveSquad(u, step.last)
+                    moveSquad(u, step.last, step)
                     log(u, "moved from", from, "to", step.last, (step.num > 1).??("through " + step.head.name))
                     step.foreach(h => overwatch(u, h, None))
                     settleAssaults()
@@ -4118,7 +4144,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             case PlaneMoveAction(f, u, path, e, k) =>
                 val from = where(u)
                 spend(u, 1)
-                moveSquad(u, path.last)
+                moveSquad(u, path.last, path)
                 facing += u -> e
                 log(u, "flew from", from, "to", path.last, (path.num > 1).??("over " + path.head.name), "facing", Facing.names(e))
                 // anti-air Overwatch: 1 damage for each hex it enters in an enemy anti-air unit's reach
@@ -4132,7 +4158,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 cp += u -> (cp.getOrElse(u, 0) + 1)
                 blitz += u -> (blitz.getOrElse(u, 0) + 1)
                 blitzNow += u -> (blitzNow.getOrElse(u, 0) + 1)
-                moveSquad(u, path.last)
+                moveSquad(u, path.last, path)
                 log(u, "blitzed from", from, "to", path.last, (path.num > 1).??("through " + path.head.name), "with an orange cube")
                 path.foreach(h => overwatch(u, h, None))
                 ManeuverAction(f, k)
@@ -4146,7 +4172,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 }
                 else {
                     spend(u, path.num)
-                    moveSquad(u, path.last)
+                    moveSquad(u, path.last, path)
                     facing += u -> e
                     log(u, "moved from", from, "to", path.last, (path.num > 1).??("through " + path.head.name), "facing", Facing.names(e))
                 }
@@ -4159,6 +4185,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     spend(u, 1)
                 if (e >= 0)
                     facing += u -> e
+                noteTrail(u, $(h))
                 pos += u -> h
                 passenger(u).foreach(p => pos += p -> h)
                 assaults += u -> d
@@ -4212,6 +4239,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             case CavalryChargeAction(f, u, h, k) =>
                 val d = occupant(h).get
                 charged += u
+                noteTrail(u, $(h))
                 pos += u -> h
                 assaults += u -> d
                 log(u, "charged", d, "in", h, "(a free Assault)")
@@ -4260,7 +4288,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 val from = where(u)
                 noteLeave(u)
                 spend(u, path.num)
-                moveSquad(u, path.last)
+                moveSquad(u, path.last, path)
                 health += u -> (health(u) - 1)
                 val r = createSquad(f, KradScout, from)
                 log(u, "moved from", from, "to", path.last, "leaving", r, "in", from)
@@ -4443,6 +4471,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             case EmbarkAction(f, u, v, h, k) =>
                 spend(u, 1)
                 carried += u -> v
+                noteTrail(u, $(h))
                 pos += u -> h
                 log(u, "boarded", v, "in", h)
                 ManeuverAction(f, k)
@@ -4452,6 +4481,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 spend(u, 1)
                 val v = carried(u)
                 carried -= u
+                noteTrail(u, $(h))
                 pos += u -> h
                 log(u, "left", v, "to", h)
                 overwatch(u, h, None)
@@ -4872,6 +4902,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                         else
                             fallBack(a) match {
                                 case Some(x) =>
+                                    noteTrail(a, $(x))
                                     pos += a -> x
                                     passenger(a).foreach(p => pos += p -> x)
                                     if (a.kind == Infantry) {

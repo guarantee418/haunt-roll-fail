@@ -39,6 +39,9 @@ object Meta extends MetaGame { mmm =>
     val options = $[O]() ++ RankingOption.all ++ RulesChoice.all ++ CommandersChoice.all ++ $(ExpansionCommanders) ++ $(LostBrigades) ++ $(ThirdPrintingCommanders, ThirdPrintingBrigades, Barricades, BlitzCubes, Planes, TroopTransports) ++ MapChoice.ordered ++ $(OptionalMapFeatures) ++ Length.all ++ hiddenOptions
 
     // hidden rules fixes every new game gets, so games made before keep their rules
+    override def settingsList = super.settingsList ++ $(ShowOpponentMoves, HideOpponentMoves)
+    override def settingsDefaults = super.settingsDefaults ++ $(ShowOpponentMoves)
+
     override def hiddenOptions = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, TutorialOption)
 
     // The main menu's "Tutorial" (tutorial.scala): lessons on the First Game Rules as the US Forces, then on the Full Game Rules,
@@ -295,3 +298,16 @@ object Meta extends MetaGame { mmm =>
     $)
 }
 
+// The hexes each enemy's units moved through since it began its last turn, drawn on the map in their colors (ironhide on
+// Discord, 2026-12-01; drawOpponentMoves in ui.scala), or not
+trait OpponentMovesSetting extends hrf.Setting with hrf.options.OneOfGroup {
+    val group = "Opponent Moves"
+}
+
+case object ShowOpponentMoves extends OpponentMovesSetting {
+    val valueOn = "Show".hlb ~ " (Hexes Each Enemy Moved Through on Its Last Turn)".hl
+}
+
+case object HideOpponentMoves extends OpponentMovesSetting {
+    val valueOn = "Off".hlb
+}
