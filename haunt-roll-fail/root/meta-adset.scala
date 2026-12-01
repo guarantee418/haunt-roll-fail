@@ -163,7 +163,17 @@ object MetaAdset extends MetaGame {
         if (realFactions./(IncludeFaction).intersect(options).num < factions.num + 1)
             WarningResult("Not enough factions selected")
         else
-            InfoResult("")) && Meta.rankedCheck($, options)
+            InfoResult("")) && Meta.rankedCheck($, options) && options.has(RankedGame).??{
+                val missing = draftMissing(options)
+                missing.any.?(ErrorResult("A ranked game needs every official faction in the draft. Missing: " + missing./(_./(_.name).mkString(" or ")).mkString(", ") + ". Add " + (missing.num > 1).?("them").|("it") + ", or pick Unranked"))
+            }
+
+    // RANKED DRAFTS (owner, 2026-12-01): a ranked game's draft pool holds every official faction (Meta.official and Meta.homeland),
+    // the Knaves of the Deepwood or the Vagabond being enough of those two, as the rules let a game have one or the other (both, or
+    // a second Vagabond, still count); fan factions are never official. Each group needs one of its factions in the pool
+    val draftNeeds : $[$[Faction]] = (Meta.official ++ Meta.homeland).diff($(VB, KD))./(f => $(f)) :+ $[Faction](KD, VB)
+    def draftMissing(options : $[O]) : $[$[Faction]] = draftNeeds.%(_.exists(f => options.has(IncludeFaction(f))).not)
+    override def rankingNeeds : $[$[O]] = draftNeeds./(_./(f => IncludeFaction(f) : O))
 
     def factionName(f : F) = f.name
     def factionElem(f : F) = f.name.hh
@@ -211,7 +221,8 @@ object MetaAdset extends MetaGame {
     override def overviewIcons = Meta.overviewIcons
     override def overview(g : G) = Meta.overviewOf(g)
     override def status(g : G) = Meta.statusOf(g, f => turnSeat(g, f))
-    override def rankingFan(g : G) = Meta.rankFan(g)
+    // games started before RankedFullDraft keep counting as they did (owner: new games only)
+    override def rankingFan(g : G) = Meta.rankFan(g) || (g.options.has(RankedFullDraft) && draftMissing(g.options).any)
     override def rankingUnapproved(o : O) = Meta.rankingUnapproved(o)
     override def rankingDraft(g : G) = Meta.rankDraft(g)
     override def rankingSetup(g : G) = Meta.rankSetup(g)

@@ -695,6 +695,15 @@ case object BirdsongTowerAtTower extends GameOption with ToggleOption {
     val valueOn = "Birdsong Tower".hh ~ " in the " ~ "Tower".hh ~ " clearing"
 }
 
+// A ranked Advanced Setup game needs every official faction in its draft pool, the Knaves of the Deepwood or the Vagabond being
+// enough of those two (owner, 2026-12-01: the rules let a game have one or the other; both, or a second Vagabond, still count).
+// Without them it is reported as unranked (MetaAdset.rankingFan) and a Ranked one can't be started (MetaAdset.rankingNeeds). Hidden,
+// in RulesVersion10; the games started before it keep counting as they did (owner: new games only).
+case object RankedFullDraft extends GameOption with ToggleOption {
+    val group = "Ranking"
+    val valueOn = "Every official faction".hh ~ " in a ranked draft"
+}
+
 // On the Mountain map the Twilight Council may clear a path in Evening, after Convene Woodfolk, if it didn't in Daylight: its cards
 // are revealed in Birdsong and come back to hand only in Evening, so its Daylight had none to discard (Discord,
 // 2026-11-04). Hidden and on by default for new games; older games keep their Evening so their replays don't change
@@ -2149,7 +2158,7 @@ object Meta extends MetaGame {
 
     // The hidden options of rules fixes, each gating a fix so the games started before it replay the same (most new games get through
     // their RulesVersion); not listed in a game's log (OptionsAction)
-    lazy val fixes : $[O] = $(FrogCardsAfterStartingHands, FrogCardsSkipLostSouls, FrogsCraftByClearing, LizardsCraftByClearing, CompanionsUntilSpent, HirelingsByTheCard, GovernorsStopEnclaveFlips, OutragePeekNeedsOk, CounterMiceInABush, KnavesCaptainsInDraft, SkipIdleRallyReconcile, GovernorsStopDelve, FrogAmbushToPondBottom, FrogAmbushBottomOnlyAsAmbush, CouncilRevealOnce, EntreatGainUnasked, BanishNeedsWarriors, FeatherRufflersOnCraft, SilverTongueOneEffect, GovernorsStopCrafting, MouseholdFromSupply, BuyServicesAgain, BanishAfterIgnoredHits, CouncilEveningClearPath, ReconcileOneAtATime, FearsAfterRemoval, RiverfolkCraftUngoverned, PrisonersFromCodefenders, GovernorsStopExposure, FrogCardsAtDiasporaSetup, HitsAndAmbushesSetup, DuskDeckFixes, BanishCaptainsLast, SuitedLandmarkAnySuit, NabFearsOrder, CharismaticPlacesWhatItCan, SilverTongueWholeRecover, LizardsOutcastOnly, BirdsongTowerAtTower)
+    lazy val fixes : $[O] = $(FrogCardsAfterStartingHands, FrogCardsSkipLostSouls, FrogsCraftByClearing, LizardsCraftByClearing, CompanionsUntilSpent, HirelingsByTheCard, GovernorsStopEnclaveFlips, OutragePeekNeedsOk, CounterMiceInABush, KnavesCaptainsInDraft, SkipIdleRallyReconcile, GovernorsStopDelve, FrogAmbushToPondBottom, FrogAmbushBottomOnlyAsAmbush, CouncilRevealOnce, EntreatGainUnasked, BanishNeedsWarriors, FeatherRufflersOnCraft, SilverTongueOneEffect, GovernorsStopCrafting, MouseholdFromSupply, BuyServicesAgain, BanishAfterIgnoredHits, CouncilEveningClearPath, ReconcileOneAtATime, FearsAfterRemoval, RiverfolkCraftUngoverned, PrisonersFromCodefenders, GovernorsStopExposure, FrogCardsAtDiasporaSetup, HitsAndAmbushesSetup, DuskDeckFixes, BanishCaptainsLast, SuitedLandmarkAnySuit, NabFearsOrder, CharismaticPlacesWhatItCan, SilverTongueWholeRecover, LizardsOutcastOnly, BirdsongTowerAtTower, RankedFullDraft)
 
     def unlisted : $[O] = fixes ++ settled ++ RulesVersion.all
 
@@ -5098,9 +5107,14 @@ case object RulesVersion9 extends RulesVersion(9) {
     def fixes = RulesVersion8.fixes ++ $[Meta.O](BirdsongTowerAtTower)
 }
 
+// A ranked Advanced Setup game needs every official faction in the draft (2026-12-01)
+case object RulesVersion10 extends RulesVersion(10) {
+    def fixes = RulesVersion9.fixes ++ $[Meta.O](RankedFullDraft)
+}
+
 object RulesVersion {
-    val all : $[RulesVersion] = $(RulesVersion1, RulesVersion2, RulesVersion3, RulesVersion4, RulesVersion5, RulesVersion6, RulesVersion7, RulesVersion8, RulesVersion9)
-    def latest : RulesVersion = RulesVersion9
+    val all : $[RulesVersion] = $(RulesVersion1, RulesVersion2, RulesVersion3, RulesVersion4, RulesVersion5, RulesVersion6, RulesVersion7, RulesVersion8, RulesVersion9, RulesVersion10)
+    def latest : RulesVersion = RulesVersion10
     def implied : $[Meta.O] = all./~(_.fixes).distinct
 
     def expand(l : $[Meta.O]) : $[Meta.O] = l ++ l.of[RulesVersion]./~(_.fixes).distinct.diff(l)

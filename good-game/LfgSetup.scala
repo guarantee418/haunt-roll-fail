@@ -30,12 +30,17 @@ object LfgSetup {
     case class Catalog(meta : String, hash : String, version : String, players : List[Int], need : Option[(String, Int)],
         mandatory : Map[Int, List[String]], defaults : Map[Int, List[String]], presets : Map[Int, List[(String, List[String])]],
         options : List[Opt], required : Map[String, List[List[String]]], blocked : Map[String, List[List[String]]],
-        on : Map[String, List[String]], also : Map[String, List[String]], off : Map[String, List[String]], clear : Map[String, List[String]]) {
+        on : Map[String, List[String]], also : Map[String, List[String]], off : Map[String, List[String]], clear : Map[String, List[String]],
+        rankNeeds : List[List[String]] = Nil) {
         val byName = options.map(o => o.name -> o).toMap
         def all(n : Int) = options.filter(_.ns.contains(n)).map(_.name)
         def label(o : String) = byName.get(o).map(_.label).getOrElse(o)
         // the options picked that aren't approved for ranked play
         def unapproved(picked : List[String]) = picked.filter(o => byName.get(o).exists(_.unranked))
+        // the groups a ranked game needs one of (MetaGame.rankingNeeds; Root's Advanced Setup: every official faction in the draft)
+        // that none was picked of, each as "A or B ... missing"
+        def missing(picked : List[String]) = rankNeeds.filter(g => !g.exists(picked.contains)).map(g => g.map(label).mkString(" or ") + " missing")
+        def unrankedWhy(picked : List[String]) = unapproved(picked).map(label) ++ missing(picked)
     }
 
     // RANKED OR UNRANKED (asked for on 2026-11-22): the setup's Ranking section ("RankedGame", "UnrankedGame"), set with the command's
@@ -48,9 +53,9 @@ object LfgSetup {
     // the post's line: Ranked, or Unranked and why; nothing for a game with neither (a catalog from before the choice)
     def rankingLine(c : Catalog, options : List[String]) : String =
         if (options.contains(unranked)) "🎲 **Unranked**: no rating change, stats still kept\n"
-        else if (options.contains(ranked)) c.unapproved(options) match {
+        else if (options.contains(ranked)) c.unrankedWhy(options) match {
             case Nil => "🏆 **Ranked**: counts toward the rankings\n"
-            case l => "🎲 **Unranked**: not approved for ranked play: " + l.map(c.label).mkString(", ") + "\n"
+            case l => "🎲 **Unranked**: not approved for ranked play: " + l.mkString(", ") + "\n"
         }
         else ""
 
@@ -66,7 +71,7 @@ object LfgSetup {
 
     // the options a game is created with: a ranked one with something not approved for ranked play is unranked
     def rankedOptions(c : Option[Catalog], options : List[String]) : List[String] =
-        if (options.contains(ranked) && c.exists(_.unapproved(options).nonEmpty)) options.map(o => if (o == ranked) unranked else o) else options
+        if (options.contains(ranked) && c.exists(_.unrankedWhy(options).nonEmpty)) options.map(o => if (o == ranked) unranked else o) else options
 
     val cached = new java.util.concurrent.ConcurrentHashMap[String, (Long, Option[Catalog])]()
 
@@ -98,7 +103,8 @@ object LfgSetup {
             rest.collect { case "preset" :: n :: t :: v :: _ => n.toInt -> (t, words(v)) }.groupBy(_._1).view.mapValues(_.map(_._2)).toMap,
             rest.collect { case "option" :: n :: p :: ns :: t :: c :: i :: g :: l :: more =>
                 Opt(n, p.toInt, ns.split(',').flatMap(_.toIntOption).toSet, t == "1", c == "1", i == "1", g, l, more.headOption.contains("1")) },
-            rel2("required"), rel2("blocked"), rel("on"), rel("also"), rel("off"), rel("clear"))
+            rel2("required"), rel2("blocked"), rel("on"), rel("also"), rel("off"), rel("clear"),
+            rest.collect { case "rankneed" :: v :: _ => words(v) })
     }.toOption
 
     // the hash of the copy kept: "have" when the client's is the same, else "need"
