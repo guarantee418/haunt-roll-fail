@@ -131,13 +131,13 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     // Speed face with how many are left (the Spent face once they're used, or once the unit spent a CP, as they come before any CP)
     def statWidth(cpLeft : Option[Int], speed : Option[Int]) = 160 + cpLeft.any.??(96) + speed.any.??(104)
 
-    // the heart takes the colour of the unit's kind, as the rulebook's colour code does: green Infantry, yellow Light Vehicles (and
-    // planes), red Heavy Vehicles, purple Emplacements (Gman, 2026-12-01)
+    // the heart takes the colour the Building Boards print it in for the unit's kind (their G, Y, R and P): green Infantry, yellow
+    // Light Vehicles (and planes), red Heavy Vehicles, purple Emplacements (Gman, 2026-12-01: the game's own icons wherever they can be)
     def heartColor(k : Kind) = k match {
-        case LightVehicle | Plane => "#f2d02b"
-        case HeavyVehicle => "#e8433a"
-        case Emplacement => "#b07ce8"
-        case _ => "#4fd05a"
+        case LightVehicle | Plane => "#f6ba0c"
+        case HeavyVehicle => "#c60606"
+        case Emplacement => "#64246c"
+        case _ => "#3f7e00"
     }
 
     def statImage(health : Int, max : Int, cpLeft : Option[Int], speed : Option[Int], heart : String, bg : String) = {
@@ -170,11 +170,12 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             g.bezierCurveTo(hx + 6, 11, hx + 22, 13, hx + 22, 27)
             g.bezierCurveTo(hx + 22, 42, hx + 4, 53, hx, 58)
             g.closePath()
+            // a light rim, as the boards print it on parchment and the label is in the faction's colour
+            g.lineWidth = 6
+            g.strokeStyle = "#f3eee2"
+            g.stroke()
             g.fillStyle = heart
             g.fill()
-            g.lineWidth = 3
-            g.strokeStyle = "#14181f"
-            g.stroke()
             g.fillStyle = "#f3eee2"
             g.fillText(hs, x0 + 50, 38)
 
