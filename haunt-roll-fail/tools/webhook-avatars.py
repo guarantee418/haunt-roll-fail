@@ -13,8 +13,9 @@
 #   oracle-of-delphi.png   Cyclades' announcements (good-game/Announce.scala): Apollo from his god tile
 #   heckler-cyclades.png   the Satyr, Cyclades' Roast Me heckler: the Satyr Creature card's (webp2/cyclades/images/creature/satyr.webp)
 #   heckler-pincer.png     the Pamphleteer, Pincer's Roast Me heckler (2026-12-02, asked for; it had none, so its jabs wore the turns
-#                          webhook's drum): the cavalry officer with his sabre raised from the Player Reference card
+#                          webhook's drum): the Musketeer from the Player Reference card
 #                          (webp2/pincer/images/card/reference.webp)
+#   dispatch-rider-cavalry.png  Pincer's Dispatch Rider (announcements): the same card's cavalry officer with his sabre raised
 # Run from the repository root: python3 haunt-roll-fail/tools/webhook-avatars.py
 import math
 import os
@@ -155,7 +156,11 @@ def cyclades():
 
 
 def pincer():
-    portrait("haunt-roll-fail/webp2/pincer/images/card/reference.webp", (795, 385, 915, 505), ((40, 52, 90), (26, 34, 60)), "heckler-pincer.png")
+    ref = "haunt-roll-fail/webp2/pincer/images/card/reference.webp"
+    portrait(ref, (808, 228, 924, 344), ((40, 52, 90), (26, 34, 60)), "heckler-pincer.png")
+    # the Dispatch Rider's (Pincer's announcements, good-game/Announce.scala; 2026-12-02, in place of the Mustang medallion of
+    # announce-avatars.py): the Player Reference card's cavalry officer, his sabre raised
+    portrait(ref, (795, 385, 915, 505), ((40, 52, 90), (26, 34, 60)), "dispatch-rider-cavalry.png")
 
 
 drum()
