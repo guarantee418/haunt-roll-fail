@@ -12,6 +12,12 @@
 #   herald-of-olympus.png  Cyclades' turn pings (2026-11-27): Zeus from his god tile (webp2/cyclades/images/god/zeus.webp)
 #   oracle-of-delphi.png   Cyclades' announcements (good-game/Announce.scala): Apollo from his god tile
 #   heckler-cyclades.png   the Satyr, Cyclades' Roast Me heckler: the Satyr Creature card's (webp2/cyclades/images/creature/satyr.webp)
+#   heckler-pincer.png     the Pamphleteer, Pincer's Roast Me heckler (2026-12-02, asked for; it had none, so its jabs wore the turns
+#                          webhook's drum): the Musketeer from the Player Reference card
+#                          (webp2/pincer/images/card/reference.webp)
+#   dispatch-rider-cavalry.png  Pincer's Dispatch Rider (announcements): the same card's cavalry officer with his sabre raised
+#   drummer-boy.png        Pincer's "Drum and Fife" (2026-12-02, asked for in place of drum-and-fife.png, to match those two): a
+#                          drummer boy cut from a "Colonial Drummer Boy" poster the owner sent (tools/sources/drummer-boy.webp)
 # Run from the repository root: python3 haunt-roll-fail/tools/webhook-avatars.py
 import math
 import os
@@ -151,8 +157,19 @@ def cyclades():
     portrait(g + "creature/satyr.webp", (64, 44, 240, 220), ((40, 90, 50), (26, 60, 34)), "heckler-cyclades.png")
 
 
+def pincer():
+    ref = "haunt-roll-fail/webp2/pincer/images/card/reference.webp"
+    portrait(ref, (808, 228, 924, 344), ((40, 52, 90), (26, 34, 60)), "heckler-pincer.png")
+    # the Dispatch Rider's (Pincer's announcements, good-game/Announce.scala; 2026-12-02, in place of the Mustang medallion of
+    # announce-avatars.py): the Player Reference card's cavalry officer, his sabre raised
+    portrait(ref, (795, 385, 915, 505), ((40, 52, 90), (26, 34, 60)), "dispatch-rider-cavalry.png")
+    # Drum and Fife's (turn pings): the drummer boy, from the poster the owner sent, cropped to him and his drum
+    portrait("haunt-roll-fail/tools/sources/drummer-boy.webp", (0, 0, 440, 440), ((32, 52, 104), (20, 34, 70)), "drummer-boy.png")
+
+
 drum()
 radio()
 major()
 sergeant()
 cyclades()
+pincer()

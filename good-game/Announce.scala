@@ -31,7 +31,7 @@ import java.nio.file.{Files, Paths}
 // name: Northgard's Vedrfolnir above; Root's through Royal Claim, the tournament's webhook in #root-announcements (Tournament.webhook),
 // as Informants (root-announce <name>); Pincer's Dispatch Rider in #pincer-announcements (pincer-announce <name>, make-webhook ... | for
 // pincer-announcements); Company of Heroes' Signal Corps in #coh-announcements (coh-announce <name>, make-webhook ... | for
-// coh-announcements). Avatars in webp2/lfg/webhooks/: the Informants card's art, Pincer's Mustang card medallion, the Mechanized
+// coh-announcements). Avatars in webp2/lfg/webhooks/: the Informants card's art, Pincer's Player Reference card's cavalry officer (dispatch-rider-cavalry.png, webhook-avatars.py; the Mustang card medallion before 2026-12-02), the Mechanized
 // Company commander card's crewman in his radio headset (announce-avatars.py).
 object Announce {
     case class Voice(name : String, avatar : String)
@@ -58,7 +58,7 @@ object Announce {
         Voice("Informants", "informants.png")), "root-announce-voice.tsv")
 
     val pincer = Desk("pincer-announcements", "pincer-announce", "Pincer announcements", "HRF_DISCORD_PINCER_ANNOUNCE_WEBHOOK", "discord-pincer-announce-webhook", List(
-        Voice("Dispatch Rider", "dispatch-rider.png")), "pincer-announce-voice.tsv")
+        Voice("Dispatch Rider", "dispatch-rider-cavalry.png")), "pincer-announce-voice.tsv")
 
     val tactics = Desk("coh-announcements", "coh-announce", "Company of Heroes announcements", "HRF_DISCORD_COH_ANNOUNCE_WEBHOOK", "discord-coh-announce-webhook", List(
         Voice("Signal Corps", "signal-corps.png")), "coh-announce-voice.tsv")
