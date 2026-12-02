@@ -1147,6 +1147,11 @@ server. No session can reach the server, and none needs to.
   exactly the same suits, so acclaim at a Lilypad Peaceful enclave (rabbit and frog) or a landmark's second suit was left out
   (the Knaves couldn't craft Coins with their rabbit acclaim in Bayou and Fen on 2026-10-21). Not gated by an option: it only
   adds craft choices, so recorded games replay the same.
+- With Tunnels crafted, the Knaves' Acting Captain is one of their crafting pieces (Filch crafts in its clearing), so a move with it
+  may go between its clearing and any clearing with their acclaim (`TunnelRoads.crafting` in `root/movement.scala`; Root Discord,
+  2026-11-30: "the captain can become a traveling tunnel-portal"); only acclaim counted before. New games get the hidden
+  `KnavesCaptainTunnels`, in `RulesVersion11`; a running game can be switched over with `KnavesCaptainTunnelsAction(X)`.
+  `ReplayCheck <games> kd exiles kdtunnels` gives the Knaves Tunnels at their first Birdsong (hidden `KnavesTunnelsTestDeal`) and counts the moves.
 - A Knaves craft (Filch or Serve, `KnavesCraftAction`) is recorded and spends the action before the card's costs are matched
   to the acclaims, so that pick has no Cancel (`CraftAction(f : Knaves, ...)` in `root/faction-knaves.scala`): the generic one's
   Cancel after a recorded move threw "cancel on non-soft external action", and Wind of Victory stopped loading on 2026-10-30 when
