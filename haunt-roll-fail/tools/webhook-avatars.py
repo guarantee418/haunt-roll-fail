@@ -12,6 +12,9 @@
 #   herald-of-olympus.png  Cyclades' turn pings (2026-11-27): Zeus from his god tile (webp2/cyclades/images/god/zeus.webp)
 #   oracle-of-delphi.png   Cyclades' announcements (good-game/Announce.scala): Apollo from his god tile
 #   heckler-cyclades.png   the Satyr, Cyclades' Roast Me heckler: the Satyr Creature card's (webp2/cyclades/images/creature/satyr.webp)
+#   heckler-pincer.png     the Pamphleteer, Pincer's Roast Me heckler (2026-12-02, asked for; it had none, so its jabs wore the turns
+#                          webhook's drum): the cavalry officer with his sabre raised from the Player Reference card
+#                          (webp2/pincer/images/card/reference.webp)
 # Run from the repository root: python3 haunt-roll-fail/tools/webhook-avatars.py
 import math
 import os
@@ -151,8 +154,13 @@ def cyclades():
     portrait(g + "creature/satyr.webp", (64, 44, 240, 220), ((40, 90, 50), (26, 60, 34)), "heckler-cyclades.png")
 
 
+def pincer():
+    portrait("haunt-roll-fail/webp2/pincer/images/card/reference.webp", (795, 385, 915, 505), ((40, 52, 90), (26, 34, 60)), "heckler-pincer.png")
+
+
 drum()
 radio()
 major()
 sergeant()
 cyclades()
+pincer()

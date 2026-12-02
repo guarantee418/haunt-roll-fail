@@ -14,7 +14,7 @@ import java.nio.file.Files
 //   Root              the Court Crow: a Corvid in a jester's cap (art by haunt-roll-fail/tools/heckler-art.py, served from /art/)
 //   Northgard         Ratatoskr (a painting of a glowing-eyed squirrel on a branch, 2026-11-29; the Squirrel Clan's emblem before), the squirrel of Norse myth who runs up and down Yggdrasil carrying insults between the eagle at
 //                     the top (Vedrfolnir) and the dragon at the roots (Nidhogg); so his jabs are what "the eagle says"
-//   Pincer            the Pamphleteer, an 18th-century broadsheet satirist
+//   Pincer            the Pamphleteer, an 18th-century broadsheet satirist (pictured as the cavalry officer of the Player Reference card, heckler-pincer.png, 2026-12-02)
 //   Company of Heroes the Assault Specialist (the Sergeant Major until 2026-11-27), over the field radio
 // The jabs make fun of the play, never the person, and keep to what a ping already says (nothing only the player may know).
 // Root's Court Crow also mocks what happens to a player on anyone's turn (a 3-0 roll against them, a Raze, a Revolt, a Lizard
@@ -1321,7 +1321,7 @@ object Heckler {
             "{other} is standing on your Control Point at {where}, {name}. Standing! Just standing there!"))
 
     // PINCER: the Pamphleteer, a satirist of the gentleman's war
-    val pamphleteer = Voice("The Pamphleteer", "", Map(
+    val pamphleteer = Voice("The Pamphleteer", "lfg/webhooks/heckler-pincer.png", Map(
         "turn" -> List(
             "EXTRA! EXTRA! {name} is to take a turn! Readers are advised to expect very little.",
             "This morning's broadsheet: \"{name}'s Grand Strategy: A Mystery Even To {name}\". Your turn.",
