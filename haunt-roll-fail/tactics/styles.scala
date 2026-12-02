@@ -84,6 +84,9 @@ package object elem {
 
         object fstatus extends CustomStyle()
         object gstatus extends CustomStyle(text.align("center"))
+        // the game info box scrolls when it doesn't fit (2026-12-02: the map line pushed the dice out of sight), centred when it does
+        object statusScroll extends CustomStyle(width("100%"), height("100%"), overflow.y("auto"), overflow.x("hidden"), display("flex"), flex.direction("column"))
+        object statusIn extends CustomStyle(margin("auto"), width("100%"), padding.top("0.4ex"), padding.bottom("0.4ex"))
         object artwork extends CustomStyle(max.width("100%"), max.height("100%"), margin("auto"))
         object seeThroughInner extends CustomStyle()
     }

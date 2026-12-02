@@ -772,8 +772,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         // the map's name, and what changes it, on top (2026-12-02: a player couldn't tell which map a game was on); tapping opens it
         val mapLine = Div(Div(mapName.hlb) ~ mapNotes.any.?(Div(mapNotes.join(" · ").spn(styles.small))).|(Empty), xlo.pointer).onClick.param("map-info")
 
-        statusGame.replace(overlayFit(Div(mapLine ~ Div("Round " ~ game.round.hl) ~ Div(phase) ~ operation ~ Div(dice) ~
-            ("Building Boards".hh).div(xlo.pointer).onClick.param(("board", game.setup.head)), styles.gstatus)), resources, onClick)
+        statusGame.replace(Div(Div(Div(mapLine ~ Div("Round " ~ game.round.hl) ~ Div(phase) ~ operation ~ Div(dice) ~
+            ("Building Boards".hh).div(xlo.pointer).onClick.param(("board", game.setup.head)), styles.gstatus, styles.statusIn),
+            styles.statusScroll), xstyles.unselectable, xstyles.inner), resources, onClick)
     }
 
     // the map picked (Moro River for games made before the choice) and the modifications it is played with
