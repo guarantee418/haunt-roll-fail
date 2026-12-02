@@ -26,8 +26,19 @@ object Turns {
     private var fans : Set[String] =
         rows(file).collect { case j :: _ :: _ :: _ :: "fan" :: _ => j }.toSet
 
+    // (reports are taken one at a time under this lock, not Turns' own, so TurnPings.report is called with Turns unlocked: TurnPings'
+    // sweep holds TurnPings and asks Turns for reasons, and a report holding Turns while waiting for TurnPings froze the server,
+    // a deadlock in the watchdog's thread dump of 2026-12-02 20:20 UTC. The lock order is now reportLock, TurnPings, Turns)
+    private val reportLock = new Object
+
     // entries: the number of entries the game's log has now
-    def report(journal : String, n : Int, factions : List[String], entries : => Int, why : Map[String, String] = Map(), fan : Boolean = false) : Unit = synchronized {
+    def report(journal : String, n : Int, factions : List[String], entries : => Int, why : Map[String, String] = Map(), fan : Boolean = false) : Unit = reportLock.synchronized {
+        if (record(journal, n, factions, entries, why, fan))
+            TurnPings.report(journal, n, factions)
+    }
+
+    // keeps the report; true when it is a new turn, for TurnPings
+    private def record(journal : String, n : Int, factions : List[String], entries : => Int, why : Map[String, String], fan : Boolean) : Boolean = synchronized {
         val keep = turns.get(journal) match {
             case Some((m, _)) if m > n => m > entries
             case _ => true
@@ -46,10 +57,11 @@ object Turns {
             turns += journal -> (n, factions)
             reasons += journal -> merged
             fans = if (fan) fans + journal else fans - journal
-            if (!again)
-                TurnPings.report(journal, n, factions)
             write(file, lines(turns.toList.sortBy(_._1).map { case (j, (n, ff)) => row(j, n, ff.mkString(" "), reasons.getOrElse(j, Map()).toList.sorted.map { case (s, r) => s + "=" + r }.mkString(" "), if (fans.contains(j)) "fan" else "") }))
+            !again
         }
+        else
+            false
     }
 
     def asked(journal : String) : List[String] = synchronized { turns.get(journal).map(_._2).getOrElse(Nil) }
