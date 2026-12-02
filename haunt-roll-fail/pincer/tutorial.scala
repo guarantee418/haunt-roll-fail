@@ -35,7 +35,7 @@ object Tutorial {
 
     def seating : $[Faction] = $(side, opponent)
     def bots : Map[Faction, String] = Map(opponent -> "Easy")
-    def options : $[GameOption] = $(TutorialOption)
+    def options : $[GameOption] = $(SealsByPlayers, TutorialOption)
 
     val red = "Red".styled(Red)(xstyles.bold)
     val green = "Green".styled(Green)(xstyles.bold)
@@ -48,7 +48,7 @@ object Tutorial {
     def lessons : $[(Elem, $[Elem])] = $(
         ("How you win".txt, $(
             p("Pincer: A Gentleman's War".hl ~ " is Julian Birke's game of colonies, trade and war for 2 to 4 players. It is a work in progress: this site plays the " ~ "second draft".hl ~ " of its rulebook, and the playtesters' readings of what the draft leaves open."),
-            p("There are " ~ "14 Royal Seals".hl ~ ": four Secret Societies, six Trading Companies and four Military Badges. The first player to hold " ~ "8 Royal Seals".hl ~ " wins."),
+            p("There are " ~ "14 Royal Seals".hl ~ ": four Secret Societies, six Trading Companies and four Military Badges. The first player to hold " ~ "7 Royal Seals".hl ~ " with 2 players, " ~ "6".hl ~ " with 3 or " ~ "5".hl ~ " with 4 wins."),
             p("Seals are won by being first (to found colonies, build ports or forts, finish road networks), by founding a company for a resource, or by making the most captures with a kind of unit. Most of them can be " ~ "taken away".hl ~ " again, so a lead is never safe."),
             p("In this tutorial you play " ~ red ~ " against " ~ green ~ ", an Easy bot."),
             site("Pincer runs in your browser, on a computer, tablet or phone, with nothing to install and no account needed."),
@@ -97,7 +97,7 @@ object Tutorial {
             p("Secret Societies".hl ~ ": first to found 2 more colonies (Founder's Oath: pick either die at every harvest), to build 2 ports (Maritime Exchange), 2 forts (Stonewall), or to complete 2 road networks (Crossroads). Each is stolen by an enemy who takes away what earned it."),
             p("Trading Companies".hl ~ ": six, one a resource (lesson 4)."),
             p("Military Badges".hl ~ ": the most captures by musketeers, cavalry, cannons or frigates; a tie keeps the holder. Each makes that kind of unit stronger."),
-            p("Eight seals win: a peaceful player can get there with societies and companies, a warlike one with badges and by stealing."),
+            p("A peaceful player can win with societies and companies, a warlike one with badges and by stealing."),
             site("Royal Seals".hh ~ " under the action pane lists every seal and who holds it; tap one to read it."),
         )),
         ("Playing on this site".txt, $(
@@ -117,7 +117,7 @@ object Tutorial {
         val seals = game.sealsOf(f).num
         val best = game.factions.but(f)./(e => e -> game.sealsOf(e).num).sortBy(-_._2).headOption
         val wars = game.factions.but(f).%(e => game.isAtWar(f, e))
-        ("You hold " ~ seals.hl ~ " of the 8 Royal Seals you need" ~ best./{ case (e, n) => (", " ~ e.elem ~ " " ~ n.hl) : Elem }.|(Empty) ~ ". " ~
+        ("You hold " ~ seals.hl ~ " of the " ~ game.sealsToWin.hl ~ " Royal Seals you need" ~ best./{ case (e, n) => (", " ~ e.elem ~ " " ~ n.hl) : Elem }.|(Empty) ~ ". " ~
             "You have " ~ st.hand.num.hl ~ " card" ~ (st.hand.num != 1).??("s") ~ " and trade at " ~ game.rate(f).hl ~ ":1. " ~
             wars.any.?(("At war with " ~ wars./(_.elem).join(", ") ~ ".") : Elem).|("At peace.".txt))
     }

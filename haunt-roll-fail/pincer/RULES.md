@@ -17,7 +17,8 @@ means. Change a rule in `game.scala` and note it here.
 - Six resource decks of 20: 19 resource cards and one Maneuver card each (Wheat: Retreat, Fish:
   Broadside, Mustang: Fortify, Lumber: Ambush, Stone: Outflank, Iron: Hideout).
 - Two resource dice, each face a resource.
-- 14 Royal Seals: 4 Secret Societies, 6 Trading Companies, 4 Military Badges. **8 seals win.**
+- 14 Royal Seals: 4 Secret Societies, 6 Trading Companies, 4 Military Badges. **7 seals win with 2 players, 6 with 3, 5 with 4** (the designer's "Map to Victory" sheet, 2026-12-02;
+  hidden `SealsByPlayers`, every new game). The rulebook draft said 8, which games made before then keep.
 
 ## Setup
 

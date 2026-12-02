@@ -334,7 +334,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         val seals = game.sealsOf(f)
 
-        val sealRow = Div(Icons.only("seal", "Royal Seals (8 win)") ~ (seals.num.hlb ~ "/8".txt) ~ " " ~ seals./(s => OnClick(s, Image("seal:" + s.image, styles.sealSmall, xlo.pointer))).merge)
+        val sealRow = Div(Icons.only("seal", "Royal Seals (" + game.sealsToWin + " win)") ~ (seals.num.hlb ~ ("/" + game.sealsToWin).txt) ~ " " ~ seals./(s => OnClick(s, Image("seal:" + s.image, styles.sealSmall, xlo.pointer))).merge)
 
         val hand = Div(Span(Icons.only("cards", "Cards in hand") ~ p.hand.num.hlb, styles.stat) ~ Span(Icons.only("trade", "Trade rate") ~ (game.rate(f) + ":1").hlb, styles.stat) ~ Span(Icons.only("war-card", "War cards left") ~ p.warCards.hlb, styles.stat))(styles.small)
 
