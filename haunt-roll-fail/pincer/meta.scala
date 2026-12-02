@@ -34,7 +34,7 @@ object Meta extends MetaGame { mmm =>
 
     // Discord LFG games (good-game/Lfg.scala, /pincer; 2026-11-27): no options, two to four players, each picking a color on Join
     override def lfgPlayers = $(2, 3, 4)
-    override def lfgOptions : $[O] = $(RankedGame)
+    override def lfgOptions : $[O] = $(SealsByPlayers, RankedGame)
 
     // Rankings, turn ping reasons and the Pamphleteer's jests (online.scala; 2026-11-27): a ladder of its own, each player a side,
     // the Royal Seals the score; the games list shows each player's colony
@@ -50,7 +50,10 @@ object Meta extends MetaGame { mmm =>
     override def jests(g : G) = Jests.report(g, f => turnSeat(g, f))
 
     // the Tutorial's practice game (tutorial.scala)
-    override def hiddenOptions = $[O](TutorialOption)
+    override def hiddenOptions = $[O](SealsByPlayers, TutorialOption)
+
+    // every new game needs 7, 6 or 5 seals by player count (2026-12-02); older ones keep 8
+    override def mandatoryFor(n : Int, l : $[F]) = $[O](SealsByPlayers)
 
     // The main menu's "Tutorial" (tutorial.scala; 2026-11-27): lessons on the rules as played here and on the site, then a practice game
     // as Red against the Green Easy bot with a tip for every choice
