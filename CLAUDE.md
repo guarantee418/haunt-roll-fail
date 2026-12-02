@@ -1304,7 +1304,7 @@ server. No session can reach the server, and none needs to.
   `discord-nort-turns-webhook`, set by the tournament change `nort-turns <url>`); with none set they get none. Pincer and Company of Heroes
   (`pincer`, `tactics`) get theirs the same way in their own forums (`pincer-turns <url>`, `tactics-turns <url>`; `TurnPings.slots`;
   2026-11-24), their pings led by a drum or a medal emoji (🎖️, a field radio until 2026-11-27), as their clients give no reasons. The bot makes those webhooks itself,
-  with personas, "Drum and Fife" and "Field Wireless", since 2026-11-27 "The Major" (asked for, with the US Major's portrait from his unit token, `the-major.png`; `rename-webhook Field Wireless -> The Major | avatar the-major.png`) (avatars in `webp2/lfg/webhooks/`, drawn by
+  with personas, "Drum and Fife" (a drummer boy since 2026-12-02, `drummer-boy.png`, from a poster the owner sent; `rename-webhook Drum and Fife -> Drum and Fife | avatar drummer-boy.png`) and "Field Wireless", since 2026-11-27 "The Major" (asked for, with the US Major's portrait from his unit token, `the-major.png`; `rename-webhook Field Wireless -> The Major | avatar the-major.png`) (avatars in `webp2/lfg/webhooks/`, drawn by
   `haunt-roll-fail/tools/webhook-avatars.py`): the tournament changes `webhooks`, `make-webhook <name> | in <channel> | avatar <file> |
   for <turns channel>` (sets it as that turns channel without anyone copying its URL), `rename-webhook <name> -> <new> [| avatar <file>]` and `test-ping <turns channel> | role <role>` (a "Test ping" thread through that webhook, mentioning the role) (`DiscordServer.scala`;
   the bot needs Manage Webhooks).
@@ -1350,7 +1350,7 @@ server. No session can reach the server, and none needs to.
   turn pings from the game's heckler instead of the turns webhook's plain ping: one message, the ping with a jab on its second line, posted
   by the same webhook in the same thread under the heckler's own name and picture (a webhook post's `username` and `avatar_url`, `persona` in
   `Tournament.post`; `Heckler.ping`; asked for on 2026-11-25: no double pings), the jab fitting the ping's reason: Root's Court Crow (the Corvid character art in a jester's cap, peeking out of a trash can), Northgard's Ratatoskr (the Norse squirrel who
-  carries the eagle's insults down Yggdrasil; a painting of a glowing-eyed squirrel on a branch the owner sent, in a gold ring, `heckler-ratatoskr.png`, 2026-11-29, the Squirrel Clan's emblem before), Pincer's Pamphleteer and Company of Heroes' Assault Specialist (once the Sergeant Major; the Urban Assault Company commander card's rifleman, `heckler-tactics.png` by `webhook-avatars.py`; 2026-11-27) (`good-game/Heckler.scala`, its
+  carries the eagle's insults down Yggdrasil; a painting of a glowing-eyed squirrel on a branch the owner sent, in a gold ring, `heckler-ratatoskr.png`, 2026-11-29, the Squirrel Clan's emblem before), Pincer's Pamphleteer (the Player Reference card's Musketeer, `heckler-pincer.png`; 2026-12-02, it had no picture and wore the turns webhook's drum) and Company of Heroes' Assault Specialist (once the Sergeant Major; the Urban Assault Company commander card's rifleman, `heckler-tactics.png` by `webhook-avatars.py`; 2026-11-27) (`good-game/Heckler.scala`, its
   lines there; the jabs mock the play, never the person). The Court Crow also mocks, in the game's thread, what happens to a
   player with the role on anyone's turn (asked for the same day): a 3-0 roll against them, their own 0-3, an ambush, a Raze, a Revolt, a
   Lizard Convert or Sanctify, the Eyrie's Turmoil, a Corvid bomb, The Faithful's extra hit against them drawing the card that keeps it, a battle leaving them with nothing where they had 4 pieces or a building (`game.jestBattle`), still 0 VP at the third round, last alone when another reaches 25 VP, the Vagabond turning Hostile, the Knaves taking their warriors prisoner, and their own dominance card (2026-11-25). The Root game notes each event with its victim as it plays out, before the
@@ -1402,7 +1402,7 @@ server. No session can reach the server, and none needs to.
   <name>`), Company of Heroes' in #coh-announcements as Signal Corps (`coh-announce <name>`). Write the post as `announcements/<name>.md` in
   `hrf-games` and add the change line to a `tournament-changes/<name>.txt` there, after the deploy is live. Never post a game's update through
   General Announcements (site-wide news only), another game's webhook or a turns webhook; a change to the whole site goes to General.
-  Avatars in `webp2/lfg/webhooks/` (`informants.png` from the Informants card, `dispatch-rider.png` from Pincer's Mustang card,
+  Avatars in `webp2/lfg/webhooks/` (`informants.png` from the Informants card, `dispatch-rider-cavalry.png` the Player Reference card's cavalry officer (`webhook-avatars.py`; the Mustang card's medallion before 2026-12-02),
   `signal-corps.png` the Mechanized Company commander card's crewman in his radio headset; `announce-avatars.py`).
 - The bot's `/rule <rule> [game] [private]` (2026-11-22, asked for as a bot "to help cite the rules", not to interpret them): Root's
   rules by their Law of Root number (`4.3.2`, `H.1`, a section lists the rules under it) or name, with the rule's text and the link to
