@@ -111,7 +111,9 @@ case object TunnelRoads extends Transport {
         // Homeland: the Lilypad Diaspora crafts with its enclaves, the Twilight Council with its assemblies, the Knaves with their acclaim (2026-11-30: no Tunnels move between Diaspora enclaves)
         case (f : InvasiveEEE, o : Clearing) => f.at(o).of[EnclaveEEE].any
         case (f : Council, o : Clearing) => f.at(o).of[CouncilAssembly].any
-        case (f : Knaves, o : Clearing) => f.at(o).has(Acclaim)
+        // the Acting Captain is a crafting piece too (Filch crafts in its clearing), so with Tunnels its move can reach any acclaim
+        // (Root Discord, 2026-11-30); older games counted only acclaim (KnavesCaptainTunnels)
+        case (f : Knaves, o : Clearing) => f.at(o).has(Acclaim) || (KnavesExpansion.captainTunnels && f.actingWhere.has(o))
         case _ => false
     }
 
