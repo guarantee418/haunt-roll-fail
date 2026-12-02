@@ -508,8 +508,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         case s : Seal =>
             showOverlay(overlayFitX(Image("seal:" + s.image, styles.artwork) ~ Div(s.elem ~ Break ~ SealText.of(s))), onClick)
 
+        // a card tapped (in the hand, drawn) opens full screen; a second tap closes it
         case c : Card =>
-            showOverlay(overlayFitX(Image("card:" + c.image, styles.artwork)), onClick)
+            showOverlay(overlayFitX(Image("card:" + c.image, styles.zoomCard)), onClick)
 
         case action : UserAction if lastThen != null =>
             clearOverlay()

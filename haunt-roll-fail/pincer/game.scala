@@ -222,9 +222,10 @@ trait ViewCard extends ViewObject[Card] { self : UserAction =>
     def obj = card
 }
 
-case class ViewCardInfoAction(self : Faction, card : Card) extends BaseInfo(Break ~ "Hand")(Image("card:" + card.image, styles.card)) with ViewCard
-case class DrewCardInfoAction(self : Faction, card : Card) extends BaseInfo(Break ~ "Drew")(Image("card:" + card.image, styles.card)) with ViewCard
-case class ViewSealInfoAction(self : Faction, seal : Seal) extends BaseInfo(Break ~ "Royal Seals")(Image("seal:" + seal.image, styles.sealImg)) with ViewObject[Seal] { def obj = seal }
+// tapping a card shown in the action pane (the hand, a card drawn) opens it full screen, as in Root and Northgard
+case class ViewCardInfoAction(self : Faction, card : Card) extends BaseInfo(Break ~ "Hand")(Image("card:" + card.image, styles.card)) with ViewCard with OnClickInfo { def param = card }
+case class DrewCardInfoAction(self : Faction, card : Card) extends BaseInfo(Break ~ "Drew")(Image("card:" + card.image, styles.card)) with ViewCard with OnClickInfo { def param = card }
+case class ViewSealInfoAction(self : Faction, seal : Seal) extends BaseInfo(Break ~ "Royal Seals")(Image("seal:" + seal.image, styles.sealImg)) with ViewObject[Seal] with OnClickInfo { def obj = seal ; def param = seal }
 
 object Images {
     implicit class CardImg(val c : Card) {
