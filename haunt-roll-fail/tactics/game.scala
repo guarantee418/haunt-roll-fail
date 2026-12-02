@@ -2707,7 +2707,48 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     }
 
     // the damage each target takes, from the HE dice rolled and the Defense Dice rolled (None to count the Defense Dice needed)
-    case class Hit(target : Squad, he : $[Face], defense : Int, damage : Int)
+    case class Hit(target : Squad, he : $[Face], defense : Int, damage : Int, note : Elem = Empty)
+
+    // the log's line under a target's damage (display only, asked for on Discord, 2026-12-01: every die of a side was lumped into one
+    // line): each attacker with the dice it put on the target, each HE die followed by the face it rolled, the other dice (splash,
+    // strikes) after, then the Defense Dice rolled for the target and where they came from
+    def diceNote(t : Squad, l : $[Assignment], direct : $[Face], extra : $[Elem], rolled : $[Face], parts : $[(Int, Elem)], none : Elem = Empty) : Elem = {
+        var left = direct
+        val counted = (a : Attack) => Matrix.resist(t.kind, a.dmg).any
+        val attackers = l.%(_.dice.exists(counted))./{ a =>
+            val d = a.dice.%(counted)
+            val k = d.count(_.dmg == HE)
+            val x = left.take(k)
+            left = left.drop(k)
+            a.attacker.elem ~ " " ~ diceFaces(d, x)
+        } ++ extra
+        val sources = parts.filter(_._1 > 0).map { case (n, e) => n.hl ~ " " ~ e }
+        val defense =
+            if (rolled.any)
+                "Defense ".txt ~ rolled./(_.elem).merge ~ sources.any.?(" (".txt ~ sources.join(", ") ~ ")").|(Empty)
+            else
+                "no Defense Dice".txt ~ none
+        "↳ ".txt ~ attackers.join(", ") ~ (attackers.any.?(" vs. ").|("")) ~ defense
+    }
+
+    // attack dice, each HE die followed by the face it rolled
+    def diceFaces(dice : $[Attack], faces : $[Face]) : Elem = {
+        var left = faces
+        dice./{ d =>
+            if (d.dmg == HE && left.any) {
+                val x = left.head
+                left = left.drop(1)
+                d.icon ~ x.elem
+            }
+            else
+                d.icon
+        }.merge
+    }
+
+    // where a target's Defense Dice come from: a die for each AI or AP die (and HE hit) the Defense Matrix lets it save
+    def matrixParts(t : Squad, dice : $[Attack], extraAP : Int, heHits : Int) : $[(Int, Elem)] =
+        $(AI, AP)./(d => (dice.count(a => a.dmg == d && Matrix.resist(t.kind, d).has(true)) + (d == AP && Matrix.resist(t.kind, AP).has(true)).??(extraAP), "for ".txt ~ d.icon)) :+
+        ((Matrix.resist(t.kind, HE).has(true).??(heHits), "for ".txt ~ HE.icon ~ " hits"))
 
     def damageTargets = assignments./(_.target).distinct.%(pos.contains)
 
@@ -2728,7 +2769,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             val rolled = defLeft.take(n)
             defLeft = defLeft.drop(n)
             val saved = rolled.count(_.success)
-            Hit(t, faces, n, max(0, plain + heDamage - saved) + flame)
+            val note = defense.any.?(diceNote(t, l, faces, $, rolled, matrixParts(t, dice, 0, faces.count(_.success)) ++ $((staticCover(t, l./(a => where(a.attacker)).distinct), "Cover".txt), (defenseOf(t), "the unit's Defense".txt)))).|(Empty)
+            Hit(t, faces, n, max(0, plain + heDamage - saved) + flame, note)
         }
     }
 
@@ -3165,7 +3207,16 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             val saved = rolled.count(_.success)
             if (t.kind == Infantry)
                 hurt(h, value(direct) + flame + inBuilding(h).??(shells./(_.dice.count(_.dmg == AP)).sum))
-            Hit(t, faces, n, max(0, plain + heDamage - saved) + flame)
+            val note = defense.any.?(diceNote(t, l, direct,
+                splash./{ case (s, x) => s.attacker.elem ~ " splash " ~ x./(f => HE.icon ~ f.elem).merge } ++
+                struck./{ case (s, _, x) => s.ability.elem ~ " " ~ (Matrix.resist(t.kind, AP).any.??(s.dice.%(_.dmg == AP))./(_.icon) ++ x./(f => HE.icon ~ f.elem)).merge },
+                rolled,
+                marked.get(t).has(round).?($[(Int, Elem)]()).|(matrixParts(t, dice, strikeAP, faces.count(_.success)) ++ $(
+                    (cover, "Cover".txt), (frontal, "Frontal Armor".txt), (hull, "Hull Down".txt), (defenseOf(t), "the unit's Defense".txt),
+                    (assaulting, "Assaulting".txt), (guarded, ItalianInfantry.elem), (braced.contains(t).??(1) + oberBraced.getOrElse(t, 0), "Braced".txt),
+                    (architecture, SovietArchitecture.elem))),
+                marked.get(t).has(round).?(" (".txt ~ MarkVehicle.elem ~ ")").|(Empty))).|(Empty)
+            Hit(t, faces, n, max(0, plain + heDamage - saved) + flame, note)
         }
 
         (hits, building)
@@ -4799,7 +4850,6 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             // (no oracle action without its roll: a replay only finds them where something was rolled)
             case HERolledAction(f, he) =>
-                log("High Explosive dice rolled", he./(_.elem).merge)
                 DefenseRollAction(f, he)
 
             case DefenseRollAction(f, he) =>
@@ -4814,8 +4864,6 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             case ApplyDamageAction(f, he, defense) if full =>
                 lastRolls = he ++ defense
-                if (defense.any)
-                    log("Defense dice rolled", defense./(_.elem).merge)
 
                 val (hits, building) = resolveFull(he, |(defense))
                 val fights = assaults.toList
@@ -4826,7 +4874,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     val h = medic.?(h0.copy(damage = h0.damage - 1)).|(h0)
                     health += h.target -> (health(h.target) - h.damage)
                     conscripted(h.target, h.damage)
-                    log(h.target, "in", where(h.target), "took", h.damage.hl, "damage", (h.defense > 0).??("(" + h.defense + " Defense Dice)"), medic.??("(1 less, Medical Airdrop)"))
+                    log(h.target, "in", where(h.target), "took", h.damage.hl, "damage", medic.??("(1 less, Medical Airdrop)"))
+                    log(h.note)
                     // No Man Left Behind: Manpower for the damage taken by the player's Infantry this round
                     if (h.target.kind == Infantry && h.damage > 0 && leftBehind.get(h.target.faction).has(round)) {
                         gain(h.target.faction, Manpower, h.damage)
@@ -4841,6 +4890,14 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     if (heavy > 0) { gain(e, XP, heavy) ; log(e, "gained", heavy.hl, XP.icon, "(Rigorous Vehicle Training)") }
                     val all = exiled.get(e).has(round).??(l./(_.target).distinct.num)
                     if (all > 0) { gain(e, Munitions, all) ; log(e, "gained", all.hl, Munitions.icon, "(Army in Exile)") }
+                }
+
+                // the log's line for each shot at a Building or the defenses in a hex: its dice, each HE die with the face it rolled (display only)
+                var shotLeft = he.drop(splashes./(_.n).sum + strikes./(s => s.hexes.num * s.dice.count(_.dmg == HE)).sum)
+                shots.foreach { s =>
+                    val k = s.dice.count(_.dmg == HE)
+                    log("↳", s.attacker, "at", s.hex, diceFaces(s.dice, shotLeft.take(k)))
+                    shotLeft = shotLeft.drop(k)
                 }
 
                 // Buildings: 2 health; a destroyed one is a Destroyed Building
@@ -4958,15 +5015,14 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             case ApplyDamageAction(f, he, defense) =>
                 lastRolls = he ++ defense
-                if (defense.any)
-                    log("Defense dice rolled", defense./(_.elem).merge)
 
                 val hits = resolve(he, |(defense))
 
                 hits.foreach { h =>
                     health += h.target -> (health(h.target) - h.damage)
                     conscripted(h.target, h.damage)
-                    log(h.target, "in", where(h.target), "took", h.damage.hl, "damage", (h.defense > 0).??("(" + h.defense + " Defense Dice)"))
+                    log(h.target, "in", where(h.target), "took", h.damage.hl, "damage")
+                    log(h.note)
                 }
 
                 // two or more damage dice on a hex destroy its Sandbags
