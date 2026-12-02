@@ -662,6 +662,15 @@ case object NabFearsOrder extends GameOption with ToggleOption {
     val valueOn = "Nab".hh ~ " move or " ~ "Fears Come to Pass".hh ~ " first"
 }
 
+// The Knaves' Run Away! (18.2.7) with no Knave warrior in the supply waits for the end of the removal that took the acclaim, when
+// the warriors removed with it are back in the supply (2026-12-02, Discord root-feedback: the Marquise routed two Skunks and the
+// acclaim at Bulrush, and no Skunk ran away, as the routed ones were still off the map). Hidden, in RulesVersion11; older games keep
+// the old way so their replays don't change (RunAwayAfterRemovalAction switches a running one over).
+case object RunAwayAfterRemoval extends GameOption with ToggleOption {
+    val group = "Card Draft"
+    val valueOn = "Run Away!".hh ~ " after the removal"
+}
+
 // The Eyrie's Charismatic leader recruiting with one warrior left in the supply places it, then goes into Turmoil if the card can't
 // be done (Law of Root 7.7, 7.8.3, the Leder FAQ: "you must place as many as possible"); it went into Turmoil placing none.
 // Hidden, in RulesVersion5; older games keep the old way so their replays don't change (CharismaticPlacesWhatItCanAction switches
@@ -2158,7 +2167,7 @@ object Meta extends MetaGame {
 
     // The hidden options of rules fixes, each gating a fix so the games started before it replay the same (most new games get through
     // their RulesVersion); not listed in a game's log (OptionsAction)
-    lazy val fixes : $[O] = $(FrogCardsAfterStartingHands, FrogCardsSkipLostSouls, FrogsCraftByClearing, LizardsCraftByClearing, CompanionsUntilSpent, HirelingsByTheCard, GovernorsStopEnclaveFlips, OutragePeekNeedsOk, CounterMiceInABush, KnavesCaptainsInDraft, SkipIdleRallyReconcile, GovernorsStopDelve, FrogAmbushToPondBottom, FrogAmbushBottomOnlyAsAmbush, CouncilRevealOnce, EntreatGainUnasked, BanishNeedsWarriors, FeatherRufflersOnCraft, SilverTongueOneEffect, GovernorsStopCrafting, MouseholdFromSupply, BuyServicesAgain, BanishAfterIgnoredHits, CouncilEveningClearPath, ReconcileOneAtATime, FearsAfterRemoval, RiverfolkCraftUngoverned, PrisonersFromCodefenders, GovernorsStopExposure, FrogCardsAtDiasporaSetup, HitsAndAmbushesSetup, DuskDeckFixes, BanishCaptainsLast, SuitedLandmarkAnySuit, NabFearsOrder, CharismaticPlacesWhatItCan, SilverTongueWholeRecover, LizardsOutcastOnly, BirdsongTowerAtTower, RankedFullDraft)
+    lazy val fixes : $[O] = $(FrogCardsAfterStartingHands, FrogCardsSkipLostSouls, FrogsCraftByClearing, LizardsCraftByClearing, CompanionsUntilSpent, HirelingsByTheCard, GovernorsStopEnclaveFlips, OutragePeekNeedsOk, CounterMiceInABush, KnavesCaptainsInDraft, SkipIdleRallyReconcile, GovernorsStopDelve, FrogAmbushToPondBottom, FrogAmbushBottomOnlyAsAmbush, CouncilRevealOnce, EntreatGainUnasked, BanishNeedsWarriors, FeatherRufflersOnCraft, SilverTongueOneEffect, GovernorsStopCrafting, MouseholdFromSupply, BuyServicesAgain, BanishAfterIgnoredHits, CouncilEveningClearPath, ReconcileOneAtATime, FearsAfterRemoval, RiverfolkCraftUngoverned, PrisonersFromCodefenders, GovernorsStopExposure, FrogCardsAtDiasporaSetup, HitsAndAmbushesSetup, DuskDeckFixes, BanishCaptainsLast, SuitedLandmarkAnySuit, NabFearsOrder, CharismaticPlacesWhatItCan, SilverTongueWholeRecover, LizardsOutcastOnly, BirdsongTowerAtTower, RankedFullDraft, RunAwayAfterRemoval)
 
     def unlisted : $[O] = fixes ++ settled ++ RulesVersion.all
 
@@ -5112,9 +5121,14 @@ case object RulesVersion10 extends RulesVersion(10) {
     def fixes = RulesVersion9.fixes ++ $[Meta.O](RankedFullDraft)
 }
 
+// The Knaves' Run Away! waits for the removed warriors to be back in the supply (2026-12-02)
+case object RulesVersion11 extends RulesVersion(11) {
+    def fixes = RulesVersion10.fixes ++ $[Meta.O](RunAwayAfterRemoval)
+}
+
 object RulesVersion {
-    val all : $[RulesVersion] = $(RulesVersion1, RulesVersion2, RulesVersion3, RulesVersion4, RulesVersion5, RulesVersion6, RulesVersion7, RulesVersion8, RulesVersion9, RulesVersion10)
-    def latest : RulesVersion = RulesVersion10
+    val all : $[RulesVersion] = $(RulesVersion1, RulesVersion2, RulesVersion3, RulesVersion4, RulesVersion5, RulesVersion6, RulesVersion7, RulesVersion8, RulesVersion9, RulesVersion10, RulesVersion11)
+    def latest : RulesVersion = RulesVersion11
     def implied : $[Meta.O] = all./~(_.fixes).distinct
 
     def expand(l : $[Meta.O]) : $[Meta.O] = l ++ l.of[RulesVersion]./~(_.fixes).distinct.diff(l)

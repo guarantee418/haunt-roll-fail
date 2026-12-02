@@ -1668,6 +1668,7 @@ class Game(val players : $[Player], val candidates : $[Faction], val recorded : 
     var banishAfterIgnoredHits = false
     var banishCaptainsLast = false
     var nabFearsOrder = false
+    var runAwayAfterRemoval = false
     var charismaticPlaces = false
     var silverTongueWholeRecover = false
     var featherRufflersOnCraft = false
