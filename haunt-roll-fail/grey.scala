@@ -568,15 +568,33 @@ trait GreyUI { gui : Gaming =>
 
             val g = "Game state after".spn.div ~ " ".pre ~ n.hlb ~ " ".pre ~ "actions".spn.div
 
+            // Where "Undo to here" goes: the state after n actions, or, when the game's undo rules refuse that (a Ranked game
+            // can't go back past a die roll or a random pick), the state right after the random picks recorded next, as the log
+            // line tapped was written before them: "stole a card from" is logged before the card is picked at random, so the
+            // state between the steal and the next move had no line, and a recruit right after a steal couldn't be undone
+            // (Wind versus Betrayal, 2026-12-02). The roll or pick stays as it was. None when neither may be undone to
+            val target : |[Int] =
+                if (undoBlocked(n, actions).none)
+                    |(n)
+                else {
+                    val t = n + actions.drop(n).takeWhile(_.unwrap.is[OracleAction]).num
+                    val undone = actions.drop(t).exists {
+                        case UndoAction(_, _, back) => back < t
+                        case _ => false
+                    }
+
+                    (t > n && undone.not && undoBlocked(t, actions).none).?(t)
+                }
+
             def top() {
                 undoAsker.zask($(
                     ZBasic(g, "Replay from here".hh, () => {
                         playback(hrf.HRF.paramInt("replay-speed").|(300))
                         top()
                     }),
-                    undoBlocked(n, actions)./(reason => ZBasic(g, reason.div)).|(ZBasic(g, "Undo to here".styled(xstyles.warning), () => {
-                        val dd = actions.drop(n)./~(describeActionForUndo(_, None))
-                        val m = movesIn(n, actions.num).max(1)
+                    target./(t => ZBasic(g, (t > n).?("Undo to here (keeping the roll or random pick)").|("Undo to here").styled(xstyles.warning), () => {
+                        val dd = actions.drop(t)./~(describeActionForUndo(_, None))
+                        val m = movesIn(t, actions.num).max(1)
                         val ee = (dd.distinct.num > 1).?(", including ").|((dd.distinct.num > 0).?(", namely ").|("")).spn ~ dd.distinct./(d => (dd.count(d) > 3).?("multiple ".spn) ~ d.elem(dd.count(d))).join(", ")
 
                         undoAsker.zask(
@@ -584,14 +602,14 @@ trait GreyUI { gui : Gaming =>
                                 undoPane.invis()
                                 actionPane.vis()
                                 undoing()
-                                setTimeout(0) { undoTo(n, actions.num) }
+                                setTimeout(0) { undoTo(t, actions.num) }
                                 ()
                             }),
                             ZBasic("", "Cancel", () => {
                                 top()
                             }))
                         )(resources)
-                    })),
+                    })).|(ZBasic(g, undoBlocked(n, actions).get.div)),
                     ZBasic(g, "Back", () => {
                         undoPane.invis()
                         actionPane.vis()
