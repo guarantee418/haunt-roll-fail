@@ -1201,7 +1201,33 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
                 val again = tapMarked.has(c)
                 tapMarked = again.not.?(c)
                 tapFollow = tapMarked
+                showTapped()
                 drawMap()
+        }
+    }
+
+    // The action pane while a clearing is marked: only the choices about it, then "All Choices", so the next tap on the
+    // pane takes one (2026-12-02: a Council's Protection Racket offered Recruit, Battle and Assemble in the clearing tapped,
+    // and the tap only marked it, with every choice of the menu still listed under the map)
+    def showTapped() {
+        val then = lastThen
+
+        if (then == null)
+            return
+
+        tapMarked match {
+            case Some(c) =>
+                val l = tapChoices(c)
+
+                asker.zask(convertActions(lastSelf, l, then) :+ ZBasic(Empty, "All Choices".hlb, () => {
+                    tapMarked = None
+                    tapFollow = None
+                    showTapped()
+                    drawMap()
+                }))(resources)
+
+            case None =>
+                asker.zask(convertActions(lastSelf, lastActions, then))(resources)
         }
     }
 
