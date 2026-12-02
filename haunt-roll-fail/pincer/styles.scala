@@ -85,6 +85,8 @@ package object elem {
         object fstatus extends CustomStyle()
         object gstatus extends CustomStyle(text.align("center"))
         object artwork extends CustomStyle(max.width("100%"), max.height("100%"), margin("auto"))
+        // a card tapped open fills the pane over the map, as in Root and Northgard (the card images are only 240 px wide)
+        object zoomCard extends CustomStyle(height("100%"), width("100%"), objectFit("contain"))
         object seeThroughInner extends CustomStyle()
     }
 
