@@ -16,6 +16,8 @@
 #                          webhook's drum): the Musketeer from the Player Reference card
 #                          (webp2/pincer/images/card/reference.webp)
 #   dispatch-rider-cavalry.png  Pincer's Dispatch Rider (announcements): the same card's cavalry officer with his sabre raised
+#   drummer-boy.png        Pincer's "Drum and Fife" (2026-12-02, asked for in place of drum-and-fife.png, to match those two): a
+#                          drummer boy cut from a "Colonial Drummer Boy" poster the owner sent (tools/sources/drummer-boy.webp)
 # Run from the repository root: python3 haunt-roll-fail/tools/webhook-avatars.py
 import math
 import os
@@ -161,6 +163,8 @@ def pincer():
     # the Dispatch Rider's (Pincer's announcements, good-game/Announce.scala; 2026-12-02, in place of the Mustang medallion of
     # announce-avatars.py): the Player Reference card's cavalry officer, his sabre raised
     portrait(ref, (795, 385, 915, 505), ((40, 52, 90), (26, 34, 60)), "dispatch-rider-cavalry.png")
+    # Drum and Fife's (turn pings): the drummer boy, from the poster the owner sent, cropped to him and his drum
+    portrait("haunt-roll-fail/tools/sources/drummer-boy.webp", (0, 0, 440, 440), ((32, 52, 104), (20, 34, 70)), "drummer-boy.png")
 
 
 drum()
