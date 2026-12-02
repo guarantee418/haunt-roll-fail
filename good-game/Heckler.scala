@@ -78,7 +78,7 @@ object Heckler {
             if (troll) {
                 val v = voiceOf(meta)
                 val otters = v == crow && tag == "turn" && faction == "RF" && !reminder
-                val own = if (tag == "turn" && !reminder && faction != "RF" && scala.util.Random.nextBoolean()) (if (v == crow) factionTurns.get(faction) else if (v == ratatoskr) clanTurns.get(faction) else None) else None
+                val own = if (tag == "turn" && !reminder && faction != "RF" && scala.util.Random.nextBoolean()) (if (v == crow) factionTurns.get(faction) else if (v == ratatoskr) clanTurns.get(faction) else if (v == sergeant) tacticsTurns.get(faction.stripSuffix("2")) else None) else None
                 val options = if (reminder) v.lines("reminder") else if (otters) otterLines else own.getOrElse(v.lines.getOrElse(tag, v.lines("turn")))
                 val line = pick(uid, options).replace("{name}", "<@" + uid + ">")
                 post(text + "\n" + line, persona(v) + (if (v == crow || v == ratatoskr) gifFor(if (reminder) "reminder" else if (otters) "otters" else tag, game, v).getOrElse("") else ""))
@@ -278,32 +278,53 @@ object Heckler {
         "wiped" -> List(
             "{name} has left {where}. Not by choice.",
             "{other} cleared {name} out of {where}. Every last piece. Tidy work.",
-            "{where} is now a {name}-free zone. {other} handled the paperwork."),
+            "{where} is now a {name}-free zone. {other} handled the paperwork.",
+            "{name}'s pieces at {where} have gone on a long holiday. {other} booked it for them.",
+            "{other} cleared {where} of {name}. The crows have already moved in.",
+            "There used to be {name} at {where}. Now there's only crumbs. {other} left those."),
         "zerovp" -> List(
             "Round 3, {name}, and still on zero. Bold minimalist strategy.",
             "{name} is on 0 VP in round 3. Somewhere, a score track is weeping.",
-            "Zero VP in round 3, {name}. Saving them all for the end? Interesting plan."),
+            "Zero VP in round 3, {name}. Saving them all for the end? Interesting plan.",
+            "Zero VP, round 3, {name}. A clean scorecard. Spotless, really.",
+            "{name}, the score track's zero box has asked for a lease. You've been there long enough to pay rent.",
+            "Round 3 and {name} hasn't scored. The crows are preparing a lovely eulogy."),
         "closing" -> List(
             "{other} is about to win, {name}. You're about to watch.",
             "{other} just passed 25 VP. {name}, the view from last place must be lovely.",
-            "{other} is closing in on 30, {name}, and you're closing in on the bottom of the score track."),
+            "{other} is closing in on 30, {name}, and you're closing in on the bottom of the score track.",
+            "{other} is nearly there, {name}. You're nearly... somewhere. Where are you, exactly?",
+            "{other} can taste victory, {name}. You can taste... bark, mostly.",
+            "{name}, {other} is about to win. Quick, do something heroic. Or at least something."),
         "hostile" -> List(
             "The Vagabond is Hostile to {name} now. Even the guy with no friends has standards.",
             "{name}, the Vagabond has turned on you. Smart Vagabond.",
-            "{name} made the Vagabond Hostile. Now there's someone in the woods who hates you on purpose."),
+            "{name} made the Vagabond Hostile. Now there's someone in the woods who hates you on purpose.",
+            "{name}, the Vagabond's sharpened its sword. Guess who for?",
+            "The Vagabond has put {name} on its list. It's a short list. You're at the top.",
+            "{name}, you've made an enemy of a raccoon with a bag full of knives. Bold."),
         "prisoner" -> List(
             "{other} took {name}'s warrior prisoner at {where}. At least someone wanted it.",
-            "{name}, your warrior from {where} is now a Knaves house guest. Indefinitely."),
+            "{name}, your warrior from {where} is now a Knaves house guest. Indefinitely.",
+            "{other} took a captive from {name} at {where}. Hope you didn't need that warrior. You did. Oops.",
+            "{name}'s warrior from {where} is in {other}'s dungeon. They have a nice view of the next battle.",
+            "{other} walked off with {name}'s warrior at {where}. Not even a ransom note."),
         "dominance" -> List(
             "A dominance card, {name}? Bold, desperate, or both?",
             "{name} activated a dominance. Your points are gone. Your hope remains. For now.",
-            "{name} has given up on points and gone for a dominance. The crows respect the audacity. Not the odds."),
+            "{name} has given up on points and gone for a dominance. The crows respect the audacity. Not the odds.",
+            "{name} has gone for a dominance. The crows have seen this before. It ended in tears. Yours.",
+            "Dominance, {name}! Bold. Everyone now knows exactly which clearings to take from you.",
+            "{name} activated a dominance. The table has noted it, circled it and drawn a target round it."),
         "faithful" -> List(
             "Faith: rewarded. {name}: not.",
             "HA! {other}'s Faithful hit {name} in {where} AND drew the matching card. The deck is in on it, {name}.",
             "Caw! The Faithful hit {name} at {where}, flipped the top card, and of course it matched. Of course it did.",
             "{name}, {other} took an extra swing at you in {where} and the deck said \"keep it\". Even the cards are against you.",
-            "The top card of the deck had one job, {name}: not to match {where}. It matched. {other} keeps The Faithful."),
+            "The top card of the deck had one job, {name}: not to match {where}. It matched. {other} keeps The Faithful.",
+            "The Faithful strike {name} at {where}, and the deck agrees. Even the cards are faithful to {other}.",
+            "{other}'s Faithful hit {name} at {where} and kept the card. The crows are taking notes.",
+            "{name}, the deck had a choice at {where}. It chose {other}. Again."),
         "rolled30" -> List(
             "3-0, {name}. The dice didn't just pick a side at {where}, they built a house there.",
             "{name}'s warriors at {where} died the way they lived: rolling zeros.",
@@ -311,101 +332,168 @@ object Heckler {
             "HA! {other} rolled 3-0 against {name} in {where}. The dice have chosen a side, and it isn't yours.",
             "Caw caw caw! A 3-0 roll at {where}. {name}, your warriors didn't even get to swing.",
             "{other} rolled a 3, {name} rolled a 0. I'd call it a battle, but that would be generous.",
-            "3-0 at {where}! {name}, have you tried rolling the die the other way up?"),
+            "3-0 at {where}! {name}, have you tried rolling the die the other way up?",
+            "3-0 at {where}! {name}, the dice told me it wasn't personal. It was a little personal.",
+            "{other} rolled a 3, {name} rolled a 0, and {where} rolled its eyes.",
+            "Three hits, zero back. {name}, your warriors at {where} would like a word with your dice."),
         "whiffed" -> List(
             "Zero hits at {where}, {name}. Have you considered diplomacy?",
             "{name}'s warriors charged into {where} and tripped. All of them.",
             "{name} attacked {other} at {where} and rolled a 0. Bold strategy. Terrible dice.",
             "Caw! {name} charged into {where} and rolled 0-3. {other} sends their thanks.",
-            "{name}'s attack at {where}: zero hits dealt, three taken. I've seen sparrows do better."),
+            "{name}'s attack at {where}: zero hits dealt, three taken. I've seen sparrows do better.",
+            "{name} charged {where} and hit nothing. {other} didn't even have to duck.",
+            "0-3 at {where}, {name}. The attackers took the hits and the defenders took notes.",
+            "{name}, your battle at {where} was a fine demonstration of how not to do it. {other} applauds."),
         "ambushed" -> List(
             "{other} sat in that bush at {where} for three turns, {name}. Did you not hear the giggling?",
             "{name}'s scouting report for {where}: \"probably fine.\"",
             "AMBUSH! {name} walked right into {other}'s trap at {where}. The crows saw it coming. Everyone saw it coming.",
             "{name} marched into {where} without checking the bushes. {other} was in the bushes.",
-            "Ambushed at {where}, {name}! Rule one of the Woodland: never trust a quiet clearing."),
+            "Ambushed at {where}, {name}! Rule one of the Woodland: never trust a quiet clearing.",
+            "{name} wandered into {where} and {other} wandered out of a bush. Classic.",
+            "An ambush at {where}! {name}, the bushes in this forest are never just bushes.",
+            "{other} played an ambush on {name} at {where}. The crows saw the card. We said nothing. We never do."),
         "raze" -> List(
             "{where} has been razed. {name}'s insurance does not cover rats.",
             "Think of it as free demolition, {name}. {where} needed a fresh start anyway.",
             "The Mob just razed {name}'s buildings in {where}. Don't worry, rubble has a rustic charm.",
             "{other}'s rats burned down {where}. {name}, I hope you weren't attached to anything there.",
             "Raze! {name}'s things in {where} are now a nice open field. The crows thank you for the view.",
-            "{name}, the Mob came to {where}. The Mob left. Your buildings did not."),
+            "{name}, the Mob came to {where}. The Mob left. Your buildings did not.",
+            "{name}'s buildings at {where} have been converted into a scenic bonfire. {other} sends marshmallows.",
+            "Razed at {where}, {name}! At least the rubble is yours. For now.",
+            "{other} razed {where}. {name}, the insurance claim has been denied. By the crows."),
         "revolt" -> List(
             "{where} revolted, {name}. Turns out the locals had opinions about you.",
             "Revolt at {where}! {name}'s pieces there are now a historical footnote.",
             "REVOLT in {where}! {name} has been wiped out of it by {other}. Viva la Woodland!",
             "The {other} rose up in {where} and {name} went down. Should have listened to the people, {name}.",
             "{name}, {where} has revolted. Everything you had there is now a very sympathetic base.",
-            "Caw! A Revolt in {where} cleared out {name}. Sympathy: one. {name}: zero."),
+            "Caw! A Revolt in {where} cleared out {name}. Sympathy: one. {name}: zero.",
+            "{where} has risen against {name}! Turns out the rabbits had been organising for weeks.",
+            "{other} sparked a Revolt at {where}. {name}'s pieces caught fire. Figuratively. Mostly.",
+            "{name}, the people of {where} have spoken. They said \"get out\"."),
         "convert" -> List(
             "Another of {name}'s warriors traded them in for a robe and a garden at {where}. Can't blame it.",
             "Honestly, joining the Cult at {where} is the best career move that warrior ever made, {name}.",
             "{other} converted one of {name}'s warriors in {where}. It looks happier already.",
             "{name}, your warrior in {where} has found religion. Lizard religion.",
-            "Another of {name}'s warriors joins the Cult in {where}. They say the robes are very comfortable."),
+            "Another of {name}'s warriors joins the Cult in {where}. They say the robes are very comfortable.",
+            "{other} has turned another of {name}'s warriors at {where}. The Cult hands out lovely pamphlets.",
+            "{name}'s warrior at {where} has seen the light. The light is a lizard.",
+            "Conversion at {where}! {name}, your warriors keep leaving. Have you considered being more interesting?"),
         "sanctify" -> List(
             "{name}'s building in {where} is a shrine now. Finally, something there worth visiting.",
             "{other} sanctified {name}'s building in {where}. It's a garden now. A lovely garden. Not yours.",
-            "{name}, your building in {where} has been redecorated by {other}. Very green. Very lizard."),
+            "{name}, your building in {where} has been redecorated by {other}. Very green. Very lizard.",
+            "{other} sanctified {name}'s building at {where}. Very spiritual. Very not yours.",
+            "{name}, the Cult blessed your building at {where}. By taking it.",
+            "{where} has a new garden, courtesy of {name}'s old building. {other} says thanks."),
         "turmoil" -> List(
             "The Decree was a house of cards, {name}, and you built it in a wind tunnel.",
             "TURMOIL for {name}! The new Eyrie leader is said to be \"slightly less embarrassing.\"",
             "TURMOIL! {name}'s Eyrie tripped over its own Decree. The crows are crying with laughter.",
             "{name}, the Decree collapsed. Your leader has been deposed. Your nobles are embarrassed. I'm delighted.",
-            "Caw! The Eyrie's Decree broke and {name} fell into Turmoil. Birds of a feather fall together."),
+            "Caw! The Eyrie's Decree broke and {name} fell into Turmoil. Birds of a feather fall together.",
+            "Turmoil, {name}! The Decree collapsed like a nest in a storm.",
+            "{name}'s Eyrie has fallen into Turmoil. The nobles are blaming each other. I'm blaming {name}.",
+            "The Decree broke, {name}. Somewhere, a new leader is practising their apology speech."),
         "bomb" -> List(
             "{name} stepped on a plot in {where}. It went boom. Shocking, I know.",
             "Kaboom in {where}! The Corvids send their regards, {name}, and a cleaning bill.",
             "BOOM! A Corvid bomb went off on {name}'s warriors in {where}. That was one of ours. You're welcome.",
-            "{name}, that plot in {where}? It was a bomb. It's always a bomb."))
+            "{name}, that plot in {where}? It was a bomb. It's always a bomb.",
+            "{name}, the plot at {where} was a bomb. It's always a bomb. I told you. I always tell you.",
+            "BOOM at {where}! {other} sends condolences, and a bill for the fireworks.",
+            "{name}'s warriors at {where} learned about Corvid plots the hard way."))
 
     // FACTION TURN LINES (2026-11-25, "add all of them"): on a faction's own turn, half the time the crow uses its lines (the Riverfolk's
     // are the otters', always); the reason's faction is the seat's
     val factionTurns : Map[String, List[String]] = Map(
         "MC" -> List(
             "Another sawmill, {name}? Bold, building in a forest full of people who hate you.",
-            "The Keep is lovely, {name}. Pity it's the only thing you're keeping."),
+            "The Keep is lovely, {name}. Pity it's the only thing you're keeping.",
+            "Your turn, {name}. Count the wood. Count it again. Still not enough for a win.",
+            "{name}, the Keep stands. For now. The whole forest is coming for it.",
+            "Build, {name}! The cats need workshops. Everybody else needs targets."),
         "ED" -> List(
             "Read the Decree carefully, {name}. Your ancestors are watching. They're disappointed.",
-            "The Decree grows, {name}. So does the list of ways it breaks."),
+            "The Decree grows, {name}. So does the list of ways it breaks.",
+            "{name}, fly high. The higher you go, the louder the Turmoil.",
+            "The Eyrie's turn, {name}. Add a card to the Decree. The Decree is shaking already.",
+            "{name}, your nobles are watching. Mostly they're watching the exit."),
         "WA" -> List(
             "Power to the people, {name}! All three of them.",
-            "{name}, the revolution will be televised. The ratings are terrible."),
+            "{name}, the revolution will be televised. The ratings are terrible.",
+            "{name}, spread the word. Sympathy, not your plan. Nobody wants your plan.",
+            "Revolt, {name}! Or at least lay some sympathy. The rabbits are bored.",
+            "Your turn, {name}. The Alliance has supporters. Shame it doesn't have a strategy."),
         "VB" -> List(
             "Whose side are you on today, {name}? Asking for everyone you've betrayed.",
-            "Roaming the woods with a bag of other people's stuff, {name}. Living the dream."),
+            "Roaming the woods with a bag of other people's stuff, {name}. Living the dream.",
+            "{name}, one item, two items, broken items. The Vagabond's bag is a museum of bad decisions.",
+            "Your turn, {name}. Explore a ruin. Find something better than your current plan. Shouldn't be hard.",
+            "{name}, the Vagabond strolls on. Everyone's Hostile. Everyone's right."),
         "LC" -> List(
             "Preach, {name}. The congregation is three outcasts and a garden.",
-            "The Lost Souls grow, {name}. So does my concern for your plan."),
+            "The Lost Souls grow, {name}. So does my concern for your plan.",
+            "{name}, the Outcast suit awaits. So does everyone you've outcast.",
+            "Your turn, {name}. Convert someone. Ideally someone who knows how to win.",
+            "{name}, the gardens grow. Your score doesn't. Funny how that works."),
         "UD" -> List(
             "The Duchy digs, {name}. Down. Like your score.",
-            "Your Ministers have sat idle so long they've unionized, {name}."),
+            "Your Ministers have sat idle so long they've unionized, {name}.",
+            "{name}, dig. Dig deeper. Maybe you'll find the winning move down there.",
+            "Your turn, {name}. The Ministers are waiting to be swayed. They're not sure it'll work either.",
+            "{name}, the moles are underground and so, sadly, is your score."),
         "CC" -> List(
             "Ah, {name}, a fellow corvid. I'll be watching your plots. Professionally.",
-            "Place a plot, {name}. Make it a bomb. It's always a bomb."),
+            "Place a plot, {name}. Make it a bomb. It's always a bomb.",
+            "{name}, the plots thicken. Your position thins.",
+            "Your turn, {name}. Remember: not every plot has to be a bomb. Kidding. Make it a bomb.",
+            "{name}, a crow among crows. I'll go easy on you. That's a lie."),
         "LH" -> List(
             "The Warlord demands loot, {name}. Your opponents demand you stop.",
-            "Mob time, {name}. Burn something useful to you, for once."),
+            "Mob time, {name}. Burn something useful to you, for once.",
+            "{name}, the Hundreds march. Somewhere, a building quivers.",
+            "Your turn, {name}. Raze something. Ideally not your own plans again.",
+            "{name}, the Warlord's mood is foul. So are your odds."),
         "KI" -> List(
             "Delve, {name}! Find something shinier than your current position.",
-            "The Keepers march on, {name}, carrying relics nobody asked for."),
+            "The Keepers march on, {name}, carrying relics nobody asked for.",
+            "{name}, the relics are waiting. They've been waiting a long time. So have we.",
+            "Your turn, {name}. The Keepers are in iron. Your plan is in pieces.",
+            "{name}, delve, recover, repeat. And lose. That's the Keepers' loop, right?"),
         "TC" -> List(
             "The Council convenes again, {name}. Democracy is so tiring.",
-            "Your Loyalists are hanging there like bats, {name}. Because they are."),
+            "Your Loyalists are hanging there like bats, {name}. Because they are.",
+            "{name}, convene the Woodfolk. They'd rather convene somewhere else.",
+            "Your turn, {name}. The assemblies are governing. You are... also there.",
+            "{name}, the Council's agenda: item one, win. Item two, see item one. Good luck with item one."),
         "KD" -> List(
             "Steal something, {name}. It's what you're good at. It's the only thing you're good at.",
-            "The Knaves are up, {name}. Lock up the valuables. And the warriors."),
+            "The Knaves are up, {name}. Lock up the valuables. And the warriors.",
+            "{name}, the Captains are restless. Pick a pocket. Pick a fight. Pick something.",
+            "Your turn, {name}. Some say the Knaves are honest thieves. Some say there's no such thing.",
+            "{name}, the Knaves ride. Lock up the acclaim. And the silverware."),
         "LDvE" -> List(
             "The frogs are restless, {name}. Provoke someone. You know you want to.",
-            "Ribbit, {name}. That's frog for \"please make a good move for once.\""))
+            "Ribbit, {name}. That's frog for \"please make a good move for once.\"",
+            "{name}, the enclaves are peaceful. Your enemies are suspicious. Croak your way out of that.",
+            "Your turn, {name}. Leap! Lily pad to lily pad. Mistake to mistake.",
+            "{name}, the frogs are plotting. Badly, from what I can see."))
 
     // the otters' own turns (the Riverfolk Company, "otters trying to sell")
     val otterLines = List(
         "{name}, the otters are open for business. Step right up, nobody's buying.",
         "Your turn, {name}. Quick, put the prices up again, I'm sure that'll work this time.",
         "{name}'s otters are flirting with every faction on the board. The board has left them on read.",
-        "Trade posts, river boats, a winning smile. {name}, have you tried just being good at Root?")
+        "Trade posts, river boats, a winning smile. {name}, have you tried just being good at Root?",
+        "{name}, the otters have marked everything down. Still no buyers. Have you tried smiling more?",
+        "Your turn, {name}. The Riverfolk offer river boats, mercenaries and lifetime regret. Very reasonable rates.",
+        "{name}, the otters checked the ledger. The only thing in profit is the crows' amusement.",
+        "Fresh fish, fresh cards, fresh disappointment! {name}'s shop is open.")
 
     // LOSING AT 29 (2026-11-25, asked for: "Vegeta in the rain is like losing at 29"): when a Root game's result is reported (the
     // /report-result its first client to reach the end sends; Ranking.report took it), each troll member who lost on exactly 29 VP gets the
@@ -413,17 +501,26 @@ object Heckler {
     val lost29 = List(
         "{name} lost {game} on **29 VP** as the {faction}. One point. ONE. {winner} took it with {top}.",
         "29 VP, {name}. Twenty. Nine. The crows will be singing about this one for years. {winner} won with {top}.",
-        "So close, {name}. {game}: the {faction} on 29, {winner} on {top}. Somewhere, it's raining.")
+        "So close, {name}. {game}: the {faction} on 29, {winner} on {top}. Somewhere, it's raining.",
+        "{name}, 29 VP as the {faction} in {game}. {winner} had {top}. It's raining somewhere. It's raining on you.",
+        "Twenty-nine, {name}. The crows have carved it into a tree. {winner} won {game} with {top}.",
+        "{name}, so close to 30 in {game} that the score track wept. {winner} took it with {top}.")
 
     val lostByOne = List(
         "{name} lost {game} by ONE point as the {faction}. {winner} took it with {top}. So close you can taste it. It tastes like defeat.",
         "One VP, {name}. One more craft, one more battle, one less mistake. {winner} won {game} with {top}.",
-        "{name} finished {game} on {score}, {winner} on {top}. Second place is just the first loser, but closer.")
+        "{name} finished {game} on {score}, {winner} on {top}. Second place is just the first loser, but closer.",
+        "{name}, one VP short in {game}. The crows have checked the score track. Twice. Still one short.",
+        "{winner} won {game} with {top}, {name} had {score}. One point. One craft. One better decision.",
+        "{name}, the {faction} lost {game} by a single VP. Somewhere, a forgotten Evening draw is laughing.")
 
     val wonByOne = List(
         "{name} won {game} as the {faction} with {top}... by one point. I'll allow it. Barely.",
         "Congratulations, {name}. A one-point win in {game}. Even your victories are nail-biters.",
-        "{name} took {game} by a single VP. The crows had money on the other side. We're not happy.")
+        "{name} took {game} by a single VP. The crows had money on the other side. We're not happy.",
+        "{name} won {game} by a whisker. The crows were ready with a speech for the other side.",
+        "A one-point win, {name}! Lucky, lucky. Next time the crows want a proper show.",
+        "{name} took {game} with {top}, one VP clear. The crows demand a rematch on behalf of everyone else.")
 
     def gameOver(game : String, meta : String, sides : String) : Unit = if (roleName.nonEmpty && DiscordBot.configured && (TurnPings.rootMetas.contains(meta) || TurnPings.nortMetas.contains(meta))) try {
         val nort = TurnPings.nortMetas.contains(meta)
@@ -472,7 +569,11 @@ object Heckler {
         "That turn took {hours} hours, {name}. Was it worth it? (It wasn't.)",
         "{name} finally moved in {game}, after {hours} hours. The crows had started a memorial.",
         "{hours} hours, {name}. Civilizations have risen and fallen faster. The Eyrie certainly has.",
-        "Welcome back, {name}! {hours} hours for one turn in {game}. We kept your seat warm. Barely.")
+        "Welcome back, {name}! {hours} hours for one turn in {game}. We kept your seat warm. Barely.",
+        "{name} moved in {game} after {hours} hours. The Lizards had time to found a new religion.",
+        "{hours} hours, {name}! The crows took bets. Nobody had you over twelve.",
+        "{name}, your {hours}-hour turn in {game} has been added to the Woodland's history books. Under \"geology\".",
+        "After {hours} hours, {name} makes a move in {game}. The forest bursts into polite applause.")
 
     def slow(game : String, user : String, hours : Long) : Unit = if (roleName.nonEmpty && DiscordBot.configured) try {
         TurnPings.lobbyOf(game).filter(l => TurnPings.rootMetas.contains(l.meta) || TurnPings.nortMetas.contains(l.meta)).foreach { lobby =>
@@ -693,7 +794,23 @@ object Heckler {
             "{name}'s turn! Quick, everyone, act surprised when they forget Evening again.",
             "It's your turn, {name}. The cats have built three sawmills while you were away. Just saying.",
             "{name}, your turn. I'd tell you the winning move, but where's the fun in that?",
-            "Wake up, {name}! Even the Lizards' Lost Souls have moved since your last turn."),
+            "Wake up, {name}! Even the Lizards' Lost Souls have moved since your last turn.",
+            "{name}, your turn. The Woodland has been quiet. Too quiet. Go on, ruin it.",
+            "Your move, {name}. I've already told the Vagabond where you keep your things.",
+            "{name}, it's your turn. The score track misses you. It hasn't seen your marker move in ages.",
+            "Your turn, {name}. Birdsong, Daylight, Evening. In that order. All three. I believe in you. A little.",
+            "{name}! Your turn. The other factions are pretending to look at their phones. They're watching you. Closely. Gleefully.",
+            "Your move, {name}. Whatever you're planning, the dice have already read it and they're not impressed.",
+            "{name}, it's your turn. Rule a clearing. Any clearing. Just to see what it feels like.",
+            "Caw! {name}, your turn. I'd give you advice, but crows charge by the card and you don't have enough.",
+            "Your turn, {name}. Points are the little numbers along the edge of the board. Try collecting some.",
+            "{name}, your turn. The cats, the birds and the rabbits all agree: you're the one nobody's worried about.",
+            "Your move, {name}. The forest is full of ambushes. Most of them are your own ideas.",
+            "{name}, it's your turn. I've seen better hands at a game of Go Fish. Played by fish.",
+            "Your turn, {name}. Do something bold. Or do something. At this point either is fine.",
+            "{name}, your turn! The table has a sweepstake on how long this takes. The long odds are looking good.",
+            "Your turn, {name}. Somewhere, a Root designer just felt a disturbance in the forest.",
+            "{name}, it's your move. I'd say \"go big or go home\", but home is the only clearing you rule."),
         "defend" -> List(
             "{name}, you're under attack. On the bright side, you were losing anyway.",
             "Have you considered surrendering in advance, {name}? It saves time.",
@@ -701,36 +818,86 @@ object Heckler {
             "Under attack, {name}! Do you have an ambush, or are you bluffing? I know. I always know.",
             "{name}, they're hitting you. Remember: you can't lose warriors you never placed. Think about it.",
             "Someone's battling {name}. I've got a seed on the attacker. Nothing personal.",
-            "Defend yourself, {name}! Or don't. The crows will tidy up either way."),
+            "Defend yourself, {name}! Or don't. The crows will tidy up either way.",
+            "{name}, someone's at your clearing with swords. Holding an ambush? Asking for the crows. And the attacker.",
+            "Battle incoming, {name}! Your warriors are looking at you. You're looking at your hand. Nobody likes what they see.",
+            "{name}, they've come for you. Defend with honour. Or with a mouse ambush. Honour is overrated.",
+            "Under attack, {name}! The defender takes the lower roll, they say. Nobody said how much lower.",
+            "{name}, your warriors are lined up and ready. Ready to be removed, mostly.",
+            "Swords out, {name}! Somebody thinks your clearing is easy pickings. I can't think where they got that idea.",
+            "{name}, attacked again? You must be very popular. Or very soft. The crows know which.",
+            "Hold the line, {name}! It's a short line. It won't take long."),
         "battle" -> List(
             "Attacking again, {name}? The defenders are starting to feel sorry for you.",
             "Roll, {name}. The dice have been looking forward to this.",
             "{name}, your battle needs you. Roll high. Or roll at all, really.",
             "A battle! {name}, may the dice be kinder to you than your last three moves were.",
-            "{name} is attacking. Bold. Ill-advised, but bold."),
+            "{name} is attacking. Bold. Ill-advised, but bold.",
+            "{name}, roll the dice. Both of them. No, you don't get to pick which one's yours.",
+            "Charge, {name}! The crows have pulled up a branch for the show.",
+            "{name}, you started this battle. Do try to end it with some warriors left. Any number. One.",
+            "Battle, {name}! The attacker takes the high roll. The dice heard you were attacking and rolled their eyes.",
+            "{name}, a battle! The defender's already laughing. Prove them wrong. I dare you.",
+            "Your battle, {name}. I've brought popcorn. Crows love popcorn. And carnage."),
         "banished" -> List(
             "{name}, the Bats are shooing you out. Mind the door on your way.",
-            "Banished, {name}! Don't worry, the next clearing over is lovely this time of year."),
+            "Banished, {name}! Don't worry, the next clearing over is lovely this time of year.",
+            "{name}, the Council has voted. You're out. It was unanimous. The Bats didn't even need to count.",
+            "Shoo, {name}! The Bats are sweeping you out like last night's crumbs.",
+            "{name}, you've been banished. Look on the bright side: new clearing, new mistakes."),
         "banish" -> List(
-            "{name}, time to banish someone. Shoo them nicely. Or not."),
+            "{name}, time to banish someone. Shoo them nicely. Or not.",
+            "{name}, the Bats are ready to shoo. Pick someone rude. Everyone's rude.",
+            "Banishing time, {name}. Democracy in action: you decide, they leave.",
+            "{name}, wave the broom. Somebody's been sitting in your assembly without an invitation."),
         "keep" -> List(
             "Pick your cards, {name}. Hint: the birds are the good ones. Probably.",
-            "{name}, choose wisely. I'll be watching which ones you throw away."),
+            "{name}, choose wisely. I'll be watching which ones you throw away.",
+            "{name}, a fresh hand! Enjoy it. It's the best it will ever look.",
+            "Choose your cards, {name}. Keep the ones that win. Ha. As if you'll know which those are.",
+            "{name}, card selection time. The deck tried its best. Now it's your turn to waste it."),
         "handlimit" -> List(
             "Too many cards, {name}! Hoarding is my thing. Discard some.",
-            "{name}, your hand limit says no. Drop the ones you were never going to play anyway."),
+            "{name}, your hand limit says no. Drop the ones you were never going to play anyway.",
+            "{name}, five cards, not a library. Throw some back.",
+            "Hand limit, {name}! I'll take the discards. Crows love shiny things. Even your shiny things.",
+            "{name}, you've hoarded more cards than plans. Drop a few. Or a few dozen."),
         "draft" -> List(
             "Your pick, {name}. Take the Corvids. You won't. But you should.",
-            "{name}, pick a faction. Any faction. The Woodland can't wait all day. Well, it can. It does."),
-        "pickdeck" -> List("{name} picks the deck. Choose the one where you win, obviously."),
-        "pickmap" -> List("{name} picks the map. Somewhere with lots of places to hide your mistakes, please."),
-        "picklandmark" -> List("{name}, pick a landmark. Something to look at while you lose."),
-        "partisans" -> List("{name}, the Partisans want in. They're like me: they only show up when it's messy."),
-        "prisoners" -> List("{name}, prisoners to deal with. I hear the Knaves run a lovely little jail."),
-        "entreat" -> List("{name}, you've been entreated. Politely! How unusual for this table."),
-        "hospitals" -> List("{name}, Field Hospitals: is that cat worth a card? Be honest."),
-        "pond" -> List("{name}, the deck or the Pond? Either way, the frogs are judging you."),
-        "setup" -> List("Set up, {name}. Every great disaster starts with a single warrior."),
+            "{name}, pick a faction. Any faction. The Woodland can't wait all day. Well, it can. It does.",
+            "{name}, the draft awaits. Pick the faction that suits you. I suggest one that loses gracefully.",
+            "Draft time, {name}! Whatever you pick, someone else will win with the one you passed.",
+            "{name}, choose a faction. The Woodland is betting on which one you'll ruin.",
+            "Your pick, {name}. The Vagabond's still there. Everyone's scared of the Vagabond. Don't be everyone. Or do."),
+        "pickdeck" -> List("{name} picks the deck. Choose the one where you win, obviously.",
+            "{name}, choose a deck. Fifty-four cards and you'll still draw the wrong one.",
+            "Deck pick, {name}. Pick the one with the most ambushes. You'll need them."),
+        "pickmap" -> List("{name} picks the map. Somewhere with lots of places to hide your mistakes, please.",
+            "{name}, choose the map. Pick one with rivers. You'll want somewhere to throw your plans.",
+            "Map pick, {name}! Whichever you choose, you'll be lost on it by round three."),
+        "picklandmark" -> List("{name}, pick a landmark. Something to look at while you lose.",
+            "{name}, a landmark! Choose one you'll walk past on the way to losing.",
+            "Landmark pick, {name}. Something nice to look at from last place."),
+        "partisans" -> List("{name}, the Partisans want in. They're like me: they only show up when it's messy.",
+            "{name}, Partisans! Discard half your hand for one hit. Sounds like your usual trade.",
+            "The Partisans call, {name}. They're very passionate. Just like your losing streak."),
+        "prisoners" -> List("{name}, prisoners to deal with. I hear the Knaves run a lovely little jail.",
+            "{name}, prisoners to sort out. Treat them well. They've seen your strategy up close.",
+            "Prisoners, {name}! Interrogate them about how you got here. They'll know better than you."),
+        "entreat" -> List("{name}, you've been entreated. Politely! How unusual for this table.",
+            "{name}, the Council wants a word. Be nice. They have bats.",
+            "Entreated, {name}! Somebody asked you nicely. Savour it. It won't happen again."),
+        "hospitals" -> List("{name}, Field Hospitals: is that cat worth a card? Be honest.",
+            "{name}, Field Hospitals! A card for a cat. That's the exchange rate. The cats are flattered.",
+            "Patch them up, {name}? They'll only get knocked down again. Your call, nurse."),
+        "pond" -> List("{name}, the deck or the Pond? Either way, the frogs are judging you.",
+            "{name}, the Pond calls. Something in there is croaking your name. It's laughing.",
+            "Deck or Pond, {name}? One has cards, the other has frogs and regret."),
+        "setup" -> List("Set up, {name}. Every great disaster starts with a single warrior.",
+            "{name}, set up your faction. This is the last time your position looks this good.",
+            "Place your pieces, {name}. Enjoy the optimism while it lasts.",
+            "Set up, {name}. The crows have already reserved seats near your home clearing.",
+            "{name}, it's setup. Nothing has gone wrong yet. Savour it."),
         "intro-waiting" -> List(
             "Caw! Welcome to the trolls, {name}. I've been watching {game}. It's been waiting on you for {time}. The whole Woodland has aged.",
             "{name}, you joined the trolls! Lovely. Meanwhile {game} has been waiting on you for {time}. I've started nesting in it."),
@@ -757,7 +924,21 @@ object Heckler {
             "Still waiting, {name}. The crows have started a betting pool on when you'll move.",
             "{name}, a reminder: the game hasn't moved. I checked. Twice.",
             "Caw. Caw. CAW. That's crow for \"{name}, it's still your turn\".",
-            "{name}, the Woodland has grown a new forest waiting for you. Several, actually.")))
+            "{name}, the Woodland has grown a new forest waiting for you. Several, actually.",
+            "{name}, the Vagabond has finished three quests while you've been away. Three.",
+            "Still your turn, {name}. The Marquise's sawmills have started composing protest songs.",
+            "{name}, the Lizards have converted a whole clearing out of boredom. Your turn.",
+            "Caw, {name}. The Duchy dug a tunnel to your house to check you're still alive. Are you?",
+            "{name}, the Eyrie Decree has been rewritten twice while it was your turn. Rewritten by the crows. Out of boredom.",
+            "Your turn is still here, {name}. Like a cat on a keyboard, it isn't going anywhere.",
+            "{name}, the forest wonders if you've gone into hibernation. The forest isn't sure Root factions can.",
+            "Hello? {name}? The Riverfolk have started charging the table for waiting time."),
+        "asked" -> List(
+            "{name}, the Woodland needs a word. Make it a quick one.",
+            "You're wanted, {name}. Not by anyone in particular. Just the game. Same thing.",
+            "{name}, a question for you. No pressure. Everyone is just waiting. Staring. Sharpening things.",
+            "Your answer, {name}. The crows are listening. We're always listening.",
+            "{name}, the game would like your input. It'll probably regret it.")))
 
     // NORTHGARD: Ratatoskr, carrying the eagle's insults down Yggdrasil (a library equal to the crow's, 2026-11-26, asked for)
     val ratatoskr = Voice("Ratatoskr", "lfg/webhooks/heckler-ratatoskr.png", Map(
@@ -781,7 +962,21 @@ object Heckler {
             "{name}, it's your turn. Odin gave an eye for wisdom. What are you giving for yours? Apparently nothing.",
             "Wake up, {name}! Even the Draugr have moved since your last turn, and they're dead.",
             "Your turn, {name}. If you're going to lose, lose quickly. Winter is coming and I have nuts to bury.",
-            "{name}, the eagle says if you build one more Carved Stone and call it a plan, it's coming down there itself."),
+            "{name}, the eagle says if you build one more Carved Stone and call it a plan, it's coming down there itself.",
+            "{name}! I raced down nine hundred branches to say it's your turn. Make it worth the splinters.",
+            "Your turn, {name}. The eagle says you play like a Draugr: slow, cold, and mostly lost.",
+            "{name}, it's your turn. The Norns are weaving your fate. They've run short of thread for the good bits.",
+            "Your move, {name}. Even the Kobolds have a better economy, and they trade in pebbles.",
+            "{name}! The eagle wants to know whether you've ever heard of food. It's the stuff that keeps your clan alive.",
+            "Your turn, {name}. The skalds are tuning their harps. They've got a funny one ready.",
+            "{name}, it's your turn. Explore a tile. Any tile. The map won't uncover itself.",
+            "Your move, {name}. Odin's ravens flew over your territory. They came back laughing.",
+            "{name}, the eagle says your lore tree is more of a lore twig. Your turn.",
+            "Your turn, {name}! The Fallen Valkyrie is looking for someone weak. She's looking your way.",
+            "{name}, it's your turn. If you're waiting for the Norns' advice, they've gone out for mead.",
+            "Your move, {name}. The eagle has seen ravens build better nests than you build towns.",
+            "{name}, your turn! I'll hold the nuts. You hold your nerve. One of us will manage.",
+            "Your turn, {name}. Remember: the fame track goes up. Up. That's the way you're meant to go."),
         "defend" -> List(
             "{name}, you're under attack! The eagle saw it coming. You, apparently, didn't.",
             "Someone's at your gate, {name}. The dragon at the roots says to bring snacks.",
@@ -789,46 +984,94 @@ object Heckler {
             "Under attack, {name}! Did you build that Defense Tower? No? Bold.",
             "{name}, they're coming for your land. Defend it! Or don't, the eagle needs material.",
             "Shields up, {name}! Oh. You don't have any. Never mind.",
-            "{name}, someone wants your territory. Honestly, the eagle can't think why."),
+            "{name}, someone wants your territory. Honestly, the eagle can't think why.",
+            "{name}, enemies at the border! The eagle's grabbed a front-row seat on the branch.",
+            "Raiders, {name}! Hope your units have had their porridge.",
+            "{name}, someone's knocking on your longhouse with an axe. Answer it bravely.",
+            "Under attack, {name}! The eagle wants you to know it predicted this. It predicts everything bad about you.",
+            "{name}, your territory is being visited. Rudely. With weapons.",
+            "To arms, {name}! Or to whatever you've got. A spoon? Fine. Spoons."),
         "fight" -> List(
             "{name}, your fight! May your axes be sharper than your strategy.",
             "A fight, {name}! The eagle says roll well. Nidhogg says roll badly. I just carry the messages.",
             "{name} is attacking. Bold. Ill-advised, but bold.",
             "Roll the die, {name}. It has been looking forward to this. It has a skull on it, you know.",
-            "{name}, your raiders are ready. The defenders are less scared than you'd hope."),
+            "{name}, your raiders are ready. The defenders are less scared than you'd hope.",
+            "{name}, the die is cast. Literally. Go on, cast it.",
+            "Battle, {name}! The skalds are ready to sing. Win, and it's an epic. Lose, and it's a limerick.",
+            "{name}, your fight. The eagle has wagered three nuts against you. My nuts. I'm nervous.",
+            "Into the fray, {name}! Mind the axes. Especially your own.",
+            "{name}, swing hard! The defenders have their shields up and their eyebrows raised.",
+            "A fight, {name}! Valhalla has a table free. The eagle hopes it's for the other side. Mostly."),
         "trade" -> List(
             "Harvest trading, {name}! The eagle says no one will give you a fair deal. The eagle is a cynic.",
             "{name}, time to trade. Try not to swap your last food for wood again.",
             "Trading, {name}! Two wood for one food? The Kobolds would be proud.",
-            "{name}, the harvest is in. All three of it. Trade wisely."),
+            "{name}, the harvest is in. All three of it. Trade wisely.",
+            "{name}, the market's open. Trade like a Goat, not like a goat.",
+            "Trade time, {name}! Remember: the other clans can count, even if you're hoping otherwise.",
+            "{name}, haggle well. The eagle has seen you trade, and it was ugly.",
+            "Trading, {name}! Two food for one wood is not a bargain, whatever they tell you.",
+            "{name}, the harvest market is open. Buy low, sell high, or just give it all away like usual."),
         "winter" -> List(
             "Winter is here, {name}. The eagle wants to know if you remembered food this year.",
             "{name}, Winter! I've buried my nuts. Did you store anything?",
             "Brr, {name}. Winter. The dragon at the roots says frozen clans taste the same.",
             "{name}, Winter's bill is due. The eagle has a feeling you'll be paying in Unrest.",
-            "Winter, {name}. Count your food. Count it again. It didn't grow."),
+            "Winter, {name}. Count your food. Count it again. It didn't grow.",
+            "{name}, Winter has come. The snow is deep, your stores are shallow.",
+            "Winter, {name}! Pay up in food and wood, or pay up in shame.",
+            "{name}, the long night is here. I hope you counted your firewood. Twice. Then a third time.",
+            "Winter, {name}. The eagle asks if you have enough wood. The eagle already knows the answer.",
+            "{name}, the frost giants want their share. Pay Winter, or meet Unrest."),
         "kobold" -> List(
             "{name}, the Kobolds want to trade. Watch your purse, they're worse than me.",
-            "The Kobolds are here, {name}. They've seen your stockpile and they're laughing."),
+            "The Kobolds are here, {name}. They've seen your stockpile and they're laughing.",
+            "{name}, Kobolds! Count your fingers after shaking hands.",
+            "The Kobolds offer a deal, {name}. The Kobolds always win the deal. Always.",
+            "{name}, Kobold trading. Keep an eye on your wood. Keep the other eye on your food.",
+            "The Kobolds smell desperation, {name}. They've come straight to you."),
         "cards" -> List(
             "Pick a card, {name}. The eagle says pick the good one. Helpful bird.",
             "{name}, a card to pick! The eagle has opinions. They're all rude.",
-            "Choose, {name}. The eagle will be watching which one you leave for your neighbour."),
+            "Choose, {name}. The eagle will be watching which one you leave for your neighbour.",
+            "{name}, pick a card. Not that one. Or maybe that one. The eagle shrugs.",
+            "Card time, {name}! The development row is open. Develop something. Anything.",
+            "{name}, choose a card. The eagle has already guessed which and it's laughing.",
+            "Choose, {name}! Your neighbour is praying you take the bad one."),
         "draft" -> List(
             "{name}, pick your clan. The eagle says pick the Squirrels. I agree, for no reason at all.",
-            "Pick a clan, {name}. Any clan. They all lose the same way under you."),
+            "Pick a clan, {name}. Any clan. They all lose the same way under you.",
+            "{name}, pick your clan. The eagle has a list of the ones you've lost with. It's long.",
+            "Draft time, {name}! Pick a clan, then pick a better strategy than last time.",
+            "{name}, choose your clan. Nidhogg has a menu too. Your clan's on it."),
         "setup" -> List(
             "{name}, place your clan. Somewhere with food this time, the eagle suggests.",
-            "Set up, {name}. Every great saga starts with three units on a bad tile."),
+            "Set up, {name}. Every great saga starts with three units on a bad tile.",
+            "{name}, place your first units. Somewhere warm. Somewhere with food. Somewhere smart. Pick one.",
+            "Setup, {name}. The eagle hopes your starting tiles have more resources than your plans.",
+            "{name}, plant your banner. Not in the lake this time."),
         "raid" -> List(
             "{name}, your raid! The longships are ready. Are you?",
-            "Raid time, {name}. Try to come back with more than seasickness."),
+            "Raid time, {name}. Try to come back with more than seasickness.",
+            "{name}, the longships are ready. Bring back plunder, not excuses.",
+            "Raid, {name}! The sea is cold, the loot is far, and your crew is nervous.",
+            "{name}, set sail! The eagle hopes you can tell port from starboard.",
+            "Raid time, {name}. Even Kraken laughs at your seamanship."),
         "event" -> List(
             "{name}, an event! Even the Norns had to look twice at your luck.",
-            "An event, {name}. The gods are bored and you're the entertainment."),
+            "An event, {name}. The gods are bored and you're the entertainment.",
+            "An event, {name}! The gods rolled the dice. They roll better than you.",
+            "{name}, an event. The Norns wrote it just for you. They have a sense of humour.",
+            "{name}, something's happening! The eagle hopes it's bad. For you.",
+            "An event, {name}. Loki was involved. Loki is always involved."),
         "asked" -> List(
             "{name}, the game needs you. The eagle says it's been a while.",
-            "Your answer, {name}. Quickly, before Ragnarok."),
+            "Your answer, {name}. Quickly, before Ragnarok.",
+            "{name}, the North asks a question. Answer before Fimbulwinter.",
+            "You're needed, {name}. The eagle is tapping its talons.",
+            "{name}, the game awaits your word. Choose it wisely. Or at all.",
+            "Quick, {name}! Even the Draugr are getting impatient, and they have eternity."),
         "intro-waiting" -> List(
             "Welcome to the trolls, {name}! The eagle says {game} has been waiting on you for {time}. The eagle has a lot to say about that.",
             "{name}! Ratatoskr here, your new heckler. {game} has waited {time} for you. I've run up Yggdrasil and back a dozen times since."),
@@ -849,55 +1092,91 @@ object Heckler {
             "{name}, moss is growing on your warriors. Moss! In the North!",
             "Still waiting, {name}. The eagle has started a betting pool on when you'll move.",
             "Chitter chitter. That's squirrel for \"{name}, it's STILL your turn\".",
-            "{name}, three Winters have passed in the time you took. Figuratively. The eagle wants them to be literal.")))
+            "{name}, three Winters have passed in the time you took. Figuratively. The eagle wants them to be literal.",
+            "{name}, the eagle has fallen asleep waiting. That's never happened before.",
+            "Still your turn, {name}. The Draugr are getting restless. So is everyone else.",
+            "{name}, the Kobolds have built a small kingdom waiting for you. Your turn.",
+            "Reminder, {name}: Yggdrasil has grown a new branch since your last move. I've run up it twice.",
+            "{name}, the frost has reached your units' beards. Your turn.",
+            "The eagle has written three sagas about your absence, {name}. All tragedies.")))
 
     // Ratatoskr's own lines for each clan's turn, half the time (as the crow's factionTurns)
     val clanTurns : Map[String, List[String]] = Map(
         "Stag" -> List(
             "Your turn, {name}. Lots of fame, the Stag Clan. Shame about everything else.",
-            "{name}, the Stag's antlers are very pretty. Use them for something."),
+            "{name}, the Stag's antlers are very pretty. Use them for something.",
+            "{name}, the Stag Clan is famous. For what, the eagle can't remember.",
+            "Your turn, {name}. Proud antlers, humble results."),
         "Wolf" -> List(
             "{name}, your wolves are howling. At you, mostly.",
-            "Your turn, {name}. A Wolf Clan that doesn't attack is just a big dog."),
+            "Your turn, {name}. A Wolf Clan that doesn't attack is just a big dog.",
+            "{name}, your wolves look hungry. Feed them a fight. Not your own units again.",
+            "Your turn, {name}. The pack follows its leader. Into trouble, usually."),
         "Raven" -> List(
             "{name}, your Ravens have explored half the map and own none of it. Your turn.",
-            "Your turn, {name}. Fly somewhere useful this time."),
+            "Your turn, {name}. Fly somewhere useful this time.",
+            "{name}, the Ravens fly far. Their plans don't. Your turn.",
+            "Your turn, {name}. All that scouting and still no idea where you are going."),
         "Goat" -> List(
             "{name}, the Goats are the Goats. Your turn. Bleat if you need help.",
-            "Your turn, {name}. All that food and still no plan."),
+            "Your turn, {name}. All that food and still no plan.",
+            "{name}, the Goats have food for days. Ideas for minutes. Your turn.",
+            "Your turn, {name}. Butt heads with someone. It's what Goats are for."),
         "Boar" -> List(
             "{name}, the Boar Clan charges! Into what, nobody knows.",
-            "Your turn, {name}. The Boars want a fight. You want a nap. Compromise."),
+            "Your turn, {name}. The Boars want a fight. You want a nap. Compromise.",
+            "{name}, the Boars snort and stamp. Then they look at you for orders. Awkward.",
+            "Your turn, {name}. Tusks out. Brains in, preferably."),
         "Bear" -> List(
             "{name}, Kaija's waiting. She's a bear. She's not patient.",
-            "Your turn, {name}. Wake the Bear Clan up, it's not Winter yet."),
+            "Your turn, {name}. Wake the Bear Clan up, it's not Winter yet.",
+            "{name}, the Bear Clan stirs. Kaija yawns. Your opponents relax.",
+            "Your turn, {name}. Even Kaija thinks you've been hibernating long enough."),
         "Snake" -> List(
             "{name}, scorch something. Anything. The Snake Clan is getting cold.",
-            "Your turn, {name}. Slither faster."),
+            "Your turn, {name}. Slither faster.",
+            "{name}, the Snakes hiss. The other clans hiss back. Nobody's scared.",
+            "Your turn, {name}. Shed that old strategy. It was ugly."),
         "Dragon" -> List(
             "{name}, the Pyre's hungry. So is everyone else at the table, for your land.",
-            "Your turn, {name}. A Dragon Clan that won't burn anything. How quaint."),
+            "Your turn, {name}. A Dragon Clan that won't burn anything. How quaint.",
+            "{name}, the Pyre waits. Light something. Not your own plans.",
+            "Your turn, {name}. Dragons are meant to be terrifying. Work on it."),
         "Horse" -> List(
             "{name}, saddle up. The Horses have been standing in that field for ages.",
-            "Your turn, {name}. The Horse Clan: fast on the map, slow at the table."),
+            "Your turn, {name}. The Horse Clan: fast on the map, slow at the table.",
+            "{name}, the Horses are saddled. Trot somewhere. Gallop, even.",
+            "Your turn, {name}. Eitria's waiting. She's tapping her hoof."),
         "Kraken" -> List(
             "{name}, the tide's in. Your ideas, apparently, are out.",
-            "Your turn, {name}. Even the Kraken has to come up for air. Make a move."),
+            "Your turn, {name}. Even the Kraken has to come up for air. Make a move.",
+            "{name}, the Kraken surfaces. The tide rises. Your score stays put.",
+            "Your turn, {name}. Tentacles everywhere and still nothing to grab."),
         "Lynx" -> List(
             "{name}, Brundr and Kaelinn are licking their paws. Give them something to do.",
-            "Your turn, {name}. Two cats, zero plan."),
+            "Your turn, {name}. Two cats, zero plan.",
+            "{name}, the Lynxes purr. That's not a strategy. That's a nap.",
+            "Your turn, {name}. Brundr and Kaelinn have agreed on one thing: you."),
         "Ox" -> List(
             "{name}, the Ox Clan plods on. Plod faster.",
-            "Your turn, {name}. All that Ancestral Equipment, and still dressed for losing."),
+            "Your turn, {name}. All that Ancestral Equipment, and still dressed for losing.",
+            "{name}, the Ox Clan carries the ancestors' gear. The ancestors are embarrassed.",
+            "Your turn, {name}. Strong as an ox, quick as one too."),
         "Rat" -> List(
             "{name}, more rats! Always more rats. Your turn.",
-            "Your turn, {name}. Even I think that's a lot of rats."),
+            "Your turn, {name}. Even I think that's a lot of rats.",
+            "{name}, the Rats multiply. Your ideas don't. Your turn.",
+            "Your turn, {name}. A plague of rats and not one plan between them."),
         "Squirrel" -> List(
             "{name}! A fellow squirrel! Your turn. Don't embarrass the family.",
-            "Your turn, {name}. A squirrel would have buried better plans than that."),
+            "Your turn, {name}. A squirrel would have buried better plans than that.",
+            "{name}, a fellow nut-hoarder! Hoard some fame for once.",
+            "Your turn, {name}. Squirrels plan for Winter. Squirrels, {name}. Remember that."),
         "Lion" -> List(
             "{name}, the Lion Kingdom's Lords are waiting. They're not used to waiting.",
-            "Your turn, {name}. Pray for Faith. You'll need it."))
+            "Your turn, {name}. Pray for Faith. You'll need it.",
+            "{name}, the Lords are restless and Hildegard is sharpening her sword. Your turn.",
+            "Your turn, {name}. A Lion Kingdom in the North. The eagle still can't believe it."))
 
     // What happens to a troll member on anyone's turn (nort/jests.scala): Ratatoskr in the game's thread
     val ratJests = Map(
@@ -905,60 +1184,95 @@ object Heckler {
             "{other} took {where} off {name}. The eagle says it's an improvement.",
             "{name} lost {where} to {other}. Ah well. It had terrible views anyway.",
             "Bad news from {where}, {name}: it's {other}'s now. The eagle is already redrawing the map.",
-            "{other} walked into {where} and {name} walked out. Backwards. Quickly."),
+            "{other} walked into {where} and {name} walked out. Backwards. Quickly.",
+            "{where} has changed hands, {name}. {other}'s hands. Firmer hands.",
+            "{other} planted a banner in {where}. {name}'s banner is in the snow.",
+            "{name}, {where} has a new Jarl. Spoiler: it's {other}."),
         "repelled" -> List(
             "{name} attacked {other} at {where} and bounced. The eagle laughed so hard it fell off the tree.",
             "{name}'s raid on {where}: brave, loud, and over in one roll. {other} barely noticed.",
-            "{other} sent {name} home from {where}. Packed lunch and everything."),
+            "{other} sent {name} home from {where}. Packed lunch and everything.",
+            "{name} stormed {where} and {other} stormed right back. The eagle cheered. For {other}.",
+            "{other} shrugged off {name}'s attack on {where}. Barely broke a sweat.",
+            "{name}, your attack on {where} has been returned to sender. {other} paid the postage."),
         "wiped" -> List(
             "{name} has left {where}. All of {name}. {other} made sure.",
             "{other} wiped {name} out of {where}. Valhalla's doors are swinging like a tavern's.",
             "Every last one of {name}'s units in {where}: gone. {other} was thorough. The skalds will be brief.",
-            "{where} is {name}-free now. {other} did the tidying."),
+            "{where} is {name}-free now. {other} did the tidying.",
+            "{name}'s whole force at {where}: Valhalla-bound. {other} sent them first class.",
+            "{where} is quiet now, {name}. {other} made it quiet.",
+            "{other} removed {name} from {where}. Every unit. The skalds have nothing to rhyme with that."),
         "creature" -> List(
             "{other} beat {name} at {where}. A creature. Out-fought by a creature.",
             "{name} lost to {other} at {where}. The eagle has stopped laughing to breathe. Now it's laughing again.",
             "{other} 1, {name} 0, at {where}. The creatures are forming a league.",
-            "HA! {other} sent {name} packing at {where}. Nature: undefeated."),
+            "HA! {other} sent {name} packing at {where}. Nature: undefeated.",
+            "{other} 1, {name} 0, at {where}. Nature fights back.",
+            "{name}, you were beaten by {other} at {where}. It didn't even have a warchief.",
+            "The creatures of {where} have chosen their champion: {other}. Sorry, {name}."),
         "mutual" -> List(
             "{name} and {other} wiped each other out at {where}. Nobody wins. The eagle wins.",
-            "Everybody died at {where}. {name}, {other}, the lot. The ravens are delighted."),
+            "Everybody died at {where}. {name}, {other}, the lot. The ravens are delighted.",
+            "{name} and {other} cancelled each other out at {where}. The crows of Odin say thanks for the feast.",
+            "At {where}, {name} and {other} fought to the last. The last was nobody.",
+            "Nobody won at {where}, {name}. Nobody ever does. Well, the eagle did."),
         "unrest" -> List(
             "{name} couldn't pay for Winter. Unrest! The eagle saw this coming in Spring.",
             "Winter came, {name} wasn't ready, and now there's Unrest in the clan. Shocking. Not shocking.",
             "{name}, your people are cold, hungry and cross. That Unrest card is the nicest thing they've said about you.",
-            "Unrest for {name}! The eagle asked what you did with the food. Nobody knows."),
+            "Unrest for {name}! The eagle asked what you did with the food. Nobody knows.",
+            "{name}, Unrest! Your people are muttering. Muttering your name. Not kindly.",
+            "{name} skipped Winter's bill. Winter sent a collector. Its name is Unrest.",
+            "Unrest, {name}! The clan wants to know where the food went. The eagle wants to know too."),
         "chief" -> List(
             "{name}'s warchief has fallen at {where}. The eagle sends flowers. Dead ones.",
             "{name} lost their warchief at {where}. A hero's death. The eagle insists on \"hero's\" being in quotes.",
-            "Rest well, {name}'s warchief. Valhalla has better leadership than you had."),
+            "Rest well, {name}'s warchief. Valhalla has better leadership than you had.",
+            "{name}'s warchief fell at {where}. The skalds are writing a song. It's short.",
+            "Valhalla welcomes {name}'s warchief, fallen at {where}. The mead is on {other}.",
+            "{name}, your warchief at {where} is now advising from the afterlife. The advice is better already."),
         "lair" -> List(
             "A creature just moved in at {where}, {name}. Lovely neighbour. Bites.",
-            "{name}, something nasty appeared at {where}. The eagle says it's an upgrade on the previous tenant."),
+            "{name}, something nasty appeared at {where}. The eagle says it's an upgrade on the previous tenant.",
+            "Something with teeth has moved in at {where}, {name}. Bring a gift. Or a lot of units.",
+            "{name}, {where} has a new monster. Honestly, it'll probably manage it better."),
         "prowl" -> List(
             "{other} has wandered into {where}, {name}. It looks hungry. You look delicious.",
             "{name}, {other} is in {where}. Don't make eye contact.",
-            "{other} chose {where} to visit, {name}. Of all the territories. It must have heard about your defenses."))
+            "{other} chose {where} to visit, {name}. Of all the territories. It must have heard about your defenses.",
+            "{other} sniffs around {where}, {name}. It smells fear. And dinner.",
+            "{name}, {other} has found {where}. It seems to like it. It seems to like you more. As a snack.",
+            "{other} strolls into {where}, {name}. Polite, for a monster. It'll still eat you."))
 
     val ratLostByOne = List(
         "One fame, {name}. You lost {game} as the {faction} by ONE fame. The eagle has had it engraved.",
         "{name}, {score} as the {faction}. {winner} had {top}. One fame. One Carved Stone. One anything.",
-        "So close, {name}! {game}: one fame short of {winner}. The skalds have written the saga of the Almost.")
+        "So close, {name}! {game}: one fame short of {winner}. The skalds have written the saga of the Almost.",
+        "{name}, one fame from glory in {game}. The skalds have written it down. With a sad face.",
+        "{winner} won {game} with {top}. {name} had {score}. The eagle calls it a moral victory. For {winner}.")
 
     val ratWonByOne = List(
         "{name} won {game} as the {faction} with {top}... by one fame. The eagle demands a recount.",
-        "Congratulations, {name}. A one-fame win in {game}. The gods were watching. They looked away at the right time.")
+        "Congratulations, {name}. A one-fame win in {game}. The gods were watching. They looked away at the right time.",
+        "{name} snatched {game} by one fame. The other clans are checking the rulebook.",
+        "A win by a whisker of fame, {name}. The eagle is grumpy. It bet the other way.")
 
     val ratLast = List(
         "{name} finished {game} last as the {faction}, with {score}. {winner} won with {top}. The eagle has a seat saved for you at the bottom of the tree.",
         "Last place in {game}, {name}. The {faction}, {score}. Nidhogg sends his regards from the roots. Your new neighbourhood.",
-        "{game} is over and {name} brought up the rear with {score}. The skalds have been told to keep it short.")
+        "{game} is over and {name} brought up the rear with {score}. The skalds have been told to keep it short.",
+        "{name}, last in {game} with {score}. The eagle has asked Nidhogg to save you a root.",
+        "{game} is done. {name}'s {faction} came last with {score}. The Draugr have offered membership.")
 
     val ratSlow = List(
         "That turn took {hours} hours, {name}. A whole year went by in the North. Twice.",
         "{name} finally moved in {game}, after {hours} hours. The eagle had started a eulogy.",
         "{hours} hours, {name}. Glaciers have opinions about your pace. Flattering ones, for the glaciers.",
-        "Welcome back, {name}! {hours} hours for one turn in {game}. I ran up and down Yggdrasil the whole time.")
+        "Welcome back, {name}! {hours} hours for one turn in {game}. I ran up and down Yggdrasil the whole time.",
+        "{hours} hours, {name}. Ragnarok was scheduled for later, but you nearly made it.",
+        "{name} finally moved in {game}. {hours} hours. The eagle had started moulting.",
+        "After {hours} hours, {name} makes a move in {game}. The skalds have added a verse: \"and then, eventually...\"")
 
     // the jests of the games whose players pick a side (pincer/online.scala, tactics/online.scala; 2026-11-27): the voice and its book
     lazy val sideJests : Map[String, (Voice, Map[String, List[String]])] = Map("pincer" -> (pamphleteer, pamphleteerJests), "tactics" -> (sergeant, sergeantJests))
@@ -989,11 +1303,22 @@ object Heckler {
             "{name}! {other} just turned your {where} into scrap. I want a report on my desk explaining how.",
             "Your {where} is gone, {name}. {other} sends their regards. I'll be writing to its mother.",
             "{other} destroyed {name}'s {where}. That's what happens when you stand in the open, soldier!",
-            "Scratch one {where}, {name}. Courtesy of {other}. Learn from it."),
+            "Scratch one {where}, {name}. Courtesy of {other}. Learn from it.",
+            "{name}'s {where} just went up in smoke. {other} lit the match.",
+            "There goes {name}'s {where}. {other} didn't even need to aim.",
+            "{other} wrote off {name}'s {where}. The paperwork is on my desk. It's very short.",
+            "Your {where} is a smoking crater, {name}. {other} says you're welcome.",
+            "{name}, your {where} has been retired. Permanently. By {other}.",
+            "Another {where} down, {name}. {other} is keeping score. So am I."),
         "neutralized" -> List(
             "{other} walked onto your Control Point at {where}, {name}. Walked! Where were you?",
             "{name}, {where} isn't yours any more. {other} took one look and moved in.",
-            "Control Point {where}, {name}: lost to {other}. Somebody fell asleep on watch, and I think it was you."))
+            "Control Point {where}, {name}: lost to {other}. Somebody fell asleep on watch, and I think it was you.",
+            "{other} flipped your point at {where}, {name}. Somebody remind me who was supposed to be guarding it.",
+            "{where} is neutral now, {name}. So is your position. Neutral, as in going nowhere.",
+            "{name}, {other} took the flag off your Control Point at {where}. You'd better want it back.",
+            "Lost the point at {where}, {name}! I'll be needing a full explanation. Written. In triplicate.",
+            "{other} is standing on your Control Point at {where}, {name}. Standing! Just standing there!"))
 
     // PINCER: the Pamphleteer, a satirist of the gentleman's war
     val pamphleteer = Voice("The Pamphleteer", "", Map(
@@ -1031,24 +1356,120 @@ object Heckler {
             "{name}! Your squads are standing around like it's a parade. Move them!",
             "Listen up, {name}: the objective is the Control Points, not the scenic route. Your turn.",
             "{name}, I've seen better tactics from a ration tin. Your turn. Prove me wrong.",
-            "Your turn, {name}. And if I see one more unit stood in the open, I'll be writing to your mother."),
-        "asked" -> List("{name}, you're needed on the line. Double time!"),
+            "Your turn, {name}. And if I see one more unit stood in the open, I'll be writing to your mother.",
+            "{name}! Your turn! Those Control Points won't capture themselves, and neither will you at this rate.",
+            "Your move, {name}. Cover is the little stone wall on the map. Use it. Please.",
+            "{name}, it's your turn. The enemy has advanced three hexes while you were drafting a letter home.",
+            "Your turn, {name}. I've seen squads in a minefield with more sense of direction.",
+            "{name}! The war's on, soldier. Not at your leisure. NOW.",
+            "Your move, {name}. Manpower, Munitions, Fuel. You have all three and a plan for none of them.",
+            "{name}, your turn. Flank, don't feed. I'll keep saying it until it sticks.",
+            "Your turn, {name}. The enemy's MG has been waiting for you to walk into its arc. Don't oblige.",
+            "{name}! Move it! The VP counter isn't going to tick itself up for you.",
+            "Your turn, {name}. Remember: the pointy end of the rifle faces the enemy.",
+            "{name}, it's your turn. HQ wants results. HQ has stopped expecting them from you.",
+            "Your move, {name}. A tank in the open is just a very expensive target. Think about it."),
+        "asked" -> List("{name}, you're needed on the line. Double time!",
+            "{name}! A decision from the front! Make it before the shelling starts.",
+            "You're wanted on the radio, {name}. Over.",
+            "{name}, the line needs an answer. Quick, before the enemy does it for you.",
+            "Report in, {name}! The whole company's waiting."),
         "fire" -> List(
             "Damage Phase, {name}! Pick your targets. The enemy, ideally.",
             "{name}! Assign your fire! And try hitting something this time!",
-            "Weapons free, {name}. Make every shot count, or at least one of them."),
-        "brace" -> List("{name}, they're shooting at your emplacements. Brace, or start digging your graves. Your call."),
+            "Weapons free, {name}. Make every shot count, or at least one of them.",
+            "{name}, fire! At the enemy, not the scenery.",
+            "Damage Phase, {name}. Aim small, miss small. Or, in your case, aim at all.",
+            "{name}! Pick a target! Any target with the other side's colours on it!",
+            "Open fire, {name}! The dice are ready. Your marksmanship is up for review.",
+            "{name}, the enemy's in range. That's the part where you shoot.",
+            "Targets, {name}! Choose them like you mean it."),
+        "brace" -> List("{name}, they're shooting at your emplacements. Brace, or start digging your graves. Your call.",
+            "{name}, brace! Your emplacement's about to learn what incoming means.",
+            "Brace for impact, {name}. Sandbags exist for a reason.",
+            "{name}, they're shelling your position. Brace, pray, or both.",
+            "Hold that emplacement, {name}! It cost good Manpower."),
         "supply" -> List(
             "Supply Phase, {name}. Spend it on soldiers, not souvenirs.",
-            "{name}! The quartermaster's waiting. Buy something that shoots."),
-        "ops" -> List("{name}, pick an Operation card. Read it first. I know, revolutionary."),
-        "retreat" -> List("{name}, Final Retreats. Get your boys out before you get them killed. Again."),
+            "{name}! The quartermaster's waiting. Buy something that shoots.",
+            "{name}, the depot is open. Buy what wins, not what looks nice in the brochure.",
+            "Supply Phase, {name}! Spend wisely. The last purchase is still burning in a field.",
+            "{name}, Manpower to spend. Try squads that survive past the first turn this time.",
+            "Requisition time, {name}! Fuel goes in tanks, not in the bin.",
+            "{name}, reinforcements! Pick units that point at the enemy."),
+        "ops" -> List("{name}, pick an Operation card. Read it first. I know, revolutionary.",
+            "{name}, Operation card! Choose the one that helps you. Not the enemy. Yours.",
+            "Ops, {name}! Strategy, they call it. You'd know it if you saw it. Hopefully.",
+            "{name}, pick an Operation. The enemy already knows what you'll pick. Surprise them.",
+            "Operation time, {name}! Read the card. All of it. Even the small print."),
+        "retreat" -> List("{name}, Final Retreats. Get your boys out before you get them killed. Again.",
+            "{name}, Final Retreats! Pull back now, live to lose another day.",
+            "Retreat, {name}! Somewhere safe. If you know where that is. You don't, do you?",
+            "{name}, fall back! Your boys have seen enough of your leadership for one turn.",
+            "Time to withdraw, {name}. Mind the Overwatch on the way out."),
         "intro-waiting" -> List("Welcome to the trolls, {name}! {game} has been waiting on you for {time}. On your feet, soldier!"),
         "intro-pings" -> List("{name}! It took {n} radio calls to get you moving in {game}! {n}! Next time I'm sending a runner with a bucket of water."),
         "intro-lost" -> List("At ease, {name}. I read the after-action report on {game}: {score}, while {winner} took it with {top}. We'll be drilling that."),
         "reminder" -> List(
             "{name}! Are you still asleep in that foxhole? It's STILL your turn!",
-            "This is the Assault Specialist, {name}. The war is waiting. On YOU.")))
+            "This is the Assault Specialist, {name}. The war is waiting. On YOU.",
+            "{name}! The enemy has dug in, brewed tea, and written home. It's STILL your turn.",
+            "Command to {name}: are you receiving? Your turn. Over. Over. OVER.",
+            "{name}, your squads have started a card game in the foxhole. Your move.",
+            "Twelve hours, {name}. The tanks have rusted. The VP hasn't moved. Neither have you.",
+            "{name}, the field radio's battery is dying waiting for your orders.",
+            "Assault Specialist to {name}: the war is not on pause. Repeat, NOT on pause."),
+        "smoke" -> List(
+            "{name}, pop smoke! Hide your mistakes behind a nice grey cloud.",
+            "Smoke, {name}! Even the enemy can't hit what it can't see. Neither can you, but that's normal.",
+            "{name}, smoke screen time. Lay it thick. Your plan needs the cover.",
+            "Smoke out, {name}! Make it look intentional."),
+        "demolish" -> List(
+            "{name}, demolition! Blow something up. Preferably not your own position.",
+            "Charges set, {name}? Blow it! And stand well back. Further. FURTHER.",
+            "{name}, demolitions! Do try to remember which side of the bridge you're on.",
+            "Boom time, {name}. The engineers are watching. They're nervous."),
+        "setup" -> List(
+            "{name}, deploy your troops. The war starts now. Your excuses start shortly after.",
+            "Setup, {name}! Pick your Spawn Area. Away from the enemy MG would be my advice.",
+            "{name}, set up. HQ is hoping this one goes better than the last.",
+            "Deploy, {name}! Every bad war starts with a confident setup."),
+        "intro-finishedlast" -> List(
+            "{name}, welcome to the trolls. I've read the file on {game}: dead last as the {faction}, {score}. {winner} took it with {top}. We'll be drilling that one twice.")))
+
+    // the Assault Specialist's lines for each faction's own turn, half the time (as the crow's factionTurns; 2026-12-02, asked for); a second
+    // seat ("WM2") takes its first's
+    val tacticsTurns : Map[String, List[String]] = Map(
+        "US" -> List(
+            "{name}, the US Forces are up. Riflemen, Shermans, and a plan held together by gum. Your turn.",
+            "Your turn, {name}. Remember: the Major said flank. He always says flank.",
+            "{name}, the jeep's fuelled and the Riflemen are bored. Move out!",
+            "Your turn, {name}. All that Manpower, and still somebody's walking into an MG."),
+        "WM" -> List(
+            "{name}, the Grenadiers are waiting. They don't wait well.",
+            "Your turn, {name}. A machine gun nest is only scary if it's pointed the right way.",
+            "{name}, the Wehrmacht's turn. Polish the panzers. Then use them.",
+            "Your turn, {name}. Efficient, organised and still losing the Control Points. Impressive."),
+        "BR" -> List(
+            "{name}, the British are up. Put the kettle down and pick up the rifle.",
+            "Your turn, {name}. Dig in, by all means. But eventually someone has to leave the trench.",
+            "{name}, Tommies at the ready! Stiff upper lip, wobbly strategy.",
+            "Your turn, {name}. Emplacements are lovely. They also don't capture Control Points."),
+        "SU" -> List(
+            "{name}, the Soviet Forces advance! Not one step back. A few steps forward wouldn't hurt either.",
+            "Your turn, {name}. Conscripts are cheap. Your losses are not.",
+            "{name}, the T-34s are rolling. Point them somewhere useful.",
+            "Your turn, {name}. The motherland is watching. She's not impressed yet."),
+        "OKW" -> List(
+            "{name}, the OKW's up. Mind the Fuel, it's not growing on trees.",
+            "Your turn, {name}. The trucks are parked. The trucks are always parked.",
+            "{name}, Oberkommando West calling. They'd like to see some progress. Any progress.",
+            "Your turn, {name}. Big tanks, small Fuel tank. Plan accordingly."),
+        "DAK" -> List(
+            "{name}, the Afrikakorps is up. Shake the sand out of your boots and move.",
+            "Your turn, {name}. The desert is huge. Your footprint on it is tiny.",
+            "{name}, the sun's high and the tanks are hot. Do something before they melt.",
+            "Your turn, {name}. Even in the desert, you can find cover. Look for it."))
 
     // CYCLADES (2026-11-27): the Satyr, who steals Philosophers and dignity alike (his picture the Satyr Creature card's)
     val satyr = Voice("The Satyr", "lfg/webhooks/heckler-cyclades.png", Map(
