@@ -1170,6 +1170,11 @@ server. No session can reach the server, and none needs to.
   the defender's warriors were looked at). The Knaves pick which (`KnavesPrisonersAction`, `KnavesTakeCodefPrisonerAction` in
   `root/faction-knaves.scala`). New games get the hidden default option `PrisonersFromCodefenders`; older games keep the old way, and
   a running game can be switched over with `PrisonersFromCodefendersAction(X)`.
+- The Knaves' Run Away! (18.2.7) with no Knave warrior in the supply waits for the end of the removal that took the acclaim, when
+  the warriors removed with it are back in the supply (or in the Coffin Makers), and then asks where one runs away (`runAways` in
+  `KnavesPlayer`, `KnavesRunAwayLaterAction` in `root/faction-knaves.scala`, asked at `ForcedRemoveCleanupAction`; 2026-12-02, Discord
+  root-feedback: the Marquise routed two Skunks and the acclaim at Bulrush and no Skunk ran away). New games get the hidden
+  `RunAwayAfterRemoval`, in `RulesVersion12`; a running game can be switched over with `RunAwayAfterRemovalAction(X)`.
 - In Advanced Setup the Knaves' four Captain cards are dealt when the factions are drawn, and the draft shows them under
   the Knaves (meeple, name and items; `FactionChoice.desc` in `root/setup.scala`, `game.draftCaptains`, asked for on
   2026-10-20); the Knaves then choose 3 of those. New games get the hidden default option `KnavesCaptainsInDraft`; older

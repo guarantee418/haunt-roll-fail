@@ -235,6 +235,9 @@ class KnavesPlayer(val faction : Knaves)(implicit val game : Game) extends Facti
 
     var pending : $[KnavesPending] = $
 
+    // RunAwayAfterRemoval: the Run Away!s (who removed the acclaim, where) waiting for the removal's cleanup
+    var runAways : $[(Faction, Clearing)] = $
+
     var activated : $[Clearing] = $
     var serving : $[Clearing] = $
     var filchCrafting : Boolean = false
@@ -338,6 +341,11 @@ case class PrisonersFromCodefendersAction(then : ForcedAction) extends ForcedAct
 case class KnavesAfterBattleAcclaimAction(self : Knaves, b : Battle) extends ForcedAction
 case class KnavesNabEscapeAction(self : Knaves, c : Clearing, p : KnavesCaptain, r : Forest, then : ForcedAction) extends ForcedAction
 case class KnavesRunAwayAction(self : Faction, f : Knaves, c : Clearing, r : Forest, then : ForcedAction) extends ForcedAction
+// RunAwayAfterRemoval: a Run Away! that found no Knave warrior in the supply, asked once the removal's warriors are back in it
+case class KnavesRunAwayLaterAction(self : Faction, f : Knaves, c : Clearing, then : ForcedAction) extends ForcedAction
+// A one-time fix for games started before RunAwayAfterRemoval, added to a live game's log by hand: from here Run Away! with no Knave
+// warrior in the supply waits for the removal's warriors to be back in it (game.runAwayAfterRemoval), then goes on with then
+case class RunAwayAfterRemovalAction(then : ForcedAction) extends ForcedAction with SkipValidate
 
 case class KnavesMockAction(self : Knaves) extends ForcedAction
 case class KnavesProtectMainAction(self : Knaves) extends ForcedAction with Soft
@@ -359,6 +367,8 @@ object KnavesExpansion extends FactionExpansion[Knaves] {
         case f : Knaves => board.forests
         case _ => $()
     }
+
+    def runAwayAfterRemoval(implicit game : Game) = game.options.has(RunAwayAfterRemoval) || game.runAwayAfterRemoval
 
     def adjacentForests(c : Clearing)(implicit game : Game) : $[Forest] = board.forests.%(r => board.fromForest(r).has(c))
 
@@ -518,6 +528,38 @@ object KnavesExpansion extends FactionExpansion[Knaves] {
             then
 
         // Run Away (18.2.7)
+        // RunAwayAfterRemoval: with no Knave warrior in the supply, it waits for the removal's cleanup, when the warriors the
+        // same removal took are back in the supply (2026-12-02, Discord root-feedback: the Marquise routed two Skunks and the
+        // acclaim at Bulrush, and no Skunk ran away, as the routed ones were still off the map)
+        case ForcedRemoveTargetEffectAction(e, c, f : Knaves, Acclaim, then) if e != f && f.pool(f.warrior).not && runAwayAfterRemoval =>
+            f.runAways :+= (e, c)
+
+            then
+
+        case ForcedRemoveCleanupAction(x, then) if factions.of[Knaves].exists(_.runAways.any) =>
+            val f = factions.of[Knaves].%(_.runAways.any).first
+            val l = f.runAways
+
+            f.runAways = $
+
+            ForcedRemoveCleanupAction(x, l.foldRight(then)((ec, q) => KnavesRunAwayLaterAction(ec._1, f, ec._2, q)))
+
+        case KnavesRunAwayLaterAction(e, f, c, then) =>
+            if (f.pool(f.warrior) && adjacentForests(c).any)
+                Ask(e.as[Hireling]./~(_.owner).|(e)).group(e, "makes", f.warrior.of(f), "run away from", c, "to")
+                    .each(adjacentForests(c))(r => KnavesRunAwayAction(e, f, c, r, then).as(r))
+                    .needOk
+            else {
+                f.log("had no", f.warrior.of(f), "to run away from", c, "with", KnavesRunAway.of(f))
+
+                then
+            }
+
+        case RunAwayAfterRemovalAction(then) =>
+            game.runAwayAfterRemoval = true
+
+            then
+
         case ForcedRemoveTargetEffectAction(e, c, f : Knaves, Acclaim, then) if e != f && f.pool(f.warrior) =>
             Ask(e.as[Hireling]./~(_.owner).|(e)).group(e, "makes", f.warrior.of(f), "run away from", c, "to")
                 .each(adjacentForests(c))(r => KnavesRunAwayAction(e, f, c, r, then).as(r))
