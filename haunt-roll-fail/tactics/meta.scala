@@ -292,6 +292,10 @@ object Meta extends MetaGame { mmm =>
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "brigade", "brigade:", "webp", lzy = Laziness.OnDemand)(
         Brigade.all./(b => ImageAsset(b.id))
     ) ::
+    // the map's setup picture, for the map's info in the game
+    ConditionalAssetsList((factions : $[F], options : $[O]) => true, "thumb", "thumb:", "webp", lzy = Laziness.OnDemand)(
+        MapChoice.all./(c => ImageAsset(c.toString.toLowerCase, c.toString))
+    ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "board", "board:", "webp", lzy = Laziness.OnDemand)(
         Faction.all./~(f => 1.to(3)./(t => ImageAsset(Tiers.board(f, t))))
     ) ::

@@ -769,8 +769,34 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         // the Operation picked: the other team knows only its side
         val operation = (game.full && game.phase == "Maneuver" && game.opsCard.any).?(Div("Operation " ~ Operations.side(game.opsUpper).hl ~ " turns")).|(Empty)
 
-        statusGame.replace(overlayFit(Div(Div("Round " ~ game.round.hl) ~ Div(phase) ~ operation ~ Div(dice) ~
+        // the map's name, and what changes it, on top (2026-12-02: a player couldn't tell which map a game was on); tapping opens it
+        val mapLine = Div(Div(mapName.hlb) ~ mapNotes.any.?(Div(mapNotes.join(" · ").spn(styles.small))).|(Empty), xlo.pointer).onClick.param("map-info")
+
+        statusGame.replace(overlayFit(Div(mapLine ~ Div("Round " ~ game.round.hl) ~ Div(phase) ~ operation ~ Div(dice) ~
             ("Building Boards".hh).div(xlo.pointer).onClick.param(("board", game.setup.head)), styles.gstatus)), resources, onClick)
+    }
+
+    // the map picked (Moro River for games made before the choice) and the modifications it is played with
+    def mapChoice : |[MapChoice] = game.options.of[MapChoice].single
+    def mapName = mapChoice./(_.map.name).|(game.map.name)
+    def mapNotes : $[String] =
+        (if (game.options.has(OptionalMapFeatures) && mapChoice.exists(_.map.optional.any)) $("Optional Modular Bunkers") else $[String]()) ++
+        $(if (game.full) "Full Game Rules" else "First Game Rules", game.length.name + " (" + game.length.vp + " VP)")
+
+    // the map and every option the game was made with
+    def mapInfo : Elem = {
+        val shown = game.options.%(o => !Meta.hiddenOptions.has(o))
+        val modular = game.options.has(OptionalMapFeatures) && mapChoice.exists(_.map.optional.any)
+        Div(mapName.hlb, styles.gstatus) ~
+        mapChoice./(c => Div(Image("thumb:" + c.toString.toLowerCase, styles.boardImg)) ~ Div((c.section + ", " + c.panelsText + ", " + c.playersText).txt, styles.gstatus) ~ Div(c.text.txt)).|(Empty) ~
+        Div("Map modifications".hlb) ~
+        (modular.?(Div(OptionalMapFeatures.valueOn ~ ": " ~ OptionalMapFeatures.explain.merge)).|(Empty) ~
+            (game.options.has(OptionalMapFeatures) && !modular).?(Div(OptionalMapFeatures.valueOn ~ " was picked, but this map marks no optional bunkers, so it changes nothing".txt)).|(Empty) ~
+            game.options.has(BookletMaps).?(Div("Spawn Areas and Control Points as the Mission Booklet's pictures show them".txt)).|(Empty) ~
+            game.options.has(NoEdgeHalfHexes).?(Div("The half hexes on the map's edges are not played".txt)).|(Empty) ~
+            (!modular && !game.options.has(BookletMaps) && !game.options.has(NoEdgeHalfHexes)).?(Div("None".txt)).|(Empty)) ~
+        Div("Game options".hlb) ~
+        shown./(o => Div(o.group ~ ": " ~ o.valueOn)).merge
     }
 
     def updateStatus() {
@@ -897,6 +923,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         case u : Squad =>
             showOverlay(overlayFitX(squadInfo(u)), onClick)
+
+        case "map-info" =>
+            showOverlay(overlayScrollX(Div(mapInfo, styles.legend)), onClick)
 
         // a player's Commander card (or the three drawn), its tiers marked as unlocked
         case ("commander", f : Faction) =>
