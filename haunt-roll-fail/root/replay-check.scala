@@ -37,6 +37,7 @@ object ReplayCheck {
     // "capitalists": the Capitalists and Anarchists deck
     var capitalists = false
     var capitalistsAll = false
+    var kdTunnels = false
     var doomedVB = false
     // "doomedcap": the Doomed Expansion's Knave Captains, picked whenever dealt, their choices taken whenever offered
     var doomedCap = false
@@ -105,7 +106,7 @@ object ReplayCheck {
         case SetupOrderPriority => SetupOrderReverse
         case CardDraftStandard => CardDraftFive
         case o => o
-    }).|(o)).map(o => (draft && o == CardDraftStandard).?[Meta.O](CardDraftFive).|(o)).map(o => (exiles && o == MixedDeck).?[Meta.O](ExilesDeck).|(o)).map(o => (squires && o == MixedDeck).?[Meta.O](SquiresDeck).|(o)).map(o => (franken && o == MixedDeck).?[Meta.O](FrankenDeck).|(o)).map(o => (dusk && o == MixedDeck).?[Meta.O](DuskDeck).|(o)).map(o => (dark && o == MixedDeck).?[Meta.O](DarkDeck).|(o)).map(o => (upstartsDeck && o == MixedDeck).?[Meta.O](UpstartsDeck).|(o)).map(o => (sorceryDeck && o == MixedDeck).?[Meta.O](SorceryDeck).|(o)).map(o => (capitalists && o == MixedDeck).?[Meta.O](CapitalistsDeck).|(o)) ++ sorceryAll.$(SorceryTestDeal) ++ capitalistsAll.$(CapitalistsTestDeal) ++ upstartsAll.$(UpstartsTestDeal).map(o => (hire.any && o == NoHirelings).?[Meta.O](SelectedHirelings).|(o)) ++ hire.any.??($(HirelingHirelingClash, FactionHirelingClash) ++ oldHire.not.$(HirelingsByTheCard) ++ hire./(IncludeHireling)) ++ exiles.$(ErrataCoffinMakers) ++ oldFrogs.not.??($[Meta.O](RulesVersion.latest, OutragePeekNeedsOk, KnavesCaptainsInDraft)) ++ (async || chooseHits).??($[Meta.O](AutoHitsAssignmentMode, AutoAmbushSkippingMode, ForcedAsyncMode)) ++ chooseHits.$(ForcedAsyncChooseHits) ++ offline.??($[Meta.O](HitsAndAmbushesSetup, OffTurnFieldHospitals)) ++ preset.$(OffTurnHitsPreset) ++ action.$(ActionBooster) ++ doomedVB.$(DoomedVagabonds, RandomCharacter) ++ doomedCap.$(DoomedCaptains) ++ turnOver.$(TurnOverHirelings) ++ legends ++ mapRules ++ adset.??($(InsurgentLockOn, RandomCharacter)) ++ seating./(IncludeFaction)
+    }).|(o)).map(o => (draft && o == CardDraftStandard).?[Meta.O](CardDraftFive).|(o)).map(o => (exiles && o == MixedDeck).?[Meta.O](ExilesDeck).|(o)).map(o => (squires && o == MixedDeck).?[Meta.O](SquiresDeck).|(o)).map(o => (franken && o == MixedDeck).?[Meta.O](FrankenDeck).|(o)).map(o => (dusk && o == MixedDeck).?[Meta.O](DuskDeck).|(o)).map(o => (dark && o == MixedDeck).?[Meta.O](DarkDeck).|(o)).map(o => (upstartsDeck && o == MixedDeck).?[Meta.O](UpstartsDeck).|(o)).map(o => (sorceryDeck && o == MixedDeck).?[Meta.O](SorceryDeck).|(o)).map(o => (capitalists && o == MixedDeck).?[Meta.O](CapitalistsDeck).|(o)) ++ sorceryAll.$(SorceryTestDeal) ++ capitalistsAll.$(CapitalistsTestDeal) ++ kdTunnels.$(KnavesTunnelsTestDeal) ++ upstartsAll.$(UpstartsTestDeal).map(o => (hire.any && o == NoHirelings).?[Meta.O](SelectedHirelings).|(o)) ++ hire.any.??($(HirelingHirelingClash, FactionHirelingClash) ++ oldHire.not.$(HirelingsByTheCard) ++ hire./(IncludeHireling)) ++ exiles.$(ErrataCoffinMakers) ++ oldFrogs.not.??($[Meta.O](RulesVersion.latest, OutragePeekNeedsOk, KnavesCaptainsInDraft)) ++ (async || chooseHits).??($[Meta.O](AutoHitsAssignmentMode, AutoAmbushSkippingMode, ForcedAsyncMode)) ++ chooseHits.$(ForcedAsyncChooseHits) ++ offline.??($[Meta.O](HitsAndAmbushesSetup, OffTurnFieldHospitals)) ++ preset.$(OffTurnHitsPreset) ++ action.$(ActionBooster) ++ doomedVB.$(DoomedVagabonds, RandomCharacter) ++ doomedCap.$(DoomedCaptains) ++ turnOver.$(TurnOverHirelings) ++ legends ++ mapRules ++ adset.??($(InsurgentLockOn, RandomCharacter)) ++ seating./(IncludeFaction)
 
     def options(seating : $[Faction]) : $[Meta.O] = tournament.?(baseOptions(seating).notOf[MapOption].notOf[DeckOption].notOf[ClearingsOption] :+ TournamentDraft).|(baseOptions(seating))
 
@@ -222,6 +223,8 @@ object ReplayCheck {
         sorceryAll = args.contains("sorceryall")
         capitalists = args.exists(_.startsWith("capitalists"))
         capitalistsAll = args.contains("capitalistsall")
+        // "kdtunnels": the Knaves start with Tunnels crafted (KnavesCaptainTunnels)
+        kdTunnels = args.contains("kdtunnels")
         doomedVB = args.contains("doomedvb")
         doomedCap = args.contains("doomedcap")
         turnOver = args.contains("turnover")
@@ -493,6 +496,13 @@ object ReplayCheck {
                             })
                             val a = if (nab.any) nab(0) else if (act.any) act(0) else if (doom.any) doom(0) else if (cap0.any) cap0(0) else if (cap.any) cap(0) else if (turn.any) turn(0) else if (legend.any) legend(0) else if (expose.any) expose(0) else if (buy.any) buy(0) else if (l.num == 1) l(0) else new BotXX(f).ask(keep(l), 0)(game).immediate
                             chosen = |(a)
+                            // KnavesCaptainTunnels: a Knaves move Tunnels made, and one that needed the Acting Captain's clearing
+                            a.unwrap match {
+                                case MoveListAction(k : Knaves, _, t, _, o, d, _, _) if t.has(TunnelRoads) =>
+                                    used += "Knaves Tunnels move" -> (used.getOrElse("Knaves Tunnels move", 0) + 1)
+                                    if ({ implicit val g : Game = game; k.at(o).has(Acclaim).not || k.at(d).has(Acclaim).not }) used += "Knaves Captain Tunnels move" -> (used.getOrElse("Knaves Captain Tunnels move", 0) + 1)
+                                case _ =>
+                            }
                             a match {
                                 case _ if a.isSoft =>
                                 case _ : DontRecord =>

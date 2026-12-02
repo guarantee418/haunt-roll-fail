@@ -840,7 +840,7 @@ server. No session can reach the server, and none needs to.
   default, or `HideBoardTrackers`) hides both trackers and their markers. Tapping a clearing on the map picks the
   choice about it (`tapKeys`, `tapClearing` in `root/ui.scala`; 2026-11-26), a choice alone on offer too (Battle in
   Fen beside Cancel; 2026-11-27), and a forest the same way (a Knaves move into a forest; `forestAt`, the
-  `map-regions` area its centre is in; 2026-11-27), a tappable forest coming before the water's info; a forest is found anywhere in its woods, inside the clearings round it (`forestAt`, else the nearest forest centre within 450 pixels at the map's edge; 2026-11-30), and a clearing or forest no choice is about opens what is in it: its suits, ruler, building slots, neighbours and every piece by owner, with the map's own icons (`"view-region"`, `styles.regionpiece`; face-down relics and plots stay face down; 2026-11-30, asked for), the water's info still coming before a forest's; the rings around the tappable clearings are drawn only with the in-game "Tappable
+  `map-regions` area its centre is in; 2026-11-27), a tappable forest coming before the water's info; a clearing with several choices about it (a Council's Protection Racket: Recruit and Assemble in Crest) is marked and the action pane then lists only its choices, with "All Choices" to go back (`showTapped`; 2026-12-02, asked for), so the next tap takes one; a forest is found anywhere in its woods, inside the clearings round it (`forestAt`, else the nearest forest centre within 450 pixels at the map's edge; 2026-11-30), and a clearing or forest no choice is about opens what is in it: its suits, ruler, building slots, neighbours and every piece by owner, with the map's own icons (`"view-region"`, `styles.regionpiece`; face-down relics and plots stay face down; 2026-11-30, asked for), the water's info still coming before a forest's; the rings around the tappable clearings are drawn only with the in-game "Tappable
   Clearings" setting `ShowTapRings` (`HideTapRings`, the default since 2026-11-27, as most players disliked them). Official VP marker art (`webp2/root/images/vp/`, `officialVP` in
   `root/ui.scala`) exists for the Homeland Twilight Council, Knaves and
   Lilypad Diaspora, cut from page 17 of `root-factions/`. The ten other Leder
@@ -1147,6 +1147,11 @@ server. No session can reach the server, and none needs to.
   exactly the same suits, so acclaim at a Lilypad Peaceful enclave (rabbit and frog) or a landmark's second suit was left out
   (the Knaves couldn't craft Coins with their rabbit acclaim in Bayou and Fen on 2026-10-21). Not gated by an option: it only
   adds craft choices, so recorded games replay the same.
+- With Tunnels crafted, the Knaves' Acting Captain is one of their crafting pieces (Filch crafts in its clearing), so a move with it
+  may go between its clearing and any clearing with their acclaim (`TunnelRoads.crafting` in `root/movement.scala`; Root Discord,
+  2026-11-30: "the captain can become a traveling tunnel-portal"); only acclaim counted before. New games get the hidden
+  `KnavesCaptainTunnels`, in `RulesVersion11`; a running game can be switched over with `KnavesCaptainTunnelsAction(X)`.
+  `ReplayCheck <games> kd exiles kdtunnels` gives the Knaves Tunnels at their first Birdsong (hidden `KnavesTunnelsTestDeal`) and counts the moves.
 - A Knaves craft (Filch or Serve, `KnavesCraftAction`) is recorded and spends the action before the card's costs are matched
   to the acclaims, so that pick has no Cancel (`CraftAction(f : Knaves, ...)` in `root/faction-knaves.scala`): the generic one's
   Cancel after a recorded move threw "cancel on non-soft external action", and Wind of Victory stopped loading on 2026-10-30 when
@@ -1169,7 +1174,7 @@ server. No session can reach the server, and none needs to.
   the warriors removed with it are back in the supply (or in the Coffin Makers), and then asks where one runs away (`runAways` in
   `KnavesPlayer`, `KnavesRunAwayLaterAction` in `root/faction-knaves.scala`, asked at `ForcedRemoveCleanupAction`; 2026-12-02, Discord
   root-feedback: the Marquise routed two Skunks and the acclaim at Bulrush and no Skunk ran away). New games get the hidden
-  `RunAwayAfterRemoval`, in `RulesVersion11`; a running game can be switched over with `RunAwayAfterRemovalAction(X)`.
+  `RunAwayAfterRemoval`, in `RulesVersion12`; a running game can be switched over with `RunAwayAfterRemovalAction(X)`.
 - In Advanced Setup the Knaves' four Captain cards are dealt when the factions are drawn, and the draft shows them under
   the Knaves (meeple, name and items; `FactionChoice.desc` in `root/setup.scala`, `game.draftCaptains`, asked for on
   2026-10-20); the Knaves then choose 3 of those. New games get the hidden default option `KnavesCaptainsInDraft`; older

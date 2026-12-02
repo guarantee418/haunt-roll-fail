@@ -713,6 +713,15 @@ case object RankedFullDraft extends GameOption with ToggleOption {
     val valueOn = "Every official faction".hh ~ " in a ranked draft"
 }
 
+// The Knaves' Acting Captain is a crafting piece (Filch crafts in its clearing), so with Tunnels crafted its move may go to any
+// clearing with their acclaim (Root Discord, 2026-11-30: "the captain can become a traveling tunnel-portal"); only acclaim counted.
+// Hidden, in RulesVersion11; older games keep the old way so their replays don't change (KnavesCaptainTunnelsAction switches a
+// running one over).
+case object KnavesCaptainTunnels extends GameOption with ToggleOption {
+    val group = "Card Draft"
+    val valueOn = "Acting Captain".hh ~ " uses " ~ "Tunnels".hh
+}
+
 // On the Mountain map the Twilight Council may clear a path in Evening, after Convene Woodfolk, if it didn't in Daylight: its cards
 // are revealed in Birdsong and come back to hand only in Evening, so its Daylight had none to discard (Discord,
 // 2026-11-04). Hidden and on by default for new games; older games keep their Evening so their replays don't change
@@ -820,6 +829,12 @@ case object UpstartsTestDeal extends GameOption with ToggleOption {
 case object SorceryTestDeal extends GameOption with ToggleOption {
     val group = "Card Draft"
     val valueOn = "Sorcery of the Enchanted Woods".hh ~ " effects dealt crafted"
+}
+
+// ReplayCheck's "kdtunnels": the Knaves get a Tunnels card from the deck crafted at their first Birdsong (KnavesCaptainTunnels)
+case object KnavesTunnelsTestDeal extends GameOption with ToggleOption {
+    val group = "Card Draft"
+    val valueOn = "Knaves".hh ~ " start with " ~ "Tunnels".hh
 }
 
 // ReplayCheck's "capitalistsall": the Capitalists and Anarchists effects that stay dealt out crafted at the first Birdsong, the ones
@@ -2167,7 +2182,7 @@ object Meta extends MetaGame {
 
     // The hidden options of rules fixes, each gating a fix so the games started before it replay the same (most new games get through
     // their RulesVersion); not listed in a game's log (OptionsAction)
-    lazy val fixes : $[O] = $(FrogCardsAfterStartingHands, FrogCardsSkipLostSouls, FrogsCraftByClearing, LizardsCraftByClearing, CompanionsUntilSpent, HirelingsByTheCard, GovernorsStopEnclaveFlips, OutragePeekNeedsOk, CounterMiceInABush, KnavesCaptainsInDraft, SkipIdleRallyReconcile, GovernorsStopDelve, FrogAmbushToPondBottom, FrogAmbushBottomOnlyAsAmbush, CouncilRevealOnce, EntreatGainUnasked, BanishNeedsWarriors, FeatherRufflersOnCraft, SilverTongueOneEffect, GovernorsStopCrafting, MouseholdFromSupply, BuyServicesAgain, BanishAfterIgnoredHits, CouncilEveningClearPath, ReconcileOneAtATime, FearsAfterRemoval, RiverfolkCraftUngoverned, PrisonersFromCodefenders, GovernorsStopExposure, FrogCardsAtDiasporaSetup, HitsAndAmbushesSetup, DuskDeckFixes, BanishCaptainsLast, SuitedLandmarkAnySuit, NabFearsOrder, CharismaticPlacesWhatItCan, SilverTongueWholeRecover, LizardsOutcastOnly, BirdsongTowerAtTower, RankedFullDraft, RunAwayAfterRemoval)
+    lazy val fixes : $[O] = $(FrogCardsAfterStartingHands, FrogCardsSkipLostSouls, FrogsCraftByClearing, LizardsCraftByClearing, CompanionsUntilSpent, HirelingsByTheCard, GovernorsStopEnclaveFlips, OutragePeekNeedsOk, CounterMiceInABush, KnavesCaptainsInDraft, SkipIdleRallyReconcile, GovernorsStopDelve, FrogAmbushToPondBottom, FrogAmbushBottomOnlyAsAmbush, CouncilRevealOnce, EntreatGainUnasked, BanishNeedsWarriors, FeatherRufflersOnCraft, SilverTongueOneEffect, GovernorsStopCrafting, MouseholdFromSupply, BuyServicesAgain, BanishAfterIgnoredHits, CouncilEveningClearPath, ReconcileOneAtATime, FearsAfterRemoval, RiverfolkCraftUngoverned, PrisonersFromCodefenders, GovernorsStopExposure, FrogCardsAtDiasporaSetup, HitsAndAmbushesSetup, DuskDeckFixes, BanishCaptainsLast, SuitedLandmarkAnySuit, NabFearsOrder, CharismaticPlacesWhatItCan, SilverTongueWholeRecover, LizardsOutcastOnly, BirdsongTowerAtTower, RankedFullDraft, KnavesCaptainTunnels, RunAwayAfterRemoval)
 
     def unlisted : $[O] = fixes ++ settled ++ RulesVersion.all
 
@@ -5121,14 +5136,19 @@ case object RulesVersion10 extends RulesVersion(10) {
     def fixes = RulesVersion9.fixes ++ $[Meta.O](RankedFullDraft)
 }
 
-// The Knaves' Run Away! waits for the removed warriors to be back in the supply (2026-12-02)
+// The Knaves' Acting Captain is a crafting piece for Tunnels (2026-12-02)
 case object RulesVersion11 extends RulesVersion(11) {
-    def fixes = RulesVersion10.fixes ++ $[Meta.O](RunAwayAfterRemoval)
+    def fixes = RulesVersion10.fixes ++ $[Meta.O](KnavesCaptainTunnels)
+}
+
+// The Knaves' Run Away! waits for the removed warriors to be back in the supply (2026-12-02)
+case object RulesVersion12 extends RulesVersion(12) {
+    def fixes = RulesVersion11.fixes ++ $[Meta.O](RunAwayAfterRemoval)
 }
 
 object RulesVersion {
-    val all : $[RulesVersion] = $(RulesVersion1, RulesVersion2, RulesVersion3, RulesVersion4, RulesVersion5, RulesVersion6, RulesVersion7, RulesVersion8, RulesVersion9, RulesVersion10, RulesVersion11)
-    def latest : RulesVersion = RulesVersion11
+    val all : $[RulesVersion] = $(RulesVersion1, RulesVersion2, RulesVersion3, RulesVersion4, RulesVersion5, RulesVersion6, RulesVersion7, RulesVersion8, RulesVersion9, RulesVersion10, RulesVersion11, RulesVersion12)
+    def latest : RulesVersion = RulesVersion12
     def implied : $[Meta.O] = all./~(_.fixes).distinct
 
     def expand(l : $[Meta.O]) : $[Meta.O] = l ++ l.of[RulesVersion]./~(_.fixes).distinct.diff(l)

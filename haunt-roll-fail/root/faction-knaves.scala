@@ -356,7 +356,13 @@ case class KnavesFreePrisonersMainAction(self : Knaves, e : Faction) extends For
 case class KnavesFreePrisonersAction(self : Faction, f : Knaves, c : Clearing) extends ForcedAction
 
 
+// A one-time fix for games started before KnavesCaptainTunnels, added to a live game's log by hand: from here the Acting Captain
+// is a crafting piece for Tunnels (game.knavesCaptainTunnels), then goes on with then
+case class KnavesCaptainTunnelsAction(then : ForcedAction) extends ForcedAction with SkipValidate
+
 object KnavesExpansion extends FactionExpansion[Knaves] {
+    def captainTunnels(implicit game : Game) = game.options.has(KnavesCaptainTunnels) || game.knavesCaptainTunnels
+
     override def extraMoveFrom(f : Faction)(implicit game : Game) = f @@ {
         case f : Knaves => board.forests
         case _ => $()
@@ -447,6 +453,11 @@ object KnavesExpansion extends FactionExpansion[Knaves] {
     def craftLeft(f : Knaves)(implicit game : Game) : $[SuitAsset] = (f.craft ++ f.frogCraft ++ f.extraCraft).diff(f.crafted)
 
     def perform(action : Action, soft : Void)(implicit game : Game) = action @@ {
+        case KnavesCaptainTunnelsAction(then) =>
+            game.knavesCaptainTunnels = true
+
+            then
+
         // SETUP
         case CreatePlayerAction(f : Knaves) =>
             game.states += f -> new KnavesPlayer(f)
@@ -713,6 +724,13 @@ object KnavesExpansion extends FactionExpansion[Knaves] {
             }
             else
                 then
+
+        // ReplayCheck's "kdtunnels": a Tunnels card from the deck crafted by the Knaves at their first Birdsong (KnavesTunnelsTestDeal)
+        case BirdsongNAction(40, f : Knaves) if options.has(KnavesTunnelsTestDeal) && f.has(Tunnels).not && game.deck.$.of[CraftEffectCard].exists(_.effect == Tunnels) =>
+            game.deck --> game.deck.$.of[CraftEffectCard].%(_.effect == Tunnels).first --> f.stuck
+            f.effects :+= Tunnels
+
+            BirdsongNAction(40, f)
 
         // BIRDSONG
         case BirdsongNAction(40, f : Knaves) =>

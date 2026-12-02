@@ -1669,6 +1669,7 @@ class Game(val players : $[Player], val candidates : $[Faction], val recorded : 
     var banishCaptainsLast = false
     var nabFearsOrder = false
     var runAwayAfterRemoval = false
+    var knavesCaptainTunnels = false
     var charismaticPlaces = false
     var silverTongueWholeRecover = false
     var featherRufflersOnCraft = false
