@@ -298,7 +298,12 @@ fame for defeating it, and the move priorities from left to right.
   adjacent territory (Rough borders ignored) with no creature in it; first to
   territories with units, otherwise any; then by its priorities (building
   points: small 1, large 3; units; resources on tiles and buildings); the
-  first player breaks remaining ties.
+  first player breaks remaining ties. In new games (hidden
+  `CreaturesMoveFirst`, 2026-12-03, after a bug report: a Fallen Valkyrie's
+  fight came before the Wyvern moved in) every creature moves first, from
+  left to right, and then each acts (fights, takes a unit...) in the line's
+  order; Hvedrung's call still comes as it moves, so the creature it calls
+  moves next. Older games act as each creature arrives.
 - **Attacking creatures**: only with a Move action (even one that moves no
   units), in neutral or friendly territories. After all moves and before the
   fights, the player declares up to one creature per territory they share

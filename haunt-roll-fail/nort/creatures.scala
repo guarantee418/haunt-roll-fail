@@ -267,6 +267,8 @@ case class CreatureActivateAction(l : $[Creature]) extends ForcedAction
 case class CreatureMoveChoiceAction(self : Faction, c : Creature, to : AreaRef, l : $[Creature]) extends BaseAction("Creature phase:", c, "is tied between territories; move it to")(to) with MapTarget { def target = to }
 case class CreatureMoveAction(c : Creature, to : AreaRef, l : $[Creature]) extends ForcedAction
 
+case class CreaturesActAction(l : $[Creature]) extends ForcedAction
+
 // COMBAT
 case class CreatureDeclareAction(f : Faction, e : MoveEffect, left : $[AreaRef], then : ForcedAction) extends ForcedAction
 case class CreatureAttackAction(self : Faction, area : AreaRef, c : Creature, e : MoveEffect, left : $[AreaRef], then : ForcedAction) extends BaseAction("Attack a creature")(c, "in", area) with MapTarget { def target = area }
@@ -845,6 +847,37 @@ object AggressiveCreaturesExpansion extends Expansion {
         // A Myrkalf moves once, like every creature (Hrimgandr still never moves)
         case CreatureActivateAction(c :: rest) if c.kind == Myrkalf =>
             CreaturesExpansion.perform(action, soft)
+
+        case _ => UnknownContinue
+    }
+}
+
+
+// CreaturesMoveFirst: in the Creature phase every creature moves before any acts. It comes before every other expansion, so a
+// creature's act (CreatureEffectAction) is held back whoever would take it over, and comes once all have moved, in the creature
+// line's order, through CreaturesActAction. Hvedrung's call is let through as it moves, so the creature it calls moves next
+object CreaturesMoveFirstExpansion extends Expansion {
+    def perform(action : Action, soft : Void)(implicit game : Game) = action @@ {
+        case CreatureEffectAction(c, then @ CreatureActivateAction(_)) if c.kind != Hvedrung =>
+            if (game.creaturesToAct.has(c).not)
+                game.creaturesToAct :+= c
+
+            Then(then)
+
+        case CreatureActivateAction(Nil) if game.creaturesToAct.any =>
+            val l = game.creatureLine.%(game.creaturesToAct.has)
+            game.creaturesToAct = $
+
+            Then(CreaturesActAction(l))
+
+        case CreaturesActAction(Nil) =>
+            Then(CreatureActivateAction(Nil))
+
+        case CreaturesActAction(c :: rest) =>
+            if (game.creatureLine.has(c) && game.creatureAt.contains(c))
+                Then(CreatureEffectAction(c, CreaturesActAction(rest)))
+            else
+                Then(CreaturesActAction(rest))
 
         case _ => UnknownContinue
     }

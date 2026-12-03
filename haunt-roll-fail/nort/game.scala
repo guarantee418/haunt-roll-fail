@@ -522,6 +522,9 @@ case class PCNavalPortAction(then : ForcedAction) extends ForcedAction with Skip
 case class PCArmyCapAction(then : ForcedAction) extends ForcedAction with SkipValidate
 case class PCScoutFameAction(then : ForcedAction) extends ForcedAction with SkipValidate
 case class PCScorchedSeenAction(then : ForcedAction) extends ForcedAction with SkipValidate
+// Switches a running game to CreaturesMoveFirst (an hrf-games fix)
+case class CreaturesMoveFirstAction(then : ForcedAction) extends ForcedAction with SkipValidate
+
 // Switches a running game to PCJotnarCamp (an hrf-games fix): Jötunn Blainn goes to his camp if the map has it
 case class PCJotnarCampAction(then : ForcedAction) extends ForcedAction with SkipValidate
 case class PCTowerPointsAction(then : ForcedAction) extends ForcedAction with SkipValidate
@@ -665,7 +668,7 @@ class Game(val players : $[Player], val initialOptions : $[Meta.O]) extends Base
     // Module expansions come first, so they can take over any core action; before them the Uncharted Horizons
     // Development cards, which only act on their own actions and specials (and in an Adset game, its draft)
     // Robotos goes first after the draft: it takes over what creatures do to its clans
-    def computeExpansions : $[Expansion] = adset.$(AdsetExpansion) ++ (cheaters.any || options.of[RobotosSeatOption].any).$(RobotosExpansion) ++ modules.has(FameUpgradesModule).$(FameCreaturesExpansion) ++ $(HorizonDevsExpansion) ++ modules.sortBy(_.priority)./~(_.expansion) ++ $(MapExpansion, CardsExpansion, CommonExpansion)
+    def computeExpansions : $[Expansion] = options.has(CreaturesMoveFirst).$(CreaturesMoveFirstExpansion) ++ adset.$(AdsetExpansion) ++ (cheaters.any || options.of[RobotosSeatOption].any).$(RobotosExpansion) ++ modules.has(FameUpgradesModule).$(FameCreaturesExpansion) ++ $(HorizonDevsExpansion) ++ modules.sortBy(_.priority)./~(_.expansion) ++ $(MapExpansion, CardsExpansion, CommonExpansion)
 
     var expansions : $[Expansion] = computeExpansions
 
@@ -1029,6 +1032,9 @@ class Game(val players : $[Player], val initialOptions : $[Meta.O]) extends Base
     var creatureLine : $[Creature] = $
     var creatureAt : Map[Creature, AreaRef] = Map()
     var creatureFights : $[CreatureFight] = $
+
+    // CreaturesMoveFirst: the creatures that have moved (or stayed) this Creature phase and act once all have
+    var creaturesToAct : $[Creature] = $
     var creaturesShuffled = false
 
     def creaturesIn(t : Territory) : $[Creature] = creatureLine.%(c => t.areas.contains(creatureAt(c)))
@@ -2559,6 +2565,12 @@ object CommonExpansion extends Expansion {
         case PCScorchedSeenAction(then) =>
             if (game.options.has(PCScorchedSeen).not)
                 game.addOption(PCScorchedSeen)
+
+            Then(then)
+
+        case CreaturesMoveFirstAction(then) =>
+            if (game.options.has(CreaturesMoveFirst).not)
+                game.addOption(CreaturesMoveFirst)
 
             Then(then)
 

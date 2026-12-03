@@ -621,6 +621,16 @@ case object TamerSparesHrimgandr extends GameOption with ToggleOption {
     def valueOn = "Tamer doesn't move Hrimgandr".txt
 }
 
+// In the Creature phase every creature moves before any of them acts (attacks, takes a unit, ...): the moves are made from left to
+// right, then each creature that moved or stayed acts, in the creature line's order (bug report, Iron for Fame, 2026-12-02: a
+// Fallen Valkyrie's fight came before the Wyvern moved in, so the Wyvern went where the fight had left units). Hvedrung's call still
+// comes as it moves, so the creature it calls moves next. Hidden, and given to every new game (Meta.mandatoryFor): older games
+// replay the old way, and a running one can be switched over with CreaturesMoveFirstAction(X)
+case object CreaturesMoveFirst extends GameOption with ToggleOption {
+    val group = "Creatures".txt
+    def valueOn = "Creatures all move before any acts".txt
+}
+
 // An Achievement taken by Future Sight or at Mimirsbrunn (the last year) is kept aside, face down, to score at the end, not put on
 // top of the draw pile, where a Replace, Remove or draw effect brought it into the hand in place of a card (Marzaus and Robotos,
 // relayed on 2026-10-28). Hidden, and given to every new game (Meta.mandatoryFor): older games replay the old way, and a
