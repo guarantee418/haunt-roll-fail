@@ -398,7 +398,7 @@ object LfgSetup {
 
     // THE PANELS, by id: the host, their name, the players, the title, the options, the page shown
     // chosen: the options the host picked (in the command, on the panel), which the post lists
-    case class Draft(id : String, host : String, name : String, n : Int, title : String, state : State, page : Int, note : String = "", chosen : List[String] = Nil, start : Option[Long] = None, invited : List[String] = Nil, command : String = "") {
+    case class Draft(id : String, host : String, name : String, n : Int, title : String, state : State, page : Int, note : String = "", chosen : List[String] = Nil, start : Option[Long] = None, invited : List[String] = Nil, command : String = "", inviteRole : String = "") {
         def kind = Lfg.kindOf(state.c.meta, command)
         def picked = chosen.filter(state.actual.contains)
     }
@@ -609,6 +609,7 @@ object LfgSetup {
             paceLine(s.c, s.actual) +
             d.start.map(StartTime.line).getOrElse("") +
             (if (d.invited.isEmpty) "" else "✉️ Invite-only: " + d.invited.map(Lfg.mention).mkString(", ") + " (pinged instead of the role)\n") +
+            (if (d.inviteRole.isEmpty) "" else "📣 Invited role: <@&" + d.inviteRole + "> (pinged instead of the Root role; only its members can join)\n") +
             summary(s.c, d.picked, s.actual) +
             (if (d.note.nonEmpty) "**" + d.note + "**\n" else "") +
             (if (isTactics(kind.meta))
@@ -630,7 +631,7 @@ object LfgSetup {
     // /root: a new panel, or nothing without a catalog (the plain post then, as before the panel)
     // picks: the options given with the command (map, deck...), picked over the defaults as if tapped on the panel
     // (/root-live's always picks Live Game, with or without a start time; 2026-12-03)
-    def open(k : Lfg.Kind, uid : String, name : String, n : Int, title : String, given : List[String] = Nil, start : Option[Long] = None, invited : List[String] = Nil) : Option[String] = catalog(k.meta).map { c =>
+    def open(k : Lfg.Kind, uid : String, name : String, n : Int, title : String, given : List[String] = Nil, start : Option[Long] = None, invited : List[String] = Nil, inviteRole : String = "") : Option[String] = catalog(k.meta).map { c =>
         val picks = given ++ (if (k.live && c.byName.contains(live) && !given.contains(live)) List(live) else Nil)
         val asked = if (c.players.contains(n)) n else c.players.find(_ >= n).getOrElse(c.players.last)
         // a pick offered only for some player counts (a free-for-all map) takes the nearest of them (2026-11-28)
@@ -638,7 +639,7 @@ object LfgSetup {
         val players = if (fit.isEmpty || fit.contains(asked)) asked else fit.minBy(m => (m - asked).abs)
         var state = State.defaults(c, players)
         picks.foreach(o => if (!state.selected.contains(o) && state.enabled(o)) state = state.click(o))
-        val d = Draft(Tournament.newSecret(10), uid, name, players, title, state, 0, chosen = picks.filter(state.selected.contains).distinct, start = start, invited = invited, command = k.command)
+        val d = Draft(Tournament.newSecret(10), uid, name, players, title, state, 0, chosen = picks.filter(state.selected.contains).distinct, start = start, invited = invited, command = k.command, inviteRole = inviteRole)
         drafts.put(d.id, d)
         reply(4, panel(d))
     }
