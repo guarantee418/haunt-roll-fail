@@ -697,6 +697,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 game.noFire.contains(u).$(ImageRect(new RawImage(img("status:nofire")), Rectangle(size * 0.18, -size / 2, size * 0.32, size * 0.32), 1.0)) ++
                 game.slowed.get(u).has(game.round).$(ImageRect(new RawImage(img("status:slow")), Rectangle(-size / 2, size * 0.18, size * 0.32, size * 0.32), 1.0)) ++
                 game.retreating.contains(u).$(ImageRect(new RawImage(img("status:retreat")), Rectangle(size * 0.18, size * 0.18, size * 0.32, size * 0.32), 1.0)) ++
+                // a vehicle carrying a passenger: the Transport icon of the Building Boards
+                game.passenger(u).any.$(ImageRect(new RawImage(img("status:transport")), Rectangle(-size / 2 - size * 0.06, -size * 0.17, size * 0.34, size * 0.34), 1.0)) ++
                 game.facing.get(u).toList.map(e => ImageRect(arrowImage(e, u.faction.color), Rectangle(-size * 0.8, -size * 0.8, size * 1.6, size * 1.6), 1.0)) ++
                 // a second seat's units ("Wehrmacht II") are marked II above the token, as their art is their first's
                 u.faction.second.$(ImageRect(textImage("II", "#f3eee2", u.faction.color), Rectangle(-size * 0.2, -size * 0.66, size * 0.4, size * 0.225), 0.95))
@@ -887,25 +889,64 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         overlayPane.clear()
     }
 
-    // what a unit is: its stats from its Building Board, its upgrades and its state
+    // what a unit is: its row of its Building Board (or the Commander or Lost Brigade card that brings it), its stats, upgrades and
+    // state; a vehicle names its passenger and a passenger its vehicle, each tappable for the other's info
     def squadInfo(u : Squad) : Elem = {
         val t = u.utype
+        val f = u.faction
         val ups = game.bought.getOrElse(u, $[Bought]())./(_.effect)
-        Div(Image("token:" + t.id + "-" + u.faction.id, styles.icon) ~ u.elem) ~
-        Div(t.kind.elem ~ ", health " ~ game.health.get(u)./(_.hl).|(t.health.hl) ~ "/" ~ game.maxHealth(u).hl ~ ", range " ~ ((t.minRange > 1).??(t.minRange + "-") + game.rangeOf(u)).hl ~ ", sight " ~ game.sightOf(u).hl) ~
+        val h = game.pos.get(u)
+        val passenger = game.isPassenger(u)
+        def note(e : Elem) : Elem = Div(e, styles.small)
+        def link(v : Squad) : Elem = OnClick(v, Span(v.elem, xlo.pointer, xstyles.outlined))
+
+        val row = t.id + "-" + f.id
+        val picture : Elem =
+            if (Meta.boardRows.has(row))
+                Div(Image("row:" + row, styles.unitRow)) ~ Div(("Building Board: Tier " + t.tier + ", " + Tiers.name(f, t.tier)).spn(styles.small))
+            else if (t.commander && game.commanderOf.contains(f))
+                Div(Image(game.commanderOf(f).image, styles.unitCard)) ~ Div(("From the Commander " + game.commanderOf(f).name).spn(styles.small))
+            else game.brigadeOf.get(f).%(_.unit.has(t))./(b => Div(Image(b.image, styles.unitCard)) ~ Div(("From the Lost Brigade " + b.name).spn(styles.small))).|(
+                Div(Image("board:" + Tiers.board(f, max(1, t.tier)), styles.unitCard)) ~ Div(("Building Board: Tier " + max(1, t.tier) + ", " + Tiers.name(f, max(1, t.tier))).spn(styles.small)))
+
+        val where : Elem = h./{ x =>
+            val terrain = game.ruined.contains(x).?(", in a Destroyed Building").|(game.inBuilding(x).?(", in a Building").|(""))
+            Div("In " ~ x.name.hl ~ terrain.txt ~ game.smoke.contains(x).?(", in Smoke".txt).|(Empty) ~ Board.points.contains(x).?(", on a Control Point".txt).|(Empty))
+        }.|(Div("Not on the map".txt))
+
+        Div(u.elem ~ " " ~ ("(" + f.name + ")").spn(styles.small)) ~
+        picture ~
+        where ~
+        Div(t.kind.elem ~ ", health " ~ game.health.get(u)./(_.hl).|(t.health.hl) ~ "/" ~ game.maxHealth(u).hl ~ ", range " ~ ((t.minRange > 1).??(t.minRange + "-") + game.rangeOf(u)).hl ~ ", sight " ~ game.sightOf(u).hl ~
+            (game.defenseOf(u) > 0).?((", " + game.defenseOf(u) + " Defense " + (game.defenseOf(u) > 1).?("Dice").|("Die")).txt).|(Empty) ~
+            (game.speedOf(u) > 0).?((", " + game.speedOf(u) + " Speed " + (game.speedOf(u) > 1).?("Dice").|("Die")).txt).|(Empty)) ~
         Div("Attack " ~ game.attacksOf(u)./(a => a.icon ~ (game.full && game.fixedGun(u, a)).?("(fixed)".spn(styles.small)).|(Empty)).merge) ~
         ups.any.?(Div("Upgrades: " ~ ups./(_.elem).comma)).|(Empty) ~
+        // a transport and its passenger
+        t.transport.?(game.passenger(u)./(p => Div(Image("status:transport", styles.icon) ~ "Carrying " ~ link(p) ~ " (tap for its info)")).|(
+            game.carries(u).?(Div(Image("status:transport", styles.icon) ~ "Transport: carries one " + t.is[TroopTransport].?("Vehicle or Infantry unit").|("Infantry unit") + ", empty now")).|(Div(Image("status:transport", styles.icon) ~ "Transport, but carries no one now")))).|(Empty) ~
+        game.carrier(u)./(v => Div(Image("status:transport", styles.icon) ~ "Aboard " ~ link(v) ~ " (tap for its info)") ~
+            note("A passenger moves with its vehicle and can't be targeted, but is destroyed with it. It " ~ (game.weaponTeam(u).?("can't set up inside, so it doesn't fire").|("fires from inside")) ~
+                ", and can't capture, Retreat, Assault or build. For 1 CP it leaves to an empty hex next to the vehicle.")).|(Empty) ~
+        // its state this round
+        game.pinned.contains(u).?(Div(Image("status:pinned", styles.icon) ~ "Pinned".hl ~ ": can't attack, neutralize or capture this round")).|(Empty) ~
+        game.slowed.get(u).has(game.round).?(Div(Image("status:slow", styles.icon) ~ "Slow".hl ~ ": " ~ game.cap(u).hl ~ " CP at most this round")).|(Empty) ~
+        (game.setsUp(u) && passenger.not).?(Div(Image(game.setUp.contains(u).?("status:setup").|("status:nofire"), styles.icon) ~ game.setUp.contains(u).?("Set up".hl ~ ": fires, can't move").|("Packed up".hl ~ ": moves, can't fire"))).|(Empty) ~
         game.facing.get(u)./(e => Div("Facing " ~ Facing.elem(e))).|(Empty) ~
+        game.camouflaged(u).?(Div("Camouflage".hl ~ ": seen only from next to it, or by a unit that spots Camouflage")).|(Empty) ~
+        game.spotsCamo(u).?(Div("Spots Camouflage".hl)).|(Empty) ~
+        game.reinforces(u).?(Div("Reinforce".hl ~ ": heals the Infantry next to it in the Supply phase")).|(Empty) ~
+        (t.wrenches > 0).?(Div("Wrench".hl ~ ": builds Sandbags" ~ game.full.?(", Barbed Wire and Tank Traps").|("") ~ " for 1 CP")).|(Empty) ~
         game.hasSplash(u).?(Div("HE Splash".hl ~ ": its HE hits the target hex and every hex around it")).|(Empty) ~
         (game.full && t.retreatPoint).?(Div("Retreat Point".hl ~ ": Infantry may Retreat to the hexes next to it")).|(Empty) ~
-        game.retreating.contains(u).?(Div("Retreating".hl)).|(Empty) ~
+        game.retreating.contains(u).?(Div(Image("status:retreat", styles.icon) ~ "Retreating".hl)).|(Empty) ~
         game.stance.contains(u).?(Div("Defensive Stance".hl ~ ": Heavy Cover this round")).|(Empty) ~
         game.noFire.contains(u).?(Div("No-Fire Capture mode".hl ~ ": captures, doesn't fire (1 CP to switch back)")).|(Empty) ~
         u.utype.strafing.?(Div("Strafing Fire".hl ~ ": its damage may also go, in full, to a second unit next to its target")).|(Empty) ~
         (u.utype.tierBuilding > 0).?(Div("Tier Building".hl ~ ": its Tier's units may spawn next to it, with Slow (Double Slow if already Slow) their first round")).|(Empty) ~
         game.hullDown.contains(u).?(Div("Hull Down".hl ~ ": 2 Defense Dice until it moves")).|(Empty) ~
         game.assaults.get(u)./(d => Div("Assaulting " ~ d.elem)).|(Empty) ~
-        Div(("Board: Tier " + t.tier + ", " + Tiers.name(u.faction, t.tier)).spn(styles.small))
+        (h.any && game.cp.getOrElse(u, 0) > 0).?(note(("Spent " + game.cp(u) + " CP this round").txt)).|(Empty)
     }
 
     override def onClick(a : Any) = a @@ {
@@ -923,7 +964,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 1.to(3)./(t => Div(Image("board:" + Tiers.board(f, t), styles.boardImg) ~ Div(("Tier " + t + ", " + Tiers.name(f, t) + (t > 1).??(" (unlock: " + Tiers.cost(t).mp + " Manpower, " + Tiers.cost(t).fuel + " Fuel)") + (t <= game.states(f).tier).?(" - unlocked").|("")).txt))).merge), onClick)
 
         case u : Squad =>
-            showOverlay(overlayFitX(squadInfo(u)), onClick)
+            showOverlay(overlayScrollX(squadInfo(u)), onClick)
 
         case "map-info" =>
             showOverlay(overlayScrollX(Div(mapInfo, styles.legend)), onClick)
@@ -957,6 +998,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 line(Image("status:setup", styles.icon), "Set up: the weapon team can fire, not move") ~
                 line(Image("status:nofire", styles.icon), "Packed up: the weapon team can move, not fire") ~
                 line(Image("status:slow", styles.icon), "Slow: one CP less this round") ~
+                line(Image("status:transport", styles.icon), "Transport (the Building Boards' icon): on a vehicle, it carries an Infantry unit, drawn small on it; tap the vehicle for its passenger") ~
                 game.full.?(
                     line(Image("status:retreat", styles.icon), "Retreating: moves up to six hexes toward a Retreat Point (a Spawn Area hex, or next to the Major), and can't attack, spot, capture or spend CP until the round ends there") ~
                     line("▲".txt, "Facing: the side a Heavy Vehicle or set-up Weapon Team faces; a Weapon Team, and a fixed gun, fires only into the 120° in front, which is also a Heavy Vehicle's Frontal Armor (2 Defense Dice against AP from there)") ~
@@ -1037,7 +1079,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     override def info(self : |[Faction], aa : $[UserAction]) = {
         val ii = currentGame.info($, self, aa)
+        // a unit's menu open (its moves, all with the unit right after the faction): its info, as tapping it on the map picks its moves
+        val menu = aa./(_.unwrap).%(_.is[UnitMenuAction].not).collect { case a : Product if a.productArity > 1 => a.productElement(1) }.collect { case u : Squad => u }.distinct
         ii.any.??($(ZOption(Empty, Break)) ++ convertActions(self.of[Faction], ii)) ++
+            menu.single./(u => ZBasic(Break ~ Break, ("About " ~ u.elem).hh, () => { onClick(u) }).copy(clear = false)).$ ++
             tutorial.$(ZBasic(Break ~ Break, "Tutorial Lessons".hh, () => { onClick(TutorialLessonView(Tutorial.firstLesson(game))) }).copy(clear = false)) ++
             (tutorial && tutorialTipsHidden && currentGame.isOver.not).$(ZBasic(Break, "Show tutorial tips".hh, () => { hideTutorialTips(false) }).copy(clear = false)) ++
             $(ZBasic(Break ~ Break, "Building Boards".hh, () => { onClick(("board", self.|(game.setup.head))) }).copy(clear = false)) ++

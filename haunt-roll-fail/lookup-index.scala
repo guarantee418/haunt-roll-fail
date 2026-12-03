@@ -124,7 +124,15 @@ object LookupIndex {
         {
             import tactics._
             val src = sources(tactics.Meta)
-            (UnitType.all./(t => t -> t.faction) ++ UnitType.shared).foreach { case (t, f) => add("tactics", "unit", t.name, f.name + " unit", src.get("token:" + t.id + "-" + f.id)) }
+            // each unit's row of its Building Board (2026-12-03, asked for: the unit's graphics from the board), and its token
+            (UnitType.all./(t => t -> t.faction) ++ UnitType.shared).foreach { case (t, f) =>
+                val row = t.id + "-" + f.id
+                if (tactics.Meta.boardRows.contains(row))
+                    add("tactics", "unit", t.name, f.name + " Building Board, Tier " + t.tier, src.get("row:" + row))
+                add("tactics", "unit", t.name + tactics.Meta.boardRows.contains(row).??(" (token)"), f.name + " unit", src.get("token:" + row))
+            }
+            // the Transport icon of the Building Boards, drawn on a vehicle carrying a unit
+            add("tactics", "icon", "Transport", "Building Board icon", src.get("status:transport"))
             Commander.all.foreach(c => add("tactics", "commander", c.name, c.faction.name + " Commander", src.get("commander:" + c.id)))
             Brigade.all.foreach(b => add("tactics", "brigade", b.name, b.faction.name + " Lost Brigade", src.get(b.image)))
             Faction.all.foreach(f => 1.to(3).foreach(t => add("tactics", "board", f.name + " Tier " + t, "Building Board", src.get("board:" + Tiers.board(f, t)))))

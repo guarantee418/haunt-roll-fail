@@ -2294,7 +2294,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         val l = $[Elem]() ++
             (freeLeft(u) > 0).$(("Speed " + freeLeft(u)).txt) ++
             $((cp.getOrElse(u, 0) + "/" + cap(u) + " CP").txt) ++
-            setUp.contains(u).$("set up".txt)
+            setUp.contains(u).$("set up".txt) ++
+            passenger(u)./(p => ("carrying " + p.utype.name).txt).$ ++
+            carrier(u)./(v => ("aboard the " + v.utype.name).txt).$
         ("(" ~ l.join(", ") ~ ")").spn(styles.small)
     }
 

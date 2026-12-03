@@ -69,6 +69,7 @@ object Tutorial {
     def fu = Fuel.icon
     def vp = VP.icon
     def xp = XP.icon
+    def transport : Elem = Hint("Transport", Image("status:transport", styles.iconOnly, "Transport"))
 
     def p(e : Elem) : Elem = e.div(styles.tutorialText)
     def site(e : Elem) : Elem = ("On this site: ".hl ~ e).div(styles.tutorialText)(styles.tutorialSite)
@@ -104,6 +105,8 @@ object Tutorial {
             p("In the Maneuver phase each side has " ~ "four turns".hl ~ ", alternating. Each turn gives you " ~ "3 Command Points".hl ~ " (CP), to spend on any of your units. CP left at the end of a turn are lost."),
             p("One CP".hl ~ " moves a unit one hex, or sets up or packs up a weapon team. A unit can take at most 3 CP a round (2 if it is " ~ "Slow".hl ~ "). Some units have a Speed Die: one free CP each round."),
             p("Weapon Teams".hl ~ " (the Mortar Team, machine guns, anti-tank guns) move only " ~ "packed up".hl ~ " and fire only " ~ "set up".hl ~ ": plan a CP to set them up where they should fire."),
+            p("Transports".hl ~ " " ~ transport ~ " (the " ~ "Willys Jeep".hl ~ ", the " ~ "Kubelwagen".hl ~ ", the British Universal Carrier, the Soviet Scout Car, the OKW SWS Supply Truck, the Afrikakorps' SdKfz 250 Half-Track) carry one Infantry unit. For 1 CP, an Infantry unit next to its own empty transport " ~ "boards".hl ~ " it, and for 1 CP a passenger " ~ "leaves".hl ~ " to an empty hex next to it. While aboard it moves with the vehicle, can't be targeted, and still fires (a weapon team can't set up inside, so it doesn't); it is destroyed with the vehicle. Infantry may also spawn straight into an empty transport in your Spawn Area."),
+            site("A passenger is drawn small on its vehicle, which shows the " ~ transport ~ " icon. Tapping the vehicle says who it carries; tap that name for the passenger's own info."),
             p("Move to win the Damage phase: get in range of enemies, behind cover, and onto Control Points. Spread your CP: three units moved one hex each often do more than one unit moved three."),
         )),
         ("Damage: firing".txt, $(
@@ -230,6 +233,8 @@ object Tutorial {
                 has[PackUpAction].?("Pack up".hl ~ " lets it move, but it won't fire this round unless it sets up again. ").|(Empty) ~
                 has[HeavyMoveAction].?("A Heavy Vehicle moves forward or back and turns as it goes; keep its front, with its Frontal Armor, toward the enemy. ".txt).|(Empty) ~
                 has[AssaultAction].?("Assault".hl ~ " moves into an enemy's hex: the two fight at range 1 with no Cover, and the assaulting unit spends no more CP this round. ").|(Empty) ~
+                has[EmbarkAction].?("Board".hl ~ " (1 CP) puts this Infantry in its transport next to it: it rides along, can't be targeted, and fires from inside (a weapon team doesn't), but dies if the vehicle does. ").|(Empty) ~
+                has[DisembarkAction].?("Leave to".hl ~ " (1 CP) gets the passenger out to an empty hex next to its vehicle, where it can be targeted again, capture, Retreat and Assault. ").|(Empty) ~
                 has[RetreatAction].?("Retreat".hl ~ " (free) pulls the unit back toward a Retreat Point, out of the fight until the round ends: use it for a squad that would otherwise die. ").|(Empty) ~
                 has[DefensesAction].?("Barbed Wire".hl ~ " keeps enemy Infantry out of this hex, a " ~ "Tank Trap".hl ~ " keeps Vehicles out (1 CP). ").|(Empty) ~
                 "Cancel goes back to your units.").div)
