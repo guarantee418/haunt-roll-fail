@@ -266,6 +266,22 @@ for o, t, label in [('DenCentral', 'start-den', 'DEN'), ('GreatLakeCentral', 'st
     icon('ng_c_' + t.split('-')[-1], badge(im.crop(((w - m) // 2, (h - m) // 2, (w + m) // 2, (h + m) // 2)), label,
          GREEN if t.startswith('wild') else BROWN if t != 'start-lake' else SLATE), o)
 
+# COMPANY OF HEROES (2026-12-03, asked for: "use those official icons wherever you can, even the LFG bot"): the factions by their
+# emblems, keyed "pick:tactics:<faction>" for the Join menu and the posts (Lfg.clanShown), and the options by the Building Boards'
+# own symbols, as cut by tactics/tools/unit-rows.py (icon/) and the board's Transport icon (status/transport)
+T = W + '/tactics/images/'
+for f, e in [('US', 'us'), ('BR', 'british'), ('SU', 'soviet'), ('WM', 'wehrmacht'), ('OKW', 'okw'), ('DAK', 'dak')]:
+    icon('coh_' + e[:4], rounded(load(T + 'emblem/' + e + '.webp').resize((SIZE, SIZE), Image.LANCZOS), 22), 'pick:tactics:' + f)
+icon('coh_antiair', fit(T + 'icon/antiair.webp'), 'Planes')
+icon('coh_transport', fit(T + 'status/transport.webp'), 'TroopTransports')
+icon('coh_speed', fit(T + 'icon/speed.webp'), 'BlitzCubes')
+icon('coh_defense', fit(T + 'icon/defense.webp'), 'Barricades')
+icon('coh_veteran', fit(T + 'icon/veteran.webp'), 'DrawCommanders', 'ExpansionCommanders', 'ThirdPrintingCommanders')
+icon('coh_xp', fit(T + 'icon/xp.webp'), 'LostBrigades', 'ThirdPrintingBrigades')
+icon('coh_wrench', fit(T + 'icon/wrench.webp'), 'OptionalMapFeatures')
+icon('coh_capture', fit(T + 'icon/capture.webp'), 'FullGameRules')
+icon('coh_range', fit(T + 'icon/range.webp'), 'FirstGameRules')
+
 os.makedirs(OUT, exist_ok=True)
 for s, im in icons.items():
     assert len('hrf_' + s) <= 32, s

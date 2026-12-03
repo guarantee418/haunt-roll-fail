@@ -229,11 +229,17 @@ object Lfg {
     def clanShown(k : Kind, c : String) : String = k.picks.flatMap(_.random(c)) match {
         case Some((_, _, pool)) => "❓ (" + pool.size + ")"
         case None if k.picks.exists(_.colors) => Some(clanIcon(c).trim).filter(_.nonEmpty).getOrElse(clanLabel(k, c))
-        case None => k.picks.flatMap(_.side(c)).map(s => (if (s.emoji.isEmpty) "" else s.emoji + " ") + s.label).getOrElse(clanLabel(k, c))
+        case None => k.picks.flatMap(_.side(c)).map(s => sideEmoji(k, c).map(e => e + " ").getOrElse(if (s.emoji.isEmpty) "" else s.emoji + " ") + s.label).getOrElse(clanLabel(k, c))
     }
 
+    // a side's own picture as the bot's emoji, where the game has one (Company of Heroes' faction emblems, "pick:tactics:US" in icons.tsv;
+    // 2026-12-03), else its Unicode emoji
+    def sidePicture(k : Kind, c : String) = iconEmoji("pick:" + k.meta + ":" + c)
+    def sideEmoji(k : Kind, c : String) = sidePicture(k, c).map { case (n, id, a) => "<" + (if (a) "a" else "") + ":" + n + ":" + id + ">" }
+
     def clanIconField(k : Kind, c : String) = if (k.picks.exists(_.random(c).nonEmpty)) ",\"emoji\":{\"name\":\"❓\"}" else if (k.picks.exists(_.colors)) clanIconField0(c)
-        else k.picks.flatMap(_.side(c)).map(_.emoji).filter(_.nonEmpty).map(e => ",\"emoji\":{\"name\":" + json(e) + "}").getOrElse("")
+        else sidePicture(k, c).map { case (n, id, a) => ",\"emoji\":{\"id\":" + json(id) + ",\"name\":" + json(n) + ",\"animated\":" + a + "}" }.getOrElse(
+            k.picks.flatMap(_.side(c)).map(_.emoji).filter(_.nonEmpty).map(e => ",\"emoji\":{\"name\":" + json(e) + "}").getOrElse(""))
     def clanIconField0(c : String) = clanEmoji(c).map { case (n, id, a) => ",\"emoji\":{\"id\":" + json(id) + ",\"name\":" + json(n) + ",\"animated\":" + a + "}" }.getOrElse("")
 
     def clanLabel(k : Kind, c : String) = k.picks.flatMap(_.random(c)) match {

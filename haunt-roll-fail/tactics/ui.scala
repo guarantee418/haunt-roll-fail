@@ -136,10 +136,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     // the heart takes the colour the Building Boards print it in for the unit's kind (their G, Y, R and P): green Infantry, yellow
     // Light Vehicles (and planes), red Heavy Vehicles, purple Emplacements (Gman, 2026-12-01: the game's own icons wherever they can be)
     def heartColor(k : Kind) = k match {
-        case LightVehicle | Plane => "#f6ba0c"
-        case HeavyVehicle => "#c60606"
-        case Emplacement => "#64246c"
-        case _ => "#3f7e00"
+        case LightVehicle | Plane => "heart-y"
+        case HeavyVehicle => "heart-r"
+        case Emplacement => "heart-p"
+        case _ => "heart-g"
     }
 
     def statImage(health : Int, max : Int, cpLeft : Option[Int], speed : Option[Int], heart : String, bg : String) = {
@@ -163,21 +163,14 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             g.fillStyle = bg
             g.fillRect(x0 - 12, 6, w, 60)
 
-            // the heart
-            val hx = x0 + 22
-            g.beginPath()
-            g.moveTo(hx, 58)
-            g.bezierCurveTo(hx - 4, 53, hx - 22, 42, hx - 22, 27)
-            g.bezierCurveTo(hx - 22, 13, hx - 6, 11, hx, 22)
-            g.bezierCurveTo(hx + 6, 11, hx + 22, 13, hx + 22, 27)
-            g.bezierCurveTo(hx + 22, 42, hx + 4, 53, hx, 58)
-            g.closePath()
-            // a light rim, as the boards print it on parchment and the label is in the faction's colour
-            g.lineWidth = 6
-            g.strokeStyle = "#f3eee2"
-            g.stroke()
-            g.fillStyle = heart
-            g.fill()
+            // the heart, the Building Board's own, cut out of its parchment (unit-rows.py hearts), with a light rim as the boards print it
+            // on parchment and the label is in the faction's colour
+            g.save()
+            g.shadowColor = "#f3eee2"
+            g.shadowBlur = 6
+            g.drawImage(img("icon:" + heart + "-bare"), x0, 14, 44, 41)
+            g.drawImage(img("icon:" + heart + "-bare"), x0, 14, 44, 41)
+            g.restore()
             g.fillStyle = "#f3eee2"
             g.fillText(hs, x0 + 50, 38)
 
@@ -668,7 +661,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         // the mines (3rd printing Commanders): the die left, in a corner of its hex
         game.mines.foreach { case (h, (_, d)) =>
-            structures.add(Sprite($(ImageRect(new RawImage(img("dmg:" + d.id)), Rectangle(-24, -24, 48, 48), 1.0)), $))(Board.x(h) - 60, Board.y(h) + 55)
+            structures.add(Sprite($(ImageRect(new RawImage(img("icon:" + d.id)), Rectangle(-24, -24, 48, 48), 1.0)), $))(Board.x(h) - 60, Board.y(h) + 55)
         }
 
         game.barricades.foreach { case (h, e) =>
@@ -692,10 +685,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             val scale = size * 0.0042
             val hp = ImageRect(statImage(game.health(u), game.maxHealth(u), cpLeft, speed, heartColor(u.utype.kind), u.faction.color), Rectangle(-cw * scale / 2, size * 0.22, cw * scale, 72 * scale), 0.95)
             val st = $[ImageRect]() ++
-                game.pinned.contains(u).$(ImageRect(new RawImage(img("status:pinned")), Rectangle(-size / 2, -size / 2, size * 0.32, size * 0.32), 1.0)) ++
-                (game.setsUp(u) && passenger.not).$(ImageRect(new RawImage(img(game.setUp.contains(u).?("status:setup").|("status:nofire"))), Rectangle(size * 0.18, -size / 2, size * 0.32, size * 0.32), 1.0)) ++
-                game.noFire.contains(u).$(ImageRect(new RawImage(img("status:nofire")), Rectangle(size * 0.18, -size / 2, size * 0.32, size * 0.32), 1.0)) ++
-                game.slowed.get(u).has(game.round).$(ImageRect(new RawImage(img("status:slow")), Rectangle(-size / 2, size * 0.18, size * 0.32, size * 0.32), 1.0)) ++
+                game.pinned.contains(u).$(ImageRect(new RawImage(img("icon:pinned")), Rectangle(-size / 2, -size / 2, size * 0.32, size * 0.32), 1.0)) ++
+                (game.setsUp(u) && passenger.not).$(ImageRect(new RawImage(img(game.setUp.contains(u).?("status:setup").|("icon:nofire"))), Rectangle(size * 0.18, -size / 2, size * 0.32, size * 0.32), 1.0)) ++
+                game.noFire.contains(u).$(ImageRect(new RawImage(img("icon:nofire")), Rectangle(size * 0.18, -size / 2, size * 0.32, size * 0.32), 1.0)) ++
+                game.slowed.get(u).has(game.round).$(ImageRect(new RawImage(img("icon:slow")), Rectangle(-size / 2, size * 0.18, size * 0.32, size * 0.32), 1.0)) ++
                 game.retreating.contains(u).$(ImageRect(new RawImage(img("status:retreat")), Rectangle(size * 0.18, size * 0.18, size * 0.32, size * 0.32), 1.0)) ++
                 // a vehicle carrying a passenger: the Transport icon of the Building Boards
                 game.passenger(u).any.$(ImageRect(new RawImage(img("status:transport")), Rectangle(-size / 2 - size * 0.06, -size * 0.17, size * 0.34, size * 0.34), 1.0)) ++
@@ -1014,6 +1007,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         Div("Each unit can take 3 CP (Command Points) a round: 1 CP moves it a hex. It fires at the end of the round, in the Damage phase, at an enemy in range that your side can see (2 hexes, more with an eye symbol).".txt, styles.small)
     }
 
+    // the heart of the Building Boards for a kind of unit (icon/)
     def squadInfo(u : Squad) : Elem = {
         val t = u.utype
         val f = u.faction
@@ -1040,34 +1034,35 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         Div(u.elem ~ " " ~ ("(" + f.name + ")").spn(styles.small)) ~
         picture ~
         where ~
-        Div(t.kind.elem ~ ", health " ~ game.health.get(u)./(_.hl).|(t.health.hl) ~ "/" ~ game.maxHealth(u).hl ~ ", range " ~ ((t.minRange > 1).??(t.minRange + "-") + game.rangeOf(u)).hl ~ ", sight " ~ game.sightOf(u).hl ~
-            (game.defenseOf(u) > 0).?((", " + game.defenseOf(u) + " Defense " + (game.defenseOf(u) > 1).?("Dice").|("Die")).txt).|(Empty) ~
-            (game.speedOf(u) > 0).?((", " + game.speedOf(u) + " Speed " + (game.speedOf(u) > 1).?("Dice").|("Die")).txt).|(Empty)) ~
+        // with the Building Boards' symbols (icon/; 2026-12-03)
+        Div(Image("icon:" + heartColor(t.kind), styles.icon, "") ~ t.kind.elem ~ ", health " ~ game.health.get(u)./(_.hl).|(t.health.hl) ~ "/" ~ game.maxHealth(u).hl ~ ", " ~ Image("icon:range", styles.icon, "") ~ "range " ~ ((t.minRange > 1).??(t.minRange + "-") + game.rangeOf(u)).hl ~ ", " ~ Image("icon:sight", styles.icon, "") ~ "sight " ~ game.sightOf(u).hl ~
+            (game.defenseOf(u) > 0).?(", ".txt ~ Image("icon:defense", styles.icon, "") ~ (game.defenseOf(u) + " Defense " + (game.defenseOf(u) > 1).?("Dice").|("Die")).txt).|(Empty) ~
+            (game.speedOf(u) > 0).?(", ".txt ~ Image("icon:speed", styles.icon, "") ~ (game.speedOf(u) + " Speed " + (game.speedOf(u) > 1).?("Dice").|("Die")).txt).|(Empty)) ~
         Div("Attack " ~ game.attacksOf(u)./(a => a.icon ~ (game.full && game.fixedGun(u, a)).?("(fixed)".spn(styles.small)).|(Empty)).merge) ~
         ups.any.?(Div("Upgrades: " ~ ups./(_.elem).comma)).|(Empty) ~
         // a transport and its passenger
-        t.transport.?(game.passenger(u)./(p => Div(Image("status:transport", styles.icon) ~ "Carrying " ~ link(p) ~ " (tap for its info)")).|(
-            game.carries(u).?(Div(Image("status:transport", styles.icon) ~ "Transport: carries one " + t.is[TroopTransport].?("Vehicle or Infantry unit").|("Infantry unit") + ", empty now")).|(Div(Image("status:transport", styles.icon) ~ "Transport, but carries no one now")))).|(Empty) ~
-        game.carrier(u)./(v => Div(Image("status:transport", styles.icon) ~ "Aboard " ~ link(v) ~ " (tap for its info)") ~
+        t.transport.?(game.passenger(u)./(p => Div(Image("status:transport", styles.icon, "") ~ "Carrying " ~ link(p) ~ " (tap for its info)")).|(
+            game.carries(u).?(Div(Image("status:transport", styles.icon, "") ~ ("Transport: carries one " + t.is[TroopTransport].?("Vehicle or Infantry unit").|("Infantry unit") + ", empty now"))).|(Div(Image("status:transport", styles.icon, "") ~ "Transport, but carries no one now")))).|(Empty) ~
+        game.carrier(u)./(v => Div(Image("status:transport", styles.icon, "") ~ "Aboard " ~ link(v) ~ " (tap for its info)") ~
             note("A passenger moves with its vehicle and can't be targeted, but is destroyed with it. It " ~ (game.weaponTeam(u).?("can't set up inside, so it doesn't fire").|("fires from inside")) ~
                 ", and can't capture, Retreat, Assault or build. For 1 CP it leaves to an empty hex next to the vehicle.")).|(Empty) ~
         // its state this round
-        game.pinned.contains(u).?(Div(Image("status:pinned", styles.icon) ~ "Pinned".hl ~ ": can't attack, neutralize or capture this round")).|(Empty) ~
-        game.slowed.get(u).has(game.round).?(Div(Image("status:slow", styles.icon) ~ "Slow".hl ~ ": " ~ game.cap(u).hl ~ " CP at most this round")).|(Empty) ~
-        (game.setsUp(u) && passenger.not).?(Div(Image(game.setUp.contains(u).?("status:setup").|("status:nofire"), styles.icon) ~ game.setUp.contains(u).?("Set up".hl ~ ": fires, can't move").|("Packed up".hl ~ ": moves, can't fire"))).|(Empty) ~
+        game.pinned.contains(u).?(Div(Image("icon:pinned", styles.icon) ~ "Pinned".hl ~ ": can't attack, neutralize or capture this round")).|(Empty) ~
+        game.slowed.get(u).has(game.round).?(Div(Image("icon:slow", styles.icon) ~ "Slow".hl ~ ": " ~ game.cap(u).hl ~ " CP at most this round")).|(Empty) ~
+        (game.setsUp(u) && passenger.not).?(Div(Image(game.setUp.contains(u).?("status:setup").|("icon:nofire"), styles.icon) ~ game.setUp.contains(u).?("Set up".hl ~ ": fires, can't move").|("Packed up".hl ~ ": moves, can't fire"))).|(Empty) ~
         game.facing.get(u)./(e => Div("Facing " ~ Facing.elem(e))).|(Empty) ~
-        game.camouflaged(u).?(Div("Camouflage".hl ~ ": seen only from next to it, or by a unit that spots Camouflage")).|(Empty) ~
-        game.spotsCamo(u).?(Div("Spots Camouflage".hl)).|(Empty) ~
-        game.reinforces(u).?(Div("Reinforce".hl ~ ": heals the Infantry next to it in the Supply phase")).|(Empty) ~
-        (t.wrenches > 0).?(Div("Wrench".hl ~ ": builds Sandbags" ~ game.full.?(", Barbed Wire and Tank Traps").|("") ~ " for 1 CP")).|(Empty) ~
-        game.hasSplash(u).?(Div("HE Splash".hl ~ ": its HE hits the target hex and every hex around it")).|(Empty) ~
+        game.camouflaged(u).?(Div(Image("icon:camouflage", styles.icon) ~ "Camouflage".hl ~ ": seen only from next to it, or by a unit that spots Camouflage")).|(Empty) ~
+        game.spotsCamo(u).?(Div(Image("icon:spots-camo", styles.icon) ~ "Spots Camouflage".hl)).|(Empty) ~
+        game.reinforces(u).?(Div(Image("icon:reinforce", styles.icon) ~ "Reinforce".hl ~ ": heals the Infantry next to it in the Supply phase")).|(Empty) ~
+        (t.wrenches > 0).?(Div(Image("icon:wrench", styles.icon) ~ "Wrench".hl ~ ": builds Sandbags" ~ game.full.?(", Barbed Wire and Tank Traps").|("") ~ " for 1 CP")).|(Empty) ~
+        game.hasSplash(u).?(Div(Image("icon:splash", styles.icon) ~ "HE Splash".hl ~ ": its HE hits the target hex and every hex around it")).|(Empty) ~
         (game.full && t.retreatPoint).?(Div("Retreat Point".hl ~ ": Infantry may Retreat to the hexes next to it")).|(Empty) ~
         game.retreating.contains(u).?(Div(Image("status:retreat", styles.icon) ~ "Retreating".hl)).|(Empty) ~
         game.stance.contains(u).?(Div("Defensive Stance".hl ~ ": Heavy Cover this round")).|(Empty) ~
         game.noFire.contains(u).?(Div("No-Fire Capture mode".hl ~ ": captures, doesn't fire (1 CP to switch back)")).|(Empty) ~
         u.utype.strafing.?(Div("Strafing Fire".hl ~ ": its damage may also go, in full, to a second unit next to its target")).|(Empty) ~
         (u.utype.tierBuilding > 0).?(Div("Tier Building".hl ~ ": its Tier's units may spawn next to it, with Slow (Double Slow if already Slow) their first round")).|(Empty) ~
-        game.hullDown.contains(u).?(Div("Hull Down".hl ~ ": 2 Defense Dice until it moves")).|(Empty) ~
+        game.hullDown.contains(u).?(Div(Image("icon:defense", styles.icon) ~ "Hull Down".hl ~ ": 2 Defense Dice until it moves")).|(Empty) ~
         game.assaults.get(u)./(d => Div("Assaulting " ~ d.elem)).|(Empty) ~
         (h.any && game.cp.getOrElse(u, 0) > 0).?(note(("Spent " + game.cp(u) + " CP this round").txt)).|(Empty) ~
         Div(rowLegend(u), styles.legend)
@@ -1115,20 +1110,39 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 Res.points./(r => line(r.icon, r.name + ": stockpile, and income each round")).merge ~
                 line(XP.icon, "Experience: 1 a round, 1 for each enemy unit you hurt, 1 for each of your units lost") ~
                 $(AI, AP, HE, Flame)./(d => line(d.icon, d.name + " damage")).merge ~
-                line("💚💛❤️💜".txt, "Health, under each unit: what it has left of its most; the heart green for Infantry, yellow for Light Vehicles, red for Heavy Vehicles, purple for Emplacements") ~
+                line($("heart-g", "heart-y", "heart-r", "heart-p")./(h => Image("icon:" + h, styles.icon)).merge, "Health, under each unit: what it has left of its most; the heart green for Infantry, yellow for Light Vehicles, red for Heavy Vehicles, purple for Emplacements") ~
                 line("🟨".txt, "CP, beside the health in the Maneuver Phase: how many more the unit may take this round (3, 4 for Ranger Riflemen, one less with Slow), grayed out at 0") ~
                 line(Image("face:facespeed", styles.icon), "Speed Dice, beside the CP: free moves the unit may still take this round, before any CP (the Spent face once used)") ~
-                line(Image("status:pinned", styles.icon), "Pinned (by a machine gun): can't attack, neutralize or capture this round") ~
+                line(Image("icon:pinned", styles.icon), "Pinned (by a machine gun): can't attack, neutralize or capture this round") ~
                 line(Image("status:setup", styles.icon), "Set up: the weapon team can fire, not move") ~
-                line(Image("status:nofire", styles.icon), "Packed up: the weapon team can move, not fire") ~
-                line(Image("status:slow", styles.icon), "Slow: one CP less this round") ~
-                line(Image("status:transport", styles.icon), "Transport (the Building Boards' icon): on a vehicle, it carries an Infantry unit, drawn small on it; tap the vehicle for its passenger") ~
+                line(Image("icon:nofire", styles.icon), "Packed up: the weapon team can move, not fire (the boards' Weapon Team mark: it must set up to fire)") ~
+                line(Image("icon:slow", styles.icon), "Slow: one CP less this round") ~
+                line(Image("status:transport", styles.icon, ""), "Transport (the Building Boards' icon): on a vehicle, it carries an Infantry unit, drawn small on it; tap the vehicle for its passenger") ~
                 game.full.?(
                     line(Image("status:retreat", styles.icon), "Retreating: moves up to six hexes toward a Retreat Point (a Spawn Area hex, or next to the Major), and can't attack, spot, capture or spend CP until the round ends there") ~
                     line("▲".txt, "Facing: the side a Heavy Vehicle or set-up Weapon Team faces; a Weapon Team, and a fixed gun, fires only into the 120° in front, which is also a Heavy Vehicle's Frontal Armor (2 Defense Dice against AP from there)") ~
-                    line(Image("status:splash", styles.icon), "HE Splash: the HE dice hit every unit the attacker's team sees in the target hex and around it, allies too")
+                    line(Image("icon:splash", styles.icon), "HE Splash: the HE dice hit every unit the attacker's team sees in the target hex and around it, allies too")
                 ).|(Empty) ~
                 line(Image("status:flag-us", styles.icon), "Control Point held") ~
+                // the Building Boards' other symbols, used in the log, menus and unit info (2026-12-03)
+                Div("Building Board symbols".hlb) ~
+                line(Image("icon:he-indirect", styles.icon), "Indirect High Explosive: fired over Buildings") ~
+                line(Image("icon:range", styles.icon), "Range: one target for each hex it fires") ~
+                line(Image("icon:sight", styles.icon), "Sight: how far the unit sees (an eye on an upgrade, 1 hex more)") ~
+                line(Image("icon:defense", styles.icon), "Defense Die: one more die to block damage") ~
+                line(Image("icon:speed", styles.icon), "Speed Die: a free move each round") ~
+                line(Image("icon:wrench", styles.icon), "Wrench: builds defenses for 1 CP and repairs a vehicle next to it in the Supply phase") ~
+                line(Image("icon:capture", styles.icon), "Capture: a vehicle that can capture Control Points") ~
+                line(Image("icon:reinforce", styles.icon), "Reinforce: heals the Infantry next to it in the Supply phase") ~
+                line(Image("icon:veteran", styles.icon), "Veteran: an upgrade that makes the unit Reinforce") ~
+                line(Image("icon:camouflage", styles.icon), "Camouflage: seen only from right next to it") ~
+                line(Image("icon:spots-camo", styles.icon), "Spots Camouflage: sees Camouflaged enemies") ~
+                line(Image("icon:health-up", styles.icon), "More health") ~
+                line(Image("icon:range-up", styles.icon) ~ Image("icon:sight-range", styles.icon), "More range; more sight and range") ~
+                line(Image("icon:antiair", styles.icon), "Anti-air: may fire at planes") ~
+                line(Image("icon:turreted", styles.icon) ~ Image("icon:fixed", styles.icon), "A turret, firing any way; a fixed gun, firing ahead") ~
+                line(Image("icon:no-bldg", styles.icon) ~ Image("icon:no-trans", styles.icon), "Can't set up in Buildings; can't set up in a transport") ~
+                line(XP.icon, "The gold medal: an upgrade bought with Experience; the red Munitions circle: one bought with Munitions") ~
                 Div("Hex colors".hlb) ~
                 game.setup./(f => line(Image("hex-spawn-" + f.id, styles.icon), "Spawn Area of the " + f.name + " (tinted in its color): where its units come onto the map" + game.full.??(", and its Retreat Points"))).merge ~
                 line(Image("hex-select", styles.icon), "Outlined pale yellow: a hex you can pick for the choice on offer (doubled for the one you point at or the one the log line names)") ~

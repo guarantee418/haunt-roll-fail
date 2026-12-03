@@ -317,6 +317,12 @@ object Meta extends MetaGame { mmm =>
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "row", "row:", "webp", lzy = Laziness.OnDemand)(
         boardRows./(ImageAsset(_))
     ) ::
+    // the boards' symbols on cream tiles, used across the game (the log, menus, unit info, the map's markers; tools/unit-rows.py; 2026-12-03)
+    ConditionalAssetsList((factions : $[F], options : $[O]) => true, "icon", "icon:", "webp")(
+        $("ai", "ap", "he", "flame", "he-indirect", "pinned", "slow", "nofire", "splash", "camouflage", "spots-camo", "defense", "wrench", "capture", "speed",
+            "reinforce", "veteran", "sight", "sight-range", "range", "range-up", "health-up", "antiair", "no-bldg", "no-trans", "xp", "heart-g", "heart-y",
+            "heart-r", "heart-p", "heart-g-bare", "heart-y-bare", "heart-r-bare", "heart-p-bare", "turreted", "fixed")./(ImageAsset(_))
+    ) ::
     // the boards' symbols, read out under the row (tools/unit-rows.py)
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "glyph", "glyph:", "webp", lzy = Laziness.OnDemand)(
         $("antiair", "atk-ai", "atk-ap", "atk-flame", "atk-he-indirect", "atk-he", "camouflage", "capture", "cost-fuel", "cost-mp", "defense", "fixed",
