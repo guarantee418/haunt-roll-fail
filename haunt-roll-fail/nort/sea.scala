@@ -531,6 +531,7 @@ object SeaExpansion extends Expansion {
         case RaidUpgradeAction(f, c, u, then) =>
             f.upgrades = f.upgrades.diff($(u))
             f.draw = u +: f.draw
+            f.taken :+= u
             f.log("put", u, "on top of their draw pile with", c)
             Then(then)
 

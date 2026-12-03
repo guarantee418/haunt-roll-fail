@@ -194,6 +194,8 @@ object CardsExpansion extends Expansion {
             f.log(($("took", c) ++ how :+ "and placed it on top of their draw pile") : _*)
         }
 
+        f.taken :+= c
+
         FameGainsExpansion.taken(f, c)
         FameUpgradesExpansion.taken(f, c)
     }

@@ -150,6 +150,9 @@ class FactionState(val faction : Faction)(implicit game : Game) {
 
     var upgrades : $[Card] = $
 
+    // The Development cards, Achievements and clan upgrades taken, in order (display only: CardsTaken, rebuilt by replaying)
+    var taken : $[Card] = $
+
     // Cards drawn by a card effect, before choosing what to keep
     var drawn : $[Card] = $
 
@@ -439,6 +442,8 @@ case class ActiveCards(f : Faction)
 case class LoreTree(f : Faction)
 // A card of a pile shown full screen, and the pile to go back to (DiscardPile, ActiveCards, LoreTree)
 case class PileCard(card : Card, back : Any)
+// Tapping a clan's fame in its panel: the Development cards, Achievements and clan upgrades it took (with Alternative fame gains, then that view)
+case class CardsTaken(f : Faction)
 // Tapping Dragon Clan's Sacrificial Pyre in its panel shows it full size
 case object PyreView
 // Tapping Ox Clan's Ancestral Equipment tokens in its panel shows all seven, what each does and where it is
@@ -2160,6 +2165,7 @@ object CommonExpansion extends Expansion {
             f.gain(LionExpansion.upgradeResource(f), -game.upgradeCost(f))
             f.upgrades = f.upgrades.diff($(u))
             f.hand :+= u
+            f.taken :+= u
 
             f.log("upgraded to", u, "for", game.upgradeCost(f).hl, LionExpansion.upgradeResource(f), game.robotos(f).?("(Robotos)".hl).|(Empty))
 
@@ -2191,6 +2197,7 @@ object CommonExpansion extends Expansion {
         case PickCardAction(f, c) =>
             game.display = game.display.diff($(c))
             f.draw = c +: f.draw
+            f.taken :+= c
 
             f.log("took", c, "and placed it on top of their draw pile")
 
