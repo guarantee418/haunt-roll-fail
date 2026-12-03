@@ -323,7 +323,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     def godOption(g : God) : Elem = g.elem ~ bids.get(g)./{ case (m, n) => (" (" ~ m.f.elem ~ " offered " ~ n.hl ~ ")").spn(styles.small) }.|(Empty)
 
-    def payNote(f : Faction, n : Int) : Elem = (payment(f, n) != n).?((" (pays " + payment(f, n) + " with Priests)").spn(styles.small)).|(Empty)
+    def payNote(f : Faction, n : Int) : Elem = (payment(f, n) != n).?((" (you pay " + payment(f, n) + " GP, with " + f.priests + " Priest" + (f.priests > 1).??("s") + ")").spn(styles.small)).|(Empty)
 
     def costNote(n : Int) : Elem = (n == 0).?(" (free)".txt).|(" for " ~ n.hl ~ " GP")
 
