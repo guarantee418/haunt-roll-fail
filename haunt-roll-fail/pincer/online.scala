@@ -115,3 +115,9 @@ object Jests {
         }
     }
 }
+
+// every new game (2026-12-02, the designer's "Map to Victory" sheet): the seals to win depend on the player count, 7, 6 or 5
+case object SealsByPlayers extends GameOption with ToggleOption {
+    val group = "Royal Seals".txt
+    def valueOn = "7, 6 or 5 seals win by player count".txt
+}

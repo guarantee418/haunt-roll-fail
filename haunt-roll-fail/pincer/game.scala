@@ -207,7 +207,10 @@ object Seal {
     val all = $[Seal]() ++ societies ++ companies ++ badges
     def company(r : Resource) = companies.%(_.resource == r).only
     def badge(k : Kind) = badges.%(_.kind == k).only
+    // the rulebook draft's 8; games with the hidden SealsByPlayers (every new game, 2026-12-02, from the "Map to Victory" sheet) need
+    // 7 with 2 players, 6 with 3 and 5 with 4
     val toWin = 8
+    def toWin(players : Int) : Int = 9 - players
 }
 
 case class War(declarer : Faction, target : Faction, boar : Boolean) extends Record {
@@ -939,7 +942,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         }
     }
 
-    def winners = factions.%(f => sealsOf(f).num >= Seal.toWin)
+    def sealsToWin = options.has(SealsByPlayers).?(Seal.toWin(setup.num)).|(Seal.toWin)
+    def winners = factions.%(f => sealsOf(f).num >= sealsToWin)
 
     def loggedPerform(action : Action, soft : Void) : Continue = {
         val c = performInternal(action, soft)
