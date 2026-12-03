@@ -160,7 +160,7 @@ are in the Claude Doc "Pincer Leaders and Lore: design proposal".
 
 - **Draft.** One more Leader and one more Lore than players are laid out face up. Setup is a snake draft of three passes in seating
   order (first to last, last to first, first to last): on each turn a player takes a Leader, takes a Lore or places their starting
-  colony and musketeer, whichever they haven't done yet. The player who placed last takes the first turn.
+  colony and musketeer, whichever they haven't done yet. The player with the last turn of the third pass takes the first turn.
 - **Start.** A Leader's start is applied once the player has both the Leader and a placed colony. De Ruyter's frigate goes on a free
   water hex next to the colony, so he can be taken only before placing or with such a hex; Wade's free road starts at the colony.
 - **Leaders.** Champlain: a colony costs 2 Lumber, Stone, Iron, Wheat. De Ruyter: frigates move 3. Vauban: a fort costs 2 Stone and

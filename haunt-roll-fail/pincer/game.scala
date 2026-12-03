@@ -435,7 +435,6 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def leadersAndLore = options.has(LeadersAndLoreOption)
     var leaderRow = $[Leader]()
     var loreRow = $[Lore]()
-    var lastPlaced : |[Faction] = None
     var wadeUsed = false
     var hayUsed = Set[Faction]()
     var flintUsed = false
@@ -1031,8 +1030,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             case SetupPlaceAction(n) if leadersAndLore =>
                 val k = setup.num
                 if (n >= 3 * k) {
-                    val first = lastPlaced.|(setup.last)
-                    log(first, "placed last and takes the first turn")
+                    // the last in the third pass (a forward pass) plays first
+                    val first = setup.last
+                    log(first, "had the last turn of the draft and takes the first turn")
                     Milestone(TurnStartAction(first))
                 }
                 else {
@@ -1126,7 +1126,6 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 val u = supply(f, Musketeer).head
                 pos += u -> h
                 f.placed = true
-                lastPlaced = |(f)
                 log(f, "placed a Colony and", Musketeer, "in", h)
                 if (f.leader.any)
                     LeaderStartAction(f, n)

@@ -26,7 +26,7 @@ case object LeadersAndLoreOption extends GameOption with ToggleOption {
     def valueOn = "Leaders and Lore".hl
     override val explain = $[Elem](
         "Fan module (not the designer's). Each player drafts one historical Leader, with a different start and a lasting ability, and one Lore card, a lasting edge.".txt,
-        "Setup is a snake draft of three passes: on each turn a player takes a Leader, takes a Lore or places their colony, whichever they haven't done yet. One more Leader and Lore than players are laid out. The last to place their colony takes the first turn.".txt,
+        "Setup is a snake draft of three passes: on each turn a player takes a Leader, takes a Lore or places their colony, whichever they haven't done yet. One more Leader and Lore than players are laid out. The player with the last turn of the third pass takes the first turn.".txt,
     )
 }
 
