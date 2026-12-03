@@ -1381,6 +1381,10 @@ server. No session can reach the server, and none needs to.
   Northgard, Pincer and Company of Heroes forums' own): the winners congratulated and mentioned when they can be pinged, then every seat's
   faction and final score, winners first, each led by its faction's or clan's emoji (2026-11-25, asked for) (`TurnPings.finished`); the tournament change `final-scores <game> ...` posts it again, or for a game that ended before. A tournament table's game is left out, as `Tournament.reported`
   congratulates it.
+- Announcements can carry pictures (2026-12-03, asked for: the Pincer Leaders and Lore cards): a line `image: <path>` in an
+  `announcements/<name>.md` (a picture `/art` serves, so one `webp2/lfg/cards.tsv` lists, e.g. `image: pincer/images/leader/wade.webp`)
+  puts it under its message as an embed, in grids of four, eight to a message (`posts` and `embeds` in `good-game/Announce.scala`).
+  New cards go in the list through `hrf.LookupIndex` (`lookup-index.scala`; the Leaders and Lore were added then).
 - General Announcements (2026-11-26, asked for): a webhook in the server's #announcements channel (General category, above #welcome), named
   "General Announcements" with a scroll picture, that posts each announcement under the next of four names from Samson's riddle, in turn, each
   with its own picture: Eater to Eat, Sweeter than Honey, Strength became Sweet, Stronger than a Lion (a sun, Judges 5:31; a fist before 2026-11-26) (`good-game/Announce.scala`; pictures
