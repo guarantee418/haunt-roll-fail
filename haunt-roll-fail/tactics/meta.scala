@@ -254,6 +254,9 @@ object Meta extends MetaGame { mmm =>
     val start = StartAction(gaming.version)
 
     // the units with a row on the Building Boards ("<unit>-<faction>"), the others coming from Commanders and Lost Brigades
+    // the board symbols written with each number (tools/unit-rows.py), up to the number given
+    val glyphNumbers = Map("heart-g" -> 12, "heart-y" -> 12, "heart-r" -> 12, "heart-p" -> 12, "cost-mp" -> 8, "cost-fuel" -> 8, "mun" -> 6, "xp" -> 6)
+
     val boardRows = $("riflemen-us", "us-mortar-us", "jeep-us", "fifty-cal-us", "at-gun-us", "greyhound-us", "major-us", "sherman-us", "wolverine-us",
         "grenadiers-wehrmacht", "mg42-wehrmacht", "kubelwagen-wehrmacht", "panzer-grenadiers-wehrmacht", "wm-mortar-wehrmacht", "sdkfz-222-wehrmacht",
         "ostwind-wehrmacht", "panzer-iv-wehrmacht", "brummbar-wehrmacht",
@@ -313,6 +316,13 @@ object Meta extends MetaGame { mmm =>
     // each unit's row of its Building Board, shown when the unit is tapped (tools/unit-rows.py)
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "row", "row:", "webp", lzy = Laziness.OnDemand)(
         boardRows./(ImageAsset(_))
+    ) ::
+    // the boards' symbols, read out under the row (tools/unit-rows.py)
+    ConditionalAssetsList((factions : $[F], options : $[O]) => true, "glyph", "glyph:", "webp", lzy = Laziness.OnDemand)(
+        $("antiair", "atk-ai", "atk-ap", "atk-flame", "atk-he-indirect", "atk-he", "camouflage", "capture", "cost-fuel", "cost-mp", "defense", "fixed",
+            "health-up", "heart-g", "heart-p", "heart-r", "heart-y", "mun", "no-bldg", "no-trans", "nofire", "pinned", "range-min", "range-up", "range",
+            "reinforce", "sight-range", "sight", "slow", "speed", "splash", "spots-camo", "turreted", "veteran", "wrench", "xp")./(ImageAsset(_)) ++
+        glyphNumbers.$./~{ case (n, k) => 1.to(k)./(i => ImageAsset(n + "-" + i)) }
     ) ::
     $)
 

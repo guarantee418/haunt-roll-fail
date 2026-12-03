@@ -891,6 +891,129 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     // what a unit is: its row of its Building Board (or the Commander or Lost Brigade card that brings it), its stats, upgrades and
     // state; a vehicle names its passenger and a passenger its vehicle, each tappable for the other's info
+    // the unit's Building Board row read symbol by symbol, for a player who has never seen one (2026-12-03, asked for as a
+    // "hieroglyphic translator"): the board's own symbols (glyph/, cut by tools/unit-rows.py) beside what each means
+    def rowLegend(u : Squad) : Elem = {
+        val t = u.utype
+        def g(n : String) : Elem = Image("glyph:" + n, styles.glyph)
+        // a symbol with its number written in, as printed (the bare symbol past the numbers cut)
+        def gn(n : String, k : Int) : Elem = g((k >= 1 && k <= Meta.glyphNumbers(n)).?(n + "-" + k).|(n))
+        def line(i : Elem, e : Elem) : Elem = Div(Span(i, styles.glyphBox) ~ Span(e), styles.glyphLine)
+        def head(s : String) : Elem = Div(s.hlb, styles.glyphHead)
+
+        val heart = t.kind @@ {
+            case Infantry => "heart-g"
+            case LightVehicle | Plane => "heart-y"
+            case HeavyVehicle => "heart-r"
+            case Emplacement => "heart-p"
+        }
+        val kindText = t.kind @@ {
+            case Infantry => "soldiers on foot"
+            case LightVehicle => "a fast, lightly armored vehicle"
+            case HeavyVehicle => "a tank or other armored vehicle"
+            case Emplacement => "a fixed gun or post that never moves"
+            case Plane => "an aircraft"
+        }
+
+        def dmgText(a : Attack) : String = a.dmg @@ {
+            case AI => "Anti-Infantry (AI), the soldier: best against Infantry."
+            case AP => "Armor Piercing (AP), the tank: best against vehicles."
+            case HE => "High Explosive (HE), the blast: hurts almost anything, but it is rolled on the white die: a green face deals 2, a black face 1, a red face misses."
+            case Flame => "Flame, the fire: burns Infantry and Buildings, and no Defense Die can stop it; Heavy Vehicles ignore it."
+        }
+        def attackGlyph(a : Attack) = a.dmg @@ {
+            case AI => "atk-ai"
+            case AP => "atk-ap"
+            case HE => a.indirect.?("atk-he-indirect").|("atk-he")
+            case Flame => "atk-flame"
+        }
+
+        // the glyph and plain words for an upgrade
+        def effectGlyph(e : Effect) : |[String] = e @@ {
+            case AddAttack(a) => |(attackGlyph(a))
+            case AddAttacks(a) => |(attackGlyph(a))
+            case DefenseUp => |("defense")
+            case SpeedUp => |("speed")
+            case Camouflage => |("camouflage")
+            case SpotsCamo => |("spots-camo")
+            case ReinforceUp => |("veteran+reinforce")
+            case RangeUp => |("range-up")
+            case SplashUp => |("splash")
+            case HealthUp | HealthTwo => |("health-up")
+            case SightUp => |("sight")
+            case SightRangeUp => |("sight-range")
+            case RemoveSlow => |("slow")
+            case FlameRefit | DetachmentKit => |("atk-flame")
+            case _ => None
+        }
+        def effectText(e : Effect) : String = e @@ {
+            case AddAttack(a) => "one more attack die: " + dmgText(a) + a.indirect.??(" Indirect: lobbed over Buildings.")
+            case AddAttacks(a) => "two more attack dice: " + dmgText(a)
+            case DefenseUp => "a Defense Die: when it is hit, it rolls one more die to block damage."
+            case SpeedUp => "a Speed Die: one more free move each round."
+            case Camouflage => "Camouflage: the enemy sees it only from right next to it (or with a unit that spots Camouflage)."
+            case SpotsCamo => "it sees 2 hexes farther and spots Camouflaged enemies."
+            case ReinforceUp => "Veteran: it Reinforces, healing the Infantry next to it in the Supply phase."
+            case RangeUp => "it fires 1 hex farther."
+            case SplashUp => "HE Splash: its HE hits the target hex and every hex around it."
+            case HealthUp => "1 more health."
+            case HealthTwo => "2 more health."
+            case SightUp => "it sees 1 hex farther."
+            case SightRangeUp => "it sees and fires 1 hex farther."
+            case RemoveSlow => "it is no longer Slow."
+            case _ => ""
+        }
+
+        val groups = t.attacks.groupBy(a => a).toList.sortBy(x => t.attacks.indexOf(x._1))
+
+        head("Reading the board, symbol by symbol") ~
+        Div("Each unit has a row on its faction's Building Boards: its picture, then its symbols from left to right, its price in the circles on the right, and its upgrades in the strip under it. Here is this row's:".txt, styles.small) ~
+        line(gn(heart, t.health), "Health".hl ~ ": the number in the heart (" ~ t.health.hl ~ " here) is the damage it takes before it is destroyed. The color and letter give its kind: green G Infantry, yellow Y Light Vehicle, red R Heavy Vehicle, purple P Emplacement. This one is " ~ t.kind.elem ~ (", " + kindText + ").").txt) ~
+        (t.range > 0).?(line(1.to(min(t.range, 6))./(_ => g("range")).merge, "Range".hl ~ ": each target is one hex of range (1 is the hex next to it). This one fires up to " ~ t.range.hl ~ (" hex" + (t.range != 1).??("es") + " away.").txt)).|(Empty) ~
+        (t.minRange > 1).?(line(g("range-min"), "The grey target: too close. It can't fire at anything nearer than ".txt ~ t.minRange.hl ~ " hexes.".txt)).|(Empty) ~
+        groups./{ case (a, l) =>
+            line(g(attackGlyph(a)) ~ (l.num > 1).?(("×" + l.num).hlb).|(Empty), "Attack dice".hl ~ (": " + (l.num > 1).?("each silhouette is a die it rolls. ").|("it rolls this die. ") + dmgText(a) + a.indirect.??(" The arc above it means indirect fire: it lobs its shots over Buildings.")).txt)
+        }.merge ~
+        t.attacks.none.?(line(Empty, "No attack dice: it doesn't fire.".txt)).|(Empty) ~
+        (t.kind == HeavyVehicle && t.attacks.any).?(
+            t.attacks.%(a => t.fixed.has(a.dmg)).any.?(line(g("fixed"), "The straight arrow: a fixed gun. In the Full Game Rules it fires only at what is in front of it.".txt)).|(Empty) ~
+            t.attacks.%(a => t.fixed.has(a.dmg).not).any.?(line(g("turreted"), "The curved arrow: a turret, firing in any direction.".txt)).|(Empty)
+        ).|(Empty) ~
+        line(Empty, "What hurts it".hl ~ " (the Defense Matrix, printed on the back of the Tier 3 boards): ".txt ~ $(AI, AP, HE, Flame)./{ d =>
+            d.elem ~ " " ~ Matrix.resist(t.kind, d)./(r => r.?("blocked by a Defense Die for each die").|("full damage")).|("no effect at all").txt
+        }.join("; ") ~ ".".txt ~ (t.kind == Infantry).?(" Infantry also roll Defense Dice for Cover against an attack: 1 behind a yellow line, 2 behind a green one, 3 in a Building.".txt).|(Empty)) ~
+        (t.wrenches > 0).?(line(g("wrench") ~ (t.wrenches > 1).?(("×" + t.wrenches).hlb).|(Empty), "Wrench".hl ~ ": for 1 CP it builds Sandbags (in the Full Game Rules also Barbed Wire and Tank Traps) on its hex, and in the Supply phase each Wrench repairs 1 damage of a vehicle next to it.".txt)).|(Empty) ~
+        t.transport.?(line(Image("status:transport", styles.glyph), "Transport".hl ~ (": it carries one " + t.is[TroopTransport].?("Vehicle or Infantry unit").|("Infantry unit") + ", which boards and leaves for 1 CP.").txt)).|(Empty) ~
+        (t.vehicle && t.capture).?(line(g("capture"), "Capture".hl ~ ": it can capture Control Points, which usually only Infantry can.".txt)).|(Empty) ~
+        (t.speed > 0).?(line(g("speed") ~ (t.speed > 1).?(("×" + t.speed).hlb).|(Empty), "Speed Die".hl ~ ": a free move each round, before it spends any CP.".txt)).|(Empty) ~
+        (t.defense > 0).?(line(g("defense") ~ (t.defense > 1).?(("×" + t.defense).hlb).|(Empty), "Defense Die".hl ~ ": when it is hit, it rolls this many more dice to block damage.".txt)).|(Empty) ~
+        t.reinforce.?(line(g("reinforce"), "Reinforce".hl ~ ": in the Supply phase it heals 1 damage of each Infantry next to it.".txt)).|(Empty) ~
+        t.machineGun.?(line(g("pinned"), "Machine gun".hl ~ ": Infantry it damages are Pinned, and can't attack or capture that round.".txt)).|(Empty) ~
+        (t.slow > 0).?(line(g("slow"), "Slow".hl ~ ": it takes 2 CP a round at most, not 3.".txt)).|(Empty) ~
+        t.splash.?(line(g("splash"), "HE Splash".hl ~ ": its HE hits the target hex and every hex around it.".txt)).|(Empty) ~
+        t.innate.has(Camouflage).?(line(g("camouflage"), "Camouflage".hl ~ ": the enemy sees it only from right next to it.".txt)).|(Empty) ~
+        t.innate.has(SpotsCamo).?(line(g("spots-camo"), "Spots Camouflage".hl ~ ": it sees Camouflaged enemies.".txt)).|(Empty) ~
+        t.antiAir.?(line(g("antiair"), "Anti-air".hl ~ ": it can fire at planes.".txt)).|(Empty) ~
+        t.weaponTeam.?(
+            line(g("nofire"), "Weapon Team".hl ~ " (the mark on its picture): it must spend 1 CP to set up before it can fire, and 1 CP to pack up before it can move.".txt) ~
+            line(g("no-trans"), "Cannot Setup in Transports".hl ~ ": aboard a vehicle it can't set up, so it doesn't fire.".txt)
+        ).|(Empty) ~
+        t.noBuildingSetup.?(line(g("no-bldg"), "Cannot Setup in Buildings".hl ~ ": it can't set up in a Building's hex.".txt)).|(Empty) ~
+        t.purchasable.?(line(t.cost.list./{ case (r, n) => r @@ {
+            case Manpower => gn("cost-mp", n)
+            case Fuel => gn("cost-fuel", n)
+            case _ => r.icon
+        } }.merge, "Price".hl ~ ", in the circles: ".txt ~ t.cost.elem ~ ", paid in the Supply phase to bring it in. The olive circle is Manpower, the green one Fuel, the red one Munitions.".txt)).|(Empty) ~
+        t.upgrades.any.?(
+            line(Empty, "Upgrades".hl ~ ", the strip under the row: each is bought once per unit in the Supply phase, the gold medal with XP (Experience) and the red circle with Munitions, the number on it being the price. Where the strip says OR, you pick one of them.".txt) ~
+            t.upgrades./{ s =>
+                line(gn(s.xp.?("xp").|("mun"), s.cost), (s.cost + " " + s.xp.?("XP").|("Munitions")).hlb ~ (s.times > 1).?(" (can be bought twice)".txt).|(Empty) ~ ": ".txt ~
+                    s.options./(e => effectGlyph(e)./(x => x.split('+').$./(g).merge).|(Empty) ~ " " ~ e.elem ~ (effectText(e) != "").?((" — " + effectText(e)).txt).|(Empty)).join(" OR "))
+            }.merge
+        ).|(Empty) ~
+        Div("Each unit can take 3 CP (Command Points) a round: 1 CP moves it a hex. It fires at the end of the round, in the Damage phase, at an enemy in range that your side can see (2 hexes, more with an eye symbol).".txt, styles.small)
+    }
+
     def squadInfo(u : Squad) : Elem = {
         val t = u.utype
         val f = u.faction
@@ -946,7 +1069,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         (u.utype.tierBuilding > 0).?(Div("Tier Building".hl ~ ": its Tier's units may spawn next to it, with Slow (Double Slow if already Slow) their first round")).|(Empty) ~
         game.hullDown.contains(u).?(Div("Hull Down".hl ~ ": 2 Defense Dice until it moves")).|(Empty) ~
         game.assaults.get(u)./(d => Div("Assaulting " ~ d.elem)).|(Empty) ~
-        (h.any && game.cp.getOrElse(u, 0) > 0).?(note(("Spent " + game.cp(u) + " CP this round").txt)).|(Empty)
+        (h.any && game.cp.getOrElse(u, 0) > 0).?(note(("Spent " + game.cp(u) + " CP this round").txt)).|(Empty) ~
+        Div(rowLegend(u), styles.legend)
     }
 
     override def onClick(a : Any) = a @@ {
