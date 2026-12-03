@@ -1017,6 +1017,7 @@ object Lfg {
                         case Some(a) =>
                             val command = kinds.map(_.command).distinct.map(kindsOf(_)).map { kk =>
                                 val k = kk.head
+                                // (Discord refuses the whole list when any description is over 100 characters, 2026-12-03)
                                 // the mode, for a command with several kinds; each option once, with the first kind's choices
                                 val mode = if (kk.size < 2) "" else ",{\"type\":3,\"name\":\"mode\",\"description\":\"Standard (clans picked on Join) or Adset (a clan draft); standard if not given\",\"required\":false,\"choices\":[" +
                                     kk.map(x => "{\"name\":" + json(if (x.clans) "Standard" else x.label.split(": ").last) + ",\"value\":" + json(x.meta) + "}").mkString(",") + "]}"
@@ -1024,8 +1025,8 @@ object Lfg {
                                 "{\"name\":" + json(k.command) + ",\"type\":1,\"description\":" + json(k.description) + ",\"options\":[" +
                                 "{\"type\":4,\"name\":\"players\",\"description\":\"How many players (" + k.minSeats + " to " + k.maxSeats + ", " + k.size + " if not given)\",\"required\":false,\"min_value\":" + k.minSeats + ",\"max_value\":" + k.maxSeats + "}," +
                                 "{\"type\":3,\"name\":\"title\",\"description\":\"The game's name (a random one if not given)\",\"required\":false,\"max_length\":32}" + mode +
-                                (if (k.times) ",{\"type\":3,\"name\":\"setup\",\"description\":\"Who sets the game up: the bot (the setup panel), or the host on the site, the bot only gathering the table and opening its thread\",\"required\":false,\"choices\":[{\"name\":\"The bot (setup panel)\",\"value\":\"bot\"},{\"name\":\"The host on the site (the bot gathers the table and opens a thread)\",\"value\":\"site\"}]}" +
-                                    ",{\"type\":8,\"name\":\"invite_role\",\"description\":\"Invite a role: the post pings it, not the Root role, and only its members (and invited players) can join\",\"required\":false}" else "") +
+                                (if (k.times) ",{\"type\":3,\"name\":\"setup\",\"description\":\"Who sets it up: the bot (a setup panel), or the host on the site (the bot gathers the table)\",\"required\":false,\"choices\":[{\"name\":\"The bot (setup panel)\",\"value\":\"bot\"},{\"name\":\"The host on the site (the bot gathers the table and opens a thread)\",\"value\":\"site\"}]}" +
+                                    ",{\"type\":8,\"name\":\"invite_role\",\"description\":\"Invite a role: the post pings it, not the Root role, and only its members can join\",\"required\":false}" else "") +
                                 (if (k.times) StartTime.registration + (1 to invites).map(i => ",{\"type\":6,\"name\":\"invite" + i + "\",\"description\":\"" + (if (i == 1) "Invite a player: the post pings only those invited, and only they can join" else "Invite another player") + "\",\"required\":false}").mkString else "") +
                                 opts.map { case (n, d, cc) =>
                                     ",{\"type\":3,\"name\":" + json(n) + ",\"description\":" + json(d + " (the site's default if not given)") + ",\"required\":false,\"choices\":[" +
