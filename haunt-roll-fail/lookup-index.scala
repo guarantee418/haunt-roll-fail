@@ -115,6 +115,9 @@ object LookupIndex {
                 add("pincer", "seal", s.name, "Royal Seal, " + kind, src.get("seal:" + s.image))
             }
             add("pincer", "card", "Player Reference", "Reference card", src.get("card:reference"))
+            // the Leaders and Lore fan module's cards (2026-12-03)
+            LeadersAndLore.leaders.foreach(l => add("pincer", "leader", l.name, "Leader, Leaders and Lore", src.get("leader:" + l.image)))
+            LeadersAndLore.lores.foreach(l => add("pincer", "lore", l.name, "Lore, Leaders and Lore", src.get("lore:" + l.image)))
         }
 
         // COMPANY OF HEROES (2026-11-28): every faction's units, Commanders, Lost Brigades and Building Boards, and the Operations cards

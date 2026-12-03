@@ -327,31 +327,47 @@ nort	card	Woodcutters	Development	webp2/nort/images/card/dev/woodcutters.webp
 nort	card	Woodland Bounty	Raid	webp2/nort/images/card/raid/woodland-bounty.webp
 nort	creature	Wyvern	Creature, card 1	webp2/nort/images/card/creature/wyvern-1.webp
 pincer	card	Ambush	Maneuver, Lumber deck	webp2/pincer/images/card/ambush.webp
+pincer	lore	Amsterdam Wisselbank	Lore, Leaders and Lore	webp2/pincer/images/lore/wisselbank.webp
 pincer	seal	Black Powder Volley	Royal Seal, Badge	webp2/pincer/images/seal/black-powder-volley.webp
 pincer	card	Broadside	Maneuver, Fish deck	webp2/pincer/images/card/broadside.webp
+pincer	lore	Coehoorn Mortar	Lore, Leaders and Lore	webp2/pincer/images/lore/coehoorn.webp
 pincer	seal	Colonial Equine	Royal Seal, Company	webp2/pincer/images/seal/colonial-equine.webp
 pincer	seal	Crossroads Guild	Royal Seal, Society	webp2/pincer/images/seal/crossroads-guild.webp
 pincer	seal	Crown & Chisel	Royal Seal, Company	webp2/pincer/images/seal/crown-and-chisel.webp
 pincer	card	Fish	Resource card	webp2/pincer/images/card/fish.webp
+pincer	lore	Flintlock Musket	Lore, Leaders and Lore	webp2/pincer/images/lore/flintlock.webp
 pincer	card	Fortify	Maneuver, Mustang deck	webp2/pincer/images/card/fortify.webp
 pincer	seal	Founder's Oath Society	Royal Seal, Society	webp2/pincer/images/seal/founders-oath.webp
+pincer	leader	George Wade	Leader, Leaders and Lore	webp2/pincer/images/leader/wade.webp
 pincer	seal	Golden Grain	Royal Seal, Company	webp2/pincer/images/seal/golden-grain.webp
+pincer	leader	Gustavus Adolphus	Leader, Leaders and Lore	webp2/pincer/images/leader/gustavus.webp
+pincer	lore	Harrison's Chronometer	Lore, Leaders and Lore	webp2/pincer/images/lore/chronometer.webp
 pincer	card	Hideout	Maneuver, Iron deck	webp2/pincer/images/card/hideout.webp
 pincer	card	Iron	Resource card	webp2/pincer/images/card/iron.webp
 pincer	seal	Iron Mark	Royal Seal, Company	webp2/pincer/images/seal/iron-mark.webp
+pincer	leader	Jean-Baptiste Colbert	Leader, Leaders and Lore	webp2/pincer/images/leader/colbert.webp
+pincer	lore	Lloyd's Coffee House	Lore, Leaders and Lore	webp2/pincer/images/lore/lloyds.webp
+pincer	leader	Lord Charles Hay	Leader, Leaders and Lore	webp2/pincer/images/leader/hay.webp
 pincer	card	Lumber	Resource card	webp2/pincer/images/card/lumber.webp
 pincer	seal	Maritime Exchange Guild	Royal Seal, Society	webp2/pincer/images/seal/maritime-exchange.webp
+pincer	leader	Michiel de Ruyter	Leader, Leaders and Lore	webp2/pincer/images/leader/de-ruyter.webp
 pincer	seal	Mounted Vanguard	Royal Seal, Badge	webp2/pincer/images/seal/mounted-vanguard.webp
 pincer	card	Mustang	Resource card	webp2/pincer/images/card/mustang.webp
 pincer	seal	Naval Supremacy	Royal Seal, Badge	webp2/pincer/images/seal/naval-supremacy.webp
 pincer	seal	Neptune's Bounty	Royal Seal, Company	webp2/pincer/images/seal/neptunes-bounty.webp
 pincer	seal	Northern Axe	Royal Seal, Company	webp2/pincer/images/seal/northern-axe.webp
 pincer	card	Outflank	Maneuver, Stone deck	webp2/pincer/images/card/outflank.webp
+pincer	lore	Peace of Westphalia	Lore, Leaders and Lore	webp2/pincer/images/lore/westphalia.webp
 pincer	card	Player Reference	Reference card	webp2/pincer/images/card/reference.webp
+pincer	leader	Prince Rupert of the Rhine	Leader, Leaders and Lore	webp2/pincer/images/leader/rupert.webp
 pincer	card	Retreat	Maneuver, Wheat deck	webp2/pincer/images/card/retreat.webp
 pincer	seal	Royal Musket Badge	Royal Seal, Badge	webp2/pincer/images/seal/royal-musket.webp
+pincer	leader	Samuel de Champlain	Leader, Leaders and Lore	webp2/pincer/images/leader/champlain.webp
 pincer	card	Stone	Resource card	webp2/pincer/images/card/stone.webp
 pincer	seal	Stonewall Society	Royal Seal, Society	webp2/pincer/images/seal/stonewall-society.webp
+pincer	lore	Tull's Seed Drill	Lore, Leaders and Lore	webp2/pincer/images/lore/seed-drill.webp
+pincer	lore	Turnpike Trust	Lore, Leaders and Lore	webp2/pincer/images/lore/turnpike.webp
+pincer	leader	Vauban	Leader, Leaders and Lore	webp2/pincer/images/leader/vauban.webp
 pincer	card	Wheat	Resource card	webp2/pincer/images/card/wheat.webp
 root	card	A Visit to Friends	Dark Deck	webp2/root/images/card/dark/dark-a-visit-to-friends.webp
 root	card	A Visit to Friends	Frankendeck	webp2/root/images/card/franken/franken-a-visit-to-friends.webp

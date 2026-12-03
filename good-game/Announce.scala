@@ -16,6 +16,9 @@ import java.nio.file.{Files, Paths}
 //                          pings only when its text says @everyone or @here (both allowed then, 2026-11-26, asked for); nobody else
 //                          is ever pinged.
 //   announce-voices        says which name the next announcement takes
+// A line "image: <path>" (a picture /art serves, as webp2/lfg/cards.tsv names it, e.g. "image: pincer/images/leader/wade.webp") puts that
+// picture under its message instead of the line, in grids of four, eight to a message, more in messages of their own after it (2026-12-03,
+// asked for: the Leaders and Lore cards with their announcement).
 // The webhook's URL is kept in the file discord-general-webhook (or HRF_DISCORD_GENERAL_WEBHOOK), set by make-webhook's "for general"; the
 // next name's number in tournament/announce-voice.tsv.
 //
@@ -128,9 +131,30 @@ object Announce {
         ",\"username\":" + Tournament.json(v.name) +
             (if (Tournament.site.nonEmpty) ",\"avatar_url\":" + Tournament.json(Tournament.site + "/art/lfg/webhooks/" + v.avatar) else "")
 
-    def send(url : String, text : String, v : Voice) : Either[String, Unit] = {
+    // the "image: <path>" lines of a message, as /art addresses, and the text without them; a path /art doesn't serve stays a text line
+    def images(text : String) : (String, List[String]) = {
+        val (ii, rest) = text.split("\n", -1).toList.partition(l => l.trim.startsWith("image:") && Lookup.artFile(l.trim.drop(6).trim.stripPrefix("/").stripPrefix("webp2/")).nonEmpty)
+        (rest.mkString("\n").trim, ii.map(_.trim.drop(6).trim.stripPrefix("/").stripPrefix("webp2/")))
+    }
+
+    // the posts of a text: each message's text, with its pictures on its last part, eight to a post, more in posts of their own
+    def posts(text : String) : List[(String, List[String])] =
+        text.replace("\r", "").split("\n---[ \t]*\n|^---[ \t]*\n|\n---[ \t]*$").toList.flatMap { part =>
+            val (t, ii) = images(part)
+            val mm = if (t.isEmpty) Nil else messages(t)
+            val groups = ii.grouped(8).toList
+            if (mm.isEmpty) groups.map("" -> _)
+            else mm.init.map(_ -> List[String]()) ++ List(mm.last -> groups.headOption.getOrElse(Nil)) ++ groups.drop(1).map("" -> _)
+        }
+
+    // pictures as embeds, four to a grid: Discord shows embeds that share a url as one grid
+    def embeds(ii : List[String]) = if (ii.isEmpty) "" else ",\"embeds\":[" + ii.zipWithIndex.map { case (p, i) =>
+        "{\"url\":" + Tournament.json(Tournament.site + "/play#grid-" + (i / 4)) + ",\"image\":{\"url\":" + Tournament.json(Tournament.site + "/art/" + p) + "}}"
+    }.mkString(",") + "]"
+
+    def send(url : String, text : String, v : Voice, ii : List[String] = Nil) : Either[String, Unit] = {
         val everyone = text.contains("@everyone") || text.contains("@here")
-        val body = "{\"content\":" + Tournament.json(text) + ",\"allowed_mentions\":{\"parse\":[" + (if (everyone) "\"everyone\"" else "") + "]}" + persona(v) + "}"
+        val body = "{\"content\":" + Tournament.json(text) + ",\"allowed_mentions\":{\"parse\":[" + (if (everyone) "\"everyone\"" else "") + "]}" + persona(v) + embeds(ii) + "}"
         val request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(url + "?wait=true")).timeout(java.time.Duration.ofSeconds(15))
             .header("Content-Type", "application/json").POST(java.net.http.HttpRequest.BodyPublishers.ofString(body, UTF_8)).build()
         try {
@@ -156,12 +180,12 @@ object Announce {
                 case None => "not done: no hrf-games copy (backup-dir)"
                 case Some(p) if !Files.isRegularFile(p) => "not done: no announcements/" + clean + ".md"
                 case Some(p) =>
-                    val mm = messages(new String(Files.readAllBytes(p), UTF_8))
+                    val mm = posts(new String(Files.readAllBytes(p), UTF_8))
                     val i = nextIndex(k)
                     val v = k.voices(i % k.voices.size)
                     var sent = 0
                     var failed : Option[String] = None
-                    mm.foreach { m => if (failed.isEmpty) send(url, m, v) match { case Right(_) => sent += 1 ; case Left(e) => failed = Some(e) } }
+                    mm.foreach { case (m, ii) => if (failed.isEmpty) send(url, m, v, ii) match { case Right(_) => sent += 1 ; case Left(e) => failed = Some(e) } }
                     if (sent > 0) advance(k, i)
                     failed match {
                         case None => "posted " + clean + " as " + v.name + " (" + sent + " message" + (if (sent == 1) "" else "s") + ")"
