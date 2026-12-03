@@ -58,14 +58,15 @@ object Lfg {
     // (the first of these names the Discord server has), the server's emoji for its posts (LfgSetup.emojiNames), the seats
     // (picks: the sides its players pick on Join, for a game whose seats are its factions; panel: whether /<command> opens the setup
     // panel, a game with options to set; size: the players if not given)
-    case class Kind(meta : String, label : String, game : String, command : String, description : String, roles : List[String], emoji : String, minSeats : Int = 2, maxSeats : Int = 6, picks : Option[Picks] = None, panel : Boolean = true, size : Int = 4) {
+    case class Kind(meta : String, label : String, game : String, command : String, description : String, roles : List[String], emoji : String, minSeats : Int = 2, maxSeats : Int = 6, picks : Option[Picks] = None, panel : Boolean = true, size : Int = 4, live : Boolean = false) {
         // the client's defaults (POST /lfg/template): Root's keeps its first name
         def template = TurnPings.dir.resolve(if (meta == "root-adset") "lfg-template.tsv" else "lfg-template-" + meta + ".tsv")
         // its players pick their side (clan, color, faction) on Join
         def clans = picks.nonEmpty
         def word = picks.map(_.word).getOrElse("clan")
-        // its command takes a start time (StartTime.scala): Root's, as asked for its live games (2026-12-01)
-        def times = command == "root"
+        // its command takes a start time (StartTime.scala) and invites: /root-live's, the live games' own command (2026-12-03: they
+        // were /root's from 2026-12-01; the owner moved them, and everything else asked for live games, to /root-live)
+        def times = live
     }
 
     // THE SIDES PICKED ON JOIN (2026-11-27, Pincer and Company of Heroes, as Northgard's clans): each side's value (as the lobby's
@@ -123,6 +124,10 @@ object Lfg {
         List(("Random", "Random color", List("Red", "Yellow", "Blue", "Black", "Green"))))
 
     val root = Kind("root-adset", "Root: Advanced Setup", "Root", "root", "Look for players for an online Root game (Advanced Setup) on the site", List("root", "root-lfg"), "title")
+    // /root-live (2026-12-03, the owner's): a Root game played live, everyone online together: always the setup's Live Game (so no turn
+    // pings, TurnPings.live), a start time with its reminder, and invites; its posts are told from /root's by the command in their
+    // open event (kindOf)
+    val rootLive = Kind("root-adset", "Root: Live Game", "Root", "root-live", "Look for players for a live Root game (Advanced Setup, everyone online together) on the site", List("root", "root-lfg"), "title", live = true)
     val nortStd = Kind("nort", "Northgard", "Northgard", "northgard", "Look for players for an online Northgard game (standard, or Adset with a clan draft) on the site", List("northgard", "ng-lfg", "northgard-lfg"), "title-nort", picks = Some(nortPicks))
     val nort = Kind("nort-adset", "Northgard: Adset", "Northgard", "northgard", "Look for players for an online Northgard game (standard, or Adset with a clan draft) on the site", List("northgard", "ng-lfg", "northgard-lfg"), "title-nort")
 
@@ -132,7 +137,7 @@ object Lfg {
     // (a command with several kinds picks one with its "mode" option, the first by default)
     val cyclades = Kind("cyclades", "Cyclades", "Cyclades", "cyclades", "Look for players for an online game of Cyclades on the site", List("cyclades-lfg", "cyclades"), "title-cyclades", maxSeats = 5, picks = Some(cycladesPicks), panel = false, size = 2)
 
-    val kinds = List(root, nortStd, nort, pincer, coh, cyclades)
+    val kinds = List(root, rootLive, nortStd, nort, pincer, coh, cyclades)
 
     def kindsOf(command : String) = kinds.filter(_.command == command)
 
@@ -249,6 +254,8 @@ object Lfg {
     }
 
     def kind(meta : String) = kinds.find(_.meta == meta).getOrElse(root)
+    // a post's or panel's kind, by its meta and the command that made it ("": an older one, the meta's first kind)
+    def kindOf(meta : String, command : String) = kinds.find(k => k.meta == meta && k.command == command).getOrElse(kind(meta))
 
     // a side of a game whose players pick one on Join (Pincer's colors, Company of Heroes' factions), by its value or its label
     def sideOf(meta : String, f : String) : Option[Side] = kinds.find(k => k.meta == meta && !k.picks.exists(_.colors)).flatMap(_.picks)
@@ -260,10 +267,10 @@ object Lfg {
 
     // options: the ones its host picked on the setup panel (LfgSetup.scala); none, the site's defaults (the template)
     // chosen: the options its host picked, which the post lists (none: an older post, which lists none)
-    case class Post(id : String, host : String, size : Int, title : String, players : List[(String, String)], cancelled : Boolean, game : Option[Started], options : List[String] = Nil, meta : String = root.meta, clans : Map[String, String] = Map(), chosen : List[String] = Nil, hues : Map[String, String] = Map(), start : Option[Long] = None, where : Option[(String, String)] = None, reminded : Boolean = false, invited : List[String] = Nil) {
+    case class Post(id : String, host : String, size : Int, title : String, players : List[(String, String)], cancelled : Boolean, game : Option[Started], options : List[String] = Nil, meta : String = root.meta, clans : Map[String, String] = Map(), chosen : List[String] = Nil, hues : Map[String, String] = Map(), start : Option[Long] = None, where : Option[(String, String)] = None, reminded : Boolean = false, invited : List[String] = Nil, command : String = "") {
         // an invite-only game: only the host and the players invited may join
         def invites = invited.nonEmpty
-        def kind = Lfg.kind(meta)
+        def kind = Lfg.kindOf(meta, command)
         def clan(u : String) = clans.getOrElse(u, "")
         // every player has a clan (always, in a game whose clans aren't picked on Join)
         def clansPicked = !kind.clans || players.forall(x => clan(x._1).nonEmpty)
@@ -278,7 +285,7 @@ object Lfg {
     def posts() : Map[String, Post] = {
         var m = Map[String, Post]()
         rows(file).foreach {
-            case _ :: "open" :: id :: host :: name :: size :: title :: rest => m += id -> Post(id, host, size.toIntOption.getOrElse(4), title, List(host -> name), false, None, rest.headOption.toList.flatMap(_.split(' ').toList.filter(_.nonEmpty)), rest.lift(1).filter(_.nonEmpty).getOrElse(root.meta), chosen = rest.lift(2).toList.flatMap(_.split(' ').toList.filter(_.nonEmpty)), start = rest.lift(3).flatMap(_.toLongOption), invited = rest.lift(4).toList.flatMap(_.split(',').toList.filter(_.nonEmpty)))
+            case _ :: "open" :: id :: host :: name :: size :: title :: rest => m += id -> Post(id, host, size.toIntOption.getOrElse(4), title, List(host -> name), false, None, rest.headOption.toList.flatMap(_.split(' ').toList.filter(_.nonEmpty)), rest.lift(1).filter(_.nonEmpty).getOrElse(root.meta), chosen = rest.lift(2).toList.flatMap(_.split(' ').toList.filter(_.nonEmpty)), start = rest.lift(3).flatMap(_.toLongOption), invited = rest.lift(4).toList.flatMap(_.split(',').toList.filter(_.nonEmpty)), command = rest.lift(5).getOrElse(""))
             // where the post is (its channel and message), for the reminder at its start time; and that reminder sent
             case _ :: "where" :: id :: ch :: msg :: _ => m.get(id).foreach(p => if (p.where.isEmpty) m += id -> p.copy(where = Some(ch -> msg)))
             case _ :: "remind" :: id :: _ => m.get(id).foreach(p => m += id -> p.copy(reminded = true))
@@ -398,10 +405,12 @@ object Lfg {
     // they type their own (a "prename", as New Online Game's notes)
     def create(p : Post) : Either[String, Started] = {
         val meta = p.meta
-        val (version, options) = (if (p.options.nonEmpty) LfgSetup.catalog(meta).map(c => (c.version, LfgSetup.rankedOptions(Some(c), p.options))) else None).getOrElse(rows(p.kind.template).lastOption match {
+        val (version, given) = (if (p.options.nonEmpty) LfgSetup.catalog(meta).map(c => (c.version, LfgSetup.rankedOptions(Some(c), p.options))) else None).getOrElse(rows(p.kind.template).lastOption match {
             case Some(m :: v :: o :: _) if m == meta => (v, o.split(' ').toList.filter(_.nonEmpty))
             case _ => return Left("The server doesn't know the game's options yet: open Play Online on the site once, then press Start again.")
         })
+        // a /root-live game is always a Live Game, even posted with the site's defaults
+        val options = if (p.kind.live && !given.contains(LfgSetup.live)) given :+ LfgSetup.live else given
 
         import Tournament.{execute, newSecret}
 
@@ -598,7 +607,7 @@ object Lfg {
     // a game set up on the panel (LfgSetup.scala): its post in the channel, as a follow-up to the panel (the host already in)
     def posted(d : LfgSetup.Draft, app : String, token : String) = synchronized {
         val id = Tournament.newSecret(10)
-        event("open", id, d.host, clean(d.name), d.n, d.title, d.state.actual.mkString(" "), d.state.c.meta, d.picked.mkString(" "), d.start.map(_.toString).getOrElse(""), d.invited.mkString(","))
+        event("open", id, d.host, clean(d.name), d.n, d.title, d.state.actual.mkString(" "), d.state.c.meta, d.picked.mkString(" "), d.start.map(_.toString).getOrElse(""), d.invited.mkString(","), d.command)
         val body = announced(posts()(id))
         Tournament.poster.execute { () =>
             try DiscordBot.send("POST", "https://discord.com/api/v10/webhooks/" + app + "/" + token, body, None).foreach(b => if (d.start.nonEmpty) placed(id, b))
@@ -723,7 +732,7 @@ object Lfg {
                 case "2" if uid.nonEmpty && kinds.exists(_.command == str(data.get("name"))) => command(str(data.get("name")), uid, name, data)
                 // the other commands (Lookup.scala: /card), and the suggestions while their options are typed
                 case "2" if uid.nonEmpty && BotCommands.of(str(data.get("name"))).nonEmpty => BotCommands.of(str(data.get("name"))).get.run(uid, name, data)
-                // /root's start time and time zone (StartTime.scala)
+                // /root-live's start time and time zone (StartTime.scala)
                 case "4" if kinds.exists(k => k.command == str(data.get("name")) && k.times) => StartTime.autocomplete(uid, data)
                 case "4" => BotCommands.of(str(data.get("name"))).map(_.autocomplete(data)).getOrElse("{\"type\":8,\"data\":{\"choices\":[]}}")
                 // the role picker (SelfRoles.scala): the button under its post and the menu only the member sees
@@ -768,7 +777,7 @@ object Lfg {
             return privately("That's " + (invited.size + 1) + " players with you; a game takes " + maxSeats + " at most. Nothing was posted.")
         (if (k.panel) LfgSetup.open(k, uid, clean(name), seats, title, picks, at, invited) else None).getOrElse {
             val id = Tournament.newSecret(10)
-            event("open", id, uid, clean(name), seats, title, "", k.meta, "", at.map(_.toString).getOrElse(""), invited.mkString(","))
+            event("open", id, uid, clean(name), seats, title, "", k.meta, "", at.map(_.toString).getOrElse(""), invited.mkString(","), k.command)
             reply(4, announced(posts()(id)))
         }
     }
