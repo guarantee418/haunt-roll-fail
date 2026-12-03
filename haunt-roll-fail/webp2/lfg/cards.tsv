@@ -762,7 +762,8 @@ root	faction	Winged Menace	Faction board	webp2/root/images/faction/menace/wm-boa
 root	faction	Woodland Alliance	Faction board	webp2/root/images/faction/insurgent/wa-board.webp
 root	card	Woodland Runners	Might and Right	webp2/root/images/card/deck/woodland-runners.webp
 root	card	Words of Undoing	Dark Deck	webp2/root/images/card/dark/dark-words-of-undoing.webp
-tactics	unit	.50 Cal MG Team	US Forces unit	webp2/tactics/images/token/fifty-cal-us.webp
+tactics	unit	.50 Cal MG Team	US Forces Building Board, Tier 2	webp2/tactics/images/row/fifty-cal-us.webp
+tactics	unit	.50 Cal MG Team (token)	US Forces unit	webp2/tactics/images/token/fifty-cal-us.webp
 tactics	unit	.55 cal Armor Piercing Sniper	British Forces unit	webp2/tactics/images/token/ap-sniper-british.webp
 tactics	brigade	.55 cal Armor-Piercing Sniper	British Forces Lost Brigade	webp2/tactics/images/brigade/lb-ap-sniper.webp
 tactics	brigade	105 Howitzer	Deutsches Afrikakorps Lost Brigade	webp2/tactics/images/brigade/lb-dak-howitzer.webp
@@ -771,10 +772,14 @@ tactics	brigade	17 Pounder Emplacement	British Forces Lost Brigade	webp2/tactics
 tactics	unit	17 Pounder Emplacement	British Forces unit	webp2/tactics/images/token/seventeen-pounder-british.webp
 tactics	brigade	210/22 Artillery Emplacement	Deutsches Afrikakorps Lost Brigade	webp2/tactics/images/brigade/lb-dak-artillery.webp
 tactics	unit	210/22 Artillery Emplacement	Deutsches Afrikakorps unit	webp2/tactics/images/token/artillery21022-dak.webp
-tactics	unit	6 Pounder Anti-Tank Gun	British Forces unit	webp2/tactics/images/token/six-pounder-british.webp
-tactics	unit	76mm AT Gun	Soviet Forces unit	webp2/tactics/images/token/zis3-soviet.webp
-tactics	unit	8-Rad	Deutsches Afrikakorps unit	webp2/tactics/images/token/eight-rad-dak.webp
-tactics	unit	88mm FLAK 36 Anti-Tank Gun	Deutsches Afrikakorps unit	webp2/tactics/images/token/flak88-dak.webp
+tactics	unit	6 Pounder Anti-Tank Gun	British Forces Building Board, Tier 2	webp2/tactics/images/row/six-pounder-british.webp
+tactics	unit	6 Pounder Anti-Tank Gun (token)	British Forces unit	webp2/tactics/images/token/six-pounder-british.webp
+tactics	unit	76mm AT Gun	Soviet Forces Building Board, Tier 2	webp2/tactics/images/row/zis3-soviet.webp
+tactics	unit	76mm AT Gun (token)	Soviet Forces unit	webp2/tactics/images/token/zis3-soviet.webp
+tactics	unit	8-Rad	Deutsches Afrikakorps Building Board, Tier 2	webp2/tactics/images/row/eight-rad-dak.webp
+tactics	unit	8-Rad (token)	Deutsches Afrikakorps unit	webp2/tactics/images/token/eight-rad-dak.webp
+tactics	unit	88mm FLAK 36 Anti-Tank Gun	Deutsches Afrikakorps Building Board, Tier 3	webp2/tactics/images/row/flak88-dak.webp
+tactics	unit	88mm FLAK 36 Anti-Tank Gun (token)	Deutsches Afrikakorps unit	webp2/tactics/images/token/flak88-dak.webp
 tactics	commander	Advanced Emplacements	British Forces Commander	webp2/tactics/images/commander/advanced-emplacements.webp
 tactics	commander	Airborne Company	US Forces Commander	webp2/tactics/images/commander/airborne.webp
 tactics	commander	Airborne Troops Tactics	Soviet Forces Commander	webp2/tactics/images/commander/airborne-troops.webp
@@ -792,7 +797,8 @@ tactics	brigade	Artillery Observers	US Forces Lost Brigade	webp2/tactics/images/
 tactics	commander	Artillery Support	British Forces Commander	webp2/tactics/images/commander/artillery-support.webp
 tactics	brigade	Assault Engineers	US Forces Lost Brigade	webp2/tactics/images/brigade/lb-assault-engineers.webp
 tactics	unit	Assault Engineers	US Forces unit	webp2/tactics/images/token/assault-engineers-us.webp
-tactics	unit	Assault Grenadiers	Deutsches Afrikakorps unit	webp2/tactics/images/token/assault-grenadiers-dak.webp
+tactics	unit	Assault Grenadiers	Deutsches Afrikakorps Building Board, Tier 1	webp2/tactics/images/row/assault-grenadiers-dak.webp
+tactics	unit	Assault Grenadiers (token)	Deutsches Afrikakorps unit	webp2/tactics/images/token/assault-grenadiers-dak.webp
 tactics	commander	Assault Infantry Regiment	British Forces Commander	webp2/tactics/images/commander/assault-infantry.webp
 tactics	commander	Assault Officer Regiment	British Forces Commander	webp2/tactics/images/commander/assault-officer.webp
 tactics	commander	Assault Support Doctrine	Deutsches Afrikakorps Commander	webp2/tactics/images/commander/dak-assault-support.webp
@@ -803,7 +809,8 @@ tactics	brigade	Bersaglieri	Deutsches Afrikakorps Lost Brigade	webp2/tactics/ima
 tactics	unit	Bersaglieri Squad	Deutsches Afrikakorps unit	webp2/tactics/images/token/bersaglieri-dak.webp
 tactics	unit	Black Prince	British Forces unit	webp2/tactics/images/token/black-prince-british.webp
 tactics	brigade	Black Prince Churchill	British Forces Lost Brigade	webp2/tactics/images/brigade/lb-black-prince.webp
-tactics	unit	Bofors Emplacement	British Forces unit	webp2/tactics/images/token/bofors-british.webp
+tactics	unit	Bofors Emplacement	British Forces Building Board, Tier 2	webp2/tactics/images/row/bofors-british.webp
+tactics	unit	Bofors Emplacement (token)	British Forces unit	webp2/tactics/images/token/bofors-british.webp
 tactics	commander	Breakthrough Doctrine	Oberkommando West Commander	webp2/tactics/images/commander/breakthrough.webp
 tactics	commander	Breakthrough Offensive	Wehrmacht Commander	webp2/tactics/images/commander/breakthrough-offensive.webp
 tactics	board	British Forces Tier 1	Building Board	webp2/tactics/images/board/british-1.webp
@@ -822,8 +829,10 @@ tactics	commander	Cavalry Rifle Company	US Forces Commander	webp2/tactics/images
 tactics	brigade	Cavalry Riflemen	US Forces Lost Brigade	webp2/tactics/images/brigade/lb-cavalry-riflemen.webp
 tactics	unit	Cavalry Riflemen	US Forces unit	webp2/tactics/images/token/cavalry-riflemen-us.webp
 tactics	commander	Cavalry Support	US Forces Commander	webp2/tactics/images/commander/cavalry-support.webp
-tactics	unit	Centaur AA	British Forces unit	webp2/tactics/images/token/centaur-british.webp
-tactics	unit	Churchill	British Forces unit	webp2/tactics/images/token/churchill-british.webp
+tactics	unit	Centaur AA	British Forces Building Board, Tier 3	webp2/tactics/images/row/centaur-british.webp
+tactics	unit	Centaur AA (token)	British Forces unit	webp2/tactics/images/token/centaur-british.webp
+tactics	unit	Churchill	British Forces Building Board, Tier 3	webp2/tactics/images/row/churchill-british.webp
+tactics	unit	Churchill (token)	British Forces unit	webp2/tactics/images/token/churchill-british.webp
 tactics	unit	Churchill AVRE	British Forces unit	webp2/tactics/images/token/churchill-avre-british.webp
 tactics	brigade	Churchill Crocodile	British Forces Lost Brigade	webp2/tactics/images/brigade/lb-crocodile.webp
 tactics	brigade	Combat Engineers	Soviet Forces Lost Brigade	webp2/tactics/images/brigade/lb-combat-engineers.webp
@@ -837,14 +846,17 @@ tactics	unit	Command Panther	Oberkommando West unit	webp2/tactics/images/token/c
 tactics	brigade	Command Panther	Wehrmacht Lost Brigade	webp2/tactics/images/brigade/lb-command-panther-wehrmacht.webp
 tactics	unit	Command Panther	Wehrmacht unit	webp2/tactics/images/token/command-panther-wehrmacht.webp
 tactics	brigade	Command Panzer IV	Wehrmacht Lost Brigade	webp2/tactics/images/brigade/lb-command-panzer-iv.webp
-tactics	unit	Command Tiger	Deutsches Afrikakorps unit	webp2/tactics/images/token/command-tiger-dak.webp
+tactics	unit	Command Tiger	Deutsches Afrikakorps Building Board, Tier 3	webp2/tactics/images/row/command-tiger-dak.webp
+tactics	unit	Command Tiger (token)	Deutsches Afrikakorps unit	webp2/tactics/images/token/command-tiger-dak.webp
 tactics	commander	Commando Regiment	British Forces Commander	webp2/tactics/images/commander/commando.webp
 tactics	unit	Commandos	British Forces unit	webp2/tactics/images/token/commandos-british.webp
 tactics	commander	Commonwealth Defense	British Forces Commander	webp2/tactics/images/commander/commonwealth-defense.webp
 tactics	commander	Conscript Support Tactics	Soviet Forces Commander	webp2/tactics/images/commander/conscript-support.webp
-tactics	unit	Conscripts	Soviet Forces unit	webp2/tactics/images/token/conscripts-soviet.webp
+tactics	unit	Conscripts	Soviet Forces Building Board, Tier 1	webp2/tactics/images/row/conscripts-soviet.webp
+tactics	unit	Conscripts (token)	Soviet Forces unit	webp2/tactics/images/token/conscripts-soviet.webp
 tactics	commander	Counterattack Tactics	Soviet Forces Commander	webp2/tactics/images/commander/counterattack.webp
-tactics	unit	Cromwell	British Forces unit	webp2/tactics/images/token/cromwell-british.webp
+tactics	unit	Cromwell	British Forces Building Board, Tier 3	webp2/tactics/images/row/cromwell-british.webp
+tactics	unit	Cromwell (token)	British Forces unit	webp2/tactics/images/token/cromwell-british.webp
 tactics	commander	Defense in Depth	Oberkommando West Commander	webp2/tactics/images/commander/defense-in-depth.webp
 tactics	commander	Defensive Warfare	Deutsches Afrikakorps Commander	webp2/tactics/images/commander/dak-defensive-warfare.webp
 tactics	commander	Demolition Engineers	British Forces Commander	webp2/tactics/images/commander/demolition-engineers.webp
@@ -880,8 +892,10 @@ tactics	commander	Field Ordnance	US Forces Commander	webp2/tactics/images/comman
 tactics	commander	Field Support	British Forces Commander	webp2/tactics/images/commander/field-support.webp
 tactics	commander	Firestorm Doctrine	Oberkommando West Commander	webp2/tactics/images/commander/firestorm.webp
 tactics	unit	Flak 37	Oberkommando West unit	webp2/tactics/images/token/flak-okw.webp
-tactics	unit	Flakpanzer "Ostwind"	Wehrmacht unit	webp2/tactics/images/token/ostwind-wehrmacht.webp
-tactics	unit	Flakvierling	Deutsches Afrikakorps unit	webp2/tactics/images/token/flakvierling-dak.webp
+tactics	unit	Flakpanzer "Ostwind"	Wehrmacht Building Board, Tier 3	webp2/tactics/images/row/ostwind-wehrmacht.webp
+tactics	unit	Flakpanzer "Ostwind" (token)	Wehrmacht unit	webp2/tactics/images/token/ostwind-wehrmacht.webp
+tactics	unit	Flakvierling	Deutsches Afrikakorps Building Board, Tier 1	webp2/tactics/images/row/flakvierling-dak.webp
+tactics	unit	Flakvierling (token)	Deutsches Afrikakorps unit	webp2/tactics/images/token/flakvierling-dak.webp
 tactics	brigade	Flammpanzer 38 Hetzer	Oberkommando West Lost Brigade	webp2/tactics/images/brigade/lb-hetzer.webp
 tactics	unit	Flammpanzer 38 Hetzer	Oberkommando West unit	webp2/tactics/images/token/hetzer-okw.webp
 tactics	unit	Flammpanzer III	Deutsches Afrikakorps unit	webp2/tactics/images/token/flammpanzer-iii-dak.webp
@@ -897,7 +911,8 @@ tactics	commander	Frontal Assault Doctrine	Soviet Forces Commander	webp2/tactics
 tactics	unit	Frontline Medical Station	US Forces unit	webp2/tactics/images/token/medical-station-us.webp
 tactics	commander	Frontline Tactics	Soviet Forces Commander	webp2/tactics/images/commander/frontline.webp
 tactics	commander	Grand Offense Doctrine	Oberkommando West Commander	webp2/tactics/images/commander/grand-offense.webp
-tactics	unit	Grenadiers	Wehrmacht unit	webp2/tactics/images/token/grenadiers-wehrmacht.webp
+tactics	unit	Grenadiers	Wehrmacht Building Board, Tier 1	webp2/tactics/images/row/grenadiers-wehrmacht.webp
+tactics	unit	Grenadiers (token)	Wehrmacht unit	webp2/tactics/images/token/grenadiers-wehrmacht.webp
 tactics	commander	Guards Motor Tactics	Soviet Forces Commander	webp2/tactics/images/commander/guards-motor.webp
 tactics	brigade	Guards Rifle Infantry	Soviet Forces Lost Brigade	webp2/tactics/images/brigade/lb-guards-rifle.webp
 tactics	unit	Guards Rifle Infantry	Soviet Forces unit	webp2/tactics/images/token/guards-rifle-soviet.webp
@@ -917,7 +932,8 @@ tactics	unit	Ilyushin IL-2 Anti-Tank	Soviet Forces unit	webp2/tactics/images/tok
 tactics	unit	Ilyushin IL-2 Bomber	Soviet Forces unit	webp2/tactics/images/token/plane-bomber-soviet.webp
 tactics	unit	Ilyushin IL-2 Recon	Soviet Forces unit	webp2/tactics/images/token/plane-recon-soviet.webp
 tactics	commander	Infantry Assault	British Forces Commander	webp2/tactics/images/commander/infantry-assault.webp
-tactics	unit	Infantry Section	British Forces unit	webp2/tactics/images/token/infantry-section-british.webp
+tactics	unit	Infantry Section	British Forces Building Board, Tier 1	webp2/tactics/images/row/infantry-section-british.webp
+tactics	unit	Infantry Section (token)	British Forces unit	webp2/tactics/images/token/infantry-section-british.webp
 tactics	commander	Infantry Storm Doctrine	Wehrmacht Commander	webp2/tactics/images/commander/infantry-storm.webp
 tactics	commander	Infantry Support Regiment	British Forces Commander	webp2/tactics/images/commander/infantry-support.webp
 tactics	commander	Intel Disruption Doctrine	Deutsches Afrikakorps Commander	webp2/tactics/images/commander/intel-disruption-dak.webp
@@ -957,7 +973,8 @@ tactics	unit	King Tiger	Wehrmacht unit	webp2/tactics/images/token/king-tiger-weh
 tactics	brigade	Kradschützen	Deutsches Afrikakorps Lost Brigade	webp2/tactics/images/brigade/lb-dak-kradschutzen.webp
 tactics	unit	Kradschützen	Deutsches Afrikakorps unit	webp2/tactics/images/token/kradschutzen-dak.webp
 tactics	unit	Kradschützen Rider	Deutsches Afrikakorps unit	webp2/tactics/images/token/krad-scout-dak.webp
-tactics	unit	Kubelwagen	Wehrmacht unit	webp2/tactics/images/token/kubelwagen-wehrmacht.webp
+tactics	unit	Kubelwagen	Wehrmacht Building Board, Tier 1	webp2/tactics/images/row/kubelwagen-wehrmacht.webp
+tactics	unit	Kubelwagen (token)	Wehrmacht unit	webp2/tactics/images/token/kubelwagen-wehrmacht.webp
 tactics	brigade	KV-1 Heavy Tank	Soviet Forces Lost Brigade	webp2/tactics/images/brigade/lb-kv1.webp
 tactics	unit	KV-1 Heavy Tank	Soviet Forces unit	webp2/tactics/images/token/kv1-soviet.webp
 tactics	brigade	KV-2 Assault Gun	Soviet Forces Lost Brigade	webp2/tactics/images/brigade/lb-kv2.webp
@@ -976,11 +993,14 @@ tactics	commander	Lend Lease Assault Tactics	British Forces Commander	webp2/tact
 tactics	commander	Light Cavalry Company	US Forces Commander	webp2/tactics/images/commander/light-cavalry.webp
 tactics	commander	Lightning War Doctrine	Wehrmacht Commander	webp2/tactics/images/commander/lightning-war.webp
 tactics	commander	Logistical Supremacy	British Forces Commander	webp2/tactics/images/commander/logistical-supremacy.webp
-tactics	unit	Luchs Light Tank	Oberkommando West unit	webp2/tactics/images/token/luchs-okw.webp
+tactics	unit	Luchs Light Tank	Oberkommando West Building Board, Tier 2	webp2/tactics/images/row/luchs-okw.webp
+tactics	unit	Luchs Light Tank (token)	Oberkommando West unit	webp2/tactics/images/token/luchs-okw.webp
 tactics	commander	Luftwaffe Ground Forces	Oberkommando West Commander	webp2/tactics/images/commander/luftwaffe-ground.webp
 tactics	commander	Luftwaffe Supply Doctrine	Wehrmacht Commander	webp2/tactics/images/commander/luftwaffe-supply.webp
-tactics	unit	M1 57mm AT Gun	US Forces unit	webp2/tactics/images/token/at-gun-us.webp
-tactics	unit	M10 Wolverine	US Forces unit	webp2/tactics/images/token/wolverine-us.webp
+tactics	unit	M1 57mm AT Gun	US Forces Building Board, Tier 2	webp2/tactics/images/row/at-gun-us.webp
+tactics	unit	M1 57mm AT Gun (token)	US Forces unit	webp2/tactics/images/token/at-gun-us.webp
+tactics	unit	M10 Wolverine	US Forces Building Board, Tier 3	webp2/tactics/images/row/wolverine-us.webp
+tactics	unit	M10 Wolverine (token)	US Forces unit	webp2/tactics/images/token/wolverine-us.webp
 tactics	unit	M26 Pershing	US Forces unit	webp2/tactics/images/token/pershing-us.webp
 tactics	brigade	M2HB .50 cal Heavy Machine Gun Bunker	US Forces Lost Brigade	webp2/tactics/images/brigade/lb-us-mg-bunker.webp
 tactics	unit	M3 Carriage (Mortar Team)	US Forces unit	webp2/tactics/images/token/m3-carriage-us.webp
@@ -991,15 +1011,19 @@ tactics	unit	M3 Lee	US Forces unit	webp2/tactics/images/token/m3-lee-us.webp
 tactics	brigade	M3 Stuart "Honey"	British Forces Lost Brigade	webp2/tactics/images/brigade/lb-stuart-honey.webp
 tactics	brigade	M36 Jackson	US Forces Lost Brigade	webp2/tactics/images/brigade/lb-jackson.webp
 tactics	unit	M36 Jackson	US Forces unit	webp2/tactics/images/token/jackson-us.webp
-tactics	unit	M3A1 Scout Car	Soviet Forces unit	webp2/tactics/images/token/scout-car-soviet.webp
-tactics	unit	M4A3 Sherman	US Forces unit	webp2/tactics/images/token/sherman-us.webp
+tactics	unit	M3A1 Scout Car	Soviet Forces Building Board, Tier 1	webp2/tactics/images/row/scout-car-soviet.webp
+tactics	unit	M3A1 Scout Car (token)	Soviet Forces unit	webp2/tactics/images/token/scout-car-soviet.webp
+tactics	unit	M4A3 Sherman	US Forces Building Board, Tier 3	webp2/tactics/images/row/sherman-us.webp
+tactics	unit	M4A3 Sherman (token)	US Forces unit	webp2/tactics/images/token/sherman-us.webp
 tactics	unit	M5 Stuart	British Forces unit	webp2/tactics/images/token/stuart-british.webp
 tactics	unit	M5 Stuart	US Forces unit	webp2/tactics/images/token/stuart-us.webp
 tactics	brigade	M5A1 Stuart	US Forces Lost Brigade	webp2/tactics/images/brigade/lb-stuart.webp
 tactics	unit	M7 Priest	US Forces unit	webp2/tactics/images/token/priest-us.webp
 tactics	brigade	M7B1 Priest Howitzer Motor Carriage	US Forces Lost Brigade	webp2/tactics/images/brigade/lb-priest.webp
-tactics	unit	M8 Greyhound	US Forces unit	webp2/tactics/images/token/greyhound-us.webp
-tactics	unit	Major	US Forces unit	webp2/tactics/images/token/major-us.webp
+tactics	unit	M8 Greyhound	US Forces Building Board, Tier 2	webp2/tactics/images/row/greyhound-us.webp
+tactics	unit	M8 Greyhound (token)	US Forces unit	webp2/tactics/images/token/greyhound-us.webp
+tactics	unit	Major	US Forces Building Board, Tier 3	webp2/tactics/images/row/major-us.webp
+tactics	unit	Major (token)	US Forces unit	webp2/tactics/images/token/major-us.webp
 tactics	brigade	Marder III	Deutsches Afrikakorps Lost Brigade	webp2/tactics/images/brigade/lb-dak-marder.webp
 tactics	unit	Marder III	Deutsches Afrikakorps unit	webp2/tactics/images/token/marder-iii-dak.webp
 tactics	brigade	Marder III	Oberkommando West Lost Brigade	webp2/tactics/images/brigade/lb-marder-okw.webp
@@ -1016,12 +1040,17 @@ tactics	unit	MG Bunker	US Forces unit	webp2/tactics/images/token/mg-bunker-us.we
 tactics	unit	MG Bunker	Wehrmacht unit	webp2/tactics/images/token/mg-bunker-wehrmacht.webp
 tactics	unit	MG-34 Team	Oberkommando West unit	webp2/tactics/images/token/mg34-okw.webp
 tactics	brigade	MG42 Heavy Machine Gun Bunker	Wehrmacht Lost Brigade	webp2/tactics/images/brigade/lb-mg42-bunker.webp
-tactics	unit	MG42 Team	Wehrmacht unit	webp2/tactics/images/token/mg42-wehrmacht.webp
+tactics	unit	MG42 Team	Wehrmacht Building Board, Tier 1	webp2/tactics/images/row/mg42-wehrmacht.webp
+tactics	unit	MG42 Team (token)	Wehrmacht unit	webp2/tactics/images/token/mg42-wehrmacht.webp
 tactics	commander	Mobile Support Company	US Forces Commander	webp2/tactics/images/commander/mobile-support.webp
-tactics	unit	Mortar Emplacement	British Forces unit	webp2/tactics/images/token/mortar-emplacement-british.webp
-tactics	unit	Mortar Team	Soviet Forces unit	webp2/tactics/images/token/sov-mortar-soviet.webp
-tactics	unit	Mortar Team	US Forces unit	webp2/tactics/images/token/us-mortar-us.webp
-tactics	unit	Mortar Team	Wehrmacht unit	webp2/tactics/images/token/wm-mortar-wehrmacht.webp
+tactics	unit	Mortar Emplacement	British Forces Building Board, Tier 2	webp2/tactics/images/row/mortar-emplacement-british.webp
+tactics	unit	Mortar Emplacement (token)	British Forces unit	webp2/tactics/images/token/mortar-emplacement-british.webp
+tactics	unit	Mortar Team	Soviet Forces Building Board, Tier 1	webp2/tactics/images/row/sov-mortar-soviet.webp
+tactics	unit	Mortar Team	US Forces Building Board, Tier 1	webp2/tactics/images/row/us-mortar-us.webp
+tactics	unit	Mortar Team	Wehrmacht Building Board, Tier 2	webp2/tactics/images/row/wm-mortar-wehrmacht.webp
+tactics	unit	Mortar Team (token)	Soviet Forces unit	webp2/tactics/images/token/sov-mortar-soviet.webp
+tactics	unit	Mortar Team (token)	US Forces unit	webp2/tactics/images/token/us-mortar-us.webp
+tactics	unit	Mortar Team (token)	Wehrmacht unit	webp2/tactics/images/token/wm-mortar-wehrmacht.webp
 tactics	commander	Motor Pool	US Forces Commander	webp2/tactics/images/commander/motor-pool.webp
 tactics	brigade	Nebelwerfer	Deutsches Afrikakorps Lost Brigade	webp2/tactics/images/brigade/lb-dak-nebelwerfer.webp
 tactics	unit	Nebelwerfer	Deutsches Afrikakorps unit	webp2/tactics/images/token/nebelwerfer-dak.webp
@@ -1029,7 +1058,8 @@ tactics	commander	NKVD Disruption Tactics	Soviet Forces Commander	webp2/tactics/
 tactics	board	Oberkommando West Tier 1	Building Board	webp2/tactics/images/board/okw-1.webp
 tactics	board	Oberkommando West Tier 2	Building Board	webp2/tactics/images/board/okw-2.webp
 tactics	board	Oberkommando West Tier 3	Building Board	webp2/tactics/images/board/okw-3.webp
-tactics	unit	Obersoldaten	Oberkommando West unit	webp2/tactics/images/token/obersoldaten-okw.webp
+tactics	unit	Obersoldaten	Oberkommando West Building Board, Tier 3	webp2/tactics/images/row/obersoldaten-okw.webp
+tactics	unit	Obersoldaten (token)	Oberkommando West unit	webp2/tactics/images/token/obersoldaten-okw.webp
 tactics	unit	OKW Battlegroup	Oberkommando West unit	webp2/tactics/images/token/battlegroup-okw.webp
 tactics	card	Operations card 1	Operations deck	webp2/tactics/images/ops/ops-0.webp
 tactics	card	Operations card 2	Operations deck	webp2/tactics/images/ops/ops-1.webp
@@ -1048,14 +1078,19 @@ tactics	brigade	Pak 43 Emplacement	Oberkommando West Lost Brigade	webp2/tactics/
 tactics	unit	Pak 43 Emplacement	Oberkommando West unit	webp2/tactics/images/token/okw-pak43-okw.webp
 tactics	brigade	Pak 43 Emplacement	Wehrmacht Lost Brigade	webp2/tactics/images/brigade/lb-pak43.webp
 tactics	unit	Pak 43 Emplacement	Wehrmacht unit	webp2/tactics/images/token/pak43-wehrmacht.webp
-tactics	unit	Panther	Oberkommando West unit	webp2/tactics/images/token/panther-okw.webp
-tactics	unit	Panzer Grenadiers	Wehrmacht unit	webp2/tactics/images/token/panzer-grenadiers-wehrmacht.webp
-tactics	unit	Panzer III	Deutsches Afrikakorps unit	webp2/tactics/images/token/panzer-iii-dak.webp
-tactics	unit	Panzer IV	Wehrmacht unit	webp2/tactics/images/token/panzer-iv-wehrmacht.webp
+tactics	unit	Panther	Oberkommando West Building Board, Tier 3	webp2/tactics/images/row/panther-okw.webp
+tactics	unit	Panther (token)	Oberkommando West unit	webp2/tactics/images/token/panther-okw.webp
+tactics	unit	Panzer Grenadiers	Wehrmacht Building Board, Tier 2	webp2/tactics/images/row/panzer-grenadiers-wehrmacht.webp
+tactics	unit	Panzer Grenadiers (token)	Wehrmacht unit	webp2/tactics/images/token/panzer-grenadiers-wehrmacht.webp
+tactics	unit	Panzer III	Deutsches Afrikakorps Building Board, Tier 3	webp2/tactics/images/row/panzer-iii-dak.webp
+tactics	unit	Panzer III (token)	Deutsches Afrikakorps unit	webp2/tactics/images/token/panzer-iii-dak.webp
+tactics	unit	Panzer IV	Wehrmacht Building Board, Tier 3	webp2/tactics/images/row/panzer-iv-wehrmacht.webp
+tactics	unit	Panzer IV (token)	Wehrmacht unit	webp2/tactics/images/token/panzer-iv-wehrmacht.webp
 tactics	unit	Panzer IV Ausf. F1	Wehrmacht unit	webp2/tactics/images/token/panzer-iv-f1-wehrmacht.webp
 tactics	unit	Panzerfusiliers	Oberkommando West unit	webp2/tactics/images/token/panzerfusilier-okw.webp
 tactics	brigade	Panzerfüsilier	Oberkommando West Lost Brigade	webp2/tactics/images/brigade/lb-panzerfusilier.webp
-tactics	unit	Panzerjaeger	Deutsches Afrikakorps unit	webp2/tactics/images/token/panzerjaeger-dak.webp
+tactics	unit	Panzerjaeger	Deutsches Afrikakorps Building Board, Tier 1	webp2/tactics/images/row/panzerjaeger-dak.webp
+tactics	unit	Panzerjaeger (token)	Deutsches Afrikakorps unit	webp2/tactics/images/token/panzerjaeger-dak.webp
 tactics	commander	Panzerkorps Doctrine	Wehrmacht Commander	webp2/tactics/images/commander/panzerkorps.webp
 tactics	brigade	Panzerpioneer	Deutsches Afrikakorps Lost Brigade	webp2/tactics/images/brigade/lb-dak-panzerpioneer.webp
 tactics	unit	Panzerpioneer	Deutsches Afrikakorps unit	webp2/tactics/images/token/panzerpioneer-dak.webp
@@ -1075,13 +1110,15 @@ tactics	unit	PPSh-41 SMG Airborne Guards	Soviet Forces unit	webp2/tactics/images
 tactics	brigade	Precision LeFH 18 Artillery	Oberkommando West Lost Brigade	webp2/tactics/images/brigade/lb-precision-lefh.webp
 tactics	brigade	Puma	Oberkommando West Lost Brigade	webp2/tactics/images/brigade/lb-puma.webp
 tactics	unit	Puma	Oberkommando West unit	webp2/tactics/images/token/puma-okw.webp
-tactics	unit	Raketenwerfer	Oberkommando West unit	webp2/tactics/images/token/raketenwerfer-okw.webp
+tactics	unit	Raketenwerfer	Oberkommando West Building Board, Tier 2	webp2/tactics/images/row/raketenwerfer-okw.webp
+tactics	unit	Raketenwerfer (token)	Oberkommando West unit	webp2/tactics/images/token/raketenwerfer-okw.webp
 tactics	commander	Ranger Company	US Forces Commander	webp2/tactics/images/commander/ranger.webp
 tactics	brigade	Rangers	US Forces Lost Brigade	webp2/tactics/images/brigade/lb-rangers.webp
 tactics	commander	Recon Support Company	US Forces Commander	webp2/tactics/images/commander/recon-support.webp
 tactics	brigade	Repair Station	Soviet Forces Lost Brigade	webp2/tactics/images/brigade/lb-repair-station.webp
 tactics	commander	Reserve Army	Soviet Forces Commander	webp2/tactics/images/commander/reserve-army.webp
-tactics	unit	Riflemen	US Forces unit	webp2/tactics/images/token/riflemen-us.webp
+tactics	unit	Riflemen	US Forces Building Board, Tier 1	webp2/tactics/images/row/riflemen-us.webp
+tactics	unit	Riflemen (token)	US Forces unit	webp2/tactics/images/token/riflemen-us.webp
 tactics	commander	Rocketry Support	British Forces Commander	webp2/tactics/images/commander/rocketry-support.webp
 tactics	commander	Royal Armored Corps	British Forces Commander	webp2/tactics/images/commander/royal-armored.webp
 tactics	commander	Royal Artillery Regiment	British Forces Commander	webp2/tactics/images/commander/royal-artillery.webp
@@ -1090,8 +1127,10 @@ tactics	brigade	Royal Engineers	British Forces Lost Brigade	webp2/tactics/images
 tactics	unit	Royal Engineers	British Forces unit	webp2/tactics/images/token/royal-engineers-british.webp
 tactics	commander	Scavenge Doctrine	Oberkommando West Commander	webp2/tactics/images/commander/scavenge.webp
 tactics	unit	Schwerer Panzer HQ	Oberkommando West unit	webp2/tactics/images/token/schwerer-hq-okw.webp
-tactics	unit	SdKfz 222	Wehrmacht unit	webp2/tactics/images/token/sdkfz-222-wehrmacht.webp
-tactics	unit	SdKfz 250 Half-Track	Deutsches Afrikakorps unit	webp2/tactics/images/token/sdkfz250-dak.webp
+tactics	unit	SdKfz 222	Wehrmacht Building Board, Tier 2	webp2/tactics/images/row/sdkfz-222-wehrmacht.webp
+tactics	unit	SdKfz 222 (token)	Wehrmacht unit	webp2/tactics/images/token/sdkfz-222-wehrmacht.webp
+tactics	unit	SdKfz 250 Half-Track	Deutsches Afrikakorps Building Board, Tier 2	webp2/tactics/images/row/sdkfz250-dak.webp
+tactics	unit	SdKfz 250 Half-Track (token)	Deutsches Afrikakorps unit	webp2/tactics/images/token/sdkfz250-dak.webp
 tactics	brigade	SdKfz 251 Half-track	Wehrmacht Lost Brigade	webp2/tactics/images/brigade/lb-halftrack.webp
 tactics	unit	SdKfz 251 Half-track	Wehrmacht unit	webp2/tactics/images/token/sdkfz251-wehrmacht.webp
 tactics	brigade	Semovente Assault Gun	Deutsches Afrikakorps Lost Brigade	webp2/tactics/images/brigade/lb-dak-semovente.webp
@@ -1111,7 +1150,8 @@ tactics	commander	Shock Rifle Tactics	Soviet Forces Commander	webp2/tactics/imag
 tactics	brigade	Shock Troops	Soviet Forces Lost Brigade	webp2/tactics/images/brigade/lb-shock-troops.webp
 tactics	unit	Shock Troops	Soviet Forces unit	webp2/tactics/images/token/shock-troops-soviet.webp
 tactics	commander	Siege Militia	Soviet Forces Commander	webp2/tactics/images/commander/siege-militia.webp
-tactics	unit	Sniper Squad	Soviet Forces unit	webp2/tactics/images/token/sniper-soviet.webp
+tactics	unit	Sniper Squad	Soviet Forces Building Board, Tier 2	webp2/tactics/images/row/sniper-soviet.webp
+tactics	unit	Sniper Squad (token)	Soviet Forces unit	webp2/tactics/images/token/sniper-soviet.webp
 tactics	board	Soviet Forces Tier 1	Building Board	webp2/tactics/images/board/soviet-1.webp
 tactics	board	Soviet Forces Tier 2	Building Board	webp2/tactics/images/board/soviet-2.webp
 tactics	board	Soviet Forces Tier 3	Building Board	webp2/tactics/images/board/soviet-3.webp
@@ -1139,14 +1179,16 @@ tactics	commander	StuG Assault Doctrine	Wehrmacht Commander	webp2/tactics/images
 tactics	brigade	StuG III Ausf. G Assault Gun	Deutsches Afrikakorps Lost Brigade	webp2/tactics/images/brigade/lb-dak-stug.webp
 tactics	brigade	StuG III Ausf. G Assault Gun	Oberkommando West Lost Brigade	webp2/tactics/images/brigade/lb-stug-okw.webp
 tactics	brigade	StuG III Ausf. G Assault Gun	Wehrmacht Lost Brigade	webp2/tactics/images/brigade/lb-stug.webp
-tactics	unit	StuG III D Assault Gun	Deutsches Afrikakorps unit	webp2/tactics/images/token/stug-d-dak.webp
+tactics	unit	StuG III D Assault Gun	Deutsches Afrikakorps Building Board, Tier 2	webp2/tactics/images/row/stug-d-dak.webp
+tactics	unit	StuG III D Assault Gun (token)	Deutsches Afrikakorps unit	webp2/tactics/images/token/stug-d-dak.webp
 tactics	unit	StuG III G	Deutsches Afrikakorps unit	webp2/tactics/images/token/stug-dak.webp
 tactics	unit	StuG III G	Oberkommando West unit	webp2/tactics/images/token/stug-okw.webp
 tactics	unit	StuG III G	Wehrmacht unit	webp2/tactics/images/token/stug-wehrmacht.webp
 tactics	commander	StuG Tactics	Deutsches Afrikakorps Commander	webp2/tactics/images/commander/stug-tactics-dak.webp
 tactics	commander	StuG Tactics	Oberkommando West Commander	webp2/tactics/images/commander/stug-tactics-okw.webp
 tactics	commander	StuG Tactics	Wehrmacht Commander	webp2/tactics/images/commander/stug-tactics.webp
-tactics	unit	Stuka Halftrack	Oberkommando West unit	webp2/tactics/images/token/stuka-halftrack-okw.webp
+tactics	unit	Stuka Halftrack	Oberkommando West Building Board, Tier 2	webp2/tactics/images/row/stuka-halftrack-okw.webp
+tactics	unit	Stuka Halftrack (token)	Oberkommando West unit	webp2/tactics/images/token/stuka-halftrack-okw.webp
 tactics	unit	Stuka JU-87 Anti-Tank	Deutsches Afrikakorps unit	webp2/tactics/images/token/plane-antitank-dak.webp
 tactics	unit	Stuka JU-87 Anti-Tank	Oberkommando West unit	webp2/tactics/images/token/plane-antitank-okw.webp
 tactics	unit	Stuka JU-87 Anti-Tank	Wehrmacht unit	webp2/tactics/images/token/plane-antitank-wehrmacht.webp
@@ -1156,16 +1198,24 @@ tactics	unit	Stuka JU-87 Bomber	Wehrmacht unit	webp2/tactics/images/token/plane-
 tactics	unit	Stuka JU-87 Recon	Deutsches Afrikakorps unit	webp2/tactics/images/token/plane-recon-dak.webp
 tactics	unit	Stuka JU-87 Recon	Oberkommando West unit	webp2/tactics/images/token/plane-recon-okw.webp
 tactics	unit	Stuka JU-87 Recon	Wehrmacht unit	webp2/tactics/images/token/plane-recon-wehrmacht.webp
-tactics	unit	Sturmpanzer "Brummbar"	Wehrmacht unit	webp2/tactics/images/token/brummbar-wehrmacht.webp
-tactics	unit	Sturmpioneers	Oberkommando West unit	webp2/tactics/images/token/sturmpioneers-okw.webp
-tactics	unit	Sturmtiger	Oberkommando West unit	webp2/tactics/images/token/sturmtiger-okw.webp
-tactics	unit	SU-76 Assault Gun	Soviet Forces unit	webp2/tactics/images/token/su76-soviet.webp
-tactics	unit	SU-85 Tank Destroyer	Soviet Forces unit	webp2/tactics/images/token/su85-soviet.webp
-tactics	unit	SWS Supply Truck	Oberkommando West unit	webp2/tactics/images/token/sws-truck-okw.webp
-tactics	unit	T-34 Tank	Soviet Forces unit	webp2/tactics/images/token/t34-soviet.webp
+tactics	unit	Sturmpanzer "Brummbar"	Wehrmacht Building Board, Tier 3	webp2/tactics/images/row/brummbar-wehrmacht.webp
+tactics	unit	Sturmpanzer "Brummbar" (token)	Wehrmacht unit	webp2/tactics/images/token/brummbar-wehrmacht.webp
+tactics	unit	Sturmpioneers	Oberkommando West Building Board, Tier 1	webp2/tactics/images/row/sturmpioneers-okw.webp
+tactics	unit	Sturmpioneers (token)	Oberkommando West unit	webp2/tactics/images/token/sturmpioneers-okw.webp
+tactics	unit	Sturmtiger	Oberkommando West Building Board, Tier 3	webp2/tactics/images/row/sturmtiger-okw.webp
+tactics	unit	Sturmtiger (token)	Oberkommando West unit	webp2/tactics/images/token/sturmtiger-okw.webp
+tactics	unit	SU-76 Assault Gun	Soviet Forces Building Board, Tier 3	webp2/tactics/images/row/su76-soviet.webp
+tactics	unit	SU-76 Assault Gun (token)	Soviet Forces unit	webp2/tactics/images/token/su76-soviet.webp
+tactics	unit	SU-85 Tank Destroyer	Soviet Forces Building Board, Tier 3	webp2/tactics/images/row/su85-soviet.webp
+tactics	unit	SU-85 Tank Destroyer (token)	Soviet Forces unit	webp2/tactics/images/token/su85-soviet.webp
+tactics	unit	SWS Supply Truck	Oberkommando West Building Board, Tier 1	webp2/tactics/images/row/sws-truck-okw.webp
+tactics	unit	SWS Supply Truck (token)	Oberkommando West unit	webp2/tactics/images/token/sws-truck-okw.webp
+tactics	unit	T-34 Tank	Soviet Forces Building Board, Tier 3	webp2/tactics/images/row/t34-soviet.webp
+tactics	unit	T-34 Tank (token)	Soviet Forces unit	webp2/tactics/images/token/t34-soviet.webp
 tactics	brigade	T-34-85 Medium Tank	Soviet Forces Lost Brigade	webp2/tactics/images/brigade/lb-t3485.webp
 tactics	unit	T-34-85 Medium Tank	Soviet Forces unit	webp2/tactics/images/token/t3485-soviet.webp
-tactics	unit	T-70 Light Tank	Soviet Forces unit	webp2/tactics/images/token/t70-soviet.webp
+tactics	unit	T-70 Light Tank	Soviet Forces Building Board, Tier 2	webp2/tactics/images/row/t70-soviet.webp
+tactics	unit	T-70 Light Tank (token)	Soviet Forces unit	webp2/tactics/images/token/t70-soviet.webp
 tactics	unit	T34 Calliope	US Forces unit	webp2/tactics/images/token/calliope-us.webp
 tactics	commander	Tactical Support Company	US Forces Commander	webp2/tactics/images/commander/tactical-support.webp
 tactics	commander	Tank Buster Doctrine	Deutsches Afrikakorps Commander	webp2/tactics/images/commander/tank-buster-dak.webp
@@ -1181,13 +1231,15 @@ tactics	brigade	Tiger	Wehrmacht Lost Brigade	webp2/tactics/images/brigade/lb-tig
 tactics	unit	Tiger	Wehrmacht unit	webp2/tactics/images/token/tiger-wehrmacht.webp
 tactics	brigade	Tiger Ace	Wehrmacht Lost Brigade	webp2/tactics/images/brigade/lb-tiger-ace.webp
 tactics	unit	Tiger Ace	Wehrmacht unit	webp2/tactics/images/token/tiger-ace-wehrmacht.webp
+tactics	icon	Transport	Building Board icon	webp2/tactics/images/status/transport.webp
 tactics	unit	Troop Transport	British Forces unit	webp2/tactics/images/token/troop-transport-british.webp
 tactics	unit	Troop Transport	Deutsches Afrikakorps unit	webp2/tactics/images/token/troop-transport-dak.webp
 tactics	unit	Troop Transport	Oberkommando West unit	webp2/tactics/images/token/troop-transport-okw.webp
 tactics	unit	Troop Transport	Soviet Forces unit	webp2/tactics/images/token/troop-transport-soviet.webp
 tactics	unit	Troop Transport	US Forces unit	webp2/tactics/images/token/troop-transport-us.webp
 tactics	unit	Troop Transport	Wehrmacht unit	webp2/tactics/images/token/troop-transport-wehrmacht.webp
-tactics	unit	Universal Carrier	British Forces unit	webp2/tactics/images/token/universal-carrier-british.webp
+tactics	unit	Universal Carrier	British Forces Building Board, Tier 1	webp2/tactics/images/row/universal-carrier-british.webp
+tactics	unit	Universal Carrier (token)	British Forces unit	webp2/tactics/images/token/universal-carrier-british.webp
 tactics	commander	Urban Assault Company	US Forces Commander	webp2/tactics/images/commander/urban-assault.webp
 tactics	commander	Urban Assault Tactics	Soviet Forces Commander	webp2/tactics/images/commander/urban-assault-tactics.webp
 tactics	commander	Urban Defense Tactics	Soviet Forces Commander	webp2/tactics/images/commander/urban-defense.webp
@@ -1210,9 +1262,12 @@ tactics	brigade	Veteran G43 Stormtroopers	Oberkommando West Lost Brigade	webp2/t
 tactics	brigade	Veteran G43 Stormtroopers	Wehrmacht Lost Brigade	webp2/tactics/images/brigade/lb-stormtroopers.webp
 tactics	brigade	Veteran Tank Busters	Deutsches Afrikakorps Lost Brigade	webp2/tactics/images/brigade/lb-dak-tank-busters.webp
 tactics	unit	Veteran Tank Busters	Deutsches Afrikakorps unit	webp2/tactics/images/token/tank-busters-dak.webp
-tactics	unit	Vickers .303 Machine Gun	British Forces unit	webp2/tactics/images/token/vickers-british.webp
-tactics	unit	Volksgrenadiers	Oberkommando West unit	webp2/tactics/images/token/volksgrenadiers-okw.webp
+tactics	unit	Vickers .303 Machine Gun	British Forces Building Board, Tier 1	webp2/tactics/images/row/vickers-british.webp
+tactics	unit	Vickers .303 Machine Gun (token)	British Forces unit	webp2/tactics/images/token/vickers-british.webp
+tactics	unit	Volksgrenadiers	Oberkommando West Building Board, Tier 1	webp2/tactics/images/row/volksgrenadiers-okw.webp
+tactics	unit	Volksgrenadiers (token)	Oberkommando West unit	webp2/tactics/images/token/volksgrenadiers-okw.webp
 tactics	board	Wehrmacht Tier 1	Building Board	webp2/tactics/images/board/wehrmacht-1.webp
 tactics	board	Wehrmacht Tier 2	Building Board	webp2/tactics/images/board/wehrmacht-2.webp
 tactics	board	Wehrmacht Tier 3	Building Board	webp2/tactics/images/board/wehrmacht-3.webp
-tactics	unit	Willys Jeep	US Forces unit	webp2/tactics/images/token/jeep-us.webp
+tactics	unit	Willys Jeep	US Forces Building Board, Tier 1	webp2/tactics/images/row/jeep-us.webp
+tactics	unit	Willys Jeep (token)	US Forces unit	webp2/tactics/images/token/jeep-us.webp

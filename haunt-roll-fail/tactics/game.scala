@@ -108,8 +108,11 @@ object Faction {
 // RESOURCES: Manpower, Munitions and Fuel are spent, Victory Points win; Experience is earned in combat
 
 sealed abstract class Res(val name : String, val id : String) extends Record with Named with Styling {
-    def icon : Elem = Hint(name, Image("res:" + id, styles.iconOnly, name))
-    override def elem : Elem = (Image("res:" + id, styles.icon, "") ~ name.styled(this)).spn(xlo.nowrap)
+    // the Building Boards' gold medal for Experience (tools/unit-rows.py; 2026-12-03, "use those official icons wherever you can"), the
+    // tokens' art for the others (the boards' price circles are the same)
+    def image = (id == "xp").?("icon:xp").|("res:" + id)
+    def icon : Elem = Hint(name, Image(image, styles.iconOnly, name))
+    override def elem : Elem = (Image(image, styles.icon, "") ~ name.styled(this)).spn(xlo.nowrap)
 }
 
 case object Manpower extends Res("Manpower", "manpower")
@@ -132,8 +135,9 @@ case class Cost(mp : Int, mun : Int, fuel : Int) extends Record {
 // DAMAGE: each die is one point of one type; the Defense Matrix (the back of the Tier 3 Building Boards) says who resists what
 
 sealed abstract class Dmg(val name : String, val short : String, val id : String) extends Record with Elementary {
-    def icon : Elem = Hint(name, Image("dmg:" + id, styles.iconOnly, short))
-    def elem = (Image("dmg:" + id, styles.icon, "") ~ name.hl).spn(xlo.nowrap)
+    // the Building Boards' attack symbols (icon/, tools/unit-rows.py; 2026-12-03)
+    def icon : Elem = Hint(name, Image("icon:" + id, styles.iconOnly, short))
+    def elem = (Image("icon:" + id, styles.icon, "") ~ name.hl).spn(xlo.nowrap)
 }
 
 case object AI extends Dmg("Anti-Infantry", "AI", "ai")
@@ -143,7 +147,8 @@ case object Flame extends Dmg("Flame", "Flame", "flame")
 
 // an attack die: its type, and whether it is indirect (fires over Buildings)
 case class Attack(dmg : Dmg, indirect : Boolean = false) extends Record {
-    def icon : Elem = dmg.icon ~ indirect.?(Hint("indirect", "⌒".hl)).|(Empty)
+    // indirect HE as the boards print it, the blast under an arc
+    def icon : Elem = (indirect && dmg == HE).?(Hint("indirect High Explosive", Image("icon:he-indirect", styles.iconOnly, "HE"))).|(dmg.icon ~ indirect.?(Hint("indirect", "⌒".hl)).|(Empty))
 }
 
 sealed abstract class Kind(val name : String, val letter : String, val heart : String) extends Record with Elementary {
@@ -200,33 +205,35 @@ object Face {
 // some offer a choice ("or")
 
 sealed abstract class Effect(val name : String) extends Record with Elementary {
-    def elem : Elem = name.hl
+    // the Building Boards' symbols for it (icon/, tools/unit-rows.py), shown before its name
+    def icons : $[String] = $
+    def elem : Elem = (icons./(i => Image("icon:" + i, styles.icon, "")).merge ~ name.hl).spn(xlo.nowrap)
 }
 
 case class AddAttack(attack : Attack) extends Effect("+1 " + attack.dmg.short + attack.indirect.??(" (indirect)")) {
     override def elem : Elem = "+1".hl ~ " " ~ attack.icon ~ " " ~ attack.dmg.name ~ attack.indirect.??(" (indirect)")
 }
-case object DefenseUp extends Effect("+1 Defense Die")
-case object SpeedUp extends Effect("+1 Speed Die")
-case object Camouflage extends Effect("Camouflage")
-case object SpotsCamo extends Effect("+2 Sight, spots Camouflage")
-case object ReinforceUp extends Effect("Veteran: Reinforce")
-case object RangeUp extends Effect("+1 Range")
+case object DefenseUp extends Effect("+1 Defense Die") { override def icons = $("defense") }
+case object SpeedUp extends Effect("+1 Speed Die") { override def icons = $("speed") }
+case object Camouflage extends Effect("Camouflage") { override def icons = $("camouflage") }
+case object SpotsCamo extends Effect("+2 Sight, spots Camouflage") { override def icons = $("spots-camo") }
+case object ReinforceUp extends Effect("Veteran: Reinforce") { override def icons = $("veteran", "reinforce") }
+case object RangeUp extends Effect("+1 Range") { override def icons = $("range-up") }
 case object SpawnAdjacent extends Effect("Veteran: Infantry may Spawn next to it (Slow the first round)")
 // Full Game Rules: all of the unit's HE Damage becomes HE Splash (the US Mortar's XP upgrade, an option of the Brummbar's)
-case object SplashUp extends Effect("HE Splash")
+case object SplashUp extends Effect("HE Splash") { override def icons = $("splash") }
 // Commanders: an Elite AT Gun's +1 Health; the British, Soviet and OKW boards' health upgrades (the unit gains the health at once)
-case object HealthUp extends Effect("+1 Health")
+case object HealthUp extends Effect("+1 Health") { override def icons = $("health-up") }
 // the British, Soviet and OKW boards: +1 Sight (an eye), +1 Sight and +1 Range (an eye in a crosshair), two more dice in one upgrade,
 // Remove Slow, Heroic Sacrifice (no VP for the enemy when destroyed), and the Universal Carrier's flamethrower (no more Transport or Capture)
-case object SightUp extends Effect("+1 Sight")
-case object SightRangeUp extends Effect("+1 Sight and +1 Range")
+case object SightUp extends Effect("+1 Sight") { override def icons = $("sight") }
+case object SightRangeUp extends Effect("+1 Sight and +1 Range") { override def icons = $("sight-range") }
 case class AddAttacks(attack : Attack) extends Effect("+2 " + attack.dmg.short) {
     override def elem : Elem = "+2".hl ~ " " ~ attack.icon ~ attack.icon ~ " " ~ attack.dmg.name
 }
-case object RemoveSlow extends Effect("Remove Slow")
+case object RemoveSlow extends Effect("Remove Slow") { override def icons = $("slow") }
 case object HeroicSacrifice extends Effect("Heroic Sacrifice (no VP for the enemy when destroyed)")
-case object FlameRefit extends Effect("+1 Flame (no more Transport or Capture)")
+case object FlameRefit extends Effect("+1 Flame (no more Transport or Capture)") { override def icons = $("flame") }
 // the British Thompson SMGs (Lend Lease Assault Tactics): two Close Range Firepower dice
 case object CloseFire extends Effect("+2 Close Range Firepower")
 // the DAK boards: the Assault Grenadiers' one Close Range Firepower die (bought twice), the SdKfz 250's Mortar Halftrack refit, and the
@@ -235,18 +242,18 @@ case object CloseUp extends Effect("+1 Close Range Firepower")
 case object MortarRefit extends Effect("Mortar Halftrack: 2 indirect HE, range 2 to 4, sets up with a Firing Arc, no more Transport")
 case object CommandMarker extends Effect("Command marker: one Vehicle a round gains Capture")
 // the DAK Commanders: Breda and Bolster (+2 Health and +1 Sight, the Bersaglieri), Coastal Reserves (+2 Health, the Panzerjaeger)
-case object BredaUp extends Effect("Breda and Bolster: +2 Health, +1 Sight")
-case object HealthTwo extends Effect("+2 Health")
+case object BredaUp extends Effect("Breda and Bolster: +2 Health, +1 Sight") { override def icons = $("health-up", "sight") }
+case object HealthTwo extends Effect("+2 Health") { override def icons = $("health-up") }
 // the 3rd printing Commanders: Tank Busters (3 AP at range 3 in place of the unit's attack)
 case object BusterKit extends Effect("Tank Busters: 3 AP at range 3")
 // Precision Strike: the damage may also go to a second unit next to the target
 case object RetreatPointUp extends Effect("Retreat Point")
 // Artillery Observer: the Veteran Jeep; the Gurkhas' two upgrade packages
-case object ObserverUp extends Effect("Veteran Observer: +2 Sight, Spots Camo, 105mm Howitzer, no Transport")
-case object GurkhaRecon extends Effect("+1 Range, +1 Sight, +1 AI")
-case object GurkhaShock extends Effect("A Defense Die and a Close Range die")
+case object ObserverUp extends Effect("Veteran Observer: +2 Sight, Spots Camo, 105mm Howitzer, no Transport") { override def icons = $("spots-camo") }
+case object GurkhaRecon extends Effect("+1 Range, +1 Sight, +1 AI") { override def icons = $("range-up", "sight", "ai") }
+case object GurkhaShock extends Effect("A Defense Die and a Close Range die") { override def icons = $("defense") }
 // Engineer Detachments: a flamethrower and a Defense Die
-case object DetachmentKit extends Effect("+1 Flame and a Defense Die")
+case object DetachmentKit extends Effect("+1 Flame and a Defense Die") { override def icons = $("flame", "defense") }
 case object PrecisionUp extends Effect("Precision Strike: a second target next to the first")
 
 case class Slot(xp : Boolean, cost : Int, options : $[Effect], times : Int = 1) extends Record {
@@ -2292,9 +2299,13 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     def unitNote(u : Squad) : Elem = {
         val l = $[Elem]() ++
-            (freeLeft(u) > 0).$(("Speed " + freeLeft(u)).txt) ++
+            (freeLeft(u) > 0).$(Image("icon:speed", styles.icon, "") ~ ("Speed " + freeLeft(u)).txt) ++
             $((cp.getOrElse(u, 0) + "/" + cap(u) + " CP").txt) ++
-            setUp.contains(u).$("set up".txt)
+            setUp.contains(u).$("set up".txt) ++
+            pinned.contains(u).$(Image("icon:pinned", styles.icon, "") ~ "pinned".txt) ++
+            slowed.get(u).has(round).$(Image("icon:slow", styles.icon, "") ~ "slow".txt) ++
+            passenger(u)./(p => Image("status:transport", styles.icon, "") ~ ("carrying " + p.utype.name).txt).$ ++
+            carrier(u)./(v => Image("status:transport", styles.icon, "") ~ ("aboard the " + v.utype.name).txt).$
         ("(" ~ l.join(", ") ~ ")").spn(styles.small)
     }
 
@@ -2725,7 +2736,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         val sources = parts.filter(_._1 > 0).map { case (n, e) => n.hl ~ " " ~ e }
         val defense =
             if (rolled.any)
-                "Defense ".txt ~ rolled./(_.elem).merge ~ sources.any.?(" (".txt ~ sources.join(", ") ~ ")").|(Empty)
+                Image("icon:defense", styles.icon, "") ~ "Defense ".txt ~ rolled./(_.elem).merge ~ sources.any.?(" (".txt ~ sources.join(", ") ~ ")").|(Empty)
             else
                 "no Defense Dice".txt ~ none
         "↳ ".txt ~ attackers.join(", ") ~ (attackers.any.?(" vs. ").|("")) ~ defense

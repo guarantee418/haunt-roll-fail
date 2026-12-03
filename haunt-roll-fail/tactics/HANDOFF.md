@@ -60,7 +60,11 @@ played and the choices made.
   choice; their rules are in `game.scala`'s "COMMANDERS" section (`unlocked`, `freeEffects`, `commanderSlots`, `commanderPurchases`,
   `openings`, `queueFree`) and the cases after the "COMMANDER PURCHASES" comment.
 - `ui.scala`: the map (tokens with health and status, Control Points and their flags, Sandbags, Spawn Areas), panels,
-  the Building Boards and unit overlays.
+  the Building Boards and unit overlays. A tapped unit (or "About <unit>" under its open menu, as tapping your own unit picks its
+  moves) shows its Building Board row (`row/`, by `tools/unit-rows.py`, `Meta.boardRows`; a Commander's or Lost Brigade's unit its
+  card), where it is, its stats and its state (`squadInfo`), then its symbols read one by one for a beginner (`rowLegend`; the boards' symbols in `glyph/`, cut by `tools/unit-rows.py` with OpenCV inpainting the printed numbers out of the hearts and price circles and writing each number back, `Meta.glyphNumbers`); a vehicle carrying Infantry has the boards' Transport icon on its token
+- The boards' symbols are used across the game (2026-12-03): `icon/<name>.webp` (cream badges made by `tools/unit-rows.py`'s `icons`, the hearts cut out bare by `hearts` for the map labels' `statImage`) for the damage types and Defense in the log (`Dmg.icon`, `diceNote`), the upgrades (`Effect.icons`), the unit list (`unitNote`) and info (`squadInfo`), the map's damage markers and the Icons legend; the LFG bot shows the faction emblems and option symbols (`tools/lfg-emoji.py`, `sidePicture` in `good-game/Lfg.scala`).
+  (`status/transport.webp`), and its info and its passenger's name each other, tappable (2026-12-03, asked for).
 - `tutorial.scala`: the Tutorial (`TutorialOption`, `Tutorial`: the lessons, the practice game, the tips).
 - `bot.scala`: the Easy bot. `host.scala`: headless bot games (`tactics.Host`) and `tactics.Dump`.
 - `tools/commander-art.py`: the Commander cards (`commander/`) and the Commander units' tokens, from the Faction Guide's pages.

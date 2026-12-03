@@ -215,7 +215,8 @@ object Meta extends MetaGame { mmm =>
     override def menuImages = Faction.all./(f => ("menu-" + f.id) -> ("/hrf/webp2/tactics/images/emblem/" + f.id + ".webp")).toMap ++
         MapChoice.all./(c => ("thumb-" + c.toString.toLowerCase) -> ("/hrf/webp2/tactics/images/thumb/" + c + ".webp")).toMap ++
         // the resource icons in the Tutorial's lessons, under their game asset names, as the lessons show in the menu and in the game
-        $(Manpower, Munitions, Fuel, VP, XP)./(r => ("res:" + r.id) -> ("/hrf/webp2/tactics/images/res/" + r.id + ".webp")).toMap
+        $(Manpower, Munitions, Fuel, VP, XP)./(r => ("res:" + r.id) -> ("/hrf/webp2/tactics/images/res/" + r.id + ".webp")).toMap ++
+        Map("status:transport" -> "/hrf/webp2/tactics/images/status/transport.webp")
 
     // the Map choices as tiles: the map's picture with its Spawn Areas and Control Points (tools/map-thumbs.py), its name, panels and
     // players; an image is fetched only when its section is open
@@ -252,6 +253,19 @@ object Meta extends MetaGame { mmm =>
 
     val start = StartAction(gaming.version)
 
+    // the units with a row on the Building Boards ("<unit>-<faction>"), the others coming from Commanders and Lost Brigades
+    // the board symbols written with each number (tools/unit-rows.py), up to the number given
+    val glyphNumbers = Map("heart-g" -> 12, "heart-y" -> 12, "heart-r" -> 12, "heart-p" -> 12, "cost-mp" -> 8, "cost-fuel" -> 8, "mun" -> 6, "xp" -> 6)
+
+    val boardRows = $("riflemen-us", "us-mortar-us", "jeep-us", "fifty-cal-us", "at-gun-us", "greyhound-us", "major-us", "sherman-us", "wolverine-us",
+        "grenadiers-wehrmacht", "mg42-wehrmacht", "kubelwagen-wehrmacht", "panzer-grenadiers-wehrmacht", "wm-mortar-wehrmacht", "sdkfz-222-wehrmacht",
+        "ostwind-wehrmacht", "panzer-iv-wehrmacht", "brummbar-wehrmacht",
+        "infantry-section-british", "vickers-british", "universal-carrier-british", "six-pounder-british", "mortar-emplacement-british", "bofors-british",
+        "cromwell-british", "centaur-british", "churchill-british",
+        "conscripts-soviet", "sov-mortar-soviet", "scout-car-soviet", "zis3-soviet", "sniper-soviet", "t70-soviet", "t34-soviet", "su76-soviet", "su85-soviet",
+        "sturmpioneers-okw", "volksgrenadiers-okw", "sws-truck-okw", "raketenwerfer-okw", "stuka-halftrack-okw", "luchs-okw", "obersoldaten-okw", "panther-okw", "sturmtiger-okw",
+        "assault-grenadiers-dak", "panzerjaeger-dak", "flakvierling-dak", "sdkfz250-dak", "stug-d-dak", "eight-rad-dak", "panzer-iii-dak", "flak88-dak", "command-tiger-dak")
+
     val assets =
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "", "", "webp")(
         ImageAsset("hex-select") ::
@@ -281,7 +295,7 @@ object Meta extends MetaGame { mmm =>
         Face.all./(f => ImageAsset(f.toString.toLowerCase))
     ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "status", "status:", "webp")(
-        ($("pinned", "setup", "nofire", "slow", "retreat", "splash") ++ Faction.all./("flag-" + _.id))./(ImageAsset(_))
+        ($("pinned", "setup", "nofire", "slow", "retreat", "splash", "transport") ++ Faction.all./("flag-" + _.id))./(ImageAsset(_))
     ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "ops", "ops:", "webp")(
         (0.until(Operations.designs.num).$./("ops-" + _) :+ "ops-back")./(ImageAsset(_))
@@ -299,7 +313,25 @@ object Meta extends MetaGame { mmm =>
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "board", "board:", "webp", lzy = Laziness.OnDemand)(
         Faction.all./~(f => 1.to(3)./(t => ImageAsset(Tiers.board(f, t))))
     ) ::
+    // each unit's row of its Building Board, shown when the unit is tapped (tools/unit-rows.py)
+    ConditionalAssetsList((factions : $[F], options : $[O]) => true, "row", "row:", "webp", lzy = Laziness.OnDemand)(
+        boardRows./(ImageAsset(_))
+    ) ::
+    // the boards' symbols on cream tiles, used across the game (the log, menus, unit info, the map's markers; tools/unit-rows.py; 2026-12-03)
+    ConditionalAssetsList((factions : $[F], options : $[O]) => true, "icon", "icon:", "webp")(
+        $("ai", "ap", "he", "flame", "he-indirect", "pinned", "slow", "nofire", "splash", "camouflage", "spots-camo", "defense", "wrench", "capture", "speed",
+            "reinforce", "veteran", "sight", "sight-range", "range", "range-up", "health-up", "antiair", "no-bldg", "no-trans", "xp", "heart-g", "heart-y",
+            "heart-r", "heart-p", "heart-g-bare", "heart-y-bare", "heart-r-bare", "heart-p-bare", "turreted", "fixed")./(ImageAsset(_))
+    ) ::
+    // the boards' symbols, read out under the row (tools/unit-rows.py)
+    ConditionalAssetsList((factions : $[F], options : $[O]) => true, "glyph", "glyph:", "webp", lzy = Laziness.OnDemand)(
+        $("antiair", "atk-ai", "atk-ap", "atk-flame", "atk-he-indirect", "atk-he", "camouflage", "capture", "cost-fuel", "cost-mp", "defense", "fixed",
+            "health-up", "heart-g", "heart-p", "heart-r", "heart-y", "mun", "no-bldg", "no-trans", "nofire", "pinned", "range-min", "range-up", "range",
+            "reinforce", "sight-range", "sight", "slow", "speed", "splash", "spots-camo", "turreted", "veteran", "wrench", "xp")./(ImageAsset(_)) ++
+        glyphNumbers.$./~{ case (n, k) => 1.to(k)./(i => ImageAsset(n + "-" + i)) }
+    ) ::
     $)
+
 }
 
 // The hexes each enemy's units moved through since it began its last turn, drawn on the map in their colors (ironhide on
