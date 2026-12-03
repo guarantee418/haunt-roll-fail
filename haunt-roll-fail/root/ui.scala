@@ -7010,8 +7010,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
             case PickFactionIfAvailable(s) => false
             case _ if game.states.contains(f).not => false
             // Only where the game's setup leaves it to the players (2026-11-12): elsewhere they change nothing
-            case AutoSkipAmbushIfNone => options.has(BluffMode).not && game.autoSkipAmbush.not
-            case UseAutoAssignHits => game.autoAssignHits.not && game.autoHits.not
+            // nor in a Live Game, where everyone is there to answer and their Interface settings apply (Discord root-feedback, 2026-12-03)
+            case AutoSkipAmbushIfNone => options.has(BluffMode).not && options.has(LiveGameMode).not && game.autoSkipAmbush.not
+            case UseAutoAssignHits => options.has(LiveGameMode).not && game.autoAssignHits.not && game.autoHits.not
             case _ if callbacks.settings.has(NoOutOfTurn) => false
             // a skip set beforehand doesn't pause the game, which shows the player held an ambush: none in Bluff Mode or a Live Game (2026-11-23)
             case SkipAmbushSuit(_) if options.has(BluffMode) || options.has(LiveGameMode) => false

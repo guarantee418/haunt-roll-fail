@@ -1763,6 +1763,13 @@ case object AutoAmbush extends AmbushOption {
 
 trait OutOfTurnOption extends hrf.Setting with OneOfGroup {
     val group = "Out of Turn Actions"
+
+    // (MaKoBwoY on Discord, 2026-12-03, asked what they do; switchesFor in root/ui.scala)
+    override def help = $(
+        "Shortcuts for answering some questions before they come, so an async game doesn't wait for you. They show under the action pane while it isn't your turn:".txt,
+        "skip your ambush in battles in clearings of a suit (only where the game doesn't use Ambush Bluff Mode, and not in a Live Game), use or skip Partisans of a suit, and, as the Marquise, skip Field Hospitals.".txt,
+        "None".hlb ~ ": no shortcuts. " ~ "Basic".hlb ~ ": only shortcuts that cost you nothing, such as skipping an ambush you don't hold. " ~ "Detailed".hlb ~ ": every shortcut, including passing on a card you hold.",
+        "The two auto switches (assign hits, skip ambush when you have none) aren't part of this: they show when the game's setup leaves those to the players.".txt)
 }
 
 case object NoOutOfTurn extends OutOfTurnOption {

@@ -20,6 +20,9 @@ trait Setting extends BaseOption {
 
     // How a folded section that isn't headed by its own group sums it up (Northgard's Territory Opacity)
     def foldSummary : Elem = group ~ " " ~ valueOn
+
+    // A few lines saying what the group does: its heading gets a ?, and tapping the heading shows or hides them (editSettings in hrf.scala)
+    def help : $[Elem] = $
 }
 
 // A setting whose group is shown as one row of small buttons instead of a full-width button per value

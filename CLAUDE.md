@@ -1099,7 +1099,7 @@ server. No session can reach the server, and none needs to.
   from older ones: `game.offlinePlayers`, `autoSkipAmbush`, `autoAssignHits`, `autoHits`, `offTurnPartisans`, `offTurnFieldHospitals`
   in `root/game.scala`. `AutoAmbushSkippingMode`, `ForcedAsyncMode` and `ForcedAsyncChooseHits` are `retired`: older games keep them
   and play as before. The two Off Turn Actions switches show only where they still change something (`switchesFor` in
-  `root/ui.scala`), so in new games the box is gone unless the Out of Turn Actions setting adds shortcuts, and the Interface's
+  `root/ui.scala`), so in new games the box is gone unless the Out of Turn Actions setting adds shortcuts (in a Live Game the two auto switches never show, as everyone is there to answer; Discord root-feedback, 2026-12-03), and the Interface's
   "Assign Hits" and "Ambush!" fold into one "Hits and Ambushes when Online (Live Games)" section. `ReplayCheck <games> base offline`
   plays bot games with Bluff Mode off and the Field Hospitals plan; `preset` adds the hits preset, but bot games with the preset
   order (like `async`) run out of memory, as they did before the section.
@@ -1114,6 +1114,7 @@ server. No session can reach the server, and none needs to.
   player's own, so their other games keep theirs; "Reset All Settings" clears the game's picks too. The Relics setting itself
   (`ContrastRelics`, the default, or `ClassicRelics`, in every game) picks the high-contrast map tokens of 2026-11-24 or the board
   tokens. Display only, so no game records change.
+- A setting group can explain itself (`Setting.help`, 2026-12-03): its heading in the settings screen gets a ?, and tapping the heading shows or hides the lines above its choices (`editSettings` in `hrf.scala`). Root's Out of Turn Actions has one, saying which shortcuts it offers (asked on Discord what it does).
 - Root pass and play (asked for on 2026-10-17): in a local game with more than one human faction
   (`Callbacks.hotseat` in `hrf.scala`: a memory or localStorage journal), each time another human faction is asked
   the action pane shows "Pass to <faction>" and a "Show Hand and Choices" button instead of its hand and choices
@@ -1250,7 +1251,7 @@ server. No session can reach the server, and none needs to.
   (`root`, `root-adset`; `TurnPings.metas`) gets a post (a thread) in the forum channel of the webhook `HRF_DISCORD_TURNS_WEBHOOK` or
   the file `discord-turns-webhook` (set by the tournament change `turns <url>`; the owner's "Command Warren" webhook, forum #root-games)
   when its lobby is written, naming its players and its spectator link, and a seat is @mentioned there 10 seconds after the game starts waiting for
-  it, whatever it is asked (owner, 2026-11-24; it was a minute, and 30 seconds for a battle on another's turn, the "defend" reason, as a Table A ambush was answered before the ping came), a new wait, pinged the same way, when the log passed a turn or phase boundary since the last report that waited for it (`TurnPings.boundaries`: Root's turn start and end, Northgard's turns and year phases; owner, 2026-11-24: gg picked a Development card, his turn ended, the creature phase and harvest ran on and the Kobold exchange asked Stag again with no other seat asked in between, counted as the wait already pinged, so no ping came; the Kobold exchanges are their own reason, "kobold"), and reminded 12 hours after its last ping, twice at most, whether or not its player has the game open (owner, 2026-11-22: "Always ping
+  it, whatever it is asked (owner, 2026-11-24; it was a minute, and 30 seconds for a battle on another's turn, the "defend" reason, as a Table A ambush was answered before the ping came), a new wait, pinged the same way, when the log passed a turn or phase boundary since the last report that waited for it (`TurnPings.boundaries`: Root's turn start and end, Northgard's turns and year phases; owner, 2026-11-24: gg picked a Development card, his turn ended, the creature phase and harvest ran on and the Kobold exchange asked Stag again with no other seat asked in between, counted as the wait already pinged, so no ping came; the Kobold exchanges are their own reason, "kobold"), and reminded 12 hours after its last ping, twice at most (never in a Root Live Game, `LiveGameMode` in its lobby's options, `TurnPings.live`: its players are together; its thread, first turn line and final scores stay; Discord root-feedback, 2026-12-03), whether or not its player has the game open (owner, 2026-11-22: "Always ping
   players even if their tab is open"); a sweep every 10 seconds (`TurnPings.start`, `sweep`) sends them, never within a minute (2 minutes before 2026-11-24) of their last
   ping in that game (it waits), or after the game's end (`over`). Each seat's start is the time on its `turns/state.tsv` row, so restarts lose and repeat
   none; seats waited for since before that (2026-11-21, when the owner found the pings inconsistent: timers lost at restarts, and pings
