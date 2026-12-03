@@ -367,8 +367,11 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         // every prisoner, in its own color
         val capRow = (captured > 0).?(Div(Span("Captured ") ~ p.captured.map(_._2).map(u => Hint(u.faction.name + " " + u.kind.name, Image("piece:" + u.kind.id + "-" + u.faction.id, styles.piece, u.faction.name + " " + u.kind.name)) : Elem).merge)(styles.small)).|(Empty)
 
+        // Leaders and Lore: tapping either opens its card
+        val lnlRow = (p.leader.any || p.lore.any).?(Div((p.leader.$./(l => OnClick(l, l.elem.spn(xlo.pointer)) : Elem) ++ p.lore.$./(l => OnClick(l, l.elem.spn(xlo.pointer)) : Elem)).join(" · "))(styles.small)).|(Empty)
+
         // tapping the panel (but not a seal on it) opens the Player Reference
-        container.replace((title ~ sealRow ~ warRow ~ hand ~ pieceRow ~ capRow).div(xstyles.fillHeight).pointer.onClick.param("reference"), resources, onClick)
+        container.replace((title ~ lnlRow ~ sealRow ~ warRow ~ hand ~ pieceRow ~ capRow).div(xstyles.fillHeight).pointer.onClick.param("reference"), resources, onClick)
 
         if (f == game.current || game.highlightFaction.has(f)) {
             container.attach.parent.style.outline = "3px " + (f == game.current).?("solid").|("dashed") + " " + factionColor(f)
@@ -504,6 +507,12 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         case "reference" =>
             showOverlay(overlayFitX(Image("card:reference", styles.artwork)), onClick)
+
+        case l : Leader =>
+            showOverlay(overlayFitX(Image("leader:" + l.image, styles.zoomCard)), onClick)
+
+        case l : Lore =>
+            showOverlay(overlayFitX(Image("lore:" + l.image, styles.zoomCard)), onClick)
 
         case s : Seal =>
             showOverlay(overlayFitX(Image("seal:" + s.image, styles.artwork) ~ Div(s.elem ~ Break ~ SealText.of(s))), onClick)

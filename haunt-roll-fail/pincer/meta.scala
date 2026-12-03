@@ -27,7 +27,7 @@ object Meta extends MetaGame { mmm =>
 
     val minPlayers = 2
 
-    val options = $[O]() ++ RankingOption.all ++ hiddenOptions
+    val options = $[O]() ++ RankingOption.all ++ $(LeadersAndLoreOption) ++ hiddenOptions
 
     // ranked or unranked, offered only online (online.scala); games made before it have neither
     override def defaultsFor(n : Int, l : $[F]) = $(RankedGame)
@@ -173,6 +173,12 @@ object Meta extends MetaGame { mmm =>
     ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "seal", "seal:", "webp")(
         Seal.all./(_.image)./(ImageAsset(_))
+    ) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(LeadersAndLoreOption), "leader", "leader:", "webp")(
+        LeadersAndLore.leaders./(_.image)./(ImageAsset(_))
+    ) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(LeadersAndLoreOption), "lore", "lore:", "webp")(
+        LeadersAndLore.lores./(_.image)./(ImageAsset(_))
     ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "die", "die:", "webp")(
         Resource.all./(_.id)./(ImageAsset(_))

@@ -38,6 +38,10 @@ package object elem {
         object kind extends CustomStyle(color("#e8dcc0"))
         object seal extends CustomStyle(color("#f0c040"), font.weight("bold"))
         object maneuver extends CustomStyle(font.style("italic"))
+        // Leaders and Lore (leaders.scala)
+        object leader extends CustomStyle(color("#e9c98a"), font.weight("bold"))
+        object lore extends CustomStyle(color("#a9c7e8"), font.weight("bold"))
+        object lnlCard extends CustomStyle(width("12ex"), margin("0.3ex"), border.radius("0.8ex"))
 
         object card extends CustomStyle(width("9.5ex"), margin("0.3ex"), border.radius("0.8ex"))
         object sealImg extends CustomStyle(width("6ex"), margin("0.15ex"))

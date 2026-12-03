@@ -25,6 +25,14 @@ playtests; `RULES.md` has the rules as played and the open questions.
   (`pincer.tutorial-tips-hidden`), and "Tutorial Lessons" under the action pane opens the lessons over the game. How to Play now says
   the rulebook is the authority and points to the Tutorial. When a rule changes in `game.scala` and `RULES.md`, change the lesson too.
 
+- Leaders and Lore (2026-12-03, the owner's fan module, from the Claude Doc "Pincer Leaders and Lore: design proposal"): the setup toggle
+  "Leaders and Lore" (`LeadersAndLoreOption` in `leaders.scala`, under Fan content, counted in ranked games): a three-pass snake draft of
+  a Leader, a Lore and the starting colony (`SetupPlaceAction` when the option is on), 8 Leaders with a start and an ability and 8 Lore
+  (`Leader`, `Lore`; the rules in `game.scala`, `RULES.md`). The cards are drawn by `tools/leaders-art.py` from public-domain pictures
+  (`webp2/pincer/images/leader/`, `lore/`), shown on the player panels and opened full screen when tapped; the face-up rows show in the
+  action pane during the draft. `PINCER_LNL=1` in `pincer.Host` plays with it and counts how often its choices came up, and
+  `PINCER_RANDOM=0.25` mixes in random choices to reach every rule (30 games on 2026-12-03, no errors).
+
 ## Files
 
 - `board.scala`: the hex grid (`Board`), terrain rows, neighbors, distances, `Hex` (named like `D4`:

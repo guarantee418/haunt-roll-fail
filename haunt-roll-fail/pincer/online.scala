@@ -71,8 +71,8 @@ object TurnReasons {
         }.distinct.but(f)
 
         val tag =
-            if (has("PlaceStart")) "setup"
-            else if (has("RetreatAction", "FortifyAction", "TakeHit")) "defend"
+            if (has("PlaceStart", "TakeLeader", "TakeLore", "StartCard", "StartFrigate", "StartRoad")) "setup"
+            else if (has("RetreatAction", "FortifyAction", "TakeHit", "FireFirst")) "defend"
             else if (has("CounterUnit", "AmbushMenu", "AmbushUnit", "CounterPass")) "counter"
             else if (has("AcceptPeace", "DeclinePeace")) "peace"
             else if (has("KeepColony")) "surrender"
