@@ -31,13 +31,32 @@ object Host extends hrf.host.BaseHost {
             val key = Tutorial.tip(g, f, actions).any.?("TIP ").|("NO TIP ") + kinds
             if (tipsSeen.contains(key).not) { tipsSeen += key ; println(key) }
         }
-        new BotXX(f).ask(actions, 0)(g)
+        if (lnl)
+            actions./(_.unwrap)./{
+                case ReviveAction(_, _, Nil, _) => "FreeRevive"
+                case a => a.getClass.getSimpleName
+            }.distinct.%(n => $("TakeLeader", "TakeLore", "StartCard", "StartFrigate", "StartRoad", "WadeRoad", "FireFirst", "BankCard", "FreeRevive").exists(n.startsWith)).foreach { n =>
+                lnlSeen += n -> (lnlSeen.getOrElse(n, 0) + 1)
+            }
+        (math.random() < random).?(new BotRandom(f) : EvalBot).|(new BotXX(f)).ask(actions, 0)(g)
+    }
+
+    // PINCER_RANDOM=0.2 makes that share of the choices at random, to reach every rule
+    val random = sys.env.get("PINCER_RANDOM")./(_.toDouble).|(0.0)
+
+    // PINCER_LNL=1 plays with Leaders and Lore (leaders.scala) and counts how often the module's choices were offered
+    val lnl = sys.env.get("PINCER_LNL") == Some("1")
+    var lnlSeen = Map[String, Int]()
+    override def main(args : Array[String]) {
+        super.main(args)
+        if (lnl)
+            println("LNL " + lnlSeen.toList.sortBy(_._1).mkString(" "))
     }
 
     def factions = Faction.all
     def subjects = factions
 
-    def batch = $(() => tutorial.?(new G(Tutorial.seating, Tutorial.options)).|(new G(factions.take(2 + scala.util.Random.nextInt(3)).shuffle, $)))
+    def batch = $(() => tutorial.?(new G(Tutorial.seating, Tutorial.options)).|(new G(factions.take(2 + scala.util.Random.nextInt(3)).shuffle, lnl.$(LeadersAndLoreOption))))
 
     def factionName(f : F) = f.name
     def nameWinner(f : F) = f.name
@@ -82,4 +101,14 @@ object Dump {
         out.foreach(println)
         println("DUMP-END")
     }
+}
+
+// random choices, for PINCER_RANDOM (soft menus and ending the turn less often, so the game goes on)
+class BotRandom(f : Faction) extends EvalBot {
+    def eval(actions : $[UserAction])(implicit game : Game) : hrf.compute.Compute[$[ActionEval]] =
+        actions./{ a => ActionEval(a, $(Evaluation(a.unwrap match {
+            case _ : PeaceTermsAction | _ : TradePayAction | _ : TradeForAction => -1000
+            case _ : EndTurnAction | _ : DoneUnitAction => (math.random() * 300).round.toInt - 100
+            case _ => (math.random() * 400).round.toInt
+        }, "random"))) }
 }

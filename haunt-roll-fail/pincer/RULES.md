@@ -151,6 +151,31 @@ road or bridge at its edge. Roads and bridges continue a path from the player's 
   injured; cavalry move 3 (or 2 and attack); cannons attack twice a turn; frigates are revived at once,
   which isn't a Counter-Action, so the frigate may still counter-attack.
 
+## Leaders and Lore (fan module)
+
+Not the designer's: the owner's fan module (2026-12-02), after Arcs' Leaders & Lore, with real figures and events of about 1600 to
+1765 (`leaders.scala`, the setup toggle "Leaders and Lore" under Fan content; it counts in ranked games). The design and the history
+are in the Claude Doc "Pincer Leaders and Lore: design proposal".
+
+- **Draft.** One more Leader and one more Lore than players are laid out face up. Setup is a snake draft of three passes in seating
+  order (first to last, last to first, first to last): on each turn a player takes a Leader, takes a Lore or places their starting
+  colony and musketeer, whichever they haven't done yet. The player who placed last takes the first turn.
+- **Start.** A Leader's start is applied once the player has both the Leader and a placed colony. De Ruyter's frigate goes on a free
+  water hex next to the colony, so he can be taken only before placing or with such a hex; Wade's free road starts at the colony.
+- **Leaders.** Champlain: a colony costs 2 Lumber, Stone, Iron, Wheat. De Ruyter: frigates move 3. Vauban: a fort costs 2 Stone and
+  Lumber, a repair Stone (the Stonewall Society's repair too). Colbert: a trading company is founded with 4 matching cards. Rupert: a
+  cavalry costs Wheat and Mustang. Gustavus Adolphus: a cannon costs 3 Iron and is revived for 1 Iron (with the Crossroads Guild, any 1
+  card). Wade: once a turn, after building a road, a second one free. Lord Charles Hay: once on each other player's turn, when an enemy
+  unit attacks his musketeer and the musketeer could attack it back (in range, at war, not injured), it fires first: the attacker is
+  injured and, unless it may attack while injured (the Royal Musket Badge), its attack fails; the musketeer then can't make a
+  Counter-Action that turn. The attacked player is still owed a Counter-Action.
+- **Lore.** Flintlock: once a turn, one musketeer revived for free. Wisselbank: the trade rate is one less (never below 1:1). Peace of
+  Westphalia: each peace made, a card of choice from the bank. Tull's Seed Drill: a harvest that gives the player Wheat gives one more.
+  Coehoorn Mortar: cannons fire over mountains. Turnpike Trust: the player's roads and bridges are cut off only where an end is one of
+  their colonies (annexed, as an enemy unit stands in it). Harrison's Chronometer: a unit that embarked on its owner's turn may
+  disembark later that turn (its action then ends). Lloyd's Coffee House: two cards of choice from the bank for each frigate of the
+  player's captured.
+
 ## Rulings
 
 The answers to the playtest questions of 2026-11-23 are in the rules above, the ones marked unofficial

@@ -32,7 +32,7 @@ class GameEvaluation(val game : Game, val self : Faction) {
     // the peaceful seals are nearly gone, or the game is long: fight for the rest
     lazy val warlike = turn > 60 && (open <= 2 || turn > 120)
 
-    def cost(b : Build) : $[Resource] = b.cost
+    def cost(b : Build) : $[Resource] = game.buildCost(self, b)./(_.head)
 
     // the hexes a colony could be founded on, and the units to walk there
     lazy val sites : $[Hex] = (colonyOf(self).num < Pieces.colonies).??(Board.hexes.%{ h =>
@@ -60,7 +60,7 @@ class GameEvaluation(val game : Game, val self : Faction) {
         val port = (portSites(self).any && ports.values.count(_.owner == self) < 2).$((cost(PortBuild), -1))
         val fort = (fortSites(self).any && forts.values.count(_.owner == self) < 2).$((cost(FortBuild), -1))
         val unit = (units(self).num < 2 || (warlike && units(self).num < 8)).$(($[Resource](Wheat, Fish), -1))
-        val found = Seal.companies.%(c => seals.contains(c).not && companyBases(self, c.resource).any)./(c => (1.to(5).$./(_ => c.resource), 0))
+        val found = Seal.companies.%(c => seals.contains(c).not && companyBases(self, c.resource).any)./(c => (1.to(companyCost(self)).$./(_ => c.resource), 0))
         val buy = Seal.companies.%(c => seals.get(c).%(_ != self).any && companyBases(self, c.resource).any)./(c => (1.to(stockpiles(c.resource).num + 1).$./(_ => c.resource), 1))
         // (a goal waiting for cards the bank has none of left kept every card in hand, and the game at a standstill)
         (colony ++ port ++ fort ++ unit ++ found ++ buy).%{ case (l, _) => missing(l).distinct.forall(r => bankHas(r) || tradeSource(self, r).any) }
@@ -96,6 +96,14 @@ class GameEvaluation(val game : Game, val self : Faction) {
 
         a.unwrap match {
             case PlaceStartAction(_, h, _) => true |=> (200 + spread(h)) -> "varied harvests"
+            case TakeLeaderAction(_, l, _) => true |=> (500 + LeadersAndLore.leaders.indexOf(l) % 3 * 10) -> "leader"
+            case TakeLoreAction(_, l, _) => true |=> (450 + LeadersAndLore.lores.indexOf(l) % 3 * 10) -> "lore"
+            case StartCardAction(_, r, _) => true |=> (100 + needs.count(_ == r) * 30) -> "start card"
+            case BankCardAction(_, r, _, _, _) => true |=> (100 + needs.count(_ == r) * 30) -> "card"
+            case StartRoadAction(_, _, b, _) => true |=> (100 + roadGain(b).??(50)) -> "road"
+            case WadeRoadAction(_, _, b) => true |=> (300 + roadGain(b).??(300)) -> "free road"
+            case WadeSkipAction(_) => true |=> 200 -> "no road"
+            case FireFirstAction(_, _, _, _, _, _) => true |=> 800 -> "fire first"
             case HarvestChooseAction(_, mine, _) => true |=> (200 + harvest(mine)) -> "harvest"
             case FoundersChooseAction(_, _, pick, _, _) => true |=> (200 + harvest(pick)) -> "harvest"
             case BuildColonyAction(_, _, _) => true |=> 900 -> "colony"

@@ -315,7 +315,7 @@ case class BuildBridgeAction(self : Faction, a : Hex, w : Hex, b : Hex, paid : $
 case class BuildPortAction(self : Faction, hex : Hex, colony : Hex, paid : $[Resource]) extends BaseAction("Build", PortBuild, "for", Icons.paid(paid))(Icons.piece("port", self) ~ "Port in", hex, "for the Colony in", colony) with HexKey
 case class BuildFortAction(self : Faction, hex : Hex, paid : $[Resource]) extends BaseAction("Build", FortBuild, "for", Icons.paid(paid))(Icons.piece("fort", self) ~ "Fort in", hex) with HexKey
 // what each building costs, shown above the Build choices
-case class BuildCostInfoAction(self : Faction, build : Build) extends BaseInfo("Costs")(build, Icons.paid(build.cost))
+case class BuildCostInfoAction(self : Faction, build : Build, cost : $[Resource]) extends BaseInfo("Costs")(build, Icons.paid(cost))
 case class RepairFortAction(self : Faction, hex : Hex, paid : $[Resource]) extends BaseAction("Repair", "for", Icons.paid(paid))(Icons("repair") ~ "Fort in", hex) with HexKey
 
 // recruiting
@@ -330,7 +330,7 @@ case class TradeAction(self : Faction, r : Resource, paid : $[Resource]) extends
 
 // trading companies
 case class CompanyMenuAction(self : Faction) extends BaseAction(None)(Icons("company") ~ "Trading Companies") with Soft
-case class FoundCompanyAction(self : Faction, company : Company) extends BaseAction("Trading Companies")("Found", company, "with", 5.hl, company.resource, "cards")
+case class FoundCompanyAction(self : Faction, company : Company) extends BaseAction("Trading Companies")("Found", company, "with", (g : Game) => g.companyCost(self).hl, company.resource, "cards")
 case class BuyoutAction(self : Faction, company : Company, n : Int) extends BaseAction("Trading Companies")("Forcible buyout of", company, "with", n.hl, company.resource, "cards")
 case class DepositAction(self : Faction, company : Company, card : Card) extends BaseAction(company, "stockpile")("Deposit", card)
 case class WithdrawAction(self : Faction, company : Company) extends BaseAction(company, "stockpile")(Icons("cards") ~ "Take the top card")
@@ -374,6 +374,10 @@ class Player(val faction : Faction) {
     var fortsBuilt = 0
     var captured : $[(Kind, Figure)] = $
     var fortDestroyer : |[Faction] = None
+    // Leaders and Lore (leaders.scala)
+    var leader : |[Leader] = None
+    var lore : |[Lore] = None
+    var placed = false
 }
 
 class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame with ContinueGame with LoggedGame { game =>
@@ -424,6 +428,37 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     var highlightFaction = $[Faction]()
 
+    // LEADERS AND LORE (leaders.scala): the draft's face-up rows, and the abilities used this turn
+    def leadersAndLore = options.has(LeadersAndLoreOption)
+    var leaderRow = $[Leader]()
+    var loreRow = $[Lore]()
+    var lastPlaced : |[Faction] = None
+    var wadeUsed = false
+    var hayUsed = Set[Faction]()
+    var flintUsed = false
+    var embarkedNow = Set[Figure]()
+    var chronoUsed = Set[Figure]()
+    var lloydsOwed = $[Faction]()
+
+    def hasLeader(f : Faction, l : Leader) = states.get(f).exists(_.leader.has(l))
+    def hasLore(f : Faction, l : Lore) = states.get(f).exists(_.lore.has(l))
+
+    // what a building, a unit or a revive costs this player
+    def buildCost(f : Faction, b : Build) : $[$[Resource]] = (b match {
+        case ColonyBuild if hasLeader(f, Champlain) => $(Lumber, Lumber, Stone, Iron, Wheat)
+        case FortBuild if hasLeader(f, Vauban) => $(Stone, Stone, Lumber)
+        case RepairBuild if hasLeader(f, Vauban) => $(Stone)
+        case _ => b.cost
+    })./($(_))
+
+    def recruitCost(f : Faction, k : Kind) : $[$[Resource]] = k match {
+        case Cavalry if hasLeader(f, Rupert) => $($(Wheat), $(Mustang))
+        case Cannon if hasLeader(f, Gustavus) => $($(Iron), $(Iron), $(Iron))
+        case _ => Costs.recruit(k)
+    }
+
+    def companyCost(f : Faction) = hasLeader(f, Colbert).?(4).|(5)
+
     // what happened to whom, for the Pamphleteer's jests (display only: online.scala)
     var jests : $[String] = $
 
@@ -466,7 +501,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // ROADS: a road or bridge is cut off while another player has a land unit at each of its ends
 
     def cutBy(a : Hex, b : Hex, owner : Faction) : |[Faction] = (landOn(a), landOn(b)) match {
-        case (Some(x), Some(y)) if x.faction == y.faction && x.faction != owner => |(x.faction)
+        case (Some(x), Some(y)) if x.faction == y.faction && x.faction != owner =>
+            // Turnpike Trust: cut off only through an annexed colony of the owner's at one end
+            if (hasLore(owner, Turnpike) && colonies.get(a).has(owner).not && colonies.get(b).has(owner).not) None
+            else |(x.faction)
         case _ => None
     }
 
@@ -501,7 +539,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     def portBonus(f : Faction) = ports.toList.count { case (h, p) => p.owner == f && annexed(p.colony).not && (blockaded(h).none || hasSeal(f, MaritimeExchange)) }
 
-    def rate(f : Faction) = max(1, 5 - networks(f) - portBonus(f))
+    def rate(f : Faction) = max(1, 5 - networks(f) - portBonus(f) - hasLore(f, Wisselbank).??(1))
 
     // TRADE
 
@@ -516,6 +554,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def range(u : Figure) = u.kind match {
         case Cavalry if hasSeal(u.faction, MountedVanguard) => 3
         case Cavalry => 2
+        case Frigate if hasLeader(u.faction, DeRuyter) => 3
         case Frigate => 2
         case _ => 1
     }
@@ -614,6 +653,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         case _ => 1
     }
 
+    // Coehoorn Mortar: cannons fire over mountains
+    def overMountains(u : Figure) = u.kind == Cannon && hasLore(u.faction, Coehoorn)
+
     // a unit in a colony is safe from attack behind the colony owner's undamaged fort, and behind a damaged one from all but cannons and frigates
     def shielded(u : Figure, v : Figure) = {
         forts.get(at(v)).%(_.owner == v.faction) match {
@@ -626,12 +668,12 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // passengers can't be attacked; a counter-attack only hits the player whose turn it is
     def targets(u : Figure, only : |[Faction]) : $[Figure] = {
         val f = u.faction
-        Board.within(at(u), attackRange(u), false)./~(on).%(v => v.faction != f && only.forall(_ == v.faction) && canAttack(f, v.faction) && isInjured(v).not && embarked.contains(v).not)
+        Board.within(at(u), attackRange(u), overMountains(u))./~(on).%(v => v.faction != f && only.forall(_ == v.faction) && canAttack(f, v.faction) && isInjured(v).not && embarked.contains(v).not)
             .%(v => v.land || u.kind == Cannon || u.kind == Frigate)
             .%(v => shielded(u, v).not)
     }
 
-    def fortTargets(u : Figure, only : |[Faction]) : $[Hex] = (u.kind == Cannon || u.kind == Frigate).??(Board.within(at(u), attackRange(u), false).%(h => forts.get(h).exists(t => t.damaged.not && only.forall(_ == t.owner) && canAttack(u.faction, t.owner))))
+    def fortTargets(u : Figure, only : |[Faction]) : $[Hex] = (u.kind == Cannon || u.kind == Frigate).??(Board.within(at(u), attackRange(u), overMountains(u)).%(h => forts.get(h).exists(t => t.damaged.not && only.forall(_ == t.owner) && canAttack(u.faction, t.owner))))
 
     def healthyEnough(u : Figure) = isInjured(u).not || (u.kind == Musketeer && hasSeal(u.faction, RoyalMusket))
 
@@ -653,7 +695,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     def revivable(u : Figure) = isInjured(u) && fresh.contains(u).not && acted.contains(u).not && started(u).not && (injured(u) < turn || (u.kind == Frigate && hasSeal(u.faction, NavalSupremacy)))
 
-    def reviveCost(u : Figure) : $[$[Resource]] = hasSeal(u.faction, CrossroadsGuild).?(Costs.revive(u.kind)./(_ => Resource.all)).|(Costs.revive(u.kind))
+    def reviveCost(u : Figure) : $[$[Resource]] = {
+        val c = (u.kind == Cannon && hasLeader(u.faction, Gustavus)).?($($(Iron))).|(Costs.revive(u.kind))
+        hasSeal(u.faction, CrossroadsGuild).?(c./(_ => Resource.all)).|(c)
+    }
 
     def unitActions(f : Faction, u : Figure, counter : |[Counter]) : $[UserAction] = counter match {
         case Some(c) =>
@@ -663,7 +708,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         case None =>
             val m = mayMoveNow(u).??(stepTargets(u, None)./(h => StepAction(f, u, h, None)))
             val a = mayAttackNow(u).??(targets(u, None)./(v => AttackAction(f, u, v, None)) ++ fortTargets(u, None)./(h => AttackFortAction(f, u, h, None)))
-            val r = revivable(u).??(Costs.ways(f.hand, reviveCost(u))./(p => ReviveAction(f, u, p, MainAction(f))))
+            val free = u.kind == Musketeer && hasLore(f, Flintlock) && flintUsed.not
+            val r = revivable(u).??(free.?($($[Resource]())).|(Costs.ways(f.hand, reviveCost(u)))./(p => ReviveAction(f, u, p, MainAction(f))))
             val fresh = mayMoveNow(u) && started(u).not
             val e = (fresh && extra.contains(u).not).??(
                 (f.hand.has(Outflank) && u.land && Board.terrain(at(u)) == Rocks).$(ExtraActionAction(f, u, Outflank)) ++
@@ -686,6 +732,17 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def startSites : $[Hex] = Board.hexes.%{ h =>
         Board.terrain(h).land && Board.terrain(h) != Mountain && Board.edge(h).not && on(h).none &&
         colonies.keys.forall(c => Board.landDistance(c, h, 2).none)
+    }
+
+    // de Ruyter's starting colony is coastal, with free water for his frigate
+    def freeWater(h : Hex) = Board.neighbors(h).exists(w => Board.terrain(w) == Water && on(w).none)
+    def startSitesFor(f : Faction) : $[Hex] = hasLeader(f, DeRuyter).?(startSites.%(freeWater)).|(startSites)
+    def coastal(f : Faction) = colonyOf(f).exists(freeWater)
+
+    // a card from the bank, if it has one
+    def gain(f : Faction, r : Resource) {
+        if (takeFromBank(r))
+            f.hand :+= r
     }
 
     def roadEnds(f : Faction) = (ownColonies(f) ++ allLinks(f).flatMap { case (a, b) => $(a, b) }).distinct
@@ -753,10 +810,11 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         self.%(_ => actions.exists(_.unwrap @@ {
             case _ : BuildColonyAction | _ : BuildRoadAction | _ : BuildBridgeAction | _ : BuildPortAction | _ : BuildFortAction | _ : RepairFortAction => true
             case _ => false
-        }))./~(f => $(ColonyBuild, PortBuild, FortBuild, RepairBuild, RoadBuild, BridgeBuild)./(BuildCostInfoAction(f, _)))
+        }))./~(f => $(ColonyBuild, PortBuild, FortBuild, RepairBuild, RoadBuild, BridgeBuild)./(b => BuildCostInfoAction(f, b, buildCost(f, b)./(_.head))))
 
     def info(waiting : $[Faction], self : |[Faction], actions : $[UserAction]) : $[Info] =
-        self.%(states.contains)./~(f => f.hand./(ViewCardInfoAction(f, _)))
+        self.%(states.contains)./~(f => f.hand./(ViewCardInfoAction(f, _))) ++
+        (leadersAndLore && current == null).??(leaderRow./(LeaderInfoAction(null, _)) ++ loreRow./(LoreInfoAction(null, _)))
 
     // HAND
 
@@ -791,6 +849,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def capture(f : Faction, by : Kind, v : Figure) {
         if (v.kind == Frigate)
             Jests.note(this, "captured", v.faction, f, v.kind.name)
+        if (v.kind == Frigate && hasLore(v.faction, Lloyds) && factions.has(v.faction))
+            lloydsOwed :+= v.faction
         (v +: passenger(v).$).foreach { x =>
             pos -= x
             injured -= x
@@ -905,12 +965,14 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     def drawsFor(f : Faction, mine : Resource, other : Resource, choices : $[Draw]) : $[Draw] = {
         val order = factions.dropWhile(_ != f) ++ factions.takeWhile(_ != f)
-        order./~{ e =>
+        val draws = order./~{ e =>
             val r = (e == f).?(mine).|(choices.find(_.f == e)./(_.r).|(other))
             colonies.keys.$.sortBy(h => (h.r, h.c)).%(h => controller(h) == e).%{ h =>
                 Board.neighbors(h).exists(x => Board.terrain(x).resource == r && on(x).forall(_.faction == e))
             }./(_ => Draw(e, r))
         }
+        // Tull's Seed Drill: one more Wheat for a player collecting Wheat
+        draws ++ order.%(e => hasLore(e, SeedDrill) && draws.has(Draw(e, Wheat)))./(Draw(_, Wheat))
     }
 
     // the cards matching a company's resource, plain ones first
@@ -942,7 +1004,99 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 ShuffleDecksAction(Resource.all)
 
             case ShuffleDecksAction(Nil) =>
-                SetupPlaceAction(0)
+                if (leadersAndLore)
+                    ShuffleLeadersAction(SetupPlaceAction(0))
+                else
+                    SetupPlaceAction(0)
+
+            // LEADERS AND LORE: one more of each than players, face up
+            case ShuffleLeadersAction(then) =>
+                Shuffle[Leader](LeadersAndLore.leaders, ShuffledLeadersAction(_, then))
+
+            case ShuffledLeadersAction(l, then) =>
+                leaderRow = l.take(setup.num + 1)
+                log("Leaders:", leaderRow./(_.elem).comma)
+                Shuffle[Lore](LeadersAndLore.lores, ShuffledLoresAction(_, then))
+
+            case ShuffledLoresAction(l, then) =>
+                loreRow = l.take(setup.num + 1)
+                log("Lore:", loreRow./(_.elem).comma)
+                then
+
+            // the snake draft: three passes, each turn a Leader, a Lore or the starting colony
+            case SetupPlaceAction(n) if leadersAndLore =>
+                val k = setup.num
+                if (n >= 3 * k) {
+                    val first = lastPlaced.|(setup.last)
+                    log(first, "placed last and takes the first turn")
+                    Milestone(TurnStartAction(first))
+                }
+                else {
+                    val pass = n / k
+                    val f = setup((pass % 2 == 1).?(k - 1 - n % k).|(n % k))
+                    Ask(f)
+                        .each(f.leader.none.??(leaderRow))(l => TakeLeaderAction(f, l, n).!(l == DeRuyter && f.placed && coastal(f).not, "no free water next to your Colony"))
+                        .each(f.lore.none.??(loreRow))(l => TakeLoreAction(f, l, n))
+                        .each(f.placed.not.??(startSitesFor(f)))(h => PlaceStartAction(f, h, n))
+                }
+
+            case TakeLeaderAction(f, l, n) =>
+                f.leader = |(l)
+                leaderRow = leaderRow.but(l)
+                log(f, "took", l)
+                if (f.placed)
+                    LeaderStartAction(f, n)
+                else
+                    SetupPlaceAction(n + 1)
+
+            case TakeLoreAction(f, l, n) =>
+                f.lore = |(l)
+                loreRow = loreRow.but(l)
+                log(f, "took", l)
+                SetupPlaceAction(n + 1)
+
+            case LeaderStartAction(f, n) =>
+                val h = colonyOf(f).head
+                val next = SetupPlaceAction(n + 1)
+                def more(r : Resource) = {
+                    gain(f, r)
+                    log(f, "took one more", r, "with", f.leader.get)
+                    next
+                }
+                f.leader.get match {
+                    case Champlain => more(Lumber)
+                    case Vauban => more(Stone)
+                    case Gustavus => more(Iron)
+                    case Hay => more(Wheat)
+                    case Colbert => Ask(f).each(Resource.all.%(bankHas))(r => StartCardAction(f, r, n))
+                    case DeRuyter => Ask(f).each(Board.neighbors(h).%(w => Board.terrain(w) == Water && on(w).none))(w => StartFrigateAction(f, w, n))
+                    case Rupert =>
+                        landOn(h).%(_.kind == Musketeer).foreach(removeFigure)
+                        pos += supply(f, Cavalry).head -> h
+                        log(f, "has", Cavalry, "in place of the", Musketeer, "with", Rupert)
+                        next
+                    case Wade =>
+                        val l = roadSites(f).%{ case (a, b) => a == h || b == h }
+                        if (l.none) next
+                        else Ask(f).each(l) { case (a, b) => StartRoadAction(f, a, b, n) }
+                }
+
+            case StartCardAction(f, r, n) =>
+                discard(f, Iron)
+                gain(f, r)
+                log(f, "took", r, "in place of the", Iron, "with", Colbert)
+                SetupPlaceAction(n + 1)
+
+            case StartFrigateAction(f, w, n) =>
+                landOn(colonyOf(f).head).%(_.kind == Musketeer).foreach(removeFigure)
+                pos += supply(f, Frigate).head -> w
+                log(f, "has a", Frigate, "in", w, "in place of the", Musketeer, "with", DeRuyter)
+                SetupPlaceAction(n + 1)
+
+            case StartRoadAction(f, a, b, n) =>
+                roads :+= Road(f, a, b)
+                log(f, "built a free Road between", a, "and", b, "with", Wade)
+                SetupPlaceAction(n + 1)
 
             case ShuffleDecksAction(r :: rest) =>
                 Shuffle[Card](decks(r), ShuffledDeckAction(r, _, ShuffleDecksAction(rest)))
@@ -967,8 +1121,13 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 colonies += h -> f
                 val u = supply(f, Musketeer).head
                 pos += u -> h
+                f.placed = true
+                lastPlaced = |(f)
                 log(f, "placed a Colony and", Musketeer, "in", h)
-                SetupPlaceAction(n + 1)
+                if (f.leader.any)
+                    LeaderStartAction(f, n)
+                else
+                    SetupPlaceAction(n + 1)
 
             // TURN
             case TurnStartAction(f) =>
@@ -986,6 +1145,11 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 declared = $
                 trades = 0
                 gentleman = gentleman.filter(_._1 != f)
+                wadeUsed = false
+                hayUsed = Set()
+                flintUsed = false
+                embarkedNow = Set()
+                chronoUsed = Set()
 
                 log(DoubleLine)
                 log("Turn", ("#" + turn).hl, f)
@@ -1114,6 +1278,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     val boat = boatFor(u, h).get
                     embarked += u -> boat
                     log(u, "embarked on", boat, "in", h)
+                    if (counter.none && hasLore(f, Chronometer))
+                        embarkedNow += u
                 }
                 else
                 if (embarked.contains(u)) {
@@ -1135,7 +1301,14 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 if (counter.none)
                     pendingCounters = (pendingCounters ++ captives./(_.faction)).distinct.%(factions.has)
 
-                ContinueUnitAction(f, u, counter)
+                // Lloyd's Coffee House: two cards for a captured frigate
+                if (lloydsOwed.any) {
+                    val l = lloydsOwed
+                    lloydsOwed = $
+                    BankCardsAction(l./~(e => $(e, e)), Lloyds, ContinueUnitAction(f, u, counter))
+                }
+                else
+                    ContinueUnitAction(f, u, counter)
 
             case ContinueUnitAction(f, u, counter) =>
                 val l = counter match {
@@ -1170,7 +1343,15 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                             ContinueUnitAction(f, u, None)
                         }
                         else {
-                            acted += u
+                            // Harrison's Chronometer: a unit that embarked this turn may disembark later in it
+                            if (embarkedNow.contains(u) && embarked.contains(u) && chronoUsed.contains(u).not) {
+                                chronoUsed += u
+                                moved -= u
+                                stopped -= u
+                                log(u, "may disembark this turn with", Chronometer)
+                            }
+                            else
+                                acted += u
                             ResolveCountersAction(f)
                         }
                 }
@@ -1198,6 +1379,27 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     case None => attacks += u -> (attacks.getOrElse(u, 0) + 1)
                 }
 
+                // Lord Charles Hay: the attacked musketeer fires first
+                val e = v.faction
+                if (v.kind == Musketeer && hasLeader(e, Hay) && current != e && hayUsed.contains(e).not && factions.has(e) && healthyEnough(v) && embarked.contains(v).not && counterUsed.contains(v).not && targets(v, |(f)).has(u))
+                    Ask(e).add(FireFirstAction(e, v, u, f, v, counter)).add(FireFirstSkipAction(e, u, f, v, counter))
+                else
+                    DefendAskAction(f, u, v, counter)
+
+            case FireFirstAction(e, v, u, f, _, counter) =>
+                hayUsed += e
+                counterUsed += v
+                injured += u -> turn
+                log(v, "fired first at", u, "with", Hay)
+                log(u, "was injured")
+                if (healthyEnough(u))
+                    DefendAskAction(f, u, v, counter)
+                else {
+                    log(u, "can't attack while injured")
+                    AfterAttackAction(f, u, e, counter)
+                }
+
+            case FireFirstSkipAction(e, u, f, v, counter) =>
                 DefendAskAction(f, u, v, counter)
 
             case DefendAskAction(f, u, v, counter) =>
@@ -1288,7 +1490,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 val counter = Counter(d, f, false)
                 val ready = units(d).%(u => counterUsed.contains(u).not && unitActions(d, u, Some(counter)).any)
                 val ambush = (d.hand.has(Ambush) && ambushed.not).??(units(d).%(u => Board.terrain(at(u)) == Forest && counterUsed.contains(u).not && unitActions(d, u, Some(counter.copy(ambush = true))).any))
-                val repair = hasSeal(d, StonewallSociety).??(repairSites(d)./~(h => Costs.ways(d.hand, Costs.build(RepairBuild))./(p => StonewallRepairAction(d, h, p, |(f)))))
+                val repair = hasSeal(d, StonewallSociety).??(repairSites(d)./~(h => Costs.ways(d.hand, buildCost(d, RepairBuild))./(p => StonewallRepairAction(d, h, p, |(f)))))
 
                 Ask(d)
                     .each(ready)(u => CounterUnitAction(d, u, counter))
@@ -1319,6 +1521,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 }
 
             case ReviveAction(f, u, p, then) =>
+                if (p.none && u.kind == Musketeer && hasLore(f, Flintlock)) {
+                    flintUsed = true
+                    log(f, "revived", u, "for free with", Flintlock)
+                }
                 pay(f, p)
                 injured -= u
                 acted += u
@@ -1328,7 +1534,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             // BUILDING
             case BuildMenuAction(f) =>
-                def ways(b : Build) = Costs.ways(f.hand, Costs.build(b))
+                def ways(b : Build) = Costs.ways(f.hand, buildCost(f, b))
                 Ask(f)
                     .add(colonySites(f).flatMap(h => ways(ColonyBuild).map(p => BuildColonyAction(f, h, p))))
                     .add(roadSites(f).flatMap { case (a, b) => ways(RoadBuild).map(p => BuildRoadAction(f, a, b, p)) })
@@ -1349,6 +1555,19 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 pay(f, p)
                 roads :+= Road(f, a, b)
                 log(f, "built a Road between", a, "and", b)
+                if (hasLeader(f, Wade) && wadeUsed.not && roadSites(f).any) {
+                    wadeUsed = true
+                    Ask(f).each(roadSites(f)) { case (a, b) => WadeRoadAction(f, a, b) }.add(WadeSkipAction(f))
+                }
+                else
+                    MainAction(f)
+
+            case WadeRoadAction(f, a, b) =>
+                roads :+= Road(f, a, b)
+                log(f, "built a free Road between", a, "and", b, "with", Wade)
+                MainAction(f)
+
+            case WadeSkipAction(f) =>
                 MainAction(f)
 
             case BuildBridgeAction(f, a, w, b, p) =>
@@ -1379,7 +1598,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             // RECRUITING
             case RecruitMenuAction(f) =>
-                Ask(f).add(Kind.all.%(k => supply(f, k).any).flatMap(k => recruitSites(f, k).flatMap(h => Costs.ways(f.hand, Costs.recruit(k)).map(p => RecruitAction(f, k, h, p))))).cancel
+                Ask(f).add(Kind.all.%(k => supply(f, k).any).flatMap(k => recruitSites(f, k).flatMap(h => Costs.ways(f.hand, recruitCost(f, k)).map(p => RecruitAction(f, k, h, p))))).cancel
 
             case RecruitAction(f, k, h, p) =>
                 pay(f, p)
@@ -1424,16 +1643,19 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             // COMPANIES
             case CompanyMenuAction(f) =>
                 Ask(f)
-                    .each(Seal.companies.%(c => seals.contains(c).not && companyBases(f, c.resource).any && matching(f, c.resource).num >= 5))(c => FoundCompanyAction(f, c))
+                    .each(Seal.companies.%(c => seals.contains(c).not && companyBases(f, c.resource).any && matching(f, c.resource).num >= companyCost(f)))(c => FoundCompanyAction(f, c))
                     .add(Seal.companies.%(c => seals.get(c).%(_ != f).any && companyBases(f, c.resource).any).flatMap(c => (stockpiles(c.resource).num + 1).to(matching(f, c.resource).num).toList.map(n => BuyoutAction(f, c, n))))
                     .add(Seal.companies.%(c => seals.get(c).has(f)).flatMap(c => matching(f, c.resource).distinct.map(x => DepositAction(f, c, x))))
                     .add(Seal.companies.%(c => seals.get(c).has(f) && stockpiles(c.resource).any).map(c => WithdrawAction(f, c)))
                     .cancel
 
             case FoundCompanyAction(f, c) =>
-                val l = takeMatching(f, c.resource, 5)
+                val n = companyCost(f)
+                val l = takeMatching(f, c.resource, n)
                 stockpiles += c.resource -> l
-                log(f, "founded", c, "with", 5.hl, c.resource, "cards")
+                log(f, "founded", c, "with", n.hl, c.resource, "cards")
+                if (n < 5)
+                    log("Fewer cards with", Colbert)
                 claim(c, f)
                 MainAction(f)
 
@@ -1520,10 +1742,28 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 wars = wars.%(_.between(e, f).not)
                 gentleman = gentleman.%!{ case (a, b) => (a == e && b == f) || (a == f && b == e) }
 
-                if (release.any && ransom.any)
-                    MainAction(f)
+                val then = (release.any && ransom.any).?(MainAction(f) : ForcedAction).|(PlaceReturnedAction(release ++ ransom, MainAction(f)))
+
+                // Peace of Westphalia: a card from the bank for making peace
+                $(e, f).%(hasLore(_, Westphalia)) match {
+                    case Nil => then
+                    case l => BankCardsAction(l, Westphalia, then)
+                }
+
+            case BankCardsAction(Nil, _, then) =>
+                then
+
+            case BankCardsAction(e :: rest, why, then) =>
+                val l = Resource.all.%(bankHas)
+                if (l.none || factions.has(e).not)
+                    BankCardsAction(rest, why, then)
                 else
-                    PlaceReturnedAction(release ++ ransom, MainAction(f))
+                    Ask(e).each(l)(r => BankCardAction(e, r, rest, why, then))
+
+            case BankCardAction(e, r, rest, why, then) =>
+                gain(e, r)
+                log(e, "took", r, "from the bank with", why)
+                BankCardsAction(rest, why, then)
 
             case DeclinePeaceAction(e, f, t) =>
                 log(e, "declined peace with", f)
