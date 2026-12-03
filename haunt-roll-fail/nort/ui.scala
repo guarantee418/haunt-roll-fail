@@ -1891,6 +1891,27 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
 
     def loreTree(f : Faction) : Elem = cardPile(f, LionExpansion.faith(f).?(" Faith Tree").|(" Lore Tree"), game.states(f).upgrades, LoreTree(f))
 
+    // Tapping a clan's fame: the Development cards, Achievements and clan upgrades it took, each group in the order taken (Marzaus on
+    // Discord, 2026-12-03, playing several games at once: "what upgrades I bought and what devs I took, without going through the log");
+    // with Alternative fame gains, its view follows
+    def cardsTaken(f : Faction) : Elem = {
+        val l = f.taken
+        def group(title : String, cc : $[Card]) : Elem =
+            (title.hl.div ~ cc.none.?("None yet".spn(xstyles.smaller85).div).|(Div(cc./(c => OnClick(PileCard(c, CardsTaken(f)), Image(c.info.image, styles.discardCard, xlo.pointer))).merge, styles.discardCards))).div
+
+        val cards = ((f.name.styled(colorOf(f)) ~ " cards taken").hlb.div ~
+            group("Development cards", l.of[Development]) ~
+            (l.of[Achievement].any || game.year >= game.lastYear).?(group("Achievements", l.of[Achievement])).|(Empty) ~
+            group(LionExpansion.faith(f).?("Clan upgrades (Faith Tree)").|("Clan upgrades (Lore Tree)"), l.%(c => c.is[Development].not && c.is[Achievement].not)) ~
+            ("Tap the lore for the upgrades left." : Elem).spn(xstyles.smaller85).div
+        ).div
+
+        if (FameGainsExpansion.on)
+            cards ~ HorizontalBreak ~ fameGainsView(f)
+        else
+            (cards ~ HorizontalBreak ~ "(tap to close)".spn(xstyles.smaller85).div).div
+    }
+
     // Tapping a card opens it full screen, and tapping again comes back to the pile (PileCard), as Root does
     def cardPile(f : Faction, what : String, l : $[Card], back : Any) : Elem = {
         ((f.name.styled(colorOf(f)) ~ what).hlb.div ~
@@ -2089,7 +2110,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
         ) ++
             // The Lion Kingdom's Faith (LionFaith); its clan upgrades cost Faith, so it opens the Lore Tree
             LionExpansion.faith(f).$(Column(Faith.elem, state.faith, next.faith, 0, open = |(LoreTree(f)))) :+
-            Column(FameIcon(), state.fame, next.fame, 0, open = (FameGainsExpansion.on && f != Automa).?(FameGainsView(f)), hidden = fameHidden(f))
+            Column(FameIcon(), state.fame, next.fame, 0, open = (f != Automa).?(CardsTaken(f)), hidden = fameHidden(f))
 
         // Each cell taps through to the Winter chart, the lore's to the Lore Tree (one OnClick per cell: nested ones would pass both)
         def open(o : |[Any], e : Elem) : Elem = o.orElse(if (f != Automa) |(WinterChart(f)) else None)./(x => OnClick(x, e.div(styles.ledgerCell)(xlo.pointer))).|(e.div(styles.ledgerCell))
@@ -3225,6 +3246,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
 
         case FameGainsView(f) =>
             showOverlay(overlayScrollX(fameGainsView(f)).onClick, onClick)
+
+        case CardsTaken(f) =>
+            showOverlay(overlayScrollX(cardsTaken(f)).onClick, onClick)
 
         // A fight's result tapped in the log
         case FightReportView(r) =>
