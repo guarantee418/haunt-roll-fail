@@ -947,6 +947,9 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             applySettings(settings)
         }
 
+        // the groups whose help (Setting.help) is shown
+        var helpShown = Set[String]()
+
         def ask() {
             def pick(o : Setting) {
                 if (ostate.enabled(o)) {
@@ -982,6 +985,17 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                         case (h : CompactSetting) :: _ =>
                             val items = l./(o => OnClick(o, Div(ostate.selected.has(o).?(o.valueOn).|(o.valueOff), $(xstyles.choice, xstyles.xx, xstyles.chp, xstyles.compactChoice, xlo.pointer))))
                             $(ZOption(group, Div(items.merge, $(xlo.flexhcenter, xlo.fullwidth)), p => pick(p.asInstanceOf[Setting]), clear = false, groupClick = f./(fold).orNull))
+                        case l if l.head.help.any && f.none =>
+                            // a group with help: "?" after its heading, and a tap on the heading shows or hides the help above its choices
+                            val key = l.head.group.text
+                            val toggle = (_ : Any) => { helpShown = helpShown.contains(key).?(helpShown - key).|(helpShown + key) ; ask() }
+                            val heading = OnClick(l.head.group, Span(l.head.group ~ " " ~ Image("question-mark")(xstyles.explain), $(xlo.pointer)))
+                            (helpShown.contains(key) && (i == 0 || rows(i - 1).head.group.text != key)).$(ZBasic(heading, Div(l.head.help./(_.div).merge, $(xlo.fullwidth)), null, $(xlo.fullwidth)).copy(clear = false, groupClick = toggle)) ++
+                            l./({ o =>
+                                val state = ostate.selected.has(o)
+                                val active = ostate.enabled(o)
+                                ZBasic(heading, state.?(o.valueOn).|(o.valueOff), (active || state).??(() => pick(o)), ZBasic.choice ++ $(xlo.fullwidth)).copy(clear = false, groupClick = toggle)
+                            })
                         case l => l.%(o => open || ostate.selected.has(o))./({ o =>
                             val state = ostate.selected.has(o)
                             val active = ostate.enabled(o)

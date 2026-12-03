@@ -398,7 +398,8 @@ object LfgSetup {
 
     // THE PANELS, by id: the host, their name, the players, the title, the options, the page shown
     // chosen: the options the host picked (in the command, on the panel), which the post lists
-    case class Draft(id : String, host : String, name : String, n : Int, title : String, state : State, page : Int, note : String = "", chosen : List[String] = Nil, start : Option[Long] = None, invited : List[String] = Nil) {
+    case class Draft(id : String, host : String, name : String, n : Int, title : String, state : State, page : Int, note : String = "", chosen : List[String] = Nil, start : Option[Long] = None, invited : List[String] = Nil, command : String = "", inviteRole : String = "") {
+        def kind = Lfg.kindOf(state.c.meta, command)
         def picked = chosen.filter(state.actual.contains)
     }
 
@@ -526,18 +527,19 @@ object LfgSetup {
 
     def menus(d : Draft) : List[Menu] = {
         val s = d.state
-        val k = Lfg.kind(s.c.meta)
+        val k = d.kind
         def listed(g : List[Opt]) = g.filter(o => !s.mandatory.contains(o.name) && (s.selected.contains(o.name) || s.enabled(o.name)))
         val shown = s.c.options.filter(s.shown)
         val set = covered(k)
         val hirelings = s.actual.exists(o => s.c.byName.get(o).exists(_.group == "Hirelings")) && !s.actual.contains(noHirelings)
         val groups = shown.map(_.group).distinct.filter(g => !panelSkip.contains(g) && (hirelings || !hirelingSections.contains(g)))
         // first, the sections the panel always listed: Root's hits and ambushes, factions in the draft and the hirelings in their draft
-        val hits = groups.find(_.startsWith(hitsSection))
+        // (a live game's, /root-live's, is always the Live Game, which leaves the hits and ambushes nothing to pick: not listed)
+        val hits = groups.find(_.startsWith(hitsSection)).filter(_ => !k.live)
         val pool = s.c.need.map(_._1).flatMap(p => shown.find(_.name.startsWith(p))).map(_.group)
         val first = panelSections(s.c.meta).getOrElse(hits.toList ++ pool.toList ++ hirelingDraft)
         def title(g : String) = if (hits.contains(g)) hitsSection else if (pool.contains(g)) "Factions in the draft" else g
-        (first.filter(groups.contains) ++ groups.filterNot(first.contains)).flatMap { g =>
+        (first.filter(groups.contains) ++ groups.filterNot(first.contains)).filter(g => !k.live || !g.startsWith(hitsSection)).flatMap { g =>
             val parts = listed(shown.filter(o => o.group == g && !set.contains(o.name))).grouped(25).toList
             parts.zipWithIndex.map { case (oo, i) => Menu(title(g) + (if (parts.size > 1) " (" + (i + 1) + " of " + parts.size + ")" else ""), oo, oo.exists(_.toggle)) }
         }
@@ -600,13 +602,14 @@ object LfgSetup {
             button("−", 2, k + "fewer", !s.c.players.exists(_ < d.n)), button(d.n + " players", 2, k + "count", true), button("+", 2, k + "more", !s.c.players.exists(_ > d.n)),
             button("Open the game", 3, k + "open"), button("Cancel", 4, k + "cancel")).mkString(",") + "]}"
 
-        val kind = Lfg.kind(s.c.meta)
+        val kind = d.kind
         val more = if (pp.size > 1) " (every option is here: **Next ▶** for the other pages)" else ""
         val text = emojiText(kind.emoji) + "**" + kind.label + ": " + d.title + "**, " + d.n + " players\n" +
             rankingLine(s.c, s.actual) +
             paceLine(s.c, s.actual) +
             d.start.map(StartTime.line).getOrElse("") +
             (if (d.invited.isEmpty) "" else "✉️ Invite-only: " + d.invited.map(Lfg.mention).mkString(", ") + " (pinged instead of the role)\n") +
+            (if (d.inviteRole.isEmpty) "" else "📣 Invited role: <@&" + d.inviteRole + "> (pinged instead of the Root role; only its members can join)\n") +
             summary(s.c, d.picked, s.actual) +
             (if (d.note.nonEmpty) "**" + d.note + "**\n" else "") +
             (if (isTactics(kind.meta))
@@ -616,7 +619,7 @@ object LfgSetup {
             "Ranked or unranked, the game length, victory conditions, " + (if (kind.clans) "Creatures, " else "the expansion drafted, ") + "Wilderness and Wastelands parts, warchiefs, " + (if (kind.clans) "central tile, " else "") + "fame and undo are as given with /" + kind.command + " (or the site's defaults). " +
             "Pick the Uncharted Horizons modules, the Development cards, any fan content and the rest" + more + ", then press **Open the game** to post it here for players to join. Only you see this."
             else
-            "Ranked or unranked, the map, deck, clearings, hirelings, landmarks and insurgent lock are as given with /root (or the site's defaults). Pick the hits and ambushes, the factions in the draft" +
+            "Ranked or unranked, the map, deck, clearings, hirelings, landmarks and insurgent lock are as given with /" + kind.command + " (or the site's defaults). Pick " + (if (kind.live) "" else "the hits and ambushes, ") + "the factions in the draft" +
             (if (menus.exists(m => hirelingDraft.contains(m.group))) ", the hirelings in their draft" else "") +
             " and the rest" + more + ", then press **Open the game** to post it here for players to join. Only you see this.")
 
@@ -627,16 +630,16 @@ object LfgSetup {
 
     // /root: a new panel, or nothing without a catalog (the plain post then, as before the panel)
     // picks: the options given with the command (map, deck...), picked over the defaults as if tapped on the panel
-    // (start: the start time given with /root, which picks Live Game, as a game with a start time is played live; 2026-12-01)
-    def open(k : Lfg.Kind, uid : String, name : String, n : Int, title : String, given : List[String] = Nil, start : Option[Long] = None, invited : List[String] = Nil) : Option[String] = catalog(k.meta).map { c =>
-        val picks = given ++ start.filter(_ => c.byName.contains(live) && !given.contains(live)).map(_ => live)
+    // (/root-live's always picks Live Game, with or without a start time; 2026-12-03)
+    def open(k : Lfg.Kind, uid : String, name : String, n : Int, title : String, given : List[String] = Nil, start : Option[Long] = None, invited : List[String] = Nil, inviteRole : String = "") : Option[String] = catalog(k.meta).map { c =>
+        val picks = given ++ (if (k.live && c.byName.contains(live) && !given.contains(live)) List(live) else Nil)
         val asked = if (c.players.contains(n)) n else c.players.find(_ >= n).getOrElse(c.players.last)
         // a pick offered only for some player counts (a free-for-all map) takes the nearest of them (2026-11-28)
         val fit = c.players.filter(m => picks.flatMap(c.byName.get).forall(o => o.ns.isEmpty || o.ns.contains(m)))
         val players = if (fit.isEmpty || fit.contains(asked)) asked else fit.minBy(m => (m - asked).abs)
         var state = State.defaults(c, players)
         picks.foreach(o => if (!state.selected.contains(o) && state.enabled(o)) state = state.click(o))
-        val d = Draft(Tournament.newSecret(10), uid, name, players, title, state, 0, chosen = picks.filter(state.selected.contains).distinct, start = start, invited = invited)
+        val d = Draft(Tournament.newSecret(10), uid, name, players, title, state, 0, chosen = picks.filter(state.selected.contains).distinct, start = start, invited = invited, command = k.command, inviteRole = inviteRole)
         drafts.put(d.id, d)
         reply(4, panel(d))
     }

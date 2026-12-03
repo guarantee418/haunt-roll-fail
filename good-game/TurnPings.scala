@@ -235,11 +235,15 @@ object TurnPings {
                         now - start >= (if (inBattle(g, u)) battleDelay else delay)
                     else
                         mine.size <= reminders && now - (start +: mine).max >= remind
-                if (start > 0 && due && now - lastPing(g, u) >= gap && !over(g))
+                if (start > 0 && due && now - lastPing(g, u) >= gap && !over(g) && !live(g))
                     try attempt(g, u, reminder = mine.nonEmpty) catch { case e : Exception => println("Turn ping failed: " + e) }
             }
         }
     }
+
+    // a Live Game (Root's setup, LiveGameMode in its lobby's options) gets no turn pings or reminders: its players are at the table or in
+    // voice together (Discord root-feedback, 2026-12-03); its thread, first turn line and final scores stay
+    def live(game : String) : Boolean = lobbyOf(game).exists(_.lines.exists(l => l.startsWith("options ") && l.split(' ').contains("LiveGameMode")))
 
     // the seat is asked about a battle on another's turn: its client's reason is "defend" (Root's ambushes and hits, Northgard's fights)
     def inBattle(game : String, user : String) : Boolean = lobbyOf(game).exists { l =>

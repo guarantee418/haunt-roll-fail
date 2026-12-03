@@ -8,7 +8,7 @@ import java.util.Locale
 import Backup.{row, rows}
 
 // START TIMES (asked for on 2026-12-01: "for root, when people host live games, allow them to select a time and have the time use
-// the discord tool that shows everyone their time zone time"): /root takes `start` and `timezone`. Discord never tells a bot anyone's
+// the discord tool that shows everyone their time zone time"): /root-live (once /root) takes `start` and `timezone`. Discord never tells a bot anyone's
 // time zone, so the host's is the `timezone` given (suggested by city as it is typed), else the one they gave last time
 // (`lfg-zones.tsv` in TurnPings.dir), else UTC. `start` is read in that zone (`parse`: 8pm, 19:30, Fri 8pm, tomorrow 20:00,
 // Dec 5 19:00, 2026-12-05 19:30, in 2h, or a pasted Discord timestamp <t:...> or Unix time), and suggested back as it is typed
@@ -155,7 +155,7 @@ object StartTime {
     // the line on the panel and the post, in each reader's own time zone
     def line(t : Long) = "⏰ **Starts** <t:" + t + ":F> (<t:" + t + ":R>)\n"
 
-    // /root's two options, after the others
+    // /root-live's two options, after the others
     val registration =
         ",{\"type\":3,\"name\":\"start\",\"description\":\"When a live game starts: 8pm, Fri 19:30, Dec 5 7pm, in 2h (shown in everyone's own time)\",\"required\":false,\"autocomplete\":true,\"max_length\":100}" +
         ",{\"type\":3,\"name\":\"timezone\",\"description\":\"Your time zone, for the start time: a city or ET, CET... (remembered for next time)\",\"required\":false,\"autocomplete\":true,\"max_length\":100}"
@@ -163,7 +163,7 @@ object StartTime {
     def focused(data : Lfg.J) : Option[(String, String)] = data.get("options").collect { case l : List[_] => l.map(Lfg.obj) }.getOrElse(Nil)
         .find(_.get("focused").contains(true)).map(o => Lfg.str(o.get("name")) -> Lfg.str(o.get("value")))
 
-    // the suggestions while /root's start or timezone is typed
+    // the suggestions while /root-live's start or timezone is typed
     def autocomplete(uid : String, data : Lfg.J) : String = {
         val options = data.get("options").collect { case l : List[_] => l.map(Lfg.obj) }.getOrElse(Nil).map(o => Lfg.str(o.get("name")) -> Lfg.str(o.get("value"))).toMap
         val now = Instant.now()
@@ -176,7 +176,7 @@ object StartTime {
         "{\"type\":8,\"data\":{\"choices\":[" + l.take(25).map { case (n, v) => "{\"name\":" + Lfg.json(LfgSetup.cut(n, 100)) + ",\"value\":" + Lfg.json(v.take(100)) + "}" }.mkString(",") + "]}}"
     }
 
-    // the start time a /root gave: None for none, Left with what's wrong; the zone given is remembered
+    // the start time a /root-live gave: None for none, Left with what's wrong; the zone given is remembered
     def of(uid : String, options : Map[String, Any]) : Option[Either[String, Long]] = {
         def opt(n : String) = options.get(n).flatMap(Option(_)).collect { case v : String => v.trim }.filter(_.nonEmpty)
         val given = opt("timezone")
