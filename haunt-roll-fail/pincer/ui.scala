@@ -498,9 +498,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     }
 
     def gameStatus() {
-        val dice = game.rolled./(r => Image("die:" + r.id, styles.die)).merge
+        val dice = game.rolled./(r => Image("die:" + r.id, styles.infoDie)).merge
 
-        val decks = Div(Resource.all./(r => Span(Image("die:" + r.id, styles.die) ~ " " ~ game.decks(r).num.hlb, styles.deck)).merge)(styles.small)
+        val decks = Div(Resource.all./(r => Span(Image("die:" + r.id, styles.infoDie) ~ " " ~ game.decks(r).num.hlb, styles.deck)).merge)(styles.small)
 
         val companies = Seal.companies.%(c => game.seals.contains(c))./(c => Div(c.elem ~ " " ~ game.seals(c).elem ~ " (" ~ game.stockpiles(c.resource).num.hl ~ ")")(styles.small))
 
@@ -708,7 +708,11 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         Nil
     )
 
-    val layouter = Layouter(layouts, _./~{
+    // On a tall screen (a phone held upright) the player panels go in one row above the map, never in a column beside it, where
+    // they squeezed the map and cut their own contents (2026-12-04, asked for); wide screens pick from every layout as before
+    def tall = dom.window.innerHeight > dom.window.innerWidth
+
+    val process : $[$[Fit] => $[Fit]] = $(_./~{
         case f if f.name == "action" => $(f, f.copy(name = "undo"), f.copy(name = "settings"))
         case f if f.name == "map-small" => $(f, f.copy(name = "map-small-overlay"))
         case f if f.name == "status-horizontal" => 1.to(arity)./(n => f.copy(name = "status-" + n, x = f.x + ((n - 1) * f.width  /~/ arity), width  = (n * f.width  /~/ arity) - ((n - 1) * f.width  /~/ arity)))
@@ -716,9 +720,20 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         case f => $(f)
     })
 
+    val layouterWide = Layouter(layouts, process : _*)
+    // the row of panels is made as wide as the map, so nothing else shares it: every panel shows all its counts and its grid (the
+    // turn box, log and choices go under the map, the turn box and log a little wider than beside it)
+    val layouterTall = Layouter(layouts.%(_.name.contains("-horizontal"))./(l => l.copy(panes = l.panes./{
+        case p : BasicPane if p.name == "status-horizontal" => p.copy(kX = 60 * layoutZoom, kY = p.kY * 60 / (p.kX / layoutZoom), pr = p.pr.copy(maxXscale = 1.2))
+        case p : BasicPane if p.name == "status-game" || p.name == "log" => p.copy(kX = p.kX * 1.1)
+        case p => p
+    })), process : _*)
+
+    def layouter = tall.?(layouterTall).|(layouterWide)
+
     val settingsKey = Meta.settingsKey
 
-    val layoutKey = "v" + 2 + "." + "arity-" + arity + narrow.??(".narrow")
+    val layoutKey = "v" + 8 + "." + "arity-" + arity + narrow.??(".narrow")
 
     // A hex close up over the map, with the roads (and bridges) offered from it drawn as thick lines on its edges: a tap on one builds
     // it, a tap elsewhere closes it (2026-12-04, asked for, as the list of "Road between F9 and G9" was hard to read; like Company of
