@@ -115,6 +115,8 @@ object LookupIndex {
                 add("pincer", "seal", s.name, "Royal Seal, " + kind, src.get("seal:" + s.image))
             }
             add("pincer", "card", "Player Reference", "Reference card", src.get("card:reference"))
+            // the designer's "Map to Victory" sheet (2026-12-04, asked for as "victory"; not a game asset, so its file is named here)
+            add("pincer", "card", "Victory", "Map to Victory sheet", Some("webp2/pincer/images/card/victory.webp"))
             // the Leaders and Lore fan module's cards (2026-12-03)
             LeadersAndLore.leaders.foreach(l => add("pincer", "leader", l.name, "Leader, Leaders and Lore", src.get("leader:" + l.image)))
             LeadersAndLore.lores.foreach(l => add("pincer", "lore", l.name, "Lore, Leaders and Lore", src.get("lore:" + l.image)))
