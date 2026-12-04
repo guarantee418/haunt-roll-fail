@@ -723,43 +723,46 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         val p = game.states(f)
 
-        // As Pincer's and Northgard's panels (2026-12-04, asked for): each number under its icon, in rows that don't wrap, and the
-        // resources in a small grid with the next Supply Phase's income under them
+        // As Pincer's and Northgard's panels (2026-12-04, asked for): one grid with a column each for the three resources, the VPs, the
+        // XP, the Control Points and the tier (a thumbnail of its Building Board, as the boards have no tier icon), the icon over the count, the next Supply Phase's income in green under it
         def item(n : Elem, e : Elem) : Elem = (e.div ~ n.div).spn(styles.stackedItem)
         def tap(x : Any, e : Elem) : Elem = OnClick(x, e.spn(xlo.pointer))
         def gain(n : Int) : Elem = (n > 0).?(("+" + n).spn(styles.ledgerGain)).|("0".spn(styles.ledgerNone))
+        def cell(e : Elem) : Elem = e.div(styles.ledgerCell)
 
-        // the VPs against the end, the team's together in team games (2026-11-24), the VP income under them
-        val vpItem = Hint("Victory Points (" + game.endVP + " end the game)" + game.teamGame.??(", the team's together in brackets") + "; +" + game.income(f, VP) + " in the Supply Phase",
-            item(p.stock(VP).hlb ~ ("/" + game.endVP).txt ~ game.teamGame.?((" (" + game.teamVP(game.team(f)) + ")").spn(styles.small) : Elem).|(Empty) ~ " " ~ gain(game.income(f, VP)), VP.icon))
         val points = game.pointsOf(f)
-        val topRow = Div(vpItem ~
-            item(p.stock(XP).hlb, XP.icon) ~
-            Hint("Control Points held" + points.any.??(": " + points./(_.name).mkString(", ")), item(points.num.hlb, Image("status:flag-" + f.id, styles.iconOnly, "Control Points"))) ~
-            // the tier unlocked; tapping it opens the Building Boards
-            tap(("board", f), Hint("Tier " + p.tier + ", " + Tiers.name(f, p.tier) + " (tap for the Building Boards)", item(p.tier.hlb ~ "/3".txt, "Tier".spn(styles.small)))))(styles.panelLine)
+        // the VPs (the team's together in brackets in team games); tapping opens what they are and how many end the game
+        val vpTip = "Victory Points" + game.teamGame.??(", the team's together in brackets") + " (tap for more)"
+        // the tier unlocked; tapping opens the Building Boards
+        val tierTip = "Tier " + p.tier + ", " + Tiers.name(f, p.tier) + " (tap for the Building Boards)"
+        val cpTip = "Control Points held" + points.any.??(": " + points./(_.name).mkString(", "))
 
         val ledger = (
-            Res.spent./(r => r.icon.div(styles.ledgerCell)).merge ~
-            Res.spent./(r => p.stock(r).hlb.div(styles.ledgerCell)).merge ~
-            Res.spent./(r => Hint(r.name + " in the next Supply Phase", gain(game.income(f, r))).div(styles.ledgerCell)).merge
+            Res.spent./(r => cell(r.icon)).merge ~ cell(Hint("Experience", XP.icon)) ~
+                cell(tap(("board", f), Hint(tierTip, Image("boardicon:" + Tiers.board(f, p.tier), styles.boardIcon, "Tier")))) ~
+                cell(Hint(cpTip, Image("status:flag-" + f.id, styles.iconOnly, "Control Points"))) ~ cell(tap(("vp", f), Hint(vpTip, VP.icon))) ~
+            Res.spent./(r => cell(Hint(r.name, p.stock(r).hlb))).merge ~
+                cell(Hint("Experience", p.stock(XP).hlb)) ~ cell(tap(("board", f), Hint(tierTip, p.tier.hlb))) ~ cell(Hint(cpTip, points.num.hlb)) ~
+                cell(tap(("vp", f), Hint(vpTip, p.stock(VP).hlb ~ game.teamGame.?((" (" + game.teamVP(game.team(f)) + ")").spn(styles.small) : Elem).|(Empty)))) ~
+            Res.spent./(r => cell(Hint(r.name + " in the next Supply Phase", gain(game.income(f, r))))).merge ~
+                cell(Empty) ~ cell(Empty) ~ cell(Empty) ~ cell(Hint("Victory Points in the next Supply Phase", gain(game.income(f, VP))))
         ).div(styles.ledger)
 
-        // each kind of unit, a count under its token, the hurt ones after it; the health of each in the hint
+        // each kind of unit, a count under its token, a cracked heart with the number hurt after it; the health of each in the hint
         val kinds = game.units(f).groupBy(_.utype).toList.sortBy { case (t, _) => UnitType.all.indexOf(t) }
         val unitRow = Div(kinds./{ case (t, l) =>
             val hurt = l.count(u => game.health(u) < game.maxHealth(u))
-            Hint(l.num + " " + t.name + ": " + l./(u => game.health(u) + "/" + game.maxHealth(u)).mkString(", ") + " health",
-                item(l.num.hlb ~ (hurt > 0).?((" (" + hurt + " hurt)").spn(styles.small)).|(Empty), Image("token:" + t.id + "-" + f.id, styles.token, t.name)))
+            Hint(l.num + " " + t.name + (hurt > 0).??(", " + hurt + " hurt") + ": " + l./(u => game.health(u) + "/" + game.maxHealth(u)).mkString(", ") + " health",
+                item(l.num.hlb ~ (hurt > 0).?(" ".txt ~ Image("icon:heart-cracked", styles.crackedHeart, "hurt") ~ hurt.toString.txt).|(Empty), Image("token:" + t.id + "-" + f.id, styles.token, t.name)))
         }.merge)(styles.panelLine)
 
         // the Commander: its name and tiers unlocked (or how many are drawn), tapping shows the cards
-        val commanderSpan = (game.commanders && Commander.all.exists(_.faction == f.base)).?(OnClick(("commander", f), Span(game.commanderOf.get(f)./(c => c.elem ~ " " ~ (game.tiersOf.getOrElse(f, 0) + "/4").hl).|(("Commander: " + game.drawn.getOrElse(f, $[Commander]()).num + " drawn").txt), xlo.pointer)) : Elem).|(Empty)
+        val commanderSpan = (game.commanders && Commander.all.exists(_.faction == f.base)).?(OnClick(("commander", f), Span(game.commanderOf.get(f)./(c => c.elem ~ " " ~ (game.tiersOf.getOrElse(f, 0) + "/4").hl).|(("Commander: " + game.drawn.getOrElse(f, $[Commander]()).num + " drawn").txt), xlo.pointer, styles.tappable)) : Elem).|(Empty)
         // the Lost Brigade, on the same line: its name once picked (or how many are drawn), tapping shows the cards
-        val brigadeSpan = game.brigades.?(OnClick(("brigade", f), Span(game.brigadeOf.get(f)./(b => b.elem).|(("Lost Brigades: " + game.brigadesDrawn.getOrElse(f, $[Brigade]()).num + " drawn").txt), xlo.pointer)) : Elem).|(Empty)
+        val brigadeSpan = game.brigades.?(OnClick(("brigade", f), Span(game.brigadeOf.get(f)./(b => b.elem).|(("Lost Brigades: " + game.brigadesDrawn.getOrElse(f, $[Brigade]()).num + " drawn").txt), xlo.pointer, styles.tappable)) : Elem).|(Empty)
         val commander = (game.commanders || game.brigades).?(Div(commanderSpan ~ (game.commanders && game.brigades).?(" · ".txt : Elem).|(Empty) ~ brigadeSpan)(styles.small)).|(Empty)
 
-        container.replace((title ~ topRow ~ ledger ~ unitRow ~ commander).div(xstyles.fillHeight), resources, onClick)
+        container.replace((title ~ ledger ~ unitRow ~ commander).div(xstyles.fillHeight), resources, onClick)
 
         if (f == game.current || game.highlightFaction.has(f))
             container.attach.parent.style.outline = "3px " + (f == game.current).?("solid").|("dashed") + " " + f.color
@@ -834,7 +837,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     val layouts = $(Layout("base",
         $(
-            BasicPane("status", 14, narrow.?(18.0).|(9.6), Priorities(top = 3, right = 2, maxXscale = 1.8, maxYscale = 1.8)),
+            BasicPane("status", 14, narrow.?(18.0).|(11.5), Priorities(top = 3, right = 2, maxXscale = 1.8, maxYscale = 1.8)),
             BasicPane("status-game", 16, 10, Priorities(maxXscale = 1.2, maxYscale = 1.2)),
             BasicPane("log", 30, 13, Priorities(right = 1)),
             // the map's pane has the map's shape, its area that of the two-panel maps' 80 by 60 (wider for 3 and 4 panels, taller for
@@ -1096,6 +1099,18 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             val e = (game.setup.dropWhile(_ != f).drop(1) ++ game.setup).head
             showOverlay(overlayScrollX(Div(f.elem ~ " Building Boards " ~ OnClick(("board", e), Span(("(" + e.name + "'s)").txt, styles.small, xlo.pointer))) ~
                 1.to(3)./(t => Div(Image("board:" + Tiers.board(f, t), styles.boardImg) ~ Div(("Tier " + t + ", " + Tiers.name(f, t) + (t > 1).??(" (unlock: " + Tiers.cost(t).mp + " Manpower, " + Tiers.cost(t).fuel + " Fuel)") + (t <= game.states(f).tier).?(" - unlocked").|("")).txt))).merge), onClick)
+
+        // what the VPs are, how many end the game and where they come from (2026-12-04, asked for: tapping the VPs in a player panel)
+        case ("vp", f : Faction) =>
+            val p = game.states(f)
+            val team = game.teamGame.?(game.teams(game.team(f)))
+            showOverlay(overlayScrollX(Div(Div(f.elem ~ " " ~ VP.icon ~ " Victory Points".txt, styles.title) ~
+                Div((f.name + " has " + p.stock(VP) + " VP" + team./(t => ", and the team " + t./(_.name).mkString(", ") + " " + game.teamVP(game.team(f)) + " together").|("") + ".").txt) ~
+                Div(("The game ends when " + game.teamGame.?("a team").|("a player") + " reaches " + game.endVP + " VP, checked in the Supply Phase" + game.teamGame.??(" (teammates' VPs count together, 3 more than the game length)") + ". The most VP wins.").txt) ~
+                Div("Where they come from".hlb) ~
+                Div(("Each Supply Phase: 1 for each Victory Point Control Point held (" + game.income(f, VP) + " for " + f.name + " next).").txt) ~
+                Div(game.freeForAll.?("Each enemy unit destroyed: 1 to every player who damaged it that Damage Phase.").|("Each enemy unit destroyed: 1 to " + game.teamGame.?("the other team").|("the other player") + ".").txt) ~
+                Div(("At the end: 3 more to the " + game.teamGame.?("team").|("player") + " holding the most Victory Point Control Points (none on a tie).").txt), styles.legend)), onClick)
 
         case u : Squad =>
             showOverlay(overlayScrollX(squadInfo(u)), onClick)

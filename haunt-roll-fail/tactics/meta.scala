@@ -319,6 +319,10 @@ object Meta extends MetaGame { mmm =>
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "thumb", "thumb:", "webp", lzy = Laziness.OnDemand)(
         MapChoice.all./(c => ImageAsset(c.toString.toLowerCase, c.toString))
     ) ::
+    // the Building Boards as thumbnails, the Tier column's icon on the player panels (tools/board-icons.py; 2026-12-04)
+    ConditionalAssetsList((factions : $[F], options : $[O]) => true, "boardicon", "boardicon:", "webp")(
+        Faction.all./~(f => 1.to(3)./(t => Tiers.board(f, t))).distinct./(ImageAsset(_))
+    ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "board", "board:", "webp", lzy = Laziness.OnDemand)(
         Faction.all./~(f => 1.to(3)./(t => ImageAsset(Tiers.board(f, t))))
     ) ::
@@ -330,7 +334,7 @@ object Meta extends MetaGame { mmm =>
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "icon", "icon:", "webp")(
         $("ai", "ap", "he", "flame", "he-indirect", "pinned", "slow", "nofire", "splash", "camouflage", "spots-camo", "defense", "wrench", "capture", "speed",
             "reinforce", "veteran", "sight", "sight-range", "range", "range-up", "health-up", "antiair", "no-bldg", "no-trans", "xp", "heart-g", "heart-y",
-            "heart-r", "heart-p", "heart-g-bare", "heart-y-bare", "heart-r-bare", "heart-p-bare", "turreted", "fixed")./(ImageAsset(_))
+            "heart-r", "heart-p", "heart-g-bare", "heart-y-bare", "heart-r-bare", "heart-p-bare", "heart-cracked", "turreted", "fixed")./(ImageAsset(_))
     ) ::
     // the boards' symbols, read out under the row (tools/unit-rows.py)
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "glyph", "glyph:", "webp", lzy = Laziness.OnDemand)(
