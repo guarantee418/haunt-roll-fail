@@ -370,8 +370,11 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         // Leaders and Lore: tapping either opens its card
         val lnlRow = (p.leader.any || p.lore.any).?(Div((p.leader.$./(l => OnClick(l, l.elem.spn(xlo.pointer)) : Elem) ++ p.lore.$./(l => OnClick(l, l.elem.spn(xlo.pointer)) : Elem)).join(" · "))(styles.small)).|(Empty)
 
+        // the viewer's own resources in hand, with the decks' icons from the game box (2026-12-04, asked for); others' hands stay hidden
+        val resRow = viewers.has(f).?(Div(Resource.all./(r => Span(Image("die:" + r.id, styles.die) ~ " " ~ p.hand.count(_ == r).hlb, styles.deck)).merge)(styles.small)).|(Empty)
+
         // tapping the panel (but not a seal on it) opens the Player Reference
-        container.replace((title ~ lnlRow ~ sealRow ~ warRow ~ hand ~ pieceRow ~ capRow).div(xstyles.fillHeight).pointer.onClick.param("reference"), resources, onClick)
+        container.replace((title ~ lnlRow ~ sealRow ~ warRow ~ hand ~ resRow ~ pieceRow ~ capRow).div(xstyles.fillHeight).pointer.onClick.param("reference"), resources, onClick)
 
         if (f == game.current || game.highlightFaction.has(f)) {
             container.attach.parent.style.outline = "3px " + (f == game.current).?("solid").|("dashed") + " " + factionColor(f)
@@ -692,9 +695,22 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         asker.zask(display)(resources)
     }
 
+    // the players looking at this screen: the one asked, or while waiting this browser's own (none for spectators)
+    var viewers : $[Faction] = $
+
+    def look(l : $[Faction]) {
+        if (l != viewers) {
+            viewers = l
+            if (game.states.nonEmpty)
+                updateStatus()
+        }
+    }
+
     override def wait(self : $[F], factions : $[F], message : Elem) {
         lastActions = $
         lastThen = null
+
+        look(self)
 
         showNotifications(self)
 
@@ -737,6 +753,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         unfold = () => ask2(faction, actions, then)
 
         showNotifications(faction.$)
+
+        viewers = faction.$
 
         updateStatus()
 
