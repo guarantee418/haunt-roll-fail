@@ -11,7 +11,8 @@
 #
 # The board is the mod's Custom_Board image. The pieces are its 3D meshes (OBJ), rendered here from
 # the front and above, flat shaded in each player color, with a dark outline. Roads and bridges are
-# rendered lying along the three edge directions of a pointy-top hex.
+# drawn as planks in the player color (a bridge a longer one, crossing
+# its water hex), and the units get a white outline. `pincer-art.py planks <out>` redraws only the planks.
 
 import sys, os, re, json, math
 import numpy as np
@@ -241,34 +242,83 @@ def make(src, out):
             vs, fs = meshes[name]
             img = trim(render(vs, fs, rgb, size, yaw, pitch))
             save(img, os.path.join(out, 'piece', '%s-%s.webp' % (name, color)))
-        # bridges seen from above, along the three directions across a pointy-top hex
-        # a road is a plank lying on the edge between two hexes, 66 long (a hex edge is 69)
-        from PIL import ImageDraw
-        ss = 4
-        plank = Image.new('RGBA', (74 * ss, 22 * ss), (0, 0, 0, 0))
-        d = ImageDraw.Draw(plank)
-        d.rounded_rectangle((3 * ss, 4 * ss, 71 * ss, 18 * ss), radius=4 * ss, fill=(20, 14, 10, 255))
-        d.rounded_rectangle((5 * ss, 6 * ss, 69 * ss, 16 * ss), radius=3 * ss, fill=rgb + (255,))
-        d.rounded_rectangle((7 * ss, 7 * ss, 67 * ss, 10 * ss), radius=2 * ss, fill=tuple(min(255, int(c * 1.35) + 30) for c in rgb) + (255,))
-        plank = plank.resize((74, 22), Image.LANCZOS)
-        for dname, deg in {'e': 90, 'ne': 150, 'se': 30}.items():
-            save(trim(plank.rotate(deg, resample=Image.BICUBIC, expand=True)), os.path.join(out, 'piece', 'road-%s-%s.webp' % (color, dname)))
-        for name in ['bridge']:
-            vs, fs = meshes[name]
-            ext = vs.max(0) - vs.min(0)
-            # turn the long side along x
-            if ext[2] > ext[0]:
-                vs = vs @ rot_y(math.pi / 2).T
-            top = render(vs, fs, rgb, 300, 0, math.pi / 2 - 0.35)
-            # named by the direction from the first land hex to the second, over the water hex between them
-            turns = {'e': 0, 'ne': 60, 'se': 300}
-            for d, deg in turns.items():
-                img = trim(top.rotate(deg, resample=Image.BICUBIC, expand=True))
-                save(img, os.path.join(out, 'piece', '%s-%s-%s.webp' % (name, color, d)))
+    planks(out)
+    units(out)
+    damaged(out)
 
+
+def plank(rgb, length):
+    # a road: a plank in the player color with a dark outline and a light edge, 22 thick
+    from PIL import ImageDraw
+    ss = 4
+    im = Image.new('RGBA', ((length + 8) * ss, 22 * ss), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((3 * ss, 4 * ss, (length + 5) * ss, 18 * ss), radius=4 * ss, fill=(20, 14, 10, 255))
+    d.rounded_rectangle((5 * ss, 6 * ss, (length + 3) * ss, 16 * ss), radius=3 * ss, fill=rgb + (255,))
+    d.rounded_rectangle((7 * ss, 7 * ss, (length + 1) * ss, 10 * ss), radius=2 * ss, fill=tuple(min(255, int(c * 1.35) + 30) for c in rgb) + (255,))
+    return im.resize((length + 8, 22), Image.LANCZOS)
+
+
+def planks(out):
+    # a road lies on the edge between two hexes, 66 long (a hex edge is 69); a bridge is the same plank,
+    # long enough to cross the water hex between its two land hexes (120 across), named by the direction
+    # from the first land hex to the second
+    for color, rgb in COLORS.items():
+        road = plank(rgb, 66)
+        for dname, deg in {'e': 90, 'ne': 150, 'se': 30}.items():
+            save(trim(road.rotate(deg, resample=Image.BICUBIC, expand=True)), os.path.join(out, 'piece', 'road-%s-%s.webp' % (color, dname)))
+        bridge = plank(rgb, 136)
+        for dname, deg in {'e': 0, 'ne': 60, 'se': 300}.items():
+            save(trim(bridge.rotate(deg, resample=Image.BICUBIC, expand=True)), os.path.join(out, 'piece', 'bridge-%s-%s.webp' % (color, dname)))
+
+
+UNITS = ['musketeer', 'cavalry', 'cannon', 'frigate']
+
+
+def units(out, width=7):
+    # a white outline around each unit, as Root's and Northgard's pieces have; run once on the rendered pieces
+    for color in COLORS:
+        for name in UNITS:
+            path = os.path.join(out, 'piece', '%s-%s.webp' % (name, color))
+            img = Image.open(path).convert('RGBA')
+            big = Image.new('RGBA', (img.width + 2 * width + 4, img.height + 2 * width + 4), (0, 0, 0, 0))
+            big.paste(img, (width + 2, width + 2))
+            a = big.split()[3].point(lambda v: 255 if v > 40 else 0).filter(ImageFilter.MaxFilter(2 * width + 1)).filter(ImageFilter.GaussianBlur(0.8))
+            base = Image.new('RGBA', big.size, (255, 255, 255, 0))
+            base.putalpha(a)
+            base.alpha_composite(big)
+            save(trim(base), path)
+
+
+def damaged(out):
+    # an injured unit, drawn as Arcs draws its damaged pieces: the white outline kept, the figure cut into large
+    # triangles side by side, every other one darkened to about a quarter of its brightness
+    for color in COLORS:
+        for k, name in enumerate(UNITS):
+            img = Image.open(os.path.join(out, 'piece', '%s-%s.webp' % (name, color))).convert('RGBA')
+            w, h = img.size
+            a = np.asarray(img).astype(float)
+            figure = (a[:, :, 3] > 0) & (a[:, :, :3].min(2) < 215)
+            # a row of triangles across the figure, pointing up and down in turn: the ones with their base at the bottom
+            # are dark (each base 2 * step wide), the ones between them, base at the top, keep their colour
+            step = w / 5.0
+            ys, xs = np.mgrid[0:h, 0:w]
+            t = ys / max(1, h - 1)
+            shift = (k * 0.37 + 0.2) * step
+            q = ((xs + shift) % (2 * step)) / step
+            up = np.abs(q - 1) < t
+            dark = figure & up
+            rgb = a[:, :, :3].copy()
+            rgb[dark] *= 0.27
+            out_img = Image.fromarray(np.dstack([rgb, a[:, :, 3]]).astype(np.uint8), 'RGBA')
+            save(out_img, os.path.join(out, 'piece', '%s-%s-damaged.webp' % (name, color)), lossless=True)
 
 if __name__ == '__main__':
     if sys.argv[1] == 'fetch':
         fetch(sys.argv[2], sys.argv[3])
+    elif sys.argv[1] == 'planks':
+        planks(sys.argv[2])
+    elif sys.argv[1] == 'damaged':
+        damaged(sys.argv[2])
     else:
         make(sys.argv[2], sys.argv[3])
