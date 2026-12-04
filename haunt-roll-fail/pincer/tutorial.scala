@@ -172,8 +172,8 @@ object Tutorial {
         if (has[BuildKindAction] || has[BuildColonyAction] || has[BuildRoadAction] || has[BuildBridgeAction] || has[BuildPortAction] || has[BuildFortAction] || has[RepairFortAction])
             |((has[BuildKindAction].?("Build: each button shows a building's cost, grayed out when you can't pay for it; tap one to see where it can go. ").|("Build: tap a spot, or Back for the other buildings. ") ~ "A new " ~ "colony".hl ~ " harvests more and counts toward the Founder's Oath (2 more colonies); " ~ "roads".hl ~ " joining two colonies make a network (cheaper trade, faster moves); a " ~ "port".hl ~ " trades cheaper and launches frigates; a " ~ "fort".hl ~ " keeps a colony safe.").div)
         else
-        if (has[RecruitAction])
-            |(("Recruit: pick a unit and the colony it appears in (a port, for a frigate). New units act from your next turn. Units keep enemies off your harvest hexes, and you need them for war.").txt.div)
+        if (has[RecruitKindAction] || has[RecruitAction])
+            |((has[RecruitKindAction].?("Recruit: each button shows a unit's cost, grayed out when you can't pay for it or have nowhere to put it; tap one to see where it can appear. ").|("Recruit: tap the colony it appears in (a port, for a frigate), or Back for the other units. ").txt ~ "New units act from your next turn. Units keep enemies off your harvest hexes, and you need them for war.").div)
         else
         if (has[TradeForAction])
             |(("Trade: pick the resource you want; you pay " ~ game.rate(f).hl ~ " cards for it. Each road network and each port lowers that by one. If another player owns that resource's Trading Company, your cards go to them.").div)
