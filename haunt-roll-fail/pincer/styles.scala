@@ -80,6 +80,10 @@ package object elem {
         object ledgerCell extends CustomStyle(padding("0.1ex 0.4ex"), display("flex"), SimpleCSSRule("align-items", "center"), SimpleCSSRule("justify-content", "center"), SimpleCSSRule("border-right", "1px solid rgba(255, 255, 255, 0.3)"), SimpleCSSRule("border-bottom", "1px solid rgba(255, 255, 255, 0.3)"))
         object ledgerIcon extends CustomStyle(width("3.2ex"), vertical.align("middle"))
         object ledgerCard extends CustomStyle(height("3.2ex"), vertical.align("middle"), filter("brightness(1.6)"))
+        object ledgerSeal extends CustomStyle(width("3.4ex"), vertical.align("middle"))
+        object stockpile extends CustomStyle(color("#f0c040"), font.size("80%"))
+        object unitBig extends CustomStyle(height("9ex"), display("block"), margin("auto"))
+        object unitInfo extends CustomStyle(text.align("left"), max.width("60ex"), margin("auto"))
         object ledgerNone extends CustomStyle(opacity("0.35"))
         object row extends CustomStyle(font.size("90%"))
         object small extends CustomStyle(font.size("85%"))
@@ -94,7 +98,8 @@ package object elem {
             text.overflow("ellipsis")
         )
 
-        object fstatus extends CustomStyle()
+        // a thin scrollbar shows that a panel holds more (captured units, Leaders and Lore) than it shows
+        object fstatus extends CustomStyle(SimpleCSSRule("scrollbar-width", "thin"), SimpleCSSRule("scrollbar-color", "rgba(255, 255, 255, 0.45) transparent"))
         object gstatus extends CustomStyle(text.align("center"))
         // the game info box scrolls when it doesn't fit (2026-12-04: with every trading company taken, the stockpiles were cut off), centred when it does
         object statusScroll extends CustomStyle(width("100%"), height("100%"), overflow.y("auto"), overflow.x("hidden"), display("flex"), flex.direction("column"))
