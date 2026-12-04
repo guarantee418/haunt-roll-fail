@@ -23,7 +23,7 @@ class BotXX(f : Faction) extends EvalBot {
 class GameEvaluation(val game : Game, val self : Faction) {
     import game._
 
-    val hand = self.hand.of[Resource]
+    val hand = self.hand./(_.resource)
 
     val leader = factions.but(self).some./(_.maxBy(e => sealsOf(e).num * 10 + colonyOf(e).num)).|(self)
     val free = sealsOf(self).num

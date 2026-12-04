@@ -18,7 +18,7 @@ playtests; `RULES.md` has the rules as played and the open questions.
   cards in hand. Each unit kind on a panel opens `unitInfo` (`("unit", f, k)`): counts, recruit and revive costs with the Leader, Lore and
   seal changes, where it can be recruited now, the road network explained (cavalry), movement and attack. The panels show a thin scrollbar
   (`fstatus`), the captured units grouped by owner and kind under the grid (2026-12-04).
-  rate and War cards, a row of colonies and units, then a grid of the six resources and the Maneuver cards in hand, counted for the
+  rate and War cards, a row of colonies and units, then a grid of the six resources (each Maneuver card counted with its resource, as it is one; 2026-12-04) and how many of them are Maneuver cards in hand, counted for the
   player looking at the screen (`viewers`) and "?" for the others (`ledger` in `factionStatus`, `ui.scala`). Display only.
 - Tapping a player panel (not the seals or a card on it) opens the mod's Player Reference card (`card/reference.webp`, `"reference"` in
   `onClick` in `ui.scala`), and the Build menu is a button per building with its cost, grayed out when it can't be paid for or has no spot, which opens

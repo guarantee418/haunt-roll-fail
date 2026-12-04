@@ -88,7 +88,7 @@ object Tutorial {
             p("Peace".hl ~ " is offered on your turn, with terms (cards and captured units given or asked); the other player accepts or declines."),
         )),
         ("Maneuver cards".txt, $(
-            p("Each resource deck hides one " ~ "Maneuver card".hl ~ ", drawn like a resource. They are played from your hand, then discarded, and need no war:"),
+            p("Each resource deck hides one " ~ "Maneuver card".hl ~ , drawn like a resource, and it " ~ "is".hl ~ " a resource card of its deck: it pays costs, trades and peace terms as one card of that resource (the plain cards are spent first). Played from your hand, then discarded, they need no war:"),
             p("Ambush".hl ~ " (Lumber): on another player's turn, a unit in a forest moves or attacks. " ~ "Outflank".hl ~ " (Stone) and " ~ "Broadside".hl ~ " (Fish, a frigate): a unit gets one more action."),
             p("Retreat".hl ~ " (Wheat): a unit attacked on a wheat field moves away instead of being hit. " ~ "Fortify".hl ~ " (Mustang): an attack on a unit on hills is deflected. " ~ "Hideout".hl ~ " (Iron): a unit next to a mountain enters it."),
             p("Hands are hidden, so every attack on a wheat field or hills asks the defender, whether or not they hold the card: the question gives nothing away."),
