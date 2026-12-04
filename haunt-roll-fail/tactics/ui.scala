@@ -723,20 +723,35 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         val p = game.states(f)
 
-        def stat(r : Res) = Span(r.icon ~ p.stock(r).hlb ~ (r != XP).?(("+" + game.income(f, r)).spn(styles.small) : Elem).|(Empty), styles.stat)
+        // As Pincer's and Northgard's panels (2026-12-04, asked for): each number under its icon, in rows that don't wrap, and the
+        // resources in a small grid with the next Supply Phase's income under them
+        def item(n : Elem, e : Elem) : Elem = (e.div ~ n.div).spn(styles.stackedItem)
+        def tap(x : Any, e : Elem) : Elem = OnClick(x, e.spn(xlo.pointer))
+        def gain(n : Int) : Elem = (n > 0).?(("+" + n).spn(styles.ledgerGain)).|("0".spn(styles.ledgerNone))
 
-        // in team games, the team's VPs together after the player's own (2026-11-24)
-        val vp = Div(stat(VP) ~ game.teamGame.?((" (team " + game.teamVP(game.team(f)) + ")").spn(styles.small) : Elem).|(Empty) ~ " / " ~ game.endVP.hl ~ " " ~ stat(XP))
+        // the VPs against the end, the team's together in team games (2026-11-24), the VP income under them
+        val vpItem = Hint("Victory Points (" + game.endVP + " end the game)" + game.teamGame.??(", the team's together in brackets") + "; +" + game.income(f, VP) + " in the Supply Phase",
+            item(p.stock(VP).hlb ~ ("/" + game.endVP).txt ~ game.teamGame.?((" (" + game.teamVP(game.team(f)) + ")").spn(styles.small) : Elem).|(Empty) ~ " " ~ gain(game.income(f, VP)), VP.icon))
+        val points = game.pointsOf(f)
+        val topRow = Div(vpItem ~
+            item(p.stock(XP).hlb, XP.icon) ~
+            Hint("Control Points held" + points.any.??(": " + points./(_.name).mkString(", ")), item(points.num.hlb, Image("status:flag-" + f.id, styles.iconOnly, "Control Points"))) ~
+            // the tier unlocked; tapping it opens the Building Boards
+            tap(("board", f), Hint("Tier " + p.tier + ", " + Tiers.name(f, p.tier) + " (tap for the Building Boards)", item(p.tier.hlb ~ "/3".txt, "Tier".spn(styles.small)))))(styles.panelLine)
 
-        val stock = Div(Res.spent./(stat).merge)(styles.row)
+        val ledger = (
+            Res.spent./(r => r.icon.div(styles.ledgerCell)).merge ~
+            Res.spent./(r => p.stock(r).hlb.div(styles.ledgerCell)).merge ~
+            Res.spent./(r => Hint(r.name + " in the next Supply Phase", gain(game.income(f, r))).div(styles.ledgerCell)).merge
+        ).div(styles.ledger)
 
-        val tier = Div(OnClick(("board", f), Span(("Tier " + p.tier).hl ~ " " ~ Tiers.name(f, p.tier).spn(styles.small) ~ " " ~ "(boards)".spn(styles.small), xlo.pointer)))(styles.small)
-
-        val units = game.units(f)./(u => Hint(u.utype.name + " " + game.health(u) + "/" + game.maxHealth(u), Image("token:" + u.utype.id + "-" + f.id, styles.token, u.utype.name)) : Elem)
-
-        val unitRow = Div(units.merge)(styles.row)
-
-        val points = Div(("Control Points " + game.pointsOf(f).num).txt)(styles.small)
+        // each kind of unit, a count under its token, the hurt ones after it; the health of each in the hint
+        val kinds = game.units(f).groupBy(_.utype).toList.sortBy { case (t, _) => UnitType.all.indexOf(t) }
+        val unitRow = Div(kinds./{ case (t, l) =>
+            val hurt = l.count(u => game.health(u) < game.maxHealth(u))
+            Hint(l.num + " " + t.name + ": " + l./(u => game.health(u) + "/" + game.maxHealth(u)).mkString(", ") + " health",
+                item(l.num.hlb ~ (hurt > 0).?((" (" + hurt + " hurt)").spn(styles.small)).|(Empty), Image("token:" + t.id + "-" + f.id, styles.token, t.name)))
+        }.merge)(styles.panelLine)
 
         // the Commander: its name and tiers unlocked (or how many are drawn), tapping shows the cards
         val commanderSpan = (game.commanders && Commander.all.exists(_.faction == f.base)).?(OnClick(("commander", f), Span(game.commanderOf.get(f)./(c => c.elem ~ " " ~ (game.tiersOf.getOrElse(f, 0) + "/4").hl).|(("Commander: " + game.drawn.getOrElse(f, $[Commander]()).num + " drawn").txt), xlo.pointer)) : Elem).|(Empty)
@@ -744,7 +759,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         val brigadeSpan = game.brigades.?(OnClick(("brigade", f), Span(game.brigadeOf.get(f)./(b => b.elem).|(("Lost Brigades: " + game.brigadesDrawn.getOrElse(f, $[Brigade]()).num + " drawn").txt), xlo.pointer)) : Elem).|(Empty)
         val commander = (game.commanders || game.brigades).?(Div(commanderSpan ~ (game.commanders && game.brigades).?(" · ".txt : Elem).|(Empty) ~ brigadeSpan)(styles.small)).|(Empty)
 
-        container.replace((title ~ vp ~ stock ~ tier ~ commander ~ points ~ unitRow).div(xstyles.fillHeight), resources, onClick)
+        container.replace((title ~ topRow ~ ledger ~ unitRow ~ commander).div(xstyles.fillHeight), resources, onClick)
 
         if (f == game.current || game.highlightFaction.has(f))
             container.attach.parent.style.outline = "3px " + (f == game.current).?("solid").|("dashed") + " " + f.color
