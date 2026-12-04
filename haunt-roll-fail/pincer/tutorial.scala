@@ -70,7 +70,7 @@ object Tutorial {
             p("Roads".hl ~ " join your colonies into " ~ "road networks".hl ~ ": a land unit moves along a network from colony to colony for one movement point. A network can be cut off by enemy units standing at both its ends."),
             p("Trade".hl ~ ": give any cards for one card of the resource you want, at " ~ "5 to 1".hl ~ ", one less for each of your road networks and each of your ports (never below 1 to 1). That is the only way cards come from the bank outside the harvest."),
             p("Trading Companies".hl ~ " are seals: found one with 5 cards of its resource while you hold a colony on that terrain (a port for Fish). Then the others' trades for that resource pay " ~ "you".hl ~ ". Another player may buy it out with more matching cards than its stockpile."),
-            site("the " ~ "Build".hh ~ " choice lists every building's cost above the spots you can build on. Tap a player panel for the Player Reference card."),
+            site("the " ~ "Build".hh ~ " choice shows every building with its cost, grayed out when you can't pay for it; tap one to see the spots you can build it on, or Back to pick another. Tap a player panel for the Player Reference card."),
         )),
         ("Units".txt, $(
             p("Each unit has " ~ "one action".hl ~ " a turn: move, attack, or be revived. New and revived units wait until their owner's next turn. One unit a hex: units pass through their own player's units but never stop on them."),
@@ -169,8 +169,8 @@ object Tutorial {
                 has[ExtraActionAction].?("Outflank".hl ~ " or " ~ "Broadside".hl ~ " gives it one more action. ").|(Empty) ~
                 has[DoneUnitAction].?("Done".hl ~ " ends its action here.").|(Empty)).div)
         else
-        if (has[BuildColonyAction] || has[BuildRoadAction] || has[BuildBridgeAction] || has[BuildPortAction] || has[BuildFortAction] || has[RepairFortAction] || has[BuildCostInfoAction])
-            |(("Build: the costs are listed at the top. A new " ~ "colony".hl ~ " harvests more and counts toward the Founder's Oath (2 more colonies); " ~ "roads".hl ~ " joining two colonies make a network (cheaper trade, faster moves); a " ~ "port".hl ~ " trades cheaper and launches frigates; a " ~ "fort".hl ~ " keeps a colony safe.").div)
+        if (has[BuildKindAction] || has[BuildColonyAction] || has[BuildRoadAction] || has[BuildBridgeAction] || has[BuildPortAction] || has[BuildFortAction] || has[RepairFortAction])
+            |((has[BuildKindAction].?("Build: each button shows a building's cost, grayed out when you can't pay for it; tap one to see where it can go. ").|("Build: tap a spot, or Back for the other buildings. ") ~ "A new " ~ "colony".hl ~ " harvests more and counts toward the Founder's Oath (2 more colonies); " ~ "roads".hl ~ " joining two colonies make a network (cheaper trade, faster moves); a " ~ "port".hl ~ " trades cheaper and launches frigates; a " ~ "fort".hl ~ " keeps a colony safe.").div)
         else
         if (has[RecruitAction])
             |(("Recruit: pick a unit and the colony it appears in (a port, for a frigate). New units act from your next turn. Units keep enemies off your harvest hexes, and you need them for war.").txt.div)

@@ -317,8 +317,11 @@ case class BuildRoadAction(self : Faction, a : Hex, b : Hex, paid : $[Resource])
 case class BuildBridgeAction(self : Faction, a : Hex, w : Hex, b : Hex, paid : $[Resource]) extends BaseAction("Build", BridgeBuild, "for", Icons.paid(paid))("Bridge from", a, "over", w, "to", b) with HexKey { def hex = w }
 case class BuildPortAction(self : Faction, hex : Hex, colony : Hex, paid : $[Resource]) extends BaseAction("Build", PortBuild, "for", Icons.paid(paid))(Icons.piece("port", self) ~ "Port in", hex, "for the Colony in", colony) with HexKey
 case class BuildFortAction(self : Faction, hex : Hex, paid : $[Resource]) extends BaseAction("Build", FortBuild, "for", Icons.paid(paid))(Icons.piece("fort", self) ~ "Fort in", hex) with HexKey
-// what each building costs, shown above the Build choices
+// what each building costs, shown above the Build choices (no longer offered: each building is a button with its cost, 2026-12-04)
 case class BuildCostInfoAction(self : Faction, build : Build, cost : $[Resource]) extends BaseInfo("Costs")(build, Icons.paid(cost))
+// the Build menu's first step: a building with its cost, grayed out when it can't be paid for or has no spot; then its spots
+case class BuildKindAction(self : Faction, build : Build, cost : $[Resource]) extends BaseAction("Build")(build, Icons.paid(cost)) with Soft
+case class BuildBackAction(self : Faction) extends ForcedAction
 case class RepairFortAction(self : Faction, hex : Hex, paid : $[Resource]) extends BaseAction("Repair", "for", Icons.paid(paid))(Icons("repair") ~ "Fort in", hex) with HexKey
 
 // recruiting
@@ -446,6 +449,28 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def hasLore(f : Faction, l : Lore) = states.get(f).exists(_.lore.has(l))
 
     // what a building, a unit or a revive costs this player
+    // the Build menu: a button per building with its cost, then (BuildKindAction) the spots to build it on
+    val buildKinds = $[Build](ColonyBuild, PortBuild, FortBuild, RepairBuild, RoadBuild, BridgeBuild)
+
+    def buildChoices(f : Faction, b : Build) : $[UserAction] = {
+        val ways = Costs.ways(f.hand, buildCost(f, b))
+        b match {
+            case ColonyBuild => colonySites(f).flatMap(h => ways.map(p => BuildColonyAction(f, h, p)))
+            case RoadBuild => roadSites(f).flatMap { case (a, b) => ways.map(p => BuildRoadAction(f, a, b, p)) }
+            case BridgeBuild => bridgeSites(f).flatMap { case (a, w, b) => ways.map(p => BuildBridgeAction(f, a, w, b, p)) }
+            case PortBuild => portSites(f).flatMap { case (h, c) => ways.map(p => BuildPortAction(f, h, c, p)) }
+            case FortBuild => fortSites(f).flatMap(h => ways.map(p => BuildFortAction(f, h, p)))
+            case RepairBuild => repairSites(f).flatMap(h => ways.map(p => RepairFortAction(f, h, p)))
+        }
+    }
+
+    def buildMenu(f : Faction) : Continue =
+        Ask(f).each(buildKinds) { b =>
+            val cost = buildCost(f, b)
+            val afford = Costs.ways(f.hand, cost).any
+            BuildKindAction(f, b, cost./(_.head)).!(afford.not || buildChoices(f, b).none, afford.not.?("not enough resources").|("nowhere to build"))
+        }.cancel
+
     def buildCost(f : Faction, b : Build) : $[$[Resource]] = (b match {
         case ColonyBuild if hasLeader(f, Champlain) => $(Lumber, Lumber, Stone, Iron, Wheat)
         case FortBuild if hasLeader(f, Vauban) => $(Stone, Stone, Lumber)
@@ -808,11 +833,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     // INFO
 
-    def preinfo(waiting : $[Faction], self : |[Faction], actions : $[UserAction]) : $[Info] =
-        self.%(_ => actions.exists(_.unwrap @@ {
-            case _ : BuildColonyAction | _ : BuildRoadAction | _ : BuildBridgeAction | _ : BuildPortAction | _ : BuildFortAction | _ : RepairFortAction => true
-            case _ => false
-        }))./~(f => $(ColonyBuild, PortBuild, FortBuild, RepairBuild, RoadBuild, BridgeBuild)./(b => BuildCostInfoAction(f, b, buildCost(f, b)./(_.head))))
+    def preinfo(waiting : $[Faction], self : |[Faction], actions : $[UserAction]) : $[Info] = $
 
     def info(waiting : $[Faction], self : |[Faction], actions : $[UserAction]) : $[Info] =
         self.%(states.contains)./~(f => f.hand./(ViewCardInfoAction(f, _))) ++
@@ -1537,15 +1558,13 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             // BUILDING
             case BuildMenuAction(f) =>
-                def ways(b : Build) = Costs.ways(f.hand, buildCost(f, b))
-                Ask(f)
-                    .add(colonySites(f).flatMap(h => ways(ColonyBuild).map(p => BuildColonyAction(f, h, p))))
-                    .add(roadSites(f).flatMap { case (a, b) => ways(RoadBuild).map(p => BuildRoadAction(f, a, b, p)) })
-                    .add(bridgeSites(f).flatMap { case (a, w, b) => ways(BridgeBuild).map(p => BuildBridgeAction(f, a, w, b, p)) })
-                    .add(portSites(f).flatMap { case (h, c) => ways(PortBuild).map(p => BuildPortAction(f, h, c, p)) })
-                    .add(fortSites(f).flatMap(h => ways(FortBuild).map(p => BuildFortAction(f, h, p))))
-                    .add(repairSites(f).flatMap(h => ways(RepairBuild).map(p => RepairFortAction(f, h, p))))
-                    .cancel
+                buildMenu(f)
+
+            case BuildBackAction(f) =>
+                buildMenu(f)
+
+            case BuildKindAction(f, b, _) =>
+                Ask(f).add(buildChoices(f, b)).back(BuildBackAction(f)).cancel
 
             case BuildColonyAction(f, h, p) =>
                 pay(f, p)
