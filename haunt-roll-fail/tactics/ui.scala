@@ -712,10 +712,14 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         |(scene)
     }
 
+    // the panels show the factions' names in place of the players' (tapping a name swaps them all)
+    var showFactions = false
+
     def factionStatus(f : Faction) {
         val container = statuses(game.setup.indexOf(f))
 
-        val name = resources.getName(f).|(f.name)
+        // the player's name, tapped, the faction's, and back, as in Root (2026-12-04, asked for); with no player name, the faction's
+        val name : Elem = resources.getName(f)./(n => OnClick("swap-names", Span(showFactions.?(f.name).|(n), xlo.pointer)) : Elem).|(Span(f.name))
 
         val badge = (f == game.current).?("Turn".styled(styles.badge)).|((game.highlightFaction.has(f)).?("Choosing".styled(styles.badge)).|(Empty))
 
@@ -1091,6 +1095,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     }
 
     override def onClick(a : Any) = a @@ {
+        case "swap-names" =>
+            showFactions = showFactions.not
+            updateStatus()
+
         case ("notifications", Some(f : Faction)) =>
             shown = $
             showNotifications($(f))
