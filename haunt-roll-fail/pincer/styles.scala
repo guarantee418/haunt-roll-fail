@@ -96,6 +96,10 @@ package object elem {
 
         object fstatus extends CustomStyle()
         object gstatus extends CustomStyle(text.align("center"))
+        // the game info box scrolls when it doesn't fit (2026-12-04: with every trading company taken, the stockpiles were cut off), centred when it does
+        object statusScroll extends CustomStyle(width("100%"), height("100%"), overflow.y("auto"), overflow.x("hidden"), display("flex"), flex.direction("column"))
+        object statusIn extends CustomStyle(margin("auto"), width("100%"), padding.top("0.4ex"), padding.bottom("0.4ex"))
+        object sealBig extends CustomStyle(width("14ex"), max.width("40%"), display("block"), margin("auto"))
         object artwork extends CustomStyle(max.width("100%"), max.height("100%"), margin("auto"))
         // a card tapped open fills the pane over the map, as in Root and Northgard (the card images are only 240 px wide)
         object zoomCard extends CustomStyle(height("100%"), width("100%"), objectFit("contain"))

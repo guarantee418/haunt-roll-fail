@@ -405,8 +405,60 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         val companies = Seal.companies.%(c => game.seals.contains(c))./(c => Div(c.elem ~ " " ~ game.seals(c).elem ~ " (" ~ game.stockpiles(c.resource).num.hl ~ ")")(styles.small))
 
-        statusGame.replace(overlayFit(Div(Div("Turn " ~ game.turn.hl ~ " " ~ dice) ~ decks ~ companies.merge ~
-            (Icons("seal") ~ "Royal Seals".hh).div(xlo.pointer).onClick.param("seals"), styles.gstatus)), resources, onClick)
+        // scrolls when it doesn't fit (all six companies and their stockpiles), centred when it does
+        statusGame.replace(Div(Div(Div(Div("Turn " ~ game.turn.hl ~ " " ~ dice) ~ decks ~ companies.merge ~
+            (Icons("seal") ~ "Royal Seals".hh).div(xlo.pointer).onClick.param("seals"), styles.gstatus, styles.statusIn),
+            styles.statusScroll), xstyles.unselectable, xstyles.inner), resources, onClick)
+    }
+
+    def sealDetails(s : Seal) : Elem = {
+        def p(e : Elem) = Div(e)
+        def counts(l : $[(Faction, Int)]) = l./{ case (f, n) => f.elem ~ " " ~ n.hl }.join(", ")
+        game.seals.get(s) match {
+            case None =>
+                p("Unclaimed.".hl) ~ p(s match {
+                    case c : Company => ("Found it with 5 " + c.resource.name + " cards (4 with Colbert) from a colony on its terrain" + (c.resource == Fish).?(" (a port, for Fish)").|("") + ".").txt
+                    case b : Badge => "Captures by " ~ b.kind.name.txt ~ " units so far: " ~ counts(game.factions./(f => f -> game.states(f).captured.count(_._1 == b.kind))) ~ ". The most (at least 1) claims it."
+                    case FoundersOath => "Colonies founded so far: " ~ counts(game.factions./(f => f -> game.states(f).coloniesFounded))
+                    case MaritimeExchange => "Ports built so far: " ~ counts(game.factions./(f => f -> game.states(f).portsBuilt))
+                    case StonewallSociety => "Forts built so far: " ~ counts(game.factions./(f => f -> game.states(f).fortsBuilt))
+                    case CrossroadsGuild => "Complete road networks now: " ~ counts(game.factions./(f => f -> game.networks(f)))
+                })
+
+            case Some(h) =>
+                // the players named in the text in their colors
+        def named(t : String) : Elem = Faction.all.find(f => t.contains(f.name + " ")) match {
+            case Some(f) => val i = t.indexOf(f.name + " ") ; named(t.take(i)) ~ f.elem ~ named(t.drop(i + f.name.length))
+            case None => t.txt
+        }
+        val how = game.sealHow.get(s)./{ case (t, turn) => h.elem ~ " " ~ named(t) ~ " (turn " ~ turn.hl ~ ")." }.|(h.elem ~ " holds it.")
+
+                val take : Elem = s match {
+                    case FoundersOath =>
+                        val cc = game.colonyOf(h)
+                        "Annex every one of " ~ h.elem ~ "'s colonies, all by the same player. It has " ~ cc.num.hl ~ " colonies" ~
+                            cc./~(game.annexer).some./(l => "; annexed now: " ~ counts(l.distinct./(e => e -> l.count(_ == e)))).|(Empty) ~ "."
+                    case MaritimeExchange =>
+                        val pp = game.ports.toList.filter(_._2.owner == h).map(_._1)
+                        "Blockade every one of " ~ h.elem ~ "'s ports with your frigates, all by the same player. It has " ~ pp.num.hl ~ " ports" ~
+                            pp./~(game.blockaded).some./(l => "; blockaded now: " ~ counts(l.distinct./(e => e -> l.count(_ == e)))).|(Empty) ~ "."
+                    case StonewallSociety =>
+                        "Destroy all of " ~ h.elem ~ "'s forts: whoever destroys the last one takes it. It has " ~ game.forts.values.count(_.owner == h).hl ~ " forts."
+                    case CrossroadsGuild =>
+                        "Leave " ~ h.elem ~ " with no complete road network, by cutting its roads and bridges or annexing its colonies, all by the same player. It has " ~ game.networks(h).hl ~ " complete road networks."
+                    case c : Company =>
+                        val n = game.stockpiles(c.resource).num
+                        val bases = game.companyBases(h, c.resource)
+                        "Buy it out: with a colony on its terrain" ~ (c.resource == Fish).?(" (a port, for Fish)").|("") ~ ", pay more " ~ c.resource.elem ~ " cards than its stockpile, " ~ (n + 1).hl ~ " or more (it holds " ~ n.hl ~ "; " ~ h.elem ~ " gets those). " ~
+                            "Or annex or blockade every one of its bases (" ~ bases.num.hl ~ " now) and hold them until the start of your turn."
+                    case b : Badge =>
+                        val l = game.factions./(f => f -> game.states(f).captured.count(_._1 == b.kind))
+                        val held = l.find(_._1 == h)./(_._2).|(0)
+                        "Capture more enemy units with " ~ b.kind.name.txt ~ " units than " ~ h.elem ~ " has: " ~ (held + 1).hl ~ " or more (a tie keeps the holder). Captures by " ~ b.kind.name.txt ~ " units: " ~ counts(l) ~ "."
+                }
+
+                p("Held by " ~ h.elem ~ ".") ~ p(how) ~ Break ~ p("To take it away".hh) ~ p(take)
+        }
     }
 
     def updateStatus() {
@@ -533,6 +585,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         case TutorialLessonView(n) =>
             showOverlay(overlayScrollX(tutorialLesson(n)).onClick, onClick)
 
+        // a seal, Leader or Lore tapped on a player panel comes with the panel's own "reference" (2026-12-04: a seal tap did nothing)
+        case "reference" :: x :: Nil =>
+            onClick(x)
+
         case "reference" =>
             showOverlay(overlayFitX(Image("card:reference", styles.artwork)), onClick)
 
@@ -542,8 +598,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         case l : Lore =>
             showOverlay(overlayFitX(Image("lore:" + l.image, styles.zoomCard)), onClick)
 
+        // a seal (on a player panel, in the Royal Seals list): what it is, who holds it and how they got it, and how to take it
         case s : Seal =>
-            showOverlay(overlayFitX(Image("seal:" + s.image, styles.artwork) ~ Div(s.elem ~ Break ~ SealText.of(s))), onClick)
+            showOverlay(overlayScrollX(Image("seal:" + s.image, styles.sealBig) ~ Div(s.elem) ~ Div(SealText.of(s).spn(styles.small)) ~ Break ~ sealDetails(s)), onClick)
 
         // a card tapped (in the hand, drawn) opens full screen; a second tap closes it
         case c : Card =>
@@ -763,7 +820,7 @@ object SealText {
         case MaritimeExchange => "First to build 2 ports. Your ports keep their trade bonus while blockaded. Stolen by an enemy blockading all your ports."
         case StonewallSociety => "First to build 2 forts. Repair a damaged fort at once, even on another player's turn (as your Counter-Action). Stolen when all your forts are destroyed."
         case CrossroadsGuild => "First to complete 2 road networks. Revive units with any resource cards. Stolen when all your road networks are cut off."
-        case c : Company => "Trading company for " + c.resource.name + ": founded with 5 " + c.resource.name + " from a colony on its terrain (a port for fish). Others trading for " + c.resource.name + " pay you instead of the bank. Forcible buyout with more cards than its stockpile."
+        case c : Company => "Trading company for " + c.resource.name + ": founded with 5 " + c.resource.name + " from a colony on its terrain" + (c.resource == Fish).?(" (a port, for Fish)").|("") + ". Others trading for " + c.resource.name + " pay you instead of the bank. Forcible buyout with more cards than its stockpile."
         case RoyalMusket => "Most captures by Musketeers. Your musketeers may attack while injured."
         case MountedVanguard => "Most captures by Cavalry. Your cavalry moves up to 3."
         case BlackPowderVolley => "Most captures by Cannons. Your cannons may attack twice a turn."
