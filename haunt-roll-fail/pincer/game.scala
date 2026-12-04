@@ -77,6 +77,8 @@ object Resource {
     val all = $[Resource](Wheat, Fish, Mustang, Lumber, Stone, Iron)
 }
 
+// a Maneuver card is also a resource card of its deck's resource (owner, 2026-12-04): it pays costs, trades and peace terms as one
+// card of that resource, after the plain ones (`Costs.cardsFor`), and is counted with them
 sealed abstract class Maneuver(val name : String, val resource : Resource) extends Card {
     def image = name.toLowerCase
     def elem = name.styled(resource)(styles.maneuver)
@@ -165,13 +167,23 @@ object Costs {
 
     def build(b : Build) : $[$[Resource]] = b.cost./($(_))
 
-    // the different ways to pay with a hand, as sorted lists of resources
+    // the cards that pay for a list of resources: each a plain card of that resource, else its Maneuver card
+    def cardsFor(hand : $[Card], paid : $[Resource]) : $[Card] = {
+        var left = hand
+        paid./ { r =>
+            val c = left.%(_ == r).headOption.|(left.%(_.resource == r).head)
+            left = left :- c
+            c
+        }
+    }
+
+    // the different ways to pay with a hand, as sorted lists of resources (a Maneuver card pays as its resource)
     def ways(hand : $[Card], cost : $[$[Resource]]) : $[$[Resource]] = {
         def go(left : $[Resource], rest : $[$[Resource]]) : $[$[Resource]] = rest match {
             case Nil => $($())
             case req :: more => req.distinct.%(left.has)./~(r => go(left :- r, more)./(r +: _))
         }
-        go(hand.of[Resource], cost)./(_.sortBy(Resource.all.indexOf)).distinct
+        go(hand./(_.resource), cost)./(_.sortBy(Resource.all.indexOf)).distinct
     }
 }
 
@@ -887,10 +899,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // HAND
 
     def pay(f : Faction, paid : $[Resource]) {
-        paid.foreach { r =>
-            f.hand = f.hand :- r
-            discards += r -> (discards(r) :+ r)
-        }
+        Costs.cardsFor(f.hand, paid).foreach(c => discard(f, c))
     }
 
     def discard(f : Faction, c : Card) {
@@ -1691,7 +1700,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             // TRADE
             case TradeMenuAction(f) =>
-                Ask(f).each(Resource.all.%(r => tradeSource(f, r).any || bankHas(r)))(r => TradeForAction(f, r).!(f.hand.of[Resource].num < rate(f))).cancel
+                Ask(f).each(Resource.all.%(r => tradeSource(f, r).any || bankHas(r)))(r => TradeForAction(f, r).!(f.hand.num < rate(f))).cancel
 
             case TradeForAction(f, r) =>
                 tradePay(f, r, $)
@@ -1703,7 +1712,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 trades += 1
                 tradeSource(f, r) match {
                     case Some(e) =>
-                        paid.foreach { x => f.hand = f.hand :- x ; e.hand :+= x }
+                        val cards = Costs.cardsFor(f.hand, paid)
+                        cards.foreach { x => f.hand = f.hand :- x ; e.hand :+= x }
+                        cards.%(_.is[Maneuver]).foreach(x => this.notify(e, $(DrewCardInfoAction(e, x))))
                         val c = stockpiles(r).head
                         stockpiles += r -> stockpiles(r).drop(1)
                         f.hand :+= c
@@ -1800,7 +1811,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 PeaceAskAction(e, f, t)
 
             case PeaceAskAction(e, f, t) =>
-                val can = t.demand.diff(e.hand).none
+                val can = t.demand.diff(e.hand./(_.resource)).none
                 Ask(e).add(AcceptPeaceAction(e, f, t).!(can.not, "you don't have the cards")).add(DeclinePeaceAction(e, f, t))
 
             case AcceptPeaceAction(e, f, t) =>
@@ -1809,8 +1820,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 // the cards change hands at once
                 val give = t.give.%(f.hand.has)
                 give.foreach { c => f.hand = f.hand :- c ; e.hand :+= c }
-                t.demand.foreach { r => e.hand = e.hand :- r ; f.hand :+= r }
+                val demanded = Costs.cardsFor(e.hand, t.demand)
+                demanded.foreach { c => e.hand = e.hand :- c ; f.hand :+= c }
                 give.foreach(c => this.notify(e, $(DrewCardInfoAction(e, c))))
+                demanded.%(_.is[Maneuver]).foreach(c => this.notify(f, $(DrewCardInfoAction(f, c))))
 
                 // a prisoner exchange returns units to the supply; units returned one way may be placed in their owner's empty colony or port
                 val release = t.release.%(u => f.captured.exists(_._2 == u))
@@ -1938,7 +1951,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         if (paid.num >= n)
             Ask(f).add(TradeAction(f, r, paid)).cancel
         else {
-            val left = f.hand.of[Resource].diff(paid)
+            val left = f.hand./(_.resource).diff(paid)
             val from = paid.lastOption./(x => Resource.all.indexOf(x)).|(0)
             Ask(f).each(Resource.all.drop(from).%(left.has))(x => TradePayAction(f, r, paid :+ x)).cancel
         }
