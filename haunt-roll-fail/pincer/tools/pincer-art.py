@@ -12,7 +12,8 @@
 # The board is the mod's Custom_Board image. The pieces are its 3D meshes (OBJ), rendered here from
 # the front and above, flat shaded in each player color, with a dark outline. Roads and bridges are
 # drawn as planks in the player color (a bridge a longer one, crossing
-# its water hex), and the units get a white outline. `pincer-art.py planks <out>` redraws only the planks.
+# its water hex), and the units, colonies, forts, ports and planks get a white outline. `pincer-art.py planks <out>`
+# redraws only the planks, `pincer-art.py structures <out>` outlines the rendered colonies, forts and ports (once).
 
 import sys, os, re, json, math
 import numpy as np
@@ -244,15 +245,17 @@ def make(src, out):
             save(img, os.path.join(out, 'piece', '%s-%s.webp' % (name, color)))
     planks(out)
     units(out)
+    structures(out)
     damaged(out)
 
 
 def plank(rgb, length):
-    # a road: a plank in the player color with a dark outline and a light edge, 22 thick
+    # a road: a plank in the player color with a dark outline, a light edge and a white outline, 22 thick
     from PIL import ImageDraw
     ss = 4
     im = Image.new('RGBA', ((length + 8) * ss, 22 * ss), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
+    d.rounded_rectangle((1 * ss, 2 * ss, (length + 7) * ss, 20 * ss), radius=6 * ss, fill=(255, 255, 255, 255))
     d.rounded_rectangle((3 * ss, 4 * ss, (length + 5) * ss, 18 * ss), radius=4 * ss, fill=(20, 14, 10, 255))
     d.rounded_rectangle((5 * ss, 6 * ss, (length + 3) * ss, 16 * ss), radius=3 * ss, fill=rgb + (255,))
     d.rounded_rectangle((7 * ss, 7 * ss, (length + 1) * ss, 10 * ss), radius=2 * ss, fill=tuple(min(255, int(c * 1.35) + 30) for c in rgb) + (255,))
@@ -275,19 +278,33 @@ def planks(out):
 UNITS = ['musketeer', 'cavalry', 'cannon', 'frigate']
 
 
+# the buildings' white outline, as wide on the map as the units' (they are drawn smaller from larger images)
+STRUCTURES = {'colony': 6, 'fort': 5, 'port': 5}
+
+
 def units(out, width=7):
     # a white outline around each unit, as Root's and Northgard's pieces have; run once on the rendered pieces
     for color in COLORS:
         for name in UNITS:
-            path = os.path.join(out, 'piece', '%s-%s.webp' % (name, color))
-            img = Image.open(path).convert('RGBA')
-            big = Image.new('RGBA', (img.width + 2 * width + 4, img.height + 2 * width + 4), (0, 0, 0, 0))
-            big.paste(img, (width + 2, width + 2))
-            a = big.split()[3].point(lambda v: 255 if v > 40 else 0).filter(ImageFilter.MaxFilter(2 * width + 1)).filter(ImageFilter.GaussianBlur(0.8))
-            base = Image.new('RGBA', big.size, (255, 255, 255, 0))
-            base.putalpha(a)
-            base.alpha_composite(big)
-            save(trim(base), path)
+            outline(os.path.join(out, 'piece', '%s-%s.webp' % (name, color)), width)
+
+
+def structures(out):
+    # the same white outline around the colonies, forts and ports; run once on the rendered pieces
+    for color in COLORS:
+        for name, width in STRUCTURES.items():
+            outline(os.path.join(out, 'piece', '%s-%s.webp' % (name, color)), width)
+
+
+def outline(path, width):
+    img = Image.open(path).convert('RGBA')
+    big = Image.new('RGBA', (img.width + 2 * width + 4, img.height + 2 * width + 4), (0, 0, 0, 0))
+    big.paste(img, (width + 2, width + 2))
+    a = big.split()[3].point(lambda v: 255 if v > 40 else 0).filter(ImageFilter.MaxFilter(2 * width + 1)).filter(ImageFilter.GaussianBlur(0.8))
+    base = Image.new('RGBA', big.size, (255, 255, 255, 0))
+    base.putalpha(a)
+    base.alpha_composite(big)
+    save(trim(base), path)
 
 
 def damaged(out):
@@ -318,6 +335,8 @@ if __name__ == '__main__':
         fetch(sys.argv[2], sys.argv[3])
     elif sys.argv[1] == 'planks':
         planks(sys.argv[2])
+    elif sys.argv[1] == 'structures':
+        structures(sys.argv[2])
     elif sys.argv[1] == 'damaged':
         damaged(sys.argv[2])
     else:
