@@ -262,7 +262,7 @@ case class ShuffleDecksAction(left : $[Resource]) extends ForcedAction
 case class ShuffledDeckAction(r : Resource, shuffled : $[Card], then : ForcedAction) extends ShuffledAction[Card]
 
 case class SetupPlaceAction(n : Int) extends ForcedAction
-case class PlaceStartAction(self : Faction, hex : Hex, n : Int) extends BaseAction(self, "places a starting", "Colony".hl, "and", Musketeer)(hex) with HexKey
+case class PlaceStartAction(self : Faction, hex : Hex, n : Int) extends BaseAction(self, "places a starting", "Colony".hl, "and", Musketeer)(hex.full) with HexKey
 
 case class TurnStartAction(f : Faction) extends ForcedAction
 case class HarvestRolledAction(f : Faction, rolled : $[Resource]) extends RolledAction[Resource]
@@ -281,14 +281,14 @@ case class NextTurnAction(f : Faction) extends ForcedAction
 // units: an action is done one step at a time, and finished before another unit acts
 case class Counter(defender : Faction, active : Faction, ambush : Boolean) extends Record
 
-case class UnitMenuAction(self : Faction, figure : Figure) extends BaseAction("Units")(figure, "in", (g : Game) => g.at(figure).elem) with Soft with FigureKey
-case class StepAction(self : Faction, figure : Figure, hex : Hex, counter : |[Counter]) extends BaseAction(figure, "in", (g : Game) => g.at(figure).elem, (g : Game) => g.stepsNote(figure))(Icons("move") ~ "Move to", hex, (g : Game) => g.moveNote(figure, hex)) with HexKey
-case class AttackAction(self : Faction, unit : Figure, target : Figure, counter : |[Counter]) extends BaseAction(unit, "in", (g : Game) => g.at(unit).elem)(Icons("war") ~ "Attack", target, "in", (g : Game) => g.at(target).elem) with FigureKey { def figure = target }
-case class AttackFortAction(self : Faction, figure : Figure, hex : Hex, counter : |[Counter]) extends BaseAction(figure, "in", (g : Game) => g.at(figure).elem)(Icons("war") ~ "Attack", (g : Game) => g.forts(hex).owner.elem, "Fort in", hex) with HexKey
-case class ReviveAction(self : Faction, figure : Figure, paid : $[Resource], then : ForcedAction) extends BaseAction(figure, "in", (g : Game) => g.at(figure).elem)(Icons("revive") ~ "Revive", "for", Icons.paid(paid)) with FigureKey
-case class HideoutAction(self : Faction, figure : Figure, hex : Hex) extends BaseAction(figure, "in", (g : Game) => g.at(figure).elem)("Play", Hideout, "and enter", hex) with HexKey
-case class ExtraActionAction(self : Faction, figure : Figure, card : Maneuver) extends BaseAction(figure, "in", (g : Game) => g.at(figure).elem)("Play", card, "for one more move or attack")
-case class DoneUnitAction(self : Faction, figure : Figure, counter : |[Counter]) extends BaseAction(figure, "in", (g : Game) => g.at(figure).elem, (g : Game) => g.stepsNote(figure))(Icons("done") ~ "Done")
+case class UnitMenuAction(self : Faction, figure : Figure) extends BaseAction("Units")(figure, "in", (g : Game) => g.at(figure).full) with Soft with FigureKey
+case class StepAction(self : Faction, figure : Figure, hex : Hex, counter : |[Counter]) extends BaseAction(figure, "in", (g : Game) => g.at(figure).full, (g : Game) => g.stepsNote(figure))(Icons("move") ~ "Move to", hex.full, (g : Game) => g.moveNote(figure, hex)) with HexKey
+case class AttackAction(self : Faction, unit : Figure, target : Figure, counter : |[Counter]) extends BaseAction(unit, "in", (g : Game) => g.at(unit).full)(Icons("war") ~ "Attack", target, "in", (g : Game) => g.at(target).full) with FigureKey { def figure = target }
+case class AttackFortAction(self : Faction, figure : Figure, hex : Hex, counter : |[Counter]) extends BaseAction(figure, "in", (g : Game) => g.at(figure).full)(Icons("war") ~ "Attack", (g : Game) => g.forts(hex).owner.elem, "Fort in", hex.full) with HexKey
+case class ReviveAction(self : Faction, figure : Figure, paid : $[Resource], then : ForcedAction) extends BaseAction(figure, "in", (g : Game) => g.at(figure).full)(Icons("revive") ~ "Revive", "for", Icons.paid(paid)) with FigureKey
+case class HideoutAction(self : Faction, figure : Figure, hex : Hex) extends BaseAction(figure, "in", (g : Game) => g.at(figure).full)("Play", Hideout, "and enter", hex.full) with HexKey
+case class ExtraActionAction(self : Faction, figure : Figure, card : Maneuver) extends BaseAction(figure, "in", (g : Game) => g.at(figure).full)("Play", card, "for one more move or attack")
+case class DoneUnitAction(self : Faction, figure : Figure, counter : |[Counter]) extends BaseAction(figure, "in", (g : Game) => g.at(figure).full, (g : Game) => g.stepsNote(figure))(Icons("done") ~ "Done")
 
 case class ContinueUnitAction(f : Faction, figure : Figure, counter : |[Counter]) extends ForcedAction
 case class FinishUnitAction(f : Faction, figure : Figure, counter : |[Counter]) extends ForcedAction
@@ -296,17 +296,17 @@ case class ResolveCountersAction(f : Faction) extends ForcedAction
 
 // counter-actions
 case class CounterAskAction(d : Faction, f : Faction, ambushed : Boolean) extends ForcedAction
-case class CounterUnitAction(self : Faction, figure : Figure, counter : Counter) extends BaseAction("Counter-Action against", counter.active)(figure, "in", (g : Game) => g.at(figure).elem) with Soft with FigureKey
+case class CounterUnitAction(self : Faction, figure : Figure, counter : Counter) extends BaseAction("Counter-Action against", counter.active)(figure, "in", (g : Game) => g.at(figure).full) with Soft with FigureKey
 case class AmbushMenuAction(self : Faction, f : Faction) extends BaseAction("Counter-Action against", f)("Play", Ambush, "(another move or attack with a unit in a forest)") with Soft
-case class AmbushUnitAction(self : Faction, figure : Figure, counter : Counter) extends BaseAction(Ambush)(figure, "in", (g : Game) => g.at(figure).elem) with Soft with FigureKey
+case class AmbushUnitAction(self : Faction, figure : Figure, counter : Counter) extends BaseAction(Ambush)(figure, "in", (g : Game) => g.at(figure).full) with Soft with FigureKey
 case class CounterPassAction(self : Faction, f : Faction) extends BaseAction("Counter-Action against", f)(Icons("decline") ~ "Pass")
-case class StonewallRepairAction(self : Faction, hex : Hex, paid : $[Resource], f : |[Faction]) extends BaseAction(StonewallSociety)(Icons("repair") ~ "Repair Fort in", hex, "for", Icons.paid(paid)) with HexKey
+case class StonewallRepairAction(self : Faction, hex : Hex, paid : $[Resource], f : |[Faction]) extends BaseAction(StonewallSociety)(Icons("repair") ~ "Repair Fort in", hex.full, "for", Icons.paid(paid)) with HexKey
 case class FrigateReviveNowAction(self : Faction, figure : Figure, paid : $[Resource], then : ForcedAction) extends BaseAction(NavalSupremacy)(Icons("revive") ~ "Revive", figure, "now for", Icons.paid(paid)) with FigureKey
 case class FrigateReviveSkipAction(self : Faction, then : ForcedAction) extends BaseAction(NavalSupremacy)(Icons("decline") ~ "Don't revive")
 
 // defensive maneuvers: asked on every attack on wheat or hills, so asking tells nothing of the hand
 case class DefendAskAction(f : Faction, figure : Figure, target : Figure, counter : |[Counter]) extends ForcedAction
-case class RetreatAction(self : Faction, target : Figure, hex : Hex, f : Faction, figure : Figure, counter : |[Counter]) extends BaseAction(figure, "attacks", target)("Play", Retreat, "and move to", hex) with HexKey
+case class RetreatAction(self : Faction, target : Figure, hex : Hex, f : Faction, figure : Figure, counter : |[Counter]) extends BaseAction(figure, "attacks", target)("Play", Retreat, "and move to", hex.full) with HexKey
 case class FortifyAction(self : Faction, target : Figure, f : Faction, figure : Figure, counter : |[Counter]) extends BaseAction(figure, "attacks", target)("Play", Fortify, "and deflect the attack")
 case class TakeHitAction(self : Faction, target : Figure, f : Faction, figure : Figure, counter : |[Counter]) extends BaseAction(figure, "attacks", target)("Take the hit")
 case class HitAction(f : Faction, figure : Figure, target : Figure, counter : |[Counter]) extends ForcedAction
@@ -314,24 +314,24 @@ case class AfterAttackAction(f : Faction, figure : Figure, defender : Faction, c
 
 // building
 case class BuildMenuAction(self : Faction) extends BaseAction(None)(Icons("build") ~ "Build") with Soft
-case class BuildColonyAction(self : Faction, hex : Hex, paid : $[Resource]) extends BaseAction("Build", ColonyBuild, "for", Icons.paid(paid))(Icons.piece("colony", self) ~ "Colony in", hex) with HexKey
-case class BuildRoadAction(self : Faction, a : Hex, b : Hex, paid : $[Resource]) extends BaseAction("Build", RoadBuild, "for", Icons.paid(paid))("Road between", a, "and", b) with HexKey { def hex = b }
-case class BuildBridgeAction(self : Faction, a : Hex, w : Hex, b : Hex, paid : $[Resource]) extends BaseAction("Build", BridgeBuild, "for", Icons.paid(paid))("Bridge from", a, "over", w, "to", b) with HexKey { def hex = w }
-case class BuildPortAction(self : Faction, hex : Hex, colony : Hex, paid : $[Resource]) extends BaseAction("Build", PortBuild, "for", Icons.paid(paid))(Icons.piece("port", self) ~ "Port in", hex, "for the Colony in", colony) with HexKey
-case class BuildFortAction(self : Faction, hex : Hex, paid : $[Resource]) extends BaseAction("Build", FortBuild, "for", Icons.paid(paid))(Icons.piece("fort", self) ~ "Fort in", hex) with HexKey
+case class BuildColonyAction(self : Faction, hex : Hex, paid : $[Resource]) extends BaseAction("Build", ColonyBuild, "for", Icons.paid(paid))(Icons.piece("colony", self) ~ "Colony in", hex.full) with HexKey
+case class BuildRoadAction(self : Faction, a : Hex, b : Hex, paid : $[Resource]) extends BaseAction("Build", RoadBuild, "for", Icons.paid(paid))("Road between", a.full, "and", b.full) with HexKey { def hex = b }
+case class BuildBridgeAction(self : Faction, a : Hex, w : Hex, b : Hex, paid : $[Resource]) extends BaseAction("Build", BridgeBuild, "for", Icons.paid(paid))("Bridge from", a.full, "over", w.full, "to", b.full) with HexKey { def hex = w }
+case class BuildPortAction(self : Faction, hex : Hex, colony : Hex, paid : $[Resource]) extends BaseAction("Build", PortBuild, "for", Icons.paid(paid))(Icons.piece("port", self) ~ "Port in", hex.full, "for the Colony in", colony.full) with HexKey
+case class BuildFortAction(self : Faction, hex : Hex, paid : $[Resource]) extends BaseAction("Build", FortBuild, "for", Icons.paid(paid))(Icons.piece("fort", self) ~ "Fort in", hex.full) with HexKey
 // what each building costs, shown above the Build choices (no longer offered: each building is a button with its cost, 2026-12-04)
 case class BuildCostInfoAction(self : Faction, build : Build, cost : $[Resource]) extends BaseInfo("Costs")(build, Icons.paid(cost))
 // the Build menu's first step: a building with its cost, grayed out when it can't be paid for or has no spot; then its spots
 case class BuildKindAction(self : Faction, build : Build, cost : $[Resource]) extends BaseAction("Build")(build, Icons.paid(cost)) with Soft
 case class BuildBackAction(self : Faction) extends ForcedAction
-case class RepairFortAction(self : Faction, hex : Hex, paid : $[Resource]) extends BaseAction("Repair", "for", Icons.paid(paid))(Icons("repair") ~ "Fort in", hex) with HexKey
+case class RepairFortAction(self : Faction, hex : Hex, paid : $[Resource]) extends BaseAction("Repair", "for", Icons.paid(paid))(Icons("repair") ~ "Fort in", hex.full) with HexKey
 
 // recruiting
 case class RecruitMenuAction(self : Faction) extends BaseAction(None)(Icons("recruit") ~ "Recruit") with Soft
 // the Recruit menu's first step, like the Build menu's: a unit with its cost, grayed out when it can't be paid for or has no spot; then its spots
 case class RecruitKindAction(self : Faction, kind : Kind, cost : $[$[Resource]]) extends BaseAction("Recruit")(Icons.piece(kind.id, self) ~ kind.elem, Icons.cost(cost)) with Soft
 case class RecruitBackAction(self : Faction) extends ForcedAction
-case class RecruitAction(self : Faction, kind : Kind, hex : Hex, paid : $[Resource]) extends BaseAction("Recruit", Icons.piece(kind.id, self) ~ kind.elem, "for", Icons.paid(paid))("in", hex) with HexKey
+case class RecruitAction(self : Faction, kind : Kind, hex : Hex, paid : $[Resource]) extends BaseAction("Recruit", Icons.piece(kind.id, self) ~ kind.elem, "for", Icons.paid(paid))("in", hex.full) with HexKey
 
 // trade
 case class TradeMenuAction(self : Faction) extends BaseAction(None)(Icons("trade") ~ "Trade", (g : Game) => ("(" + g.rate(self) + ":1)").hl) with Soft
@@ -366,12 +366,12 @@ case class PeaceAskAction(e : Faction, f : Faction, terms : Terms) extends Force
 case class AcceptPeaceAction(self : Faction, f : Faction, terms : Terms) extends BaseAction(f, "offers peace", (g : Game) => g.termsElem(f, self, terms))(Icons("done") ~ "Accept")
 case class DeclinePeaceAction(self : Faction, f : Faction, terms : Terms) extends BaseAction(f, "offers peace")(Icons("decline") ~ "Decline")
 case class PlaceReturnedAction(l : $[Figure], then : ForcedAction) extends ForcedAction
-case class PlacePrisonerAction(self : Faction, figure : Figure, hex : Hex, l : $[Figure], then : ForcedAction) extends BaseAction(figure, "returned")("Place in", hex) with HexKey
+case class PlacePrisonerAction(self : Faction, figure : Figure, hex : Hex, l : $[Figure], then : ForcedAction) extends BaseAction(figure, "returned")("Place in", hex.full) with HexKey
 case class SupplyPrisonerAction(self : Faction, figure : Figure, l : $[Figure], then : ForcedAction) extends BaseAction(figure, "returned")("Keep in the supply")
 
 case class SurrenderAction(self : Faction) extends BaseAction("Every Colony annexed")(Icons("peace") ~ "Surrender".hl)
 case class SurrenderColoniesAction(f : Faction, left : $[Faction]) extends ForcedAction
-case class KeepColonyAction(self : Faction, f : Faction, hex : Hex, left : $[Faction]) extends BaseAction("Too few Colonies to replace all of", f, "annexed")("Replace the Colony in", hex) with HexKey
+case class KeepColonyAction(self : Faction, f : Faction, hex : Hex, left : $[Faction]) extends BaseAction("Too few Colonies to replace all of", f, "annexed")("Replace the Colony in", hex.full) with HexKey
 
 case class GameOverAction(winners : $[Faction]) extends ForcedAction
 case class GameOverWonAction(self : Faction, winners : $[Faction], message : Elem) extends BaseInfo("Game Over")(message)
@@ -583,6 +583,30 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     }
 
     def inNetwork(f : Faction, h : Hex) = joined(f, h).any
+
+    // the roads and bridges on a complete road network, to draw it (the spurs leading nowhere left out): each colony is
+    // split into an end of its own for each link, as a network never passes through one, and the dead ends that aren't the
+    // player's own colonies are pruned away; what is left counts where it joins two of them
+    def networkLinks(f : Faction) : $[(Hex, Hex)] = {
+        val own = ownColonies(f).toSet
+        val l = links(f).zipWithIndex
+        def node(x : Hex, i : Int) = colonies.contains(x).?((x, i)).|((x, -1))
+        var edges = l./{ case ((a, b), i) => (node(a, i), node(b, i), (a, b)) }
+        var pruning = true
+        while (pruning) {
+            val ends = edges./~(e => $(e._1, e._2))
+            val keep = edges.%(e => $(e._1, e._2).forall(n => ends.count(_ == n) > 1 || (n._2 >= 0 && own.contains(n._1))))
+            pruning = keep.num < edges.num
+            edges = keep
+        }
+        // the parts left, joined where they share a hex that isn't a colony
+        var parts = $[$[((Hex, Int), (Hex, Int), (Hex, Hex))]]()
+        edges.foreach { e =>
+            val (touch, rest) = parts.partition(p => p.exists(o => $(o._1, o._2).exists(n => n == e._1 || n == e._2)))
+            parts = rest :+ (touch.flatten :+ e)
+        }
+        parts.%(p => p./~(e => $(e._1, e._2)).filter { case (x, i) => i >= 0 && own.contains(x) }.map(_._1).distinct.num >= 2)./~(_./(_._3))
+    }
 
     def portBonus(f : Faction) = ports.toList.count { case (h, p) => p.owner == f && annexed(p.colony).not && (blockaded(h).none || hasSeal(f, MaritimeExchange)) }
 
