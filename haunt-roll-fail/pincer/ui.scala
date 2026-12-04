@@ -38,7 +38,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     // on a phone the player panels are taller, for text of a readable size (index.html)
     lazy val narrow = dom.window.innerWidth < 700
 
-    val statuses = 1.to(arity)./(i => newPane("status-" + i, Content, styles.status, styles.fstatus, ExternalStyle("hide-scrollbar")))
+    val statuses = 1.to(arity)./(i => newPane("status-" + i, Content, styles.status, styles.fstatus))
     val statusGame = newOuterPane("status-game", Content)
 
     // the hexes of the board, found by their centers
@@ -367,7 +367,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             Kind.all./{ k =>
                 val l = units.%(_.kind == k)
                 val inj = l.count(game.isInjured)
-                item(l.num.hlb ~ (inj > 0).?((" (" + inj + " hurt)").txt).|(Empty), Image("piece:" + k.id + "-" + f.id, styles.piece, k.name))
+                // tapping a kind opens what it costs, how it moves and attacks, and where it can be recruited
+                tap(("unit", f, k), item(l.num.hlb ~ (inj > 0).?((" (" + inj + " hurt)").txt).|(Empty), Image("piece:" + k.id + "-" + f.id, styles.piece, k.name)))
             }.merge
         )(styles.panelLine)
 
@@ -376,20 +377,30 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         val own = viewers.has(f) || game.isOver
         def count(n : Int) : Elem = own.?((n > 0).?(n.hlb).|("0".spn(styles.ledgerNone))).|("?".hl)
         val maneuvers = p.hand.%(_.is[Maneuver]).num
+        // a Trading Company the player holds takes its resource's place, as its seal (tapping it opens the seal), with the cards in
+        // its stockpile, public, under the count in hand (2026-12-04, asked for)
+        def company(r : Resource) = Seal.company(r) match { case c if game.seals.get(c).has(f) => |(c) ; case _ => None }
+        def head(r : Resource) : Elem = company(r) match {
+            case Some(c) => tap(c, Hint(c.name + " (" + r.name + ")", Image("seal:" + c.image, styles.ledgerSeal, c.name)))
+            case None => Hint(r.name, Image("die:" + r.id, styles.ledgerIcon, r.name))
+        }
+        def cell(r : Resource) : Elem = count(p.hand.count(_ == r)) ~ company(r)./(_ => Hint(game.stockpiles(r).num + " " + r.name + " in the stockpile", (" " + game.stockpiles(r).num).spn(styles.stockpile)) : Elem).|(Empty)
         val ledger = (
-            Resource.all./(r => Hint(r.name, Image("die:" + r.id, styles.ledgerIcon, r.name)).div(styles.ledgerCell)).merge ~ Hint("Maneuver cards", Image("card:card-back", styles.ledgerCard, "Maneuver cards")).div(styles.ledgerCell) ~
-            Resource.all./(r => count(p.hand.count(_ == r)).div(styles.ledgerCell)).merge ~ count(maneuvers).div(styles.ledgerCell)
+            Resource.all./(r => head(r).div(styles.ledgerCell)).merge ~ Hint("Maneuver cards", Image("card:card-back", styles.ledgerCard, "Maneuver cards")).div(styles.ledgerCell) ~
+            Resource.all./(r => cell(r).div(styles.ledgerCell)).merge ~ count(maneuvers).div(styles.ledgerCell)
         ).div(styles.ledger)
 
-        val captured = p.captured.num
-        // every prisoner, in its own color
-        val capRow = (captured > 0).?(Div(Span("Captured ") ~ p.captured.map(_._2).map(u => Hint(u.faction.name + " " + u.kind.name, Image("piece:" + u.kind.id + "-" + u.faction.id, styles.piece, u.faction.name + " " + u.kind.name)) : Elem).merge)(styles.small)).|(Empty)
+        // the prisoners, by owner and kind, each a count under its piece in its own color (the panel scrolls to them)
+        val prisoners = p.captured.map(_._2).groupBy(u => (u.faction, u.kind)).toList.sortBy { case ((e, k), _) => (game.setup.indexOf(e), Kind.all.indexOf(k)) }
+        val capRow = prisoners.any.?(Div("Captured".spn(styles.small).div ~ prisoners./{ case ((e, k), l) =>
+            Hint(l.num + " " + e.name + " " + (l.num > 1).?(k.plural).|(k.name), item(l.num.hlb, Image("piece:" + k.id + "-" + e.id, styles.piece, e.name + " " + k.name)))
+        }.merge)(styles.panelLine)).|(Empty)
 
         // Leaders and Lore: tapping either opens its card
         val lnlRow = (p.leader.any || p.lore.any).?(Div((p.leader.$./(l => OnClick(l, l.elem.spn(xlo.pointer)) : Elem) ++ p.lore.$./(l => OnClick(l, l.elem.spn(xlo.pointer)) : Elem)).join(" · "))(styles.small)).|(Empty)
 
         // tapping the panel (but not the seals or a card on it) opens the Player Reference
-        container.replace((title ~ topRow ~ pieceRow ~ ledger ~ warRow ~ lnlRow ~ capRow).div(xstyles.fillHeight).pointer.onClick.param("reference"), resources, onClick)
+        container.replace((title ~ topRow ~ pieceRow ~ ledger ~ capRow ~ warRow ~ lnlRow).div(xstyles.fillHeight).pointer.onClick.param("reference"), resources, onClick)
 
         if (f == game.current || game.highlightFaction.has(f)) {
             container.attach.parent.style.outline = "3px " + (f == game.current).?("solid").|("dashed") + " " + factionColor(f)
@@ -409,6 +420,99 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         statusGame.replace(Div(Div(Div(Div("Turn " ~ game.turn.hl ~ " " ~ dice) ~ decks ~ companies.merge ~
             (Icons("seal") ~ "Royal Seals".hh).div(xlo.pointer).onClick.param("seals"), styles.gstatus, styles.statusIn),
             styles.statusScroll), xstyles.unselectable, xstyles.inner), resources, onClick)
+    }
+
+    // a cost as words, "2 Wheat or Fish, Mustang", with the cards' pictures
+    def costElem(c : $[$[Resource]]) : Elem = {
+        val groups = c.distinct./(alt => (alt, c.count(_ == alt)))
+        groups./{ case (alt, n) =>
+            val what : Elem = (alt.toSet == Resource.all.toSet).?("any resource".txt).|(alt./(r => r.elem).join(" or "))
+            ((n > 1).?((n + " ").hlb).|(Empty) ~ what).spn(xlo.nowrap) : Elem
+        }.join(", ")
+    }
+
+    def unitInfo(f : Faction, k : Kind) : Elem = {
+        def p(e : Elem) = Div(e)
+        def h(t : String) = Div(t.hlb)
+        val u = Figure(f, k, 1)
+        val l = game.units(f).%(_.kind == k)
+        val hurt = l.count(game.isInjured)
+        val held = game.states.values.$./~(_.captured.map(_._2)).%(v => v.faction == f && v.kind == k).num
+        val supply = game.supply(f, k).num
+        val own = viewers.has(f)
+        val range = game.range(u)
+        val reach = game.attackRange(u)
+        val sites = game.recruitSites(f, k)
+        val canPay = Costs.ways(game.states(f).hand, game.recruitCost(f, k)).any
+        val badge = Seal.badges.%(_.kind == k).only
+
+        val count = p(f.elem ~ ": " ~ l.num.hl ~ " on the map" ~ (hurt > 0).?((", " + hurt + " injured").txt).|(Empty) ~ ", " ~ supply.hl ~ " in the supply" ~ (held > 0).?(", " ~ held.hl ~ " captured by enemies").|(Empty) ~ " (" ~ k.count.hl ~ " in all).")
+
+        val cost = h("Cost") ~ p("Recruit: " ~ costElem(game.recruitCost(f, k)) ~ (k match {
+            case Cavalry if game.hasLeader(f, Rupert) => " (" ~ Rupert.elem ~ ")"
+            case Cannon if game.hasLeader(f, Gustavus) => " (" ~ Gustavus.elem ~ ")"
+            case _ => Empty
+        })) ~ p("Revive an injured one: " ~ costElem(game.reviveCost(u)) ~
+            (k == Musketeer && game.hasLore(f, Flintlock)).?(" (one a turn free with " ~ Flintlock.elem ~ ")").|(Empty) ~
+            game.hasSeal(f, CrossroadsGuild).?(" (" ~ CrossroadsGuild.elem ~ ")").|(Empty)) ~
+            p("A unit recruited or revived does nothing until your next turn.".spn(styles.small))
+
+        val move = h("Movement") ~ p((k match {
+            case Musketeer => "Moves 1 hex."
+            case Cavalry => "Moves up to " + range + " hexes, or " + (range - 1) + " and then attacks."
+            case Cannon => "Moves 1 hex."
+            case Frigate => "Moves up to " + range + " water hexes. It carries one of your land units: a land unit moving onto it embarks (ending its action), and gets off on a later turn."
+        }).txt ~ (k match {
+            case Cavalry if game.hasSeal(f, MountedVanguard) => " (" ~ MountedVanguard.elem ~ ")"
+            case Frigate if game.hasLeader(f, DeRuyter) => " (" ~ DeRuyter.elem ~ ")"
+            case _ => Empty
+        })) ~ k.land.?(p("Land units never enter water or mountains (a mountain only with your own colony on it, or with " ~ Hideout.elem ~ "). Along your road network a land unit goes from one of its colonies to the other for 1 move, and over a bridge for 1 move.")).|(Empty) ~
+            p("Each unit has one action a turn: move, attack, or be revived. Units pass through your own units but never stop on them, and never pass through enemy units.".spn(styles.small))
+
+        val attack = h("Attack") ~ p((k match {
+            case Musketeer => "Attacks an enemy land unit next to it. Captures land units."
+            case Cavalry => "Attacks an enemy land unit next to it, also after moving. Captures land units."
+            case Cannon => "Attacks up to " + reach + " hexes away: land units, frigates and forts (it damages a fort). Captures land units."
+            case Frigate => "Attacks up to " + reach + " hexes away: frigates, land units and forts (it damages a fort). Captures frigates only, with any passenger."
+        }).txt ~ (k match {
+            case Musketeer if game.hasSeal(f, RoyalMusket) => " Attacks while injured (" ~ RoyalMusket.elem ~ ")."
+            case Cannon if game.hasSeal(f, BlackPowderVolley) => " Attacks twice a turn (" ~ BlackPowderVolley.elem ~ ")."
+            case Cannon if game.hasLore(f, Coehoorn) => " Fires over mountains (" ~ Coehoorn.elem ~ ")."
+            case Frigate if game.hasSeal(f, NavalSupremacy) => " Revived at once when hit on another player's turn (" ~ NavalSupremacy.elem ~ ")."
+            case _ => Empty
+        })) ~ p(("An attack injures its target (drawn on its side). A unit moving into a hex where every enemy unit is injured captures them. " +
+            ((k == Cannon || k == Frigate).?("Cannons and frigates don't shoot over mountains. ").|("")) + "Only players at war attack each other.").spn(styles.small)) ~
+            p("Badge: " ~ OnClick(badge, badge.elem.spn(xlo.pointer)) ~ ", to the player with the most captures by " ~ k.plural.txt ~ ": " ~ SealText.of(badge).spn(styles.small))
+
+        val network = (k == Cavalry).?(
+            h("Road network") ~
+            p("A road network is two of your colonies joined by your own roads (and bridges), without passing through a third colony: three colonies in a row make two networks.") ~
+            p("Roads cost 1 Stone each and join two neighboring land hexes; a bridge costs Stone and Lumber and spans one water hex. Build them from the Build menu, starting from one of your colonies.") ~
+            p("Each network lets you recruit cavalry in its colonies, lowers your trade rate by 1, and moves a land unit from one of its colonies to the other for 1 move.") ~
+            p("A road or bridge is cut off while one enemy has land units at both of its ends; it then joins nothing.") ~
+            p("You have " ~ game.networks(f).hl ~ " road network" ~ (game.networks(f) != 1).?("s").|("") ~ " now."))
+        .|(Empty)
+
+        val why = k match {
+            case Cavalry if game.networks(f) == 0 => " You have no road network yet."
+            case Cannon if game.forts.values.exists(_.owner == f).not => " You have no fort yet."
+            case Frigate if game.ports.values.exists(_.owner == f).not => " You have no port yet."
+            case _ => ""
+        }
+        val pay : Elem = (own && supply > 0 && sites.any).?(canPay.?(" You can pay for it.").|(" You can't pay for it yet.").txt).|(Empty)
+        val now : Elem =
+            if (supply == 0) "none left in the supply.".txt
+            else if (sites.any) "can be recruited in ".txt ~ sites./(_.elem).comma ~ "." ~ pay
+            else ("no " + (k == Frigate).?("port").|("colony") + " of yours can take one.").txt ~ why.txt
+
+        val where = h("Recruiting") ~ p((k match {
+            case Musketeer => "Recruited in one of your colonies that has no unit in it and isn't annexed."
+            case Cavalry => "Recruited in one of your colonies that is part of a road network (see below), has no unit in it and isn't annexed."
+            case Cannon => "Recruited in one of your colonies that has your fort, has no unit in it and isn't annexed."
+            case Frigate => "Recruited in one of your ports that has no unit in it, whose colony isn't annexed and that isn't blockaded by an enemy frigate."
+        }).txt) ~ p("Now: ".txt ~ now)
+
+        (Image("piece:" + k.id + "-" + f.id, styles.unitBig, k.name) ~ Div(k.name.hlb) ~ count ~ cost ~ where ~ network ~ move ~ attack).div(styles.unitInfo)
     }
 
     def sealDetails(s : Seal) : Elem = {
@@ -566,11 +670,16 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 }.merge ~
                 OnClick("seals", Div("All Royal Seals", xstyles.choice, xlo.pointer))), onClick)
 
+        // a kind of unit, tapped on a player panel: its cost, movement, attack and where it can be recruited (2026-12-04, asked for)
+        case ("unit", f : Faction, k : Kind) =>
+            showOverlay(overlayScrollX(unitInfo(f, k)), onClick)
+
         // touch screens have no tooltips: what every icon on the panels means (the Icons button)
         case "legend" =>
             def line(i : Elem, s : String) = Div(i ~ " " ~ s.txt)
             showOverlay(overlayScrollX(Div("Icons".hlb) ~ Div(
                 line(Icons("seal"), "Royal Seals held, against the number that wins (tap it for the seals)") ~
+                line(Image("seal:" + Seal.companies.head.image, styles.ledgerSeal), "In the resource grid: a Trading Company the player holds, in its resource's place, with its stockpile in gold under the cards in hand") ~
                 line(Icons("cards"), "Cards in hand") ~
                 line(Icons("trade"), "Cards paid for one in trade") ~
                 line(Icons("war-card"), "War cards left") ~
@@ -579,7 +688,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 line(Icons("boar"), "Boar's War, with the player shown after it") ~
                 line(Icons("end-turn"), "Beside a war: attacks from the next turn") ~
                 line(Icons.piece("colony", game.setup.head), "Colonies") ~
-                Kind.all./(k => line(Icons.piece(k.id, game.setup.head), k.name)).merge ~
+                Kind.all./(k => line(Icons.piece(k.id, game.setup.head), k.name + " (tap it on a panel for its cost, movement, attack and recruiting)")).merge ~
                 Resource.all./(r => line(Image("die:" + r.id, styles.icon), r.name)).merge, styles.legend)), onClick)
 
         case TutorialLessonView(n) =>

@@ -14,6 +14,10 @@ playtests; `RULES.md` has the rules as played and the open questions.
   with their bonuses and steals, surrender, and the 8-seal win.
 - The player panels are laid out like Northgard's (2026-12-04, asked for): each number under its icon, a row of the Royal Seals held
   against the number that wins (tapping it lists the player's seals, each tappable, `("seals", f)` in `onClick`), cards in hand, trade
+- A Trading Company the player holds replaces its resource's icon in the panel's grid with its seal (tappable), the stockpile in gold under the
+  cards in hand. Each unit kind on a panel opens `unitInfo` (`("unit", f, k)`): counts, recruit and revive costs with the Leader, Lore and
+  seal changes, where it can be recruited now, the road network explained (cavalry), movement and attack. The panels show a thin scrollbar
+  (`fstatus`), the captured units grouped by owner and kind under the grid (2026-12-04).
   rate and War cards, a row of colonies and units, then a grid of the six resources and the Maneuver cards in hand, counted for the
   player looking at the screen (`viewers`) and "?" for the others (`ledger` in `factionStatus`, `ui.scala`). Display only.
 - Tapping a player panel (not the seals or a card on it) opens the mod's Player Reference card (`card/reference.webp`, `"reference"` in
