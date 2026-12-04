@@ -1505,7 +1505,7 @@ sealed abstract class MapChoice(val map : MapData, val text : String) extends Ga
     def valueOn = map.name.hl
     override val explain = $[Elem](text.txt)
     // who plays it: the free-for-alls their number, the skirmishes two, the rest two to five (teams)
-    def playersText = (map.areas.num > 2).?(map.areas.num + " players, each on their own").|((map.panels == 1).?("2 players").|((map.panels * map.rows > 2).?("2 to 6 players").|("2 to 5 players")))
+    def playersText = (map.areas.num > 2).?(map.areas.num + " players, each on their own").|((map.panels == 1).?("2 players").|((map.panels * map.rows > 3).?("2 to 8 players").|((map.panels * map.rows > 2).?("2 to 6 players").|("2 to 5 players"))))
     def panelsText = (map.rows * map.panels > 1).?((map.rows * map.panels) + " panels" + (map.rows > 1).??(", square")).|("1 panel")
 }
 case object MoroRiverMap extends MapChoice(MoroRiver, "MR1 and MR2: a river with fords, tank traps and Buildings. Spawn Areas at the top and bottom. Starting stockpile 4 Manpower, 2 Munitions, 3 Fuel.")

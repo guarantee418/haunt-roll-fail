@@ -74,7 +74,10 @@ object Lfg {
     // players pick a color too (Northgard's ColorOption and TeamOption); and what makes a combination of sides unplayable (with the
     // options), checked when the game is created
     case class Side(value : String, label : String, emoji : String = "")
-    case class Picks(word : String, button : String, sides : List[Side], randoms : List[(String, String, List[String])], colors : Boolean = false, check : (List[String], List[String]) => Option[String] = (_, _) => None) {
+    // (requires: the side that must be in the game before a random pick may draw this one, Company of Heroes' "US Forces II" needing
+    // "US Forces"; normalize: the sides picked as the game gets them, a second seat whose first nobody took becoming that first; 2026-12-04)
+    case class Picks(word : String, button : String, sides : List[Side], randoms : List[(String, String, List[String])], colors : Boolean = false, check : (List[String], List[String]) => Option[String] = (_, _) => None,
+            requires : String => Option[String] = _ => None, normalize : List[String] => List[String] = l => l) {
         def values = sides.map(_.value)
         def all = values ++ randoms.map(_._1)
         def random(v : String) = randoms.find(_._1 == v)
@@ -95,11 +98,18 @@ object Lfg {
     val pincerPicks = Picks("color", "Pick a color", List(Side("R", "Red", "🔴"), Side("G", "Green", "🟢"), Side("B", "Blue", "🔵"), Side("Y", "Yellow", "🟡")),
         List(("Random", "Random color", List("R", "G", "B", "Y"))))
 
-    // COMPANY OF HEROES (2026-11-27): any two factions, or three to six in teams (six, a 3v3, on a map of three panels or more) (the DAK since the same day), Allies (US, British, Soviet) against Axis (Wehrmacht,
-    // OKW), as the setup screen checks (validateFactionSeatingOptions in tactics/meta.scala); the skirmishes are for two
+    // COMPANY OF HEROES (2026-11-27): any two factions, or three to eight in teams (six, a 3v3, on a map of three panels or more; seven or
+    // eight, a 4v4, on one of four panels or more, 2026-12-04) (the DAK since the same day), Allies (US, British, Soviet) against Axis (Wehrmacht,
+    // OKW, DAK), as the setup screen checks (validateFactionSeatingOptions in tactics/meta.scala); the skirmishes are for two
+    // A side's fourth player takes a second seat of a faction ("US Forces II", "US2"; tactics' SecondFaction), offered on Join with
+    // more than six seats; one whose first nobody took plays that first (normalize), and a random pick draws one only once its first is in
     val allies = List("US", "BR", "SU")
     val axis = List("WM", "OKW", "DAK")
+    val seconds = (allies ++ axis).map(_ + "2")
+    def firstOf(v : String) = if (seconds.contains(v)) Some(v.dropRight(1)) else None
     val skirmishes = List("TheRiverMap", "FrozenPondMap")
+    // the maps of four panels or more, which seven or eight players need (a 4v4; 2026-12-04)
+    def bigMap(o : String) = LfgSetup.catalog("tactics").flatMap(_.byName.get(o)).exists(x => x.group.startsWith("Map: Large Map Pack, 4") || x.group.startsWith("Map: Large Map Pack, square"))
     // the maps of three panels or more, which six players need (a 3v3; 2026-11-27): their setup sections, from the site's catalog
     def wideMap(o : String) = LfgSetup.catalog("tactics").flatMap(_.byName.get(o)).exists(x => x.group == "Map: Core panels, 3 panels" || x.group.startsWith("Map: Large Map Pack, 3") ||
         x.group.startsWith("Map: Large Map Pack, 4") || x.group.startsWith("Map: Large Map Pack, square"))
@@ -107,16 +117,22 @@ object Lfg {
     def mapFor(options : List[String]) = LfgSetup.catalog("tactics").toList.flatMap(c => options.flatMap(c.byName.get)).find(o => o.group.startsWith("Map: ") && !o.toggle)
     def freeForAll(o : String) = LfgSetup.catalog("tactics").flatMap(_.byName.get(o)).exists(_.group == "Map: Free-for-all")
     val cohPicks = Picks("faction", "Pick a faction",
-        List(Side("US", "US Forces", "🇺🇸"), Side("BR", "British Forces", "🇬🇧"), Side("SU", "Soviet Forces", "⭐"), Side("WM", "Wehrmacht", "🦅"), Side("OKW", "Oberkommando West", "🛡️"), Side("DAK", "Deutsches Afrikakorps", "🌴")),
-        List(("RandomAllies", "Random Allied faction", allies), ("RandomAxis", "Random Axis faction", axis), ("Random", "Random faction", allies ++ axis)),
+        List(Side("US", "US Forces", "🇺🇸"), Side("BR", "British Forces", "🇬🇧"), Side("SU", "Soviet Forces", "⭐"), Side("WM", "Wehrmacht", "🦅"), Side("OKW", "Oberkommando West", "🛡️"), Side("DAK", "Deutsches Afrikakorps", "🌴"),
+            Side("US2", "US Forces II", "🇺🇸"), Side("BR2", "British Forces II", "🇬🇧"), Side("SU2", "Soviet Forces II", "⭐"), Side("WM2", "Wehrmacht II", "🦅"), Side("OKW2", "Oberkommando West II", "🛡️"), Side("DAK2", "Deutsches Afrikakorps II", "🌴")),
+        List(("RandomAllies", "Random Allied faction", allies ++ allies.map(_ + "2")), ("RandomAxis", "Random Axis faction", axis ++ axis.map(_ + "2")), ("Random", "Random faction", allies ++ axis ++ seconds)),
+        requires = firstOf,
+        normalize = l => l.map(v => firstOf(v).filterNot(l.contains).getOrElse(v)),
         check = (ss, options) =>
             // the player counts each option is offered for (a free-for-all takes one player for each of its Spawn Areas), from the site's catalog
             // (MetaGame.lfgPlayersFor; 2026-11-28), else the skirmishes' two, for a catalog from before
             mapFor(options).filter(o => o.ns.nonEmpty && !o.ns.contains(ss.size)).map(o => o.label + " is for " + o.ns.toList.sorted.mkString(" or ") + " players.")
             .orElse(if (ss.size != 2 && options.exists(skirmishes.contains)) Some("That map is a skirmish, for two players.") else None)
             .orElse(if (ss.size > 2 && !options.exists(freeForAll) && (!ss.exists(allies.contains) || !ss.exists(axis.contains))) Some("With three players or more the game is Allies (US, British, Soviet) against Axis (Wehrmacht, OKW, DAK): someone has to play the other side.") else None)
+            .orElse(if (ss.size < 3 && ss.exists(seconds.contains)) Some("A second seat of a faction is for games of three players or more.") else None)
+            .orElse(if (ss.count(v => allies.contains(v.stripSuffix("2"))) > 4 || ss.count(v => axis.contains(v.stripSuffix("2"))) > 4) Some("Four players a side at most.") else None)
             .orElse(
-            if (ss.size > 5 && !options.exists(wideMap)) Some("A 3v3 needs a map of three panels or more: pick one of the 3-panel maps in /coh's map.")
+            if (ss.size > 6 && !options.exists(bigMap)) Some("A 4v4 needs a map of four panels or more: pick one of the 4-panel or square maps in /coh's big_map.")
+            else if (ss.size > 5 && !options.exists(wideMap)) Some("A 3v3 needs a map of three panels or more: pick one of the 3-panel maps in /coh's map.")
             else None))
 
     // CYCLADES (2026-11-27): its players are its colors, 2 to 5
@@ -132,7 +148,7 @@ object Lfg {
     val nort = Kind("nort-adset", "Northgard: Adset", "Northgard", "northgard", "Look for players for an online Northgard game (standard, or Adset with a clan draft) on the site", List("northgard", "ng-lfg", "northgard-lfg"), "title-nort")
 
     val pincer = Kind("pincer", "Pincer", "Pincer", "pincer", "Look for players for an online game of Pincer: A Gentleman's War on the site", List("pincer-lfg", "pincer"), "title-pincer", maxSeats = 4, picks = Some(pincerPicks), panel = false, size = 2)
-    val coh = Kind("tactics", "Company of Heroes", "Company of Heroes", "coh", "Look for players for an online Company of Heroes game on the site", List("coh-lfg", "tactics-lfg", "coh"), "title-tactics", maxSeats = 6, picks = Some(cohPicks), size = 2)
+    val coh = Kind("tactics", "Company of Heroes", "Company of Heroes", "coh", "Look for players for an online Company of Heroes game on the site", List("coh-lfg", "tactics-lfg", "coh"), "title-tactics", maxSeats = 8, picks = Some(cohPicks), size = 2)
 
     // (a command with several kinds picks one with its "mode" option, the first by default)
     val cyclades = Kind("cyclades", "Cyclades", "Cyclades", "cyclades", "Look for players for an online game of Cyclades on the site", List("cyclades-lfg", "cyclades"), "title-cyclades", maxSeats = 5, picks = Some(cycladesPicks), panel = false, size = 2)
@@ -239,7 +255,8 @@ object Lfg {
 
     // a side's own picture as the bot's emoji, where the game has one (Company of Heroes' faction emblems, "pick:tactics:US" in icons.tsv;
     // 2026-12-03), else its Unicode emoji
-    def sidePicture(k : Kind, c : String) = iconEmoji("pick:" + k.meta + ":" + c)
+    // (a second seat, "US2", its first's; 2026-12-04)
+    def sidePicture(k : Kind, c : String) : Option[(String, String, Boolean)] = iconEmoji("pick:" + k.meta + ":" + c).orElse(k.picks.flatMap(_.requires(c)).flatMap(f => iconEmoji("pick:" + k.meta + ":" + f)))
     def sideEmoji(k : Kind, c : String) = sidePicture(k, c).map { case (n, id, a) => "<" + (if (a) "a" else "") + ":" + n + ":" + id + ">" }
 
     def clanIconField(k : Kind, c : String) = if (k.picks.exists(_.random(c).nonEmpty)) ",\"emoji\":{\"name\":\"❓\"}" else if (k.picks.exists(_.colors)) clanIconField0(c)
@@ -436,12 +453,14 @@ object Lfg {
         val clanOf : List[String] = p.kind.picks match {
             case None => Nil
             case Some(k) =>
-                def draw() = {
+                def draw() = k.normalize {
                     var taken = p.players.map(x => p.clan(x._1)).filter(k.values.contains).toSet
                     p.players.map(x => p.clan(x._1)).map { c =>
                         k.random(c) match {
                             case Some((_, _, all)) =>
-                                val pool = all.filterNot(taken.contains)
+                                // (a side needing another, a second seat, only once the others are taken)
+                                val open = all.filterNot(taken.contains).filter(v => k.requires(v).forall(taken.contains))
+                                val pool = Some(open.filter(v => k.requires(v).isEmpty)).filter(_.nonEmpty).getOrElse(open)
                                 val d = scala.util.Random.shuffle(pool).headOption.getOrElse(scala.util.Random.shuffle(k.values.filterNot(taken.contains)).head)
                                 taken += d
                                 d
@@ -849,7 +868,7 @@ object Lfg {
     def clanMenu(p : Post, uid : String, channel : String, message : String, text : String, kind : Int = 4) = {
         val taken = p.taken(uid)
         val k = p.kind.picks.get
-        val choices = k.sides.filterNot(s => taken.contains(s.value)).map(s => (s.label, s.value)) ++ k.randoms.map { case (v, l, _) => (l, v) }
+        val choices = k.sides.filterNot(s => taken.contains(s.value)).filter(s => p.size > 6 || k.requires(s.value).isEmpty).map(s => (s.label, s.value)) ++ k.randoms.map { case (v, l, _) => (l, v) }
         val menu = LfgSetup.select("lfg:pick:" + p.id + ":" + channel + ":" + message, "Pick your " + k.word, 1, 1,
             choices.map { case (l, v) => (l, v, p.clan(uid) == v, clanIconField(p.kind, v), "") })
         val hues = if (!k.colors || !p.players.exists(_._1 == uid)) Nil else {

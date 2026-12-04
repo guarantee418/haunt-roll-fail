@@ -54,6 +54,9 @@ before, any two factions, and play as they did (`teamGame` in `game.scala` is fa
   needs its first in the game and three players or more (`validateFactionCombination`). The rules are the team rules below: shared
   VPs, 2 starting Infantry each, alternating turns and purchases in seating order. The rulebook's team note doesn't cover 3v3, so
   these are readings to check against Desert Warfare's 6-player rules once its files are in.
+- **4v4** (2026-12-04, asked for): seven or eight players, four a side at most, on a map of four panels or more (the Large Map
+  Pack's 4-panel and square missions): each side has three factions, so its fourth player takes a second seat ("US Forces II").
+  The same team rules (`Meta.panelsFor`, `validateFactionSeatingOptions`); a reading, as no rulebook covers it.
 - Teammates share VPs: a team's VPs are its players' together (`teamVP`), and the game ends at 3 more than the game length, 21,
   24 or 27 (`endVP`, p. 6). The 3 bonus VPs for the most Victory Point Control Points go to the team holding the most; a tie in
   VPs goes to the team that went first in the game. A unit destroyed gives its VP to the other team's first player (shared
