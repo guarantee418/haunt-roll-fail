@@ -154,7 +154,8 @@ object Heckler {
     // A GIF only when it says something about the line, and sparingly (owner, 2026-11-25: "you don't need to send GIFs for no reason";
     // then "GIFs should be used sparingly. They're funny when used sparingly. Too frequently and they become annoying from cluttering
     // the thread"): a game lost on 29 VP always gets Vegeta; anything else that has a GIF of its own gets it one time in four, and never
-    // within half an hour of the last GIF in that game's thread (lastGif). A 3-0 or 0-3 roll gets the crow's dice, a Lizard Cult
+    // within half an hour of the last GIF in that game's thread (lastGif), except an 0-3 attacking the Woodland Alliance (whiffedwa, root/jests.scala),
+    // which always gets the crow's dice or its laugh. A 3-0 or 0-3 roll (only when its 3 hits land, root/jests.scala) gets the crow's dice, a Lizard Cult
     // conversion the unmasking lizard (convert.gif), under attack or banished a terrified Rick Moranis, the otters' own turns Milhouse,
     // an ambush or the Faithful's lucky draw a laugh, the harshest things Emotional Damage or the crow in its can; a plain turn ping,
     // a reminder or anything else none
@@ -172,6 +173,9 @@ object Heckler {
         val gif = tag match {
             case _ if Tournament.site.isEmpty => None
             case "lost29" => Some(art + "vegeta-rain.gif")
+            // an 0-3 attacking the Woodland Alliance always gets the crow's dice or its laugh, whatever the gap (2026-12-03, owner:
+            // "always use the same 3-0 crow gif when attacking wa and rolling an 0-3", "or the hahaha crow gif")
+            case "whiffedwa" => Some(art + (if (r.nextBoolean()) "crow-dice.gif" else "crow-laugh.gif"))
             case _ if !quiet || r.nextInt(4) != 0 => None
             case "rolled30" | "whiffed" if !squirrel => Some(art + "crow-dice.gif")
             case "creature" | "prowl" | "lair" => Some(laugh)
@@ -345,6 +349,13 @@ object Heckler {
             "{name} charged {where} and hit nothing. {other} didn't even have to duck.",
             "0-3 at {where}, {name}. The attackers took the hits and the defenders took notes.",
             "{name}, your battle at {where} was a fine demonstration of how not to do it. {other} applauds."),
+        "whiffedwa" -> List(
+            "0-3 against {other} at {where}, {name}. Attacking the Alliance: the defender takes the high roll. You took the low one, as planned.",
+            "{name} attacked {other} at {where} and rolled a 0. The Alliance rolled a 3. The Alliance always rolls the 3.",
+            "Caw! {name} picked a fight with {other} at {where}. Guerrilla war: they get the high die, you get the lesson.",
+            "{name}, the Alliance at {where} thanks you for the visit. Their sympathy is with you. Literally.",
+            "0-3 at {where}. {name}, attacking {other} is how the woods teach humility.",
+            "{name} charged {other} at {where} and hit nothing. Somewhere a rabbit is writing this down for the next revolt."),
         "ambushed" -> List(
             "{other} sat in that bush at {where} for three turns, {name}. Did you not hear the giggling?",
             "{name}'s scouting report for {where}: \"probably fine.\"",
