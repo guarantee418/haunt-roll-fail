@@ -254,7 +254,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         game.bridges.foreach { b =>
             val x = (Board.x(b.a) + Board.x(b.b)) / 2
             val y = (Board.y(b.a) + Board.y(b.b)) / 2
-            structures.add(Sprite($(scaled("piece:bridge-" + b.owner.id + "-" + Board.direction(b.a, b.b), 180)), $))(x, y)
+            val name = "piece:bridge-" + b.owner.id + "-" + Board.direction(b.a, b.b)
+            // a road's plank, long enough to cross the water hex, drawn at its own size like the roads
+            structures.add(Sprite($(scaled(name, max(img(name).width, img(name).height))), $))(x, y)
         }
 
         game.ports.foreach { case (h, p) =>
