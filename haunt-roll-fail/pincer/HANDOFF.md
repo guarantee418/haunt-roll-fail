@@ -23,7 +23,10 @@ playtests; `RULES.md` has the rules as played and the open questions.
 - Tapping a player panel (not the seals or a card on it) opens the mod's Player Reference card (`card/reference.webp`, `"reference"` in
   `onClick` in `ui.scala`), and the Build menu is a button per building with its cost, grayed out when it can't be paid for or has no spot, which opens
   that building's spots with Back and Cancel (`BuildKindAction`, `buildMenu` and `buildChoices` in `game.scala`; 2026-12-04, asked
-  for; before, the costs were listed above every spot, `BuildCostInfoAction`, now unused). Soft steps only, so no game records change.
+  for; before, the costs were listed above every spot, `BuildCostInfoAction`, now unused). Recruit works the same way (2026-12-04, asked
+  for): a button per unit with its cost (a "wheat/fish" slot takes either), grayed out with none left in the supply, too few resources or
+  nowhere to recruit, opening its spots with Back and Cancel (`RecruitKindAction`, `recruitMenu` and `recruitChoices`); before, every unit,
+  spot and payment was one list. Soft steps only, so no game records change.
 - On the main `/play` menu since 2026-11-24 (`HRF.menuMetas`, its card in `topMenu` in `hrf.scala`). No ranking.
 - Tutorial (2026-11-27, asked for after Company of Heroes'): "Tutorial" on the Pincer menu (URL `/play/pincer/tutorial`, the core
   `tutorialMenu`) has nine lessons on the rules as this site plays them, from `RULES.md` (`Tutorial.lessons` in `tutorial.scala`, all
