@@ -624,8 +624,9 @@ case object TamerSparesHrimgandr extends GameOption with ToggleOption {
 // In the Creature phase every creature moves before any of them acts (attacks, takes a unit, ...): the moves are made from left to
 // right, then each creature that moved or stayed acts, in the creature line's order (bug report, Iron for Fame, 2026-12-02: a
 // Fallen Valkyrie's fight came before the Wyvern moved in, so the Wyvern went where the fight had left units). Hvedrung's call still
-// comes as it moves, so the creature it calls moves next. Hidden, and given to every new game (Meta.mandatoryFor): older games
-// replay the old way, and a running one can be switched over with CreaturesMoveFirstAction(X)
+// comes as it moves, so the creature it calls moves next. Hidden. New games got it from 2026-12-03 until 2026-12-04, when it was
+// taken back (Discord northgard-discussion: the rulebook says each creature moves, then acts, before the next one); no game had it
+// by then, and new games act as each creature arrives. CreaturesMoveFirstAction(X) still switches a running game over
 case object CreaturesMoveFirst extends GameOption with ToggleOption {
     val group = "Creatures".txt
     def valueOn = "Creatures all move before any acts".txt
