@@ -751,15 +751,15 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 cell(Empty) ~ cell(Empty) ~ cell(Empty) ~ cell(Hint("Victory Points in the next Supply Phase", gain(game.income(f, VP))))
         ).div(styles.ledger)
 
-        // the units as a table (2026-12-04, asked for): a column per kind, its token over the count, and when any are hurt a row of
-        // the hurt ones in red, headed by a cracked heart; the health of each in the hint
+        // the units as a table (2026-12-04, asked for): a column per kind, its token over the count of healthy ones, and when any are
+        // hurt a row of the hurt ones in red, headed by a cracked heart, so the two rows add up to the kind's units; the health of each in the hint
         val kinds = game.units(f).groupBy(_.utype).toList.sortBy { case (t, _) => UnitType.all.indexOf(t) }
         val anyHurt = game.units(f).exists(u => game.health(u) < game.maxHealth(u))
         val heading = anyHurt.?(cell(Empty) ~ cell(Empty) ~ cell(Hint("Hurt units", Image("icon:heart-cracked", styles.crackedHeart, "hurt")))).|(Empty)
         val unitRow = kinds.any.?((heading ~ kinds./{ case (t, l) =>
             val hurt = l.count(u => game.health(u) < game.maxHealth(u))
             val tip = l.num + " " + t.name + (hurt > 0).??(", " + hurt + " hurt") + ": " + l./(u => game.health(u) + "/" + game.maxHealth(u)).mkString(", ") + " health"
-            cell(Hint(tip, Image("token:" + t.id + "-" + f.id, styles.token, t.name))) ~ cell(Hint(tip, l.num.hlb)) ~
+            cell(Hint(tip, Image("token:" + t.id + "-" + f.id, styles.token, t.name))) ~ cell(Hint(tip, (l.num - hurt).hlb)) ~
                 anyHurt.?(cell(Hint(tip, (hurt > 0).?(hurt.toString.spn(styles.hurtCount)).|("0".spn(styles.ledgerNone))))).|(Empty)
         }.merge).div(anyHurt.?(styles.unitTable3).|(styles.unitTable2)) : Elem).|(Empty)
 
