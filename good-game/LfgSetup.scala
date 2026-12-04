@@ -450,7 +450,7 @@ object LfgSetup {
     val tacticsFreeForAll = List("Map: Free-for-all")
     val tacticsCommand = List(("ranked", "Ranked or unranked (ranked if not given)", rankingSection), ("map", "The map (skirmishes for two; a 3v3 needs a 3-panel map)", tacticsMaps.mkString("|")),
         ("large_map", "Or a Large Map Pack 2-panel map (up to five players)", tacticsLargeMaps.mkString("|")),
-        ("big_map", "Or a Large Map Pack map of 4 panels or square", tacticsBigMaps.mkString("|")),
+        ("big_map", "Or a Large Map Pack map of 4 panels or square (a 4v4 needs one)", tacticsBigMaps.mkString("|")),
         ("printing_map", "Or a 3rd printing scenario", tacticsPrintingMaps.mkString("|")),
         ("ffa_map", "Or a free-for-all, each player on their own (sets the players)", tacticsFreeForAll.mkString("|")),
         ("length", "The game's length", "Game length"), ("rules", "Full or First Game Rules", "Rules"))

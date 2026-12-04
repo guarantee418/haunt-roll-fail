@@ -8,7 +8,7 @@ played and the choices made.
 
 ## State
 
-- Playable: two players, any two of the five core factions, or team games of three to six (3v3 on maps of three panels or more, a faction taking a second seat, "Wehrmacht II"), Allies against Axis, or three on the 3 Way Free-for-all (RULES.md, Team games) (US Forces, Wehrmacht, British Forces, Soviet Forces, Oberkommando West;
+- Playable: two players, any two of the five core factions, or team games of three to eight (3v3 on maps of three panels or more, 4v4 on maps of four panels or more, a faction taking a second seat, "Wehrmacht II"), Allies against Axis, or three on the 3 Way Free-for-all (RULES.md, Team games) (US Forces, Wehrmacht, British Forces, Soviet Forces, Oberkommando West;
   thirty core Commanders, six a faction, and the 44 expansion Commanders of the five factions with the Expansion Commanders option, and the Lost Brigades with theirs), on the Mission Booklet's six 2-panel core missions (the setup's
   Map choice, `MapChoice`, Moro River by default: Moro River, Across the Don, Between Two Rivers, Ardennes Forest, Frozen Lake,
   Road to Moscow, with Ice, the Cathedral and multi-hex Buildings on the Ardennes panels); Local (hotseat), Quick Game and Play Online, with
