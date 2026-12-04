@@ -165,6 +165,7 @@ object Meta extends MetaGame { mmm =>
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "piece", "piece:", "webp")(
         Faction.all./~(f =>
             $("colony", "fort", "port", "musketeer", "cavalry", "cannon", "frigate")./(n => ImageAsset(n + "-" + f.id)) ++
+            $("musketeer", "cavalry", "cannon", "frigate")./(n => ImageAsset(n + "-" + f.id + "-damaged")) ++
             $("road", "bridge")./~(n => $("e", "ne", "se")./(d => ImageAsset(n + "-" + f.id + "-" + d)))
         )
     ) ::

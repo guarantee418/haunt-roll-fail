@@ -285,7 +285,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             l.zipWithIndex.foreach { case (u, k) =>
                 val injured = game.isInjured(u)
                 val size = (u.kind == Frigate).?(66).|(54) * (l.num > 3).?(0.8).|(1.0)
-                val i = scaled("piece:" + u.kind.id + "-" + u.faction.id, size, rotate = injured)
+                // an injured unit is drawn as Arcs draws its damaged pieces: triangles of it darkened, the outline kept
+                val i = scaled("piece:" + u.kind.id + "-" + u.faction.id + injured.??("-damaged"), size)
                 val box = Rectangle(i.rect.x, i.rect.y, i.rect.width, i.rect.height)
                 val mark = if (targets.has(u)) $(ImageRect(new RawImage(img("hex-target")), Rectangle(-24, -27, 48, 54), 0.7)) else $[ImageRect]()
                 val row = k / perRow

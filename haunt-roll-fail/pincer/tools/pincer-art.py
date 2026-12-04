@@ -244,6 +244,7 @@ def make(src, out):
             save(img, os.path.join(out, 'piece', '%s-%s.webp' % (name, color)))
     planks(out)
     units(out)
+    damaged(out)
 
 
 def plank(rgb, length):
@@ -288,10 +289,36 @@ def units(out, width=7):
             base.alpha_composite(big)
             save(trim(base), path)
 
+
+def damaged(out):
+    # an injured unit, drawn as Arcs draws its damaged pieces: the white outline kept, the figure cut into large
+    # triangles side by side, every other one darkened to about a quarter of its brightness
+    for color in COLORS:
+        for k, name in enumerate(UNITS):
+            img = Image.open(os.path.join(out, 'piece', '%s-%s.webp' % (name, color))).convert('RGBA')
+            w, h = img.size
+            a = np.asarray(img).astype(float)
+            figure = (a[:, :, 3] > 0) & (a[:, :, :3].min(2) < 215)
+            # a row of triangles across the figure, pointing up and down in turn: the ones with their base at the bottom
+            # are dark (each base 2 * step wide), the ones between them, base at the top, keep their colour
+            step = w / 5.0
+            ys, xs = np.mgrid[0:h, 0:w]
+            t = ys / max(1, h - 1)
+            shift = (k * 0.37 + 0.2) * step
+            q = ((xs + shift) % (2 * step)) / step
+            up = np.abs(q - 1) < t
+            dark = figure & up
+            rgb = a[:, :, :3].copy()
+            rgb[dark] *= 0.27
+            out_img = Image.fromarray(np.dstack([rgb, a[:, :, 3]]).astype(np.uint8), 'RGBA')
+            save(out_img, os.path.join(out, 'piece', '%s-%s-damaged.webp' % (name, color)), lossless=True)
+
 if __name__ == '__main__':
     if sys.argv[1] == 'fetch':
         fetch(sys.argv[2], sys.argv[3])
     elif sys.argv[1] == 'planks':
         planks(sys.argv[2])
+    elif sys.argv[1] == 'damaged':
+        damaged(sys.argv[2])
     else:
         make(sys.argv[2], sys.argv[3])
