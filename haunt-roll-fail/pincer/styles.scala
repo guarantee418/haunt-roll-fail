@@ -47,6 +47,8 @@ package object elem {
         object sealImg extends CustomStyle(width("6ex"), margin("0.15ex"))
         object sealSmall extends CustomStyle(width("3.6ex"), margin("0.1ex"), vertical.align("middle"))
         object die extends CustomStyle(width("4.2ex"), vertical.align("middle"))
+        // the game info box's rolled dice and deck icons, smaller so the counts beside them fit (2026-12-04, asked for)
+        object infoDie extends CustomStyle(width("2.3ex"), vertical.align("middle"))
         object piece extends CustomStyle(height("2.6ex"), vertical.align("middle"))
         object injuredPiece extends CustomStyle(height("3ex"), vertical.align("middle"), filter("opacity(45%)"))
 

@@ -498,9 +498,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     }
 
     def gameStatus() {
-        val dice = game.rolled./(r => Image("die:" + r.id, styles.die)).merge
+        val dice = game.rolled./(r => Image("die:" + r.id, styles.infoDie)).merge
 
-        val decks = Div(Resource.all./(r => Span(Image("die:" + r.id, styles.die) ~ " " ~ game.decks(r).num.hlb, styles.deck)).merge)(styles.small)
+        val decks = Div(Resource.all./(r => Span(Image("die:" + r.id, styles.infoDie) ~ " " ~ game.decks(r).num.hlb, styles.deck)).merge)(styles.small)
 
         val companies = Seal.companies.%(c => game.seals.contains(c))./(c => Div(c.elem ~ " " ~ game.seals(c).elem ~ " (" ~ game.stockpiles(c.resource).num.hl ~ ")")(styles.small))
 
