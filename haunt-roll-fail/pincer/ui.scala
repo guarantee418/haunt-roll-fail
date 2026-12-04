@@ -456,7 +456,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             }.merge
         )(styles.panelLine)
 
-        // the resources in hand, a column each with the decks' icons from the game box, and the Maneuver cards; only the player
+        // the resources in hand, a column each with the decks' icons from the game box (a Maneuver card counted with its resource, as it
+        // is one), and how many of them are Maneuver cards; only the player
         // looking at the screen sees its own counts, the others show "?" as their hands are hidden
         val own = viewers.has(f) || game.isOver
         def count(n : Int) : Elem = own.?((n > 0).?(n.hlb).|("0".spn(styles.ledgerNone))).|("?".hl)
@@ -468,9 +469,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             case Some(c) => tap(c, Hint(c.name + " (" + r.name + ")", Image("seal:" + c.image, styles.ledgerSeal, c.name)))
             case None => Hint(r.name, Image("die:" + r.id, styles.ledgerIcon, r.name))
         }
-        def cell(r : Resource) : Elem = count(p.hand.count(_ == r)) ~ company(r)./(_ => Hint(game.stockpiles(r).num + " " + r.name + " in the stockpile", (" " + game.stockpiles(r).num).spn(styles.stockpile)) : Elem).|(Empty)
+        def cell(r : Resource) : Elem = count(p.hand.count(_.resource == r)) ~ company(r)./(_ => Hint(game.stockpiles(r).num + " " + r.name + " in the stockpile", (" " + game.stockpiles(r).num).spn(styles.stockpile)) : Elem).|(Empty)
         val ledger = (
-            Resource.all./(r => head(r).div(styles.ledgerCell)).merge ~ Hint("Maneuver cards", Image("card:card-back", styles.ledgerCard, "Maneuver cards")).div(styles.ledgerCell) ~
+            Resource.all./(r => head(r).div(styles.ledgerCell)).merge ~ Hint("Maneuver cards (each also counted with its resource)", Image("card:card-back", styles.ledgerCard, "Maneuver cards")).div(styles.ledgerCell) ~
             Resource.all./(r => cell(r).div(styles.ledgerCell)).merge ~ count(maneuvers).div(styles.ledgerCell)
         ).div(styles.ledger)
 

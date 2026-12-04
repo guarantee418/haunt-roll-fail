@@ -190,9 +190,13 @@ Where the draft and the rulings are silent, this is what the site does (to be ch
    the log says so.
 2. **Harvest**: only the six hexes around a colony count, not its own hex.
 3. **"2 of Either"** (musketeer): any two cards that are each Wheat or Fish, mixed or not.
-4. **Maneuver cards aren't resources**: they can't pay costs or trades (they can go on a company stockpile).
+4. **Maneuver cards are resource cards** (owner, 2026-12-04): each is one card of its deck's resource as well as a
+   Maneuver, so it pays costs, trades, revives and peace terms as that resource, goes on that company's stockpile and is
+   counted with that resource in hand. A payment spends the plain cards of a resource first, the Maneuver card only when
+   they run out (`Costs.cardsFor`). Before then they paid for nothing but company stockpiles; recorded games replay the
+   same, as this only adds ways to pay.
 5. **The bank** gives a resource card of the asked type from the deck (or its discard pile), never the
-   Maneuver card.
+   Maneuver card (taking a resource card is a choice, so it stays a plain one).
 6. **Roads** join two neighboring land hexes (drawn on the edge between them); a road network is a pair
    of the player's colonies joined by its roads and bridges without passing through a third colony, so
    three colonies in a row are two networks, and moving from the first to the third takes two points.
