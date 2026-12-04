@@ -104,7 +104,8 @@ package object elem {
             text.overflow("ellipsis")
         )
 
-        object fstatus extends CustomStyle()
+        // a thin scrollbar shows that a panel holds more than it shows, as Pincer's
+        object fstatus extends CustomStyle(SimpleCSSRule("scrollbar-width", "thin"), SimpleCSSRule("scrollbar-color", "rgba(255, 255, 255, 0.45) transparent"))
         object gstatus extends CustomStyle(text.align("center"))
         // the game info box scrolls when it doesn't fit (2026-12-02: the map line pushed the dice out of sight), centred when it does
         object statusScroll extends CustomStyle(width("100%"), height("100%"), overflow.y("auto"), overflow.x("hidden"), display("flex"), flex.direction("column"))

@@ -37,7 +37,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     lazy val narrow = dom.window.innerWidth < 700
 
-    val statuses = 1.to(arity)./(i => newPane("status-" + i, Content, styles.status, styles.fstatus, ExternalStyle("hide-scrollbar")))
+    val statuses = 1.to(arity)./(i => newPane("status-" + i, Content, styles.status, styles.fstatus))
     val statusGame = newOuterPane("status-game", Content)
 
     object regions extends Regions[Hex] {
@@ -840,7 +840,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     val layouts = $(Layout("base",
         $(
-            BasicPane("status", 14, narrow.?(18.0).|(11.5), Priorities(top = 3, right = 2, maxXscale = 1.8, maxYscale = 1.8)),
+            // tall enough for the resources, the unit table with its hurt row and the Commander and Lost Brigade lines (2026-12-04)
+            BasicPane("status", 14, narrow.?(26.0).|(18.0), Priorities(top = 3, right = 2, maxXscale = 1.8, maxYscale = 1.8)),
             BasicPane("status-game", 16, 10, Priorities(maxXscale = 1.2, maxYscale = 1.2)),
             BasicPane("log", 30, 13, Priorities(right = 1)),
             // the map's pane has the map's shape, its area that of the two-panel maps' 80 by 60 (wider for 3 and 4 panels, taller for
@@ -888,7 +889,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     val settingsKey = Meta.settingsKey
 
-    val layoutKey = "v" + 1 + "." + "arity-" + arity + narrow.??(".narrow") + (Board.width != 2400 || Board.height != 1800).??(".map-" + Board.width + "x" + Board.height)
+    val layoutKey = "v" + 2 + "." + "arity-" + arity + narrow.??(".narrow") + (Board.width != 2400 || Board.height != 1800).??(".map-" + Board.width + "x" + Board.height)
 
     def overlayScrollX(e : Elem) = overlayScroll(e)(styles.seeThroughInner).onClick
     def overlayFitX(e : Elem) = overlayFit(e)(styles.seeThroughInner).onClick
