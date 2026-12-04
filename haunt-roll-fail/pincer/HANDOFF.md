@@ -14,6 +14,10 @@ playtests; `RULES.md` has the rules as played and the open questions.
   with their bonuses and steals, surrender, and the 8-seal win.
 - The player panels are laid out like Northgard's (2026-12-04, asked for): each number under its icon, a row of the Royal Seals held
   against the number that wins (tapping it lists the player's seals, each tappable, `("seals", f)` in `onClick`), cards in hand, trade
+- A Trading Company the player holds replaces its resource's icon in the panel's grid with its seal (tappable), the stockpile in gold under the
+  cards in hand. Each unit kind on a panel opens `unitInfo` (`("unit", f, k)`): counts, recruit and revive costs with the Leader, Lore and
+  seal changes, where it can be recruited now, the road network explained (cavalry), movement and attack. The panels show a thin scrollbar
+  (`fstatus`), the captured units grouped by owner and kind under the grid (2026-12-04).
   rate and War cards, a row of colonies and units, then a grid of the six resources and the Maneuver cards in hand, counted for the
   player looking at the screen (`viewers`) and "?" for the others (`ledger` in `factionStatus`, `ui.scala`). Display only.
 - Tapping a player panel (not the seals or a card on it) opens the mod's Player Reference card (`card/reference.webp`, `"reference"` in
@@ -23,6 +27,11 @@ playtests; `RULES.md` has the rules as played and the open questions.
   for): a button per unit with its cost (a "wheat/fish" slot takes either), grayed out with none left in the supply, too few resources or
   nowhere to recruit, opening its spots with Back and Cancel (`RecruitKindAction`, `recruitMenu` and `recruitChoices`); before, every unit,
   spot and payment was one list. Soft steps only, so no game records change.
+- 2026-12-04, asked for: the panels' top row also counts the forts ("(1 dmg)" for damaged ones) and ports; every choice naming a hex
+  shows its resource after the code (`Hex.full`, used in the HexKey actions' options and the units' menus; the log keeps `Hex.elem`, as
+  the log's hex hover reads the code's text); a complete road network is drawn as Northgard draws a territory, its hexes tinted 30% in
+  the owner's color and a band under its roads and bridges (`networkLinks`: the links on a path between two of the player's own
+  colonies, colonies split per link and dead ends pruned; checked against `networks` in bot games). Display only.
 - On the main `/play` menu since 2026-11-24 (`HRF.menuMetas`, its card in `topMenu` in `hrf.scala`). No ranking.
 - Tutorial (2026-11-27, asked for after Company of Heroes'): "Tutorial" on the Pincer menu (URL `/play/pincer/tutorial`, the core
   `tutorialMenu`) has nine lessons on the rules as this site plays them, from `RULES.md` (`Tutorial.lessons` in `tutorial.scala`, all
