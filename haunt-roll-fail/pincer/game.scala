@@ -413,6 +413,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     var stockpiles = Resource.all./(r => r -> $[Card]()).toMap
 
     var seals = Map[Seal, Faction]()
+    // how each seal's holder got it and on which turn, for the seal's info box (display only; rebuilt by replay, so older games show it too)
+    var sealHow = Map[Seal, (String, Int)]()
     var wars = $[War]()
     var gentleman = $[(Faction, Faction)]()
 
@@ -896,8 +898,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     // SEALS
 
-    def claim(s : Seal, f : Faction) {
+    def claim(s : Seal, f : Faction, how : String) {
         if (seals.get(s).has(f).not) {
+            sealHow += s -> (how, turn)
             seals.get(s) match {
                 case Some(e) =>
                     log(f, "took", s, "from", e)
@@ -919,34 +922,34 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
         // secret societies: the first to build
         factions.foreach { f =>
-            if (seals.contains(FoundersOath).not && f.coloniesFounded >= 2) claim(FoundersOath, f)
-            if (seals.contains(MaritimeExchange).not && f.portsBuilt >= 2) claim(MaritimeExchange, f)
-            if (seals.contains(StonewallSociety).not && f.fortsBuilt >= 2) claim(StonewallSociety, f)
-            if (seals.contains(CrossroadsGuild).not && networks(f) >= 2) claim(CrossroadsGuild, f)
+            if (seals.contains(FoundersOath).not && f.coloniesFounded >= 2) claim(FoundersOath, f, "was the first to found 2 colonies after the starting one")
+            if (seals.contains(MaritimeExchange).not && f.portsBuilt >= 2) claim(MaritimeExchange, f, "was the first to build 2 ports")
+            if (seals.contains(StonewallSociety).not && f.fortsBuilt >= 2) claim(StonewallSociety, f, "was the first to build 2 forts")
+            if (seals.contains(CrossroadsGuild).not && networks(f) >= 2) claim(CrossroadsGuild, f, "was the first to complete 2 road networks")
         }
 
         // and stolen
         seals.get(FoundersOath).foreach { h =>
             val cc = colonyOf(h)
             if (cc.any)
-                cc./(annexer).distinct.single.foreach(_.foreach(e => claim(FoundersOath, e)))
+                cc./(annexer).distinct.single.foreach(_.foreach(e => claim(FoundersOath, e, "took it from " + h.name + " by annexing every one of its colonies")))
         }
 
         seals.get(MaritimeExchange).foreach { h =>
             val pp = ports.toList.filter(_._2.owner == h).map(_._1)
             if (pp.any)
-                pp./(blockaded).distinct.single.foreach(_.foreach(e => claim(MaritimeExchange, e)))
+                pp./(blockaded).distinct.single.foreach(_.foreach(e => claim(MaritimeExchange, e, "took it from " + h.name + " by blockading every one of its ports")))
         }
 
         seals.get(StonewallSociety).foreach { h =>
             if (forts.values.exists(_.owner == h).not)
-                h.fortDestroyer.foreach(e => claim(StonewallSociety, e))
+                h.fortDestroyer.foreach(e => claim(StonewallSociety, e, "took it from " + h.name + " by destroying its last fort"))
         }
 
         seals.get(CrossroadsGuild).foreach { h =>
             if (networks(h) == 0 && allLinks(h).any) {
                 val culprits = allLinks(h)./~{ case (a, b) => cutBy(a, b, h) } ++ colonyOf(h)./~(annexer)
-                culprits.distinct.single.foreach(e => claim(CrossroadsGuild, e))
+                culprits.distinct.single.foreach(e => claim(CrossroadsGuild, e, "took it from " + h.name + " by cutting off all of its road networks"))
             }
         }
 
@@ -956,8 +959,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             val best = counts.map(_._2).maxOr(0)
             if (best > 0) {
                 val held = seals.get(b)./~(h => counts.find(_._1 == h).map(_._2)).|(0)
-                if (best > held)
-                    claim(b, counts.filter(_._2 == best).head._1)
+                if (best > held) {
+                    val w = counts.filter(_._2 == best).head._1
+                    claim(b, w, seals.get(b)./(h => "took it from " + h.name + " with ").|("claimed it with ") + "the most captures by " + b.kind.name + " units (" + best + ")")
+                }
             }
         }
     }
@@ -1194,7 +1199,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                         val bases = companyBases(e, c.resource) ++ colonies.keys.$.%(h => colonies(h) == e && Board.terrain(h).resource == c.resource && controller(h) != e)
                         val ok = bases.any && bases.forall(h => annexer(h).has(f) || blockaded(h).has(f))
                         if (ok)
-                            claim(c, f)
+                            claim(c, f, "took it from " + e.name + " by annexing or blockading every one of its bases at the start of its turn")
                     }
                 }
 
@@ -1678,7 +1683,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 log(f, "founded", c, "with", n.hl, c.resource, "cards")
                 if (n < 5)
                     log("Fewer cards with", Colbert)
-                claim(c, f)
+                claim(c, f, "founded it with " + n + " " + c.resource.name + " cards")
                 MainAction(f)
 
             case BuyoutAction(f, c, n) =>
@@ -1686,7 +1691,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 e.hand ++= stockpiles(c.resource)
                 log(f, "bought out", c, "from", e, "with", n.hl, c.resource, "cards;", e, "took the", stockpiles(c.resource).num.hl, "cards of its stockpile")
                 stockpiles += c.resource -> takeMatching(f, c.resource, n)
-                claim(c, f)
+                claim(c, f, "bought it out from " + e.name + " with " + n + " " + c.resource.name + " cards")
                 MainAction(f)
 
             case DepositAction(f, c, x) =>
@@ -1822,6 +1827,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 wars = wars.%(w => w.declarer != f && w.target != f)
                 sealsOf(f).foreach { s =>
                     seals -= s
+                    sealHow -= s
                     s match {
                         case c : Company =>
                             stockpiles(c.resource).foreach(x => discards += x.resource -> (discards(x.resource) :+ x))
