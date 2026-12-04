@@ -369,7 +369,8 @@ case class SurrenderColoniesAction(f : Faction, left : $[Faction]) extends Force
 case class KeepColonyAction(self : Faction, f : Faction, hex : Hex, left : $[Faction]) extends BaseAction("Too few Colonies to replace all of", f, "annexed")("Replace the Colony in", hex) with HexKey
 
 case class GameOverAction(winners : $[Faction]) extends ForcedAction
-case class GameOverWonAction(self : Faction, f : Faction) extends BaseInfo("Game Over")(f, "won")
+case class GameOverWonAction(self : Faction, winners : $[Faction], message : Elem) extends BaseInfo("Game Over")(message)
+case class RetreatInfoAction(self : Faction, why : Elem) extends BaseInfo(Break ~ Retreat.elem ~ " can't be played")(why)
 
 
 class Player(val faction : Faction) {
@@ -624,8 +625,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             colonies.get(h).%(_ != f).forall(e => canAttack(f, e) && only.forall(_ == e))
     }
 
-    // a unit may end a step in a hex with none of the player's other units (or on its own empty frigate)
-    def canStop(u : Figure, h : Hex) = (u.land && Board.terrain(h) == Water) || on(h).%(v => v != u && v.faction == u.faction).none
+    // a unit may end a step in a hex with none of the player's other units (or on its own empty frigate); a frigate's own passenger
+    // isn't another unit there (2026-12-04: a loaded frigate that had moved 1 of 2 was never offered Done, as its passenger counted)
+    def canStop(u : Figure, h : Hex) = (u.land && Board.terrain(h) == Water) || on(h).%(v => v != u && v.faction == u.faction && embarked.get(v).has(u).not).none
 
     // embarking and entering another player's colony end the move
     def endsMove(u : Figure, h : Hex) = (u.land && Board.terrain(h) == Water) || colonies.get(h).%(_ != u.faction).any
@@ -1437,8 +1439,13 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 val retreat = (t == Field && e.hand.has(Retreat)).??(reachableEmpty(v))
                 val fortify = t == Hills && e.hand.has(Fortify)
 
+                // holding Retreat with nowhere to go: say why it isn't offered (2026-12-04: a musketeer whose only land neighbor held
+                // its attacker wasn't offered it, and its player couldn't tell why); the ask goes to the defender only, so no hand is shown
+                val stuck = (t == Field && e.hand.has(Retreat) && retreat.none).$(RetreatInfoAction(e, ("No empty land hex within " ~ v.elem ~ "'s move of " ~ range(v).hl ~ ": a retreat can't go into water, a mountain, another player's colony or fort, or a hex with any unit").div))
+
                 if (t == Field || t == Hills)
                     Ask(e)
+                        .add(stuck)
                         .each(retreat)(h => RetreatAction(e, v, h, f, u, counter))
                         .when(fortify)(FortifyAction(e, v, f, u, counter))
                         .add(TakeHitAction(e, v, f, u, counter))
@@ -1871,7 +1878,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             case GameOverAction(w) =>
                 isOver = true
                 w.foreach(f => log(f, "won with", sealsOf(f).num.hl, "Royal Seals"))
-                GameOver(w, "Game Over", w./(f => GameOverWonAction(null, f)))
+                GameOver(w, "Game Over" ~ Break ~ w./(_.elem).join(Break) ~ Break ~ "won", $(GameOverWonAction(null, w, Victory.message(w)(this))))
 
             case a : SelfPerform =>
                 a.perform(soft)(this)
@@ -1893,5 +1900,80 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def ambushPlayed(f : Faction) {
         discard(f, Ambush)
         log(f, "played", Ambush)
+    }
+}
+
+
+// The end screen, after Northgard's (2026-12-04, asked for): the winners' Royal Seals (and Leader), the line crowning them, how they
+// won and how each seal was won, then a table of every player's empire, the winners' columns in gold. Display only.
+object Victory {
+    // a seal's "how" names players; they are shown in their colors
+    def named(t : String) : Elem = Faction.all.find(f => t.contains(f.name + " ")) match {
+        case Some(f) => val i = t.indexOf(f.name + " ") ; named(t.take(i)) ~ f.elem ~ named(t.drop(i + f.name.length))
+        case None => t.txt
+    }
+
+    def and(l : $[Faction]) : Elem = (l.num > 1).?(l.dropRight(1)./(_.elem).join(", ") ~ " and " ~ l.last.elem).|(l.head.elem)
+
+    def message(winners : $[Faction])(implicit game : Game) : Elem = {
+        val who = and(winners)
+        val one = winners.num == 1
+
+        val pictures = winners./~(f => game.sealsOf(f)./(s => Image("seal:" + s.image, styles.winnerSeal) : Elem) ++ game.states(f).leader.$./(l => Image("leader:" + l.image, styles.winnerLeader) : Elem))
+
+        val line = who ~ one.?(" carries the day! By royal charter, the Crown names them ").|(" carry the day! By royal charter, the Crown names them ") ~
+            one.?("Governor-General of the New World".hl).|("Governors-General of the New World".hl)
+
+        // every rival surrendered, or the seals
+        val rivals = game.setup.diff(winners)
+        val surrendered = rivals.any && rivals.forall(f => game.factions.has(f).not)
+        val how : Elem =
+            if (surrendered && winners.forall(f => game.sealsOf(f).num < game.sealsToWin))
+                ("The last colony standing: " ~ and(rivals) ~ (rivals.num > 1).?(" all").|("") ~ " surrendered, on turn " ~ game.turn.hl ~ ".").div
+            else
+                winners./(f => (f.elem ~ " gathered " ~ game.sealsOf(f).num.hlb ~ " of the " ~ game.sealsToWin.hl ~ " Royal Seals needed, on turn " ~ game.turn.hl ~ ".").div).merge
+
+        // how each of the winners' seals was won
+        val seals = winners./~(f => game.sealsOf(f)./(s => (s.elem ~ ": " ~ game.sealHow.get(s)./{ case (t, turn) => f.elem ~ " " ~ named(t) ~ " (turn " ~ turn.hl ~ ")" }.|(f.elem ~ " holds it")).div(styles.winnerHow)))
+
+        pictures.join(" ").div ~ line.div(styles.winnerLine) ~ how ~ seals.merge.div(styles.winnerSeals) ~ table(winners)
+    }
+
+    // every player's empire, a column each in seating order, the winners' gold; rows no player has anything in are left out
+    def table(winners : $[Faction])(implicit game : Game) : Elem = {
+        val l = game.setup
+        def p(f : Faction) = game.states(f)
+        def count(s : Seal => Boolean)(f : Faction) = game.sealsOf(f).count(s)
+
+        val rows = $[(Elem, Faction => Int)](
+            ("Societies".txt, count(_.is[Society])),
+            ("Trading companies".txt, count(_.is[Company])),
+            ("Badges".txt, count(_.is[Badge])),
+            ("Colonies".txt, f => game.colonyOf(f).num),
+            ("Ports".txt, f => game.ports.values.count(_.owner == f)),
+            ("Forts".txt, f => game.forts.values.count(_.owner == f)),
+            ("Roads".txt, f => game.roads.count(_.owner == f)),
+            ("Bridges".txt, f => game.bridges.count(_.owner == f)),
+            ("Units on the map".txt, f => game.units(f).num),
+            ("Prisoners held".txt, f => p(f).captured.num),
+            ("Colonies founded".txt, f => p(f).coloniesFounded),
+            ("Ports built".txt, f => p(f).portsBuilt),
+            ("Forts built".txt, f => p(f).fortsBuilt),
+            ("Cards in hand".txt, f => p(f).hand.num)
+        )
+        val shown = rows.filter { case (_, value) => l.exists(f => value(f) != 0) }
+
+        def cell(e : Elem, f : |[Faction], extra : $[Style] = $) : Elem =
+            (extra ++ f.%(winners.has).$./(_ => styles.endWinner : Style)).foldLeft(e.div(styles.endCell))((d, x) => d(x))
+
+        val cols = $[Style](styles.endCols2, styles.endCols3, styles.endCols4, styles.endCols5)((l.num - 2).clamp(0, 3))
+
+        def head(f : Faction) : Elem = winners.has(f).?("★".styled(styles.endStar).div).|(Empty) ~ f.elem.div ~ game.factions.has(f).not.?("surrendered".spn(styles.small).div).|(Empty)
+
+        val header = cell(Empty, None) +: l./(f => cell(head(f), |(f), $(styles.endHead)))
+        val body = shown./~ { case (name, value) => cell(name, None, $(styles.endLabel)) +: l./(f => cell((value(f) == 0).?("–".spn(styles.ledgerNone)).|(value(f).hl), |(f))) }
+        val total = cell("Royal Seals".hlb, None, $(styles.endLabel, styles.endTotal)) +: l./(f => cell(Icons("seal") ~ game.sealsOf(f).num.hlb, |(f), $(styles.endTotal)))
+
+        (header ++ body ++ total).merge.div(styles.endTable)(cols)
     }
 }

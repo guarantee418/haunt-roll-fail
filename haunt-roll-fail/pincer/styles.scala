@@ -103,6 +103,23 @@ package object elem {
         object artwork extends CustomStyle(max.width("100%"), max.height("100%"), margin("auto"))
         // a card tapped open fills the pane over the map, as in Root and Northgard (the card images are only 240 px wide)
         object zoomCard extends CustomStyle(height("100%"), width("100%"), objectFit("contain"))
+        // the end screen (after Northgard's): the winners' seals and Leader, the line crowning them, how each seal was won, the table
+        object winnerSeal extends CustomStyle(display("inline-block"), width("9ex"), margin("0.4ex"), vertical.align("middle"), SimpleCSSRule("filter", "drop-shadow(0 0 0.6ex rgba(255, 196, 0, 0.7))"))
+        object winnerLeader extends CustomStyle(display("inline-block"), width("14ex"), margin("0.4ex"), vertical.align("middle"), border.radius("0.8ex"))
+        object winnerLine extends CustomStyle(font.size("125%"), margin.top("0.5ex"), margin.bottom("0.5ex"))
+        object winnerSeals extends CustomStyle(display("inline-block"), text.align("left"), margin.top("0.6ex"), font.size("90%"))
+        object winnerHow extends CustomStyle(margin.bottom("0.3ex"))
+        object endTable extends CustomStyle(display("grid"), SimpleCSSRule("width", "fit-content"), max.width("100%"), SimpleCSSRule("overflow-x", "auto"), margin("1ex auto"), white.space("nowrap"), SimpleCSSRule("border-top", "1px solid rgba(255, 255, 255, 0.3)"), SimpleCSSRule("border-left", "1px solid rgba(255, 255, 255, 0.3)"))
+        object endCols2 extends CustomStyle(SimpleCSSRule("grid-template-columns", "repeat(3, auto)"))
+        object endCols3 extends CustomStyle(SimpleCSSRule("grid-template-columns", "repeat(4, auto)"))
+        object endCols4 extends CustomStyle(SimpleCSSRule("grid-template-columns", "repeat(5, auto)"))
+        object endCols5 extends CustomStyle(SimpleCSSRule("grid-template-columns", "repeat(6, auto)"))
+        object endCell extends CustomStyle(padding("0.3ex 0.6ex"), display("flex"), SimpleCSSRule("align-items", "center"), SimpleCSSRule("justify-content", "center"), SimpleCSSRule("border-right", "1px solid rgba(255, 255, 255, 0.3)"), SimpleCSSRule("border-bottom", "1px solid rgba(255, 255, 255, 0.3)"))
+        object endHead extends CustomStyle(white.space("normal"), SimpleCSSRule("text-align", "center"), SimpleCSSRule("flex-direction", "column"))
+        object endStar extends CustomStyle(color("#ffc400"))
+        object endLabel extends CustomStyle(SimpleCSSRule("justify-content", "flex-start"))
+        object endWinner extends CustomStyle(SimpleCSSRule("background-color", "rgba(255, 196, 0, 0.22)"))
+        object endTotal extends CustomStyle(font.size("115%"), SimpleCSSRule("border-top", "2px solid rgba(255, 255, 255, 0.5)"))
         object seeThroughInner extends CustomStyle()
     }
 
