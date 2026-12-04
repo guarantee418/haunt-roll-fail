@@ -127,7 +127,7 @@ object Lfg {
     // /root-live (2026-12-03, the owner's): a Root game played live, everyone online together: always the setup's Live Game (so no turn
     // pings, TurnPings.live), a start time with its reminder, and invites; its posts are told from /root's by the command in their
     // open event (kindOf)
-    val rootLive = Kind("root-adset", "Root: Live Game", "Root", "root-live", "Look for players for a live Root game (Advanced Setup, everyone online together) on the site", List("root", "root-lfg"), "title", live = true)
+    val rootLive = Kind("root-adset", "Root: Live Game", "Root", "root-live", "Look for players for a live Root game (Advanced Setup, everyone online together) on the site", List("root-live", "root", "root-lfg"), "title", live = true)
     val nortStd = Kind("nort", "Northgard", "Northgard", "northgard", "Look for players for an online Northgard game (standard, or Adset with a clan draft) on the site", List("northgard", "ng-lfg", "northgard-lfg"), "title-nort", picks = Some(nortPicks))
     val nort = Kind("nort-adset", "Northgard: Adset", "Northgard", "northgard", "Look for players for an online Northgard game (standard, or Adset with a clan draft) on the site", List("northgard", "ng-lfg", "northgard-lfg"), "title-nort")
 
@@ -533,7 +533,7 @@ object Lfg {
     // posts), once, when it goes up; the post's edits ping no one. Looked up by the bot, for 10 minutes. Every version of the post
     // starts with the role's mention and allows it, so it stays highlighted after a Join or Leave (2026-11-21: the edits dropped it,
     // then kept the text but not the allowance, so nobody saw it highlighted); an edit notifies no one, so only the first one pings.
-    // Root's posts ping root-lfg, Northgard's ng-lfg (Kind.roles; renamed root and northgard on 2026-11-27, the old names kept as fallbacks)
+    // Root's posts ping root-lfg, Northgard's ng-lfg (Kind.roles; renamed root and northgard on 2026-11-27, the old names kept as fallbacks); /root-live pings root-live, else root (2026-12-04)
     @volatile var roleCache : (Long, List[(String, String)]) = (0L, Nil)
 
     def role(k : Kind) : Option[String] = {
