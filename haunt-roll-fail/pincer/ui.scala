@@ -721,11 +721,14 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     })
 
     val layouterWide = Layouter(layouts, process : _*)
-    // the row of panels is made as wide as the map, so nothing else shares it: every panel shows all its counts and its grid (the
-    // turn box, log and choices go under the map, the turn box and log a little wider than beside it)
+    // The top row is the turn box and the player panels, together as wide as the map; under the map the log in a strip as wide as
+    // the map, then the choices (2026-12-04, asked for: the log under the map, the map raised, as the panels beside the turn box
+    // are shorter)
+    val tallBox = 16 * 1.1
     val layouterTall = Layouter(layouts.%(_.name.contains("-horizontal"))./(l => l.copy(panes = l.panes./{
-        case p : BasicPane if p.name == "status-horizontal" => p.copy(kX = 60 * layoutZoom, kY = p.kY * 60 / (p.kX / layoutZoom), pr = p.pr.copy(maxXscale = 1.2))
-        case p : BasicPane if p.name == "status-game" || p.name == "log" => p.copy(kX = p.kX * 1.1)
+        case p : BasicPane if p.name == "status-horizontal" => p.copy(kX = (60 - tallBox) * layoutZoom, kY = p.kY * (60 - tallBox) / (p.kX / layoutZoom), pr = p.pr.copy(maxXscale = 1.2))
+        case p : BasicPane if p.name == "status-game" => p.copy(kX = tallBox * layoutZoom, pr = p.pr.copy(top = 3, left = 1))
+        case p : BasicPane if p.name == "log" => p.copy(kX = 60 * layoutZoom, kY = 8 * layoutZoom, pr = p.pr.copy(top = 1, right = 0))
         case p => p
     })), process : _*)
 
@@ -733,7 +736,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     val settingsKey = Meta.settingsKey
 
-    val layoutKey = "v" + 8 + "." + "arity-" + arity + narrow.??(".narrow")
+    val layoutKey = "v" + 9 + "." + "arity-" + arity + narrow.??(".narrow")
 
     // A hex close up over the map, with the roads (and bridges) offered from it drawn as thick lines on its edges: a tap on one builds
     // it, a tap elsewhere closes it (2026-12-04, asked for, as the list of "Road between F9 and G9" was hard to read; like Company of
