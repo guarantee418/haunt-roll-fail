@@ -45,6 +45,8 @@ object Icons {
     def piece(s : String, f : Faction) : Elem = Image("piece:" + s + "-" + f.id, styles.icon, "")
     // a payment, as pictures of its cards
     def paid(l : $[Resource]) : Elem = l./(_.pic : Elem).merge
+    // a cost whose items may be paid by any of several resources ("wheat/fish")
+    def cost(l : $[$[Resource]]) : Elem = l./(o => o./(_.pic : Elem).join("/")).merge
 }
 
 
@@ -326,6 +328,9 @@ case class RepairFortAction(self : Faction, hex : Hex, paid : $[Resource]) exten
 
 // recruiting
 case class RecruitMenuAction(self : Faction) extends BaseAction(None)(Icons("recruit") ~ "Recruit") with Soft
+// the Recruit menu's first step, like the Build menu's: a unit with its cost, grayed out when it can't be paid for or has no spot; then its spots
+case class RecruitKindAction(self : Faction, kind : Kind, cost : $[$[Resource]]) extends BaseAction("Recruit")(Icons.piece(kind.id, self) ~ kind.elem, Icons.cost(cost)) with Soft
+case class RecruitBackAction(self : Faction) extends ForcedAction
 case class RecruitAction(self : Faction, kind : Kind, hex : Hex, paid : $[Resource]) extends BaseAction("Recruit", Icons.piece(kind.id, self) ~ kind.elem, "for", Icons.paid(paid))("in", hex) with HexKey
 
 // trade
@@ -471,6 +476,18 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             val cost = buildCost(f, b)
             val afford = Costs.ways(f.hand, cost).any
             BuildKindAction(f, b, cost./(_.head)).!(afford.not || buildChoices(f, b).none, afford.not.?("not enough resources").|("nowhere to build"))
+        }.cancel
+
+    // the Recruit menu: a button per unit with its cost, then (RecruitKindAction) the spots to recruit it in
+    def recruitChoices(f : Faction, k : Kind) : $[UserAction] =
+        supply(f, k).any.??(recruitSites(f, k).flatMap(h => Costs.ways(f.hand, recruitCost(f, k)).map(p => RecruitAction(f, k, h, p))))
+
+    def recruitMenu(f : Faction) : Continue =
+        Ask(f).each(Kind.all) { k =>
+            val cost = recruitCost(f, k)
+            val afford = Costs.ways(f.hand, cost).any
+            RecruitKindAction(f, k, cost).!(supply(f, k).none || afford.not || recruitSites(f, k).none,
+                supply(f, k).none.?("none left").|(afford.not.?("not enough resources").|("nowhere to recruit")))
         }.cancel
 
     def buildCost(f : Faction, b : Build) : $[$[Resource]] = (b match {
@@ -1625,7 +1642,13 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             // RECRUITING
             case RecruitMenuAction(f) =>
-                Ask(f).add(Kind.all.%(k => supply(f, k).any).flatMap(k => recruitSites(f, k).flatMap(h => Costs.ways(f.hand, recruitCost(f, k)).map(p => RecruitAction(f, k, h, p))))).cancel
+                recruitMenu(f)
+
+            case RecruitBackAction(f) =>
+                recruitMenu(f)
+
+            case RecruitKindAction(f, k, _) =>
+                Ask(f).add(recruitChoices(f, k)).back(RecruitBackAction(f)).cancel
 
             case RecruitAction(f, k, h, p) =>
                 pay(f, p)
