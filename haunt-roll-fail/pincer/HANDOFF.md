@@ -27,6 +27,23 @@ playtests; `RULES.md` has the rules as played and the open questions.
   for): a button per unit with its cost (a "wheat/fish" slot takes either), grayed out with none left in the supply, too few resources or
   nowhere to recruit, opening its spots with Back and Cancel (`RecruitKindAction`, `recruitMenu` and `recruitChoices`); before, every unit,
   spot and payment was one list. Soft steps only, so no game records change.
+- 2026-12-04, asked for: the panels' top row also counts the forts ("(1 dmg)" for damaged ones) and ports; every choice naming a hex
+  shows its resource after the code (`Hex.full`, used in the HexKey actions' options and the units' menus; the log keeps `Hex.elem`, as
+  the log's hex hover reads the code's text); a complete road network is drawn as Northgard draws a territory, its hexes tinted 30% in
+  the owner's color and a band under its roads and bridges (`networkLinks`: the links on a path between two of the player's own
+  colonies, colonies split per link and dead ends pruned; checked against `networks` in bot games). Display only.
+- Roads and bridges are picked on the map (2026-12-04, asked for): the Build menu's Road (or Bridge) list folds into "Tap a highlighted
+  hex on the map, then the edge to build on" (both ends of every offered road are highlighted), and tapping a hex opens it close up over
+  the map with each road from it drawn as a thick line on its edge (a bridge dashed, over the water); tapping a line builds it, anything
+  else closes it (`roadZoom`, `roadChoices` in `ui.scala`, a canvas over the map pane). "Show the choices as a list" still lists them.
+- The end screen is after Northgard's (2026-12-04, asked for): the winners' Royal Seals (and Leader), "carries the day! By royal charter,
+  the Crown names them Governor-General of the New World", how they won (the seals, or every rival surrendered), how each seal was won
+  (`sealHow`), and a table of every player's seals, colonies, ports, forts, roads, units, prisoners and cards, the winners' columns gold
+  (`Victory` in `game.scala`; `GameOverWonAction` carries it). Display only.
+- A frigate carrying a unit is offered "Done" partway through its move: its own passenger no longer counts as another unit in the hex
+  (`canStop`; 2026-12-04, it had to use its whole move). Only adds a choice, so older games replay unchanged.
+- A defender on a wheat field holding Retreat with no empty land hex in reach is told why it isn't offered (`RetreatInfoAction`, shown
+  to the defender only; 2026-12-04, a musketeer whose only land neighbor held its attacker).
 - On the main `/play` menu since 2026-11-24 (`HRF.menuMetas`, its card in `topMenu` in `hrf.scala`). No ranking.
 - Tutorial (2026-11-27, asked for after Company of Heroes'): "Tutorial" on the Pincer menu (URL `/play/pincer/tutorial`, the core
   `tutorialMenu`) has nine lessons on the rules as this site plays them, from `RULES.md` (`Tutorial.lessons` in `tutorial.scala`, all

@@ -59,6 +59,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     }
 
     lazy val units = new OrderedLayer
+    lazy val networks = new OrderedLayer
     lazy val structures = new OrderedLayer
     lazy val highlighted = new OrderedLayer
     lazy val labels = new OrderedLayer
@@ -75,7 +76,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         val areas = new HitLayer(regions)
 
-        new Scene($(background, highlighted, structures, areas, units, labels), mp.width, mp.height, margins)
+        new Scene($(background, networks, highlighted, structures, areas, units, labels), mp.width, mp.height, margins)
     }
 
     override def adjustCenterZoomX() {
@@ -128,6 +129,51 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         i
     })
 
+    // a hex filled with a color, and a band from one hex center to another, for the road networks
+    var canvasImages = Map[String, CanvasImage]()
+
+    def canvasImage(key : String, w : Int, h : Int)(draw : dom.CanvasRenderingContext2D => Unit) = canvasImages.getOrElse(key, {
+        val canvas = dom.document.createElement("canvas").asInstanceOf[dom.html.Canvas]
+        canvas.width = w
+        canvas.height = h
+        draw(canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D])
+        val i = new CanvasImage(canvas)
+        canvasImages += key -> i
+        i
+    })
+
+    def hexTint(color : String) = canvasImage("tint-" + color, 120, 138) { g =>
+        g.fillStyle = color
+        g.beginPath()
+        0.until(6).foreach { k =>
+            val a = math.Pi / 3 * k - math.Pi / 2
+            val x = 60 + 60 * math.cos(a) / math.cos(math.Pi / 6)
+            val y = 69 + 69 * math.sin(a)
+            if (k == 0) g.moveTo(x, y) else g.lineTo(x, y)
+        }
+        g.closePath()
+        g.fill()
+    }
+
+    def band(color : String, dx : Double, dy : Double) = {
+        val pad = 14
+        val w = dx.abs.round.toInt + 2 * pad
+        val h = dy.abs.round.toInt + 2 * pad
+        canvasImage("band-" + color + "-" + dx.round + "-" + dy.round, w, h) { g =>
+            val (x0, x1) = (dx >= 0).?((pad.toDouble, w - pad.toDouble)).|((w - pad.toDouble, pad.toDouble))
+            val (y0, y1) = (dy >= 0).?((pad.toDouble, h - pad.toDouble)).|((h - pad.toDouble, pad.toDouble))
+            g.lineCap = "round"
+            g.strokeStyle = "#14181f"
+            g.lineWidth = 24
+            g.globalAlpha = 0.5
+            g.beginPath() ; g.moveTo(x0, y0) ; g.lineTo(x1, y1) ; g.stroke()
+            g.strokeStyle = color
+            g.lineWidth = 18
+            g.globalAlpha = 1.0
+            g.beginPath() ; g.moveTo(x0, y0) ; g.lineTo(x1, y1) ; g.stroke()
+        }
+    }
+
     def locate(h : |[Hex]) {
         if (h != loggedHex) {
             loggedHex = h
@@ -156,6 +202,13 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         case _ => false
     })
 
+    // the roads and bridges offered with an end in h: tapping h shows them close up, to tap the one wanted (2026-12-04, asked for)
+    def roadChoices(h : Hex) = lastActions.%(_.unwrap @@ {
+        case a : BuildRoadAction => a.a == h || a.b == h
+        case a : BuildBridgeAction => a.a == h || a.b == h
+        case _ => false
+    })
+
     def figureActions(u : Figure) = lastActions.%(_.unwrap @@ {
         case a : FigureKey => a.figure == u
         case _ => false
@@ -168,13 +221,19 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         highlightHex = target.of[Hex].single
         val any = target.exists {
             case (_ : Hex, u : Figure) => figureActions(u).any
-            case h : Hex => hexActions(h).any
+            case h : Hex => hexActions(h).any || roadChoices(h).any
             case _ => false
         }
         mapSmall.attach.parent.style.cursor = any.?("pointer").|("default")
     }
 
     def processTargetClick(target : $[Any], xy : XY) {
+        target.of[Hex].foreach { h =>
+            val l = roadChoices(h)
+            if (l.any)
+                return roadZoom(h, l)
+        }
+
         val figures = target.collect { case (_ : Hex, u : Figure) => u }
 
         figures.foreach { u =>
@@ -218,6 +277,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             return None
 
         units.clear()
+        networks.clear()
         structures.clear()
         highlighted.clear()
         labels.clear()
@@ -226,6 +286,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         // where the current choices are
         val hexes = lastActions./~(_.unwrap @@ {
+            case a : BuildRoadAction => $(a.a, a.b)
+            case a : BuildBridgeAction => $(a.a, a.b)
             case a : HexKey => $(a.hex)
             case _ => $()
         }).distinct
@@ -248,6 +310,21 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         lastActions.collect { case a : AttackAction => a.target }.distinct.foreach { u =>
             game.pos.get(u).foreach { h =>
                 highlighted.add(Sprite($(ImageRect(new RawImage(img("hex-target")), Rectangle(-60, -69, 120, 138), 0.8)), $))(Board.x(h), Board.y(h))
+            }
+        }
+
+        // a complete road network is highlighted as Northgard highlights a territory (2026-12-04, asked for): its hexes tinted
+        // in its owner's color, and a band of that color under its roads and bridges
+        game.factions.foreach { f =>
+            val l = game.networkLinks(f)
+            l./~{ case (a, b) => $(a, b) ++ (Board.distance(a, b) == 2).??(game.bridges.find(x => x.a == a && x.b == b)./(_.water).$) }.distinct.foreach { h =>
+                networks.add(Sprite($(ImageRect(hexTint(factionColor(f)), Rectangle(-60, -69, 120, 138), 0.3)), $))(Board.x(h), Board.y(h))
+            }
+            l.foreach { case (a, b) =>
+                val dx = Board.x(b) - Board.x(a)
+                val dy = Board.y(b) - Board.y(a)
+                val i = band(factionColor(f), dx, dy)
+                networks.add(Sprite($(ImageRect(i, Rectangle(-i.width / 2.0, -i.height / 2.0, i.width, i.height), 0.85)), $))((Board.x(a) + Board.x(b)) / 2, (Board.y(a) + Board.y(b)) / 2)
             }
         }
 
@@ -338,12 +415,19 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         def item(n : Elem, e : Elem) : Elem = (e.div ~ n.div).spn(styles.stackedItem)
         def tap(x : Any, e : Elem) : Elem = OnClick(x, e.spn(xlo.pointer))
 
+        val forts = game.forts.values.$.%(_.owner == f)
+        val damaged = forts.count(_.damaged)
+        val ports = game.ports.values.$.%(_.owner == f)
+
         // the seals held, against the number that wins; tapping it shows the seals, each tappable
         val sealItem = tap(("seals", f), item(seals.num.hlb ~ ("/" + game.sealsToWin).txt, Icons.only("seal", "Royal Seals held (" + game.sealsToWin + " win)")))
         val topRow = Div(sealItem ~
             item(p.hand.num.hlb, Icons.only("cards", "Cards in hand")) ~
             item((game.rate(f) + ":1").hlb, Icons.only("trade", "Trade rate")) ~
-            item(p.warCards.hlb, Icons.only("war-card", "War cards left")))(styles.panelLine)
+            item(p.warCards.hlb, Icons.only("war-card", "War cards left")) ~
+            // the forts (the damaged ones after the count) and ports (2026-12-04, asked for)
+            item(forts.num.hlb ~ (damaged > 0).?((" (" + damaged + " dmg)").txt).|(Empty), Hint("Forts" + (damaged > 0).??(" (" + damaged + " damaged)"), Image("piece:fort-" + f.id, styles.piece, "Forts"))) ~
+            item(ports.num.hlb, Hint("Ports", Image("piece:port-" + f.id, styles.piece, "Ports"))))(styles.panelLine)
 
         // swords, then the enemies in Gentleman's Wars; a flame, then those in Boar's Wars
         val wars = game.wars.%(w => w.declarer == f || w.target == f)
@@ -633,6 +717,201 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     val layoutKey = "v" + 2 + "." + "arity-" + arity + narrow.??(".narrow")
 
+    // A hex close up over the map, with the roads (and bridges) offered from it drawn as thick lines on its edges: a tap on one builds
+    // it, a tap elsewhere closes it (2026-12-04, asked for, as the list of "Road between F9 and G9" was hard to read; like Company of
+    // Heroes' sandbags, picked by the side)
+    def roadZoom(h : Hex, l : $[UserAction]) {
+        val host = mapSmall.attach.parent
+        val size = max(220, min(host.clientWidth - 16, host.clientHeight - 120))
+        val dpr = dom.window.devicePixelRatio.max(1.0)
+
+        val R = 150.0
+        val cx = Board.x(h)
+        val cy = Board.y(h)
+
+        def mid(a : Hex, b : Hex) = XY((Board.x(a) + Board.x(b)) / 2, (Board.y(a) + Board.y(b)) / 2)
+
+        // each choice's line, in board coordinates: a road along the edge between its hexes, a bridge from edge to edge over the water
+        val lines : $[(UserAction, (XY, XY, Boolean))] = l./~{ a => (a.unwrap match {
+            case r : BuildRoadAction =>
+                val m = mid(r.a, r.b)
+                val dx = Board.x(r.b) - Board.x(r.a)
+                val dy = Board.y(r.b) - Board.y(r.a)
+                val d = math.sqrt(dx * dx + dy * dy)
+                |((XY(m.x - dy / d * 22, m.y + dx / d * 22), XY(m.x + dy / d * 22, m.y - dx / d * 22), false))
+            case b : BuildBridgeAction =>
+                |((mid(b.a, b.w), mid(b.w, b.b), true))
+            case _ => None
+        })./(a -> _) }
+
+        val canvas = dom.document.createElement("canvas").asInstanceOf[dom.html.Canvas]
+        canvas.width = (size * dpr).toInt
+        canvas.height = (size * dpr).toInt
+        canvas.style.width = size + "px"
+        canvas.style.height = size + "px"
+        canvas.style.display = "block"
+        canvas.style.margin = "0.5ex auto"
+        canvas.style.borderRadius = "1ex"
+        canvas.style.cursor = "pointer"
+        canvas.style.setProperty("touch-action", "none")
+
+        val g = canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
+        val k = canvas.width / (2 * R)
+
+        def piece(name : String, size : Double, x : Double, y : Double, alpha : Double = 1.0) {
+            val i = img(name)
+            if (i != null && i.complete && i.width > 0) {
+                val q = size / max(i.width, i.height)
+                g.globalAlpha = alpha
+                g.drawImage(i, x - i.width * q / 2, y - i.height * q / 2, i.width * q, i.height * q)
+                g.globalAlpha = 1.0
+            }
+        }
+
+        def hexPath(x : Hex, r : Double) {
+            g.beginPath()
+            0.until(6).foreach { n =>
+                val t = math.Pi / 180 * (60 * n - 90)
+                val px = Board.x(x) + r * math.cos(t)
+                val py = Board.y(x) + r * math.sin(t)
+                if (n == 0) g.moveTo(px, py) else g.lineTo(px, py)
+            }
+            g.closePath()
+        }
+
+        val near = Board.hexes.%(x => math.abs(Board.x(x) - cx) < R + 70 && math.abs(Board.y(x) - cy) < R + 70)
+
+        def draw(hover : |[UserAction]) {
+            g.setTransform(1, 0, 0, 1, 0, 0)
+            g.fillStyle = "#14181f"
+            g.fillRect(0, 0, canvas.width, canvas.height)
+            g.setTransform(k, 0, 0, k, -(cx - R) * k, -(cy - R) * k)
+
+            g.drawImage(img("map"), 0, 0)
+
+            // the hexes around a little darker
+            g.fillStyle = "rgba(0, 0, 0, 0.28)"
+            g.beginPath()
+            g.rect(cx - R - 10, cy - R - 10, 2 * R + 20, 2 * R + 20)
+            0.until(6).reverse.foreach { n =>
+                val t = math.Pi / 180 * (60 * n - 90)
+                val px = cx + 69 * math.cos(t)
+                val py = cy + 69 * math.sin(t)
+                if (n == 5) g.moveTo(px, py) else g.lineTo(px, py)
+            }
+            g.closePath()
+            g.fill()
+
+            game.bridges.foreach { b =>
+                val m = mid(b.a, b.b)
+                piece("piece:bridge-" + b.owner.id + "-" + Board.direction(b.a, b.b), 180, m.x, m.y)
+            }
+            game.ports.foreach { case (x, p) => if (near.has(x)) piece("piece:port-" + p.owner.id, 92, Board.x(x), Board.y(x)) }
+            game.roads.foreach { r =>
+                val m = mid(r.a, r.b)
+                piece("piece:road-" + r.owner.id + "-" + Board.direction(r.a, r.b), (Board.direction(r.a, r.b) == "e").?(74).|(72), m.x, m.y)
+            }
+            game.colonies.foreach { case (x, f) =>
+                if (near.has(x)) {
+                    game.forts.get(x).foreach { t => piece("piece:fort-" + t.owner.id, 124, Board.x(x), Board.y(x) + 4, t.damaged.?(0.75).|(1.0)) }
+                    piece("piece:colony-" + f.id, 84, Board.x(x) - 12, Board.y(x) - 16)
+                }
+            }
+            near.foreach { x =>
+                val us = game.on(x)
+                val colony = game.colonies.contains(x) || game.ports.contains(x)
+                us.zipWithIndex.foreach { case (u, n) =>
+                    val row = n / 3
+                    val inRow = min(3, us.num - row * 3)
+                    val dx = ((n % 3) - (inRow - 1) / 2.0) * 34 + colony.?(26).|(0)
+                    val dy = (row == 0).?(18).|(-20) + colony.?(8).|(0) + game.embarked.contains(u).?(-10).|(0)
+                    piece("piece:" + u.kind.id + "-" + u.faction.id, (u.kind == Frigate).?(66).|(54), Board.x(x) + dx, Board.y(x) + dy, game.isInjured(u).?(0.55).|(1.0))
+                }
+            }
+
+            // the tapped hex outlined
+            hexPath(h, 66)
+            g.lineWidth = 4
+            g.strokeStyle = "rgba(255, 236, 170, 0.9)"
+            g.stroke()
+
+            // the hexes' codes
+            g.font = "bold 18px 'Avenir Next', 'Segoe UI', Roboto, Arial, sans-serif"
+            g.textAlign = "center"
+            g.textBaseline = "middle"
+            near.foreach { x =>
+                val w = g.measureText(x.name).width + 12
+                g.fillStyle = "rgba(20, 24, 31, 0.8)"
+                g.fillRect(Board.x(x) - w / 2, Board.y(x) + 33, w, 22)
+                g.fillStyle = "#f3eee2"
+                g.fillText(x.name, Board.x(x), Board.y(x) + 45)
+            }
+
+            // the choices, the one under the pointer brighter
+            val color = lastSelf./(factionColor).|("#ffe08a")
+            g.lineCap = "round"
+            lines.foreach { case (a, (p, q, bridge)) =>
+                val on = hover.has(a)
+                g.setLineDash(scalajs.js.Array[Double]())
+                g.beginPath()
+                g.moveTo(p.x, p.y)
+                g.lineTo(q.x, q.y)
+                g.strokeStyle = "rgba(0, 0, 0, 0.75)"
+                g.lineWidth = on.?(24).|(19)
+                g.stroke()
+                g.strokeStyle = on.?("#ffffff").|(color)
+                g.lineWidth = on.?(15).|(11)
+                if (bridge) g.setLineDash(scalajs.js.Array[Double](14, 10))
+                g.stroke()
+            }
+            g.setLineDash(scalajs.js.Array[Double]())
+        }
+
+        // the choice nearest a point on the canvas, if near enough
+        def pick(e : dom.MouseEvent) : |[UserAction] = {
+            val r = canvas.getBoundingClientRect()
+            val x = cx - R + (e.clientX - r.left) / r.width * 2 * R
+            val y = cy - R + (e.clientY - r.top) / r.height * 2 * R
+            def dist(p : XY, q : XY) = {
+                val dx = q.x - p.x
+                val dy = q.y - p.y
+                val t = (((x - p.x) * dx + (y - p.y) * dy) / (dx * dx + dy * dy)).clamp(0.0, 1.0)
+                math.sqrt((p.x + t * dx - x) * (p.x + t * dx - x) + (p.y + t * dy - y) * (p.y + t * dy - y))
+            }
+            lines.map { case (a, (p, q, _)) => (a, dist(p, q)) }.sortBy(_._2).headOption.%(_._2 < 42)./(_._1)
+        }
+
+        var hover : |[UserAction] = None
+
+        canvas.addEventListener("pointermove", (e : dom.PointerEvent) => {
+            val p = pick(e)
+            if (p != hover) {
+                hover = p
+                draw(hover)
+            }
+        })
+
+        canvas.addEventListener("click", (e : dom.MouseEvent) => {
+            e.stopPropagation()
+            pick(e).foreach(a => onClick(a))
+        })
+
+        val what = lines.exists(_._2._3).?(lines.exists(_._2._3.not).?("road or bridge").|("bridge")).|("road")
+
+        overlayPane.vis()
+        overlayPane.attach.clear()
+
+        val ol = overlayPane.attach.appendContainer(overlayFitX(Div(("Build a " + what + " from ").txt ~ h.elem ~ ": tap a highlighted edge".txt) ~ Content ~
+            "Cancel".txt.div(xstyles.choice)(xstyles.xx)(xstyles.chm)(xstyles.chp)(xstyles.thu).pointer.onClick.param(Nil)), resources, onClick)
+
+        ol.attach match {
+            case c : CommentsAttachmentPoint => c.parent.insertBefore(canvas, c.end)
+            case c => c.parent.appendChild(canvas)
+        }
+
+        draw(None)
+    }
+
     def overlayScrollX(e : Elem) = overlayScroll(e)(styles.seeThroughInner).onClick
     def overlayFitX(e : Elem) = overlayFit(e)(styles.seeThroughInner).onClick
 
@@ -861,7 +1140,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     override def convertActions(faction : |[F], actions : $[UserAction], then : UserAction => Unit = null) : $[ZOption] = {
         val l = actions.%(a => a.unwrap.is[HexKey] && a.is[Unavailable].not && a.is[Hidden].not)
 
-        val fold = then != null && unfolded.not && l./(_.unwrap.as[HexKey].get.hex).distinct.num >= foldFrom
+        // roads and bridges are picked on the map, a hex and then its edge (roadZoom), unless the list is asked for
+        val roads = l.exists(a => a.unwrap.is[BuildRoadAction] || a.unwrap.is[BuildBridgeAction])
+
+        val fold = then != null && unfolded.not && (roads || l./(_.unwrap.as[HexKey].get.hex).distinct.num >= foldFrom)
 
         if (then != null && fold != folded) {
             folded = fold
@@ -871,7 +1153,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         if (fold.not)
             super.convertActions(faction, actions, then)
         else
-            ZOption(Div(l.head.question(currentGame))(xlo.fullwidth), Div(Icons("hex") ~ "Tap a highlighted hex on the map", xstyles.info, xstyles.xx, xstyles.thu, xlo.fullwidth)) ::
+            ZOption(Div(l.head.question(currentGame))(xlo.fullwidth), Div(Icons("hex") ~ roads.?("Tap a highlighted hex on the map, then the edge to build on".txt).|("Tap a highlighted hex on the map".txt), xstyles.info, xstyles.xx, xstyles.thu, xlo.fullwidth)) ::
             ZOption(Div(l.head.question(currentGame))(xlo.fullwidth), OnClick(Div(Icons("list") ~ "Show the " ~ l.num.hl ~ " choices as a list", $(xstyles.choice, xstyles.xx, xstyles.thu, xlo.pointer, xlo.fullwidth) ++ faction./(f => elem.borders.get(f)).$)), _ => {
                 unfolded = true
                 unfold()

@@ -62,7 +62,7 @@ object Host extends hrf.host.BaseHost {
     def nameWinner(f : F) = f.name
 
     def winners(a : Action)(implicit g : G) : $[Faction] = a match {
-        case GameOverWonAction(_, f) => $(f)
+        case GameOverWonAction(_, w, _) => w
         case _ => $()
     }
 
