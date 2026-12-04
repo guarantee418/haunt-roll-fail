@@ -19,7 +19,7 @@ import hrf.colmat._
 // factions whose pieces it is about to remove. Display only: nothing here changes the game, and every client, replaying the same log,
 // notes the same events with the same numbers. An event: "<tag>/<victim>/<other faction>/<clearing>".
 //   rolled30   the attacker rolled 3 and the victim, defending, 0          whiffed   the victim attacked and rolled 0 to the defender's 3
-//              (both only when 3 hits can land; whiffedwa: the victim attacked the Woodland Alliance and rolled 0-3, always)
+//              (both only when 3 hits can land; whiffedwa: the victim attacked Woodland Alliance warriors, or 2 of its pieces, and rolled 0-3, always)
 //   ambushed   the victim's attack was ambushed                            raze      the Hundreds razed the victim's buildings or tokens
 //   revolt     a Woodland Alliance Revolt removed the victim's pieces      convert   the Lizard Cult converted the victim's warrior
 //   sanctify   the Lizard Cult sanctified the victim's building            turmoil   the Eyrie fell into Turmoil (the victim is the Eyrie)
@@ -45,9 +45,11 @@ object Jests {
             case BattleFinishRollAction(b, f, o, _, _, fr, or, fh, oh) =>
                 def takes3(e : Faction) = e.is[Hero] || e.at(b.clearing).num >= 3
                 if (fr == 3 && or == 0 && fh >= 3 && takes3(o)) note("rolled30", o, |(f), |(b.clearing))
-                // an 0-3 attacking the Woodland Alliance (or a faction with its Guerrilla War) is always mocked, whatever it cost
+                // an 0-3 attacking the Woodland Alliance (or a faction with its Guerrilla War) is always mocked, whatever it cost,
+                // against the Alliance's warriors, or with none there against 2 pieces or more (a base and sympathy: the defenseless hit
+                // reaches only 1 of them); not a lone defenseless base or sympathy, where the defenseless hit makes it 1-0 (2026-12-03, owner)
                 // (2026-12-03, owner: "always use the same 3-0 crow gif when attacking wa and rolling an 0-3"; whiffedwa, Heckler.gifFor)
-                if (fr == 0 && or == 3 && o.can(GuerillaTactics)) note("whiffedwa", f, |(o), |(b.clearing))
+                if (fr == 0 && or == 3 && o.can(GuerillaTactics) && (o.at(b.clearing).of[Warrior].any || o.at(b.clearing).num >= 2)) note("whiffedwa", f, |(o), |(b.clearing))
                 else if (fr == 0 && or == 3 && oh >= 3 && takes3(f)) note("whiffed", f, |(o), |(b.clearing))
 
             case BattleAmbushHitsAction(b, n, _) if n > 0 && b.defender.canRemove(b.clearing)(b.attacker) =>
