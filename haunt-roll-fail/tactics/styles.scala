@@ -80,8 +80,12 @@ package object elem {
         // the player panels as Pincer's and Northgard's: each number under its icon, and the resources in a small grid (2026-12-04)
         object stackedItem extends CustomStyle(display("inline-block"), text.align("center"), vertical.align("top"), margin.left("0.5ex"), margin.right("0.5ex"))
         object panelLine extends CustomStyle(white.space("nowrap"))
-        object ledger extends CustomStyle(display("grid"), SimpleCSSRule("grid-template-columns", "repeat(3, auto)"), SimpleCSSRule("width", "max-content"), margin.left("auto"), margin.right("auto"), margin.top("0.3ex"), margin.bottom("0.3ex"), white.space("nowrap"), SimpleCSSRule("border-top", "1px solid rgba(255, 255, 255, 0.3)"), SimpleCSSRule("border-left", "1px solid rgba(255, 255, 255, 0.3)"))
+        object ledger extends CustomStyle(display("grid"), SimpleCSSRule("grid-template-columns", "repeat(7, auto)"), SimpleCSSRule("width", "max-content"), margin.left("auto"), margin.right("auto"), margin.top("0.3ex"), margin.bottom("0.3ex"), white.space("nowrap"), SimpleCSSRule("border-top", "1px solid rgba(255, 255, 255, 0.3)"), SimpleCSSRule("border-left", "1px solid rgba(255, 255, 255, 0.3)"))
         object ledgerCell extends CustomStyle(padding("0.1ex 0.6ex"), display("flex"), SimpleCSSRule("align-items", "center"), SimpleCSSRule("justify-content", "center"), SimpleCSSRule("border-right", "1px solid rgba(255, 255, 255, 0.3)"), SimpleCSSRule("border-bottom", "1px solid rgba(255, 255, 255, 0.3)"))
+        object boardIcon extends CustomStyle(height("1.45em"), vertical.align("middle"), border.radius("0.15em"))
+        object crackedHeart extends CustomStyle(height("1.3em"), vertical.align("middle"))
+        // the Commander and the Lost Brigade on the panels: underlined, as tapping them opens their cards
+        object tappable extends CustomStyle(text.decoration.line("underline"), SimpleCSSRule("text-underline-offset", "0.1em"), SimpleCSSRule("text-decoration-thickness", "1px"))
         object ledgerGain extends CustomStyle(color("#7ccf62"))
         object ledgerNone extends CustomStyle(opacity("0.35"))
         object small extends CustomStyle(font.size("85%"))

@@ -60,8 +60,10 @@ played and the choices made.
   choice; their rules are in `game.scala`'s "COMMANDERS" section (`unlocked`, `freeEffects`, `commanderSlots`, `commanderPurchases`,
   `openings`, `queueFree`) and the cases after the "COMMANDER PURCHASES" comment.
 - `ui.scala`: the map (tokens with health and status, Control Points and their flags, Sandbags, Spawn Areas), panels (laid out as
-  Pincer's and Northgard's since 2026-12-04, `factionStatus`: each number under its icon, VP, XP, Control Points and the tier in a row, a
-  grid of Manpower, Munitions and Fuel with the next Supply Phase's income in green under them, each kind of unit a count under its token),
+  Pincer's and Northgard's since 2026-12-04, `factionStatus`: each number under its icon in one table, Manpower, Munitions, Fuel, XP, the
+  tier (a Building Board thumbnail, `boardicon/`), Control Points and VP (tappable: how the game ends, where VP come from), the next Supply
+  Phase's income in green under them; each kind of unit a count under its token, hurt ones after a cracked heart; Commander and Lost
+  Brigades underlined as tappable),
   the Building Boards and unit overlays. A tapped unit (or "About <unit>" under its open menu, as tapping your own unit picks its
   moves) shows its Building Board row (`row/`, by `tools/unit-rows.py`, `Meta.boardRows`; a Commander's or Lost Brigade's unit its
   card), where it is, its stats and its state (`squadInfo`), then its symbols read one by one for a beginner (`rowLegend`; the boards' symbols in `glyph/`, cut by `tools/unit-rows.py` with OpenCV inpainting the printed numbers out of the hearts and price circles and writing each number back, `Meta.glyphNumbers`); a vehicle carrying Infantry has the boards' Transport icon on its token
