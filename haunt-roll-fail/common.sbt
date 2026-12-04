@@ -55,6 +55,7 @@ Compile / unmanagedSourceDirectories += baseDirectory.value / "pincer"
 Compile / unmanagedSourceDirectories += baseDirectory.value / "tactics"
 
 Compile / unmanagedSourceDirectories += baseDirectory.value / "cyclades"
+Compile / unmanagedSourceDirectories += baseDirectory.value / "cycladesle"
 
 libraryDependencies += "com.lihaoyi" %%% "fastparse" % "3.0.2"
 
