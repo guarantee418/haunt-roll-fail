@@ -334,9 +334,16 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         val seals = game.sealsOf(f)
 
-        val sealRow = Div(Icons.only("seal", "Royal Seals (" + game.sealsToWin + " win)") ~ (seals.num.hlb ~ ("/" + game.sealsToWin).txt) ~ " " ~ seals./(s => OnClick(s, Image("seal:" + s.image, styles.sealSmall, xlo.pointer))).merge)
+        // As Northgard's panels (2026-12-04, asked for): each number under its icon, in rows that don't wrap
+        def item(n : Elem, e : Elem) : Elem = (e.div ~ n.div).spn(styles.stackedItem)
+        def tap(x : Any, e : Elem) : Elem = OnClick(x, e.spn(xlo.pointer))
 
-        val hand = Div(Span(Icons.only("cards", "Cards in hand") ~ p.hand.num.hlb, styles.stat) ~ Span(Icons.only("trade", "Trade rate") ~ (game.rate(f) + ":1").hlb, styles.stat) ~ Span(Icons.only("war-card", "War cards left") ~ p.warCards.hlb, styles.stat))(styles.small)
+        // the seals held, against the number that wins; tapping it shows the seals, each tappable
+        val sealItem = tap(("seals", f), item(seals.num.hlb ~ ("/" + game.sealsToWin).txt, Icons.only("seal", "Royal Seals held (" + game.sealsToWin + " win)")))
+        val topRow = Div(sealItem ~
+            item(p.hand.num.hlb, Icons.only("cards", "Cards in hand")) ~
+            item((game.rate(f) + ":1").hlb, Icons.only("trade", "Trade rate")) ~
+            item(p.warCards.hlb, Icons.only("war-card", "War cards left")))(styles.panelLine)
 
         // swords, then the enemies in Gentleman's Wars; a flame, then those in Boar's Wars
         val wars = game.wars.%(w => w.declarer == f || w.target == f)
@@ -350,18 +357,29 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             }.some./(l => Icons.only(boar.?("boar").|("war"), boar.?("Boar's War").|("Gentleman's War")) ~ l.merge)
         }
 
-        val warRow = Div(warGroups.some./(_.join(" ")).|(Icons.only("peace", "At peace")))
+        val warRow = Div(warGroups.some./(_.join(" ")).|(Icons.only("peace", "At peace")))(styles.small)
 
         val units = game.units(f)
 
+        // the colonies and each kind of unit, the injured ones under the count
         val pieceRow = Div(
-            Span(Image("piece:colony-" + f.id, styles.piece) ~ game.colonyOf(f).num.hlb, styles.stat) ~
+            item(game.colonyOf(f).num.hlb, Image("piece:colony-" + f.id, styles.piece, "Colonies")) ~
             Kind.all./{ k =>
                 val l = units.%(_.kind == k)
                 val inj = l.count(game.isInjured)
-                Span(Image("piece:" + k.id + "-" + f.id, styles.piece) ~ l.num.hlb ~ (inj > 0).?((" (" + inj + " injured)").txt).|(Empty), styles.stat)
+                item(l.num.hlb ~ (inj > 0).?((" (" + inj + " hurt)").txt).|(Empty), Image("piece:" + k.id + "-" + f.id, styles.piece, k.name))
             }.merge
-        )(styles.row)
+        )(styles.panelLine)
+
+        // the resources in hand, a column each with the decks' icons from the game box, and the Maneuver cards; only the player
+        // looking at the screen sees its own counts, the others show "?" as their hands are hidden
+        val own = viewers.has(f) || game.isOver
+        def count(n : Int) : Elem = own.?((n > 0).?(n.hlb).|("0".spn(styles.ledgerNone))).|("?".hl)
+        val maneuvers = p.hand.%(_.is[Maneuver]).num
+        val ledger = (
+            Resource.all./(r => Hint(r.name, Image("die:" + r.id, styles.ledgerIcon, r.name)).div(styles.ledgerCell)).merge ~ Hint("Maneuver cards", Image("card:card-back", styles.ledgerCard, "Maneuver cards")).div(styles.ledgerCell) ~
+            Resource.all./(r => count(p.hand.count(_ == r)).div(styles.ledgerCell)).merge ~ count(maneuvers).div(styles.ledgerCell)
+        ).div(styles.ledger)
 
         val captured = p.captured.num
         // every prisoner, in its own color
@@ -370,11 +388,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         // Leaders and Lore: tapping either opens its card
         val lnlRow = (p.leader.any || p.lore.any).?(Div((p.leader.$./(l => OnClick(l, l.elem.spn(xlo.pointer)) : Elem) ++ p.lore.$./(l => OnClick(l, l.elem.spn(xlo.pointer)) : Elem)).join(" · "))(styles.small)).|(Empty)
 
-        // the viewer's own resources in hand, with the decks' icons from the game box (2026-12-04, asked for); others' hands stay hidden
-        val resRow = viewers.has(f).?(Div(Resource.all./(r => Span(Image("die:" + r.id, styles.die) ~ " " ~ p.hand.count(_ == r).hlb, styles.deck)).merge)(styles.small)).|(Empty)
-
-        // tapping the panel (but not a seal on it) opens the Player Reference
-        container.replace((title ~ lnlRow ~ sealRow ~ warRow ~ hand ~ resRow ~ pieceRow ~ capRow).div(xstyles.fillHeight).pointer.onClick.param("reference"), resources, onClick)
+        // tapping the panel (but not the seals or a card on it) opens the Player Reference
+        container.replace((title ~ topRow ~ pieceRow ~ ledger ~ warRow ~ lnlRow ~ capRow).div(xstyles.fillHeight).pointer.onClick.param("reference"), resources, onClick)
 
         if (f == game.current || game.highlightFaction.has(f)) {
             container.attach.parent.style.outline = "3px " + (f == game.current).?("solid").|("dashed") + " " + factionColor(f)
@@ -536,16 +551,26 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             showNotifications(game.factions)
 
         case "seals" =>
-            showOverlay(overlayScrollX(Div("Royal Seals".hlb) ~ Div("Eight of the fourteen win the game.") ~
+            showOverlay(overlayScrollX(Div("Royal Seals".hlb) ~ Div(game.sealsToWin.hl ~ " of the fourteen win the game.") ~
                 Seal.all./{ s =>
                     Div(OnClick(s, Image("seal:" + s.image, styles.sealImg, xlo.pointer)) ~ " " ~ s.elem ~ " " ~ game.seals.get(s)./(f => "held by " ~ f.elem).|("unclaimed".txt) ~ Break ~ SealText.of(s).spn(styles.small))
                 }.merge), onClick)
+
+        // a player's seals, from its panel: tapping one opens it
+        case ("seals", f : Faction) =>
+            val held = game.sealsOf(f)
+            showOverlay(overlayScrollX(Div(f.elem ~ " holds " ~ held.num.hlb ~ " of the " ~ game.sealsToWin.hl ~ " Royal Seals that win") ~
+                held.none.?(Div("No Royal Seals yet.")).|(Empty) ~
+                held./{ s =>
+                    Div(OnClick(s, Image("seal:" + s.image, styles.sealImg, xlo.pointer)) ~ " " ~ s.elem ~ Break ~ SealText.of(s).spn(styles.small))
+                }.merge ~
+                OnClick("seals", Div("All Royal Seals", xstyles.choice, xlo.pointer))), onClick)
 
         // touch screens have no tooltips: what every icon on the panels means (the Icons button)
         case "legend" =>
             def line(i : Elem, s : String) = Div(i ~ " " ~ s.txt)
             showOverlay(overlayScrollX(Div("Icons".hlb) ~ Div(
-                line(Icons("seal"), "Royal Seals held; eight win") ~
+                line(Icons("seal"), "Royal Seals held, against the number that wins (tap it for the seals)") ~
                 line(Icons("cards"), "Cards in hand") ~
                 line(Icons("trade"), "Cards paid for one in trade") ~
                 line(Icons("war-card"), "War cards left") ~

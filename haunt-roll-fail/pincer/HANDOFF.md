@@ -12,7 +12,11 @@ playtests; `RULES.md` has the rules as played and the open questions.
   injuries and revives, Counter-Actions, forts, annexation, building, recruiting, trade (and trading
   companies), war and peace, gifts and returning prisoners, the six Maneuver cards, the 14 Royal Seals
   with their bonuses and steals, surrender, and the 8-seal win.
-- Tapping a player panel (not a seal on it) opens the mod's Player Reference card (`card/reference.webp`, `"reference"` in
+- The player panels are laid out like Northgard's (2026-12-04, asked for): each number under its icon, a row of the Royal Seals held
+  against the number that wins (tapping it lists the player's seals, each tappable, `("seals", f)` in `onClick`), cards in hand, trade
+  rate and War cards, a row of colonies and units, then a grid of the six resources and the Maneuver cards in hand, counted for the
+  player looking at the screen (`viewers`) and "?" for the others (`ledger` in `factionStatus`, `ui.scala`). Display only.
+- Tapping a player panel (not the seals or a card on it) opens the mod's Player Reference card (`card/reference.webp`, `"reference"` in
   `onClick` in `ui.scala`), and the Build menu is a button per building with its cost, grayed out when it can't be paid for or has no spot, which opens
   that building's spots with Back and Cancel (`BuildKindAction`, `buildMenu` and `buildChoices` in `game.scala`; 2026-12-04, asked
   for; before, the costs were listed above every spot, `BuildCostInfoAction`, now unused). Soft steps only, so no game records change.

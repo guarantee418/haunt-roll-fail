@@ -73,6 +73,14 @@ package object elem {
         object cardIconOnly extends CustomStyle(height("1.6em"), vertical.align("middle"), margin.left("0.1em"), margin.right("0.25em"), filter("brightness(1.6)"))
         object legend extends CustomStyle(text.align("left"), padding("0.6ex"))
 
+        // the player panels as Northgard's: each number under its icon, and the resources in a small grid (2026-12-04)
+        object stackedItem extends CustomStyle(display("inline-block"), text.align("center"), vertical.align("top"), margin.left("0.5ex"), margin.right("0.5ex"))
+        object panelLine extends CustomStyle(white.space("nowrap"))
+        object ledger extends CustomStyle(display("grid"), SimpleCSSRule("grid-template-columns", "repeat(7, auto)"), SimpleCSSRule("width", "max-content"), margin.left("auto"), margin.right("auto"), margin.top("0.3ex"), margin.bottom("0.3ex"), white.space("nowrap"), SimpleCSSRule("border-top", "1px solid rgba(255, 255, 255, 0.3)"), SimpleCSSRule("border-left", "1px solid rgba(255, 255, 255, 0.3)"))
+        object ledgerCell extends CustomStyle(padding("0.1ex 0.4ex"), display("flex"), SimpleCSSRule("align-items", "center"), SimpleCSSRule("justify-content", "center"), SimpleCSSRule("border-right", "1px solid rgba(255, 255, 255, 0.3)"), SimpleCSSRule("border-bottom", "1px solid rgba(255, 255, 255, 0.3)"))
+        object ledgerIcon extends CustomStyle(width("3.2ex"), vertical.align("middle"))
+        object ledgerCard extends CustomStyle(height("3.2ex"), vertical.align("middle"), filter("brightness(1.6)"))
+        object ledgerNone extends CustomStyle(opacity("0.35"))
         object row extends CustomStyle(font.size("90%"))
         object small extends CustomStyle(font.size("85%"))
 
