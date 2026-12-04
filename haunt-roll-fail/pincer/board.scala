@@ -37,6 +37,8 @@ object Terrain {
 case class Hex(c : Int, r : Int) extends Record with Elementary {
     def name = ('A' + c).toChar.toString + (r + 1)
     def elem = name.styled(styles.hex)
+    // in the choices, with the hex's resource (2026-12-04, asked for: "don't just give the hex number")
+    def full : Elem = (elem ~ " " ~ Board.terrain(this).resource.elem).spn(xlo.nowrap)
     def q = c - (r + (r & 1)) / 2
 }
 
