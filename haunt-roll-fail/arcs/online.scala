@@ -1,0 +1,117 @@
+package arcs
+//
+//
+//
+//
+import hrf.colmat._
+//
+//
+//
+//
+
+import hrf.meta._
+import hrf.options._
+import hrf.elem._
+
+// THE SITE'S ONLINE FEATURES FOR ARCS (2026-12-05, asked for: "set up arcs on Discord like every other game"), after Pincer's and
+// Company of Heroes': ranked or unranked games and the rankings (Meta.ranking, rankSides, rankSeat), why a seat is asked for its Discord
+// turn ping (TurnReasons) and the Agitator's jests (Jests, good-game/Heckler.scala). Display and reporting only: no game records change.
+
+// RANKED OR UNRANKED: offered only online (startSetup in hrf.scala); an unranked game counts in the stats, not in the ratings
+trait RankingOption extends RankingChoice with OneOfGroup {
+    val group = "Ranking".txt
+    override def fold = |("Ranking")
+}
+
+case object RankedGame extends RankingOption {
+    val ranked = true
+    def valueOn = "Ranked".hlb
+    override val explain = $(
+        "Counts toward the Elo ratings and the color and turn order stats, when every seat is a person (a game with a bot never counts).",
+    )
+}
+
+case object UnrankedGame extends RankingOption {
+    val ranked = false
+    def valueOn = "Unranked".hlb
+    override val explain = $(
+        "Doesn't count toward the Elo ratings or win rates; the color and turn order stats still count it.",
+    )
+}
+
+object RankingOption {
+    val all : $[RankingOption] = $(RankedGame, UnrankedGame)
+}
+
+object Online {
+    // every player is a side of their own; the score is the Power
+    def rankSides(game : Game, winners : $[Any]) : $[($[Faction], Boolean)] = game.setup./(f => $(f) -> winners.contains(f))
+
+    def rankSeat(game : Game, f : Faction) : |[RankingSeat] = {
+        implicit val g = game
+        game.setup.has(f).?(RankingSeat(f.name, game.seating.indexOf(f) + 1, game.setup.num, |(f.power.toString)))
+    }
+
+    def rankFan(game : Game) : Boolean = game.options.has(UnrankedGame)
+}
+
+// WHY A SEAT IS ASKED, for its Discord turn ping (good-game/TurnPings.scala, reasonOf): "<tag>/<color>", and "/<other color>" for a
+// battle on another's turn; from the choices offered, the same on every client
+object TurnReasons {
+    def of(game : Game, f : Faction, actions : $[Any]) : String = {
+        val names = actions./~{ case p : Product => |(p.productPrefix) ; case _ => None }
+        def has(prefixes : String*) = names.exists(n => prefixes.exists(n.startsWith))
+        val others = actions./~{
+            case p : Product => p.productIterator.$./~{
+                case e : Faction => $(e)
+                case _ => $
+            }
+            case _ => $
+        }.distinct.but(f)
+
+        val current = game.current.has(f)
+
+        val tag =
+            if (has("ChooseFate", "LeaderFactionSetup", "AssignLeader", "DraftNext", "LostVaultsLeader", "FateSetup", "FatedSetup")) "setup"
+            else if (has("AssignHits") && current.not) "defend"
+            else if (has("Negotiat", "Negotiate")) "summit"
+            else if (has("RegentConsent")) "consent"
+            else if (has("ChooseEdicts", "ChooseCrises", "ChooseEvent")) "council"
+            else if (has("DiscardResourcesMain", "DiscardGuildCardsMain", "ReorderResources")) "discard"
+            else if (has("LeadAction")) "lead"
+            else if (has("SurpassAction", "CopyAction", "PivotAction", "MirrorAction")) "follow"
+            else if (current) "turn"
+            else "asked"
+
+        val versus = $("defend").has(tag).??(others.single./("/" + _.short).|(""))
+        tag + "/" + f.short + versus
+    }
+}
+
+// THE AGITATOR'S JESTS (good-game/Heckler.scala): what happens to a player, noted as it plays out and numbered in order, so every client
+// numbers them alike; the clients send the last few with their turn reports (Meta.jests), the server takes each number once.
+// "<tag>/<victim>/<other>/<what>":
+//   fleet      the victim's last ships in a system were destroyed by the other (the what the system)
+//   city       the victim's city was destroyed by the other (the what the system)
+//   outrage    the victim provoked a new outrage (the what the resource)
+//   tyrant     the victim declared Tyrant holding no captives
+//   lowlead    the victim led with a 1
+object Jests {
+    def note(game : Game, tag : String, victim : Faction, other : |[Faction], what : String) {
+        if (other.has(victim).not) {
+            val e = tag + "/" + victim.short + "/" + other./(_.short).|("") + "/" + what.replace('/', ' ')
+            if (game.jests.lastOption.has(e).not)
+                game.jests :+= e
+        }
+    }
+
+    def report(game : Game, seat : Faction => String) : $[String] = {
+        val all = game.jests
+        all.zipWithIndex.drop(all.num - 12)./~ { case (e, i) =>
+            e.split('/').toList match {
+                case tag :: v :: rest => game.setup.find(_.short == v)./(f => seat(f)).%(_.nonEmpty)./(s => (i + 1) + ":" + (tag :: s :: rest).mkString("/"))
+                case _ => None
+            }
+        }
+    }
+}

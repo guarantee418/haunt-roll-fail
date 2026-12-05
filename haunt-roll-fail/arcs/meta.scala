@@ -401,7 +401,23 @@ object Meta extends CommonMeta {
         $(Setup4PMixUp1, Setup4PMixUp2) ++
         $(Setup5PMixUp1, Setup5PMixUp2, Setup5PFrontiers, Setup5PExtension, Setup5PEmpires) ++
         $(RandomPlayerOrder, RandomizePlanetResources, RandomizeStartingSystems) ++
+        RankingOption.all ++
         hiddenOptions
+
+    // a setup card for the player count and a random player order, and ranked (offered only online, online.scala); the Discord LFG
+    // games (good-game/Lfg.scala, /arcs; 2026-12-05) start from these
+    override def defaultsFor(n : Int, l : $[F]) : $[O] = {
+        val card : $[O] = n match {
+            case 3 => $(Setup3PMixUp)
+            case 4 => $(Setup4PMixUp1)
+            case 5 => $(Setup5PMixUp1)
+            case _ => $
+        }
+        card ++ $(RandomPlayerOrder, RankedGame)
+    }
+
+    override def lfgPlayers = $(3, 4, 5)
+    override def lfgOptions : $[O] = $(RandomPlayerOrder, RankedGame)
 
     override def validateFactionSeatingOptions(factions : $[Faction], options : $[O]) = None ||
         (options.of[SetupCardOption].none).?(ErrorResult("Select a Setup Card")) |
@@ -440,9 +456,10 @@ object MetaBR extends CommonMeta {
         $(UpdatedCampaignCards, OriginalCampaignCards) ++
         development.$(SetupActTwo) ++
         $(RandomPlayerOrder, RandomizePlanetResources) ++
+        RankingOption.all ++
         development.$(DebugInterface)
 
-    override def defaultsFor(n : Int, l : $[F]) = $(FullCampaign, UpdatedCampaignCards, RandomPlayerOrder)
+    override def defaultsFor(n : Int, l : $[F]) = $(FullCampaign, UpdatedCampaignCards, RandomPlayerOrder, RankedGame)
 
     override val quickOptions = Map(
         FullCampaign -> 1,
@@ -548,6 +565,19 @@ trait CommonMeta extends MetaGame {
 
     def factionName(f : Faction) = f.name
     def factionElem(f : Faction) = f.name.styled(f)
+
+    // Rankings, turn ping reasons and the Agitator's jests (online.scala; 2026-12-05): one ladder for the base game and the campaign,
+    // each player a side, the Power the score; the games list shows each player's color
+    override def ranking = |("arcs")
+    override def rankingSides(g : G, winners : $[Any]) = Online.rankSides(g, winners)
+    override def rankingSeat(g : G, f : F) = Online.rankSeat(g, f)
+    override def rankingFan(g : G) = Online.rankFan(g)
+    override def overview(g : G) = g.seating./~(f => glyph(f))
+    override def turnReason(g : G, f : Any, actions : $[Any]) : String = f match {
+        case f : Faction => TurnReasons.of(g, f, actions)
+        case _ => ""
+    }
+    override def jests(g : G) = Jests.report(g, f => turnSeat(g, f))
 
     override def glyph(g : G) : |[String] = g.current./(_.style + "-glyph")
     override def glyph(f : F) : |[String] = |(f.style + "-glyph")

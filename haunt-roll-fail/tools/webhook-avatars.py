@@ -18,6 +18,10 @@
 #   dispatch-rider-cavalry.png  Pincer's Dispatch Rider (announcements): the same card's cavalry officer with his sabre raised
 #   drummer-boy.png        Pincer's "Drum and Fife" (2026-12-02, asked for in place of drum-and-fife.png, to match those two): a
 #                          drummer boy cut from a "Colonial Drummer Boy" poster the owner sent (tools/sources/drummer-boy.webp)
+#   arcs-quartermaster.png Arcs' turn pings (2026-12-05, the owner's pick): the Quartermaster leader card's pair
+#                          (webp2/arcs/images/leader/leader16.webp)
+#   arcs-archivist.png     Arcs' announcements: the Archivist leader card's (leader09.webp)
+#   heckler-arcs.png       the Agitator, Arcs' Roast Me heckler: the Agitator leader card's (leader15.webp)
 # Run from the repository root: python3 haunt-roll-fail/tools/webhook-avatars.py
 import math
 import os
@@ -167,9 +171,18 @@ def pincer():
     portrait("haunt-roll-fail/tools/sources/drummer-boy.webp", (0, 0, 440, 440), ((32, 52, 104), (20, 34, 70)), "drummer-boy.png")
 
 
+def arcs():
+    l = "haunt-roll-fail/webp2/arcs/images/leader/"
+    space = ((34, 30, 30), (20, 18, 18))
+    portrait(l + "leader16.webp", (150, 170, 710, 730), space, "arcs-quartermaster.png")
+    portrait(l + "leader09.webp", (220, 165, 700, 645), space, "arcs-archivist.png")
+    portrait(l + "leader15.webp", (220, 165, 700, 645), space, "heckler-arcs.png")
+
+
 drum()
 radio()
 major()
 sergeant()
 cyclades()
 pincer()
+arcs()
