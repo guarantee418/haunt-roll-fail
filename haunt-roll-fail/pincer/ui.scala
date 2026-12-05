@@ -458,6 +458,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
         // the colonies and each kind of unit, the injured ones under the count
         val pieceRow = Div(
             item(game.colonyOf(f).num.hlb, Image("piece:colony-" + f.id, styles.piece, "Colonies")) ~
+            // the Embassy module's Ambassadors, between the colonies and the units (2026-12-05, asked for): those at court, the
+            // supply in the hint
+            game.court.?(Hint("Ambassadors: " + game.allEnvoys.count(_.faction == f) + " at court, " + game.supply(f, Ambassador).num + " in the supply",
+                item(game.allEnvoys.count(_.faction == f).hlb, Image("piece:ambassador-" + f.id, styles.piece, "Ambassadors"))) : Elem).|(Empty) ~
             Kind.all./{ k =>
                 val l = units.%(_.kind == k)
                 val inj = l.count(game.isInjured)
@@ -494,10 +498,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
         // Leaders and Lore: tapping either opens its card
         val lnlRow = (p.leader.any || p.lore.any).?(Div((p.leader.$./(l => OnClick(l, l.elem.spn(xlo.pointer)) : Elem) ++ p.lore.$./(l => OnClick(l, l.elem.spn(xlo.pointer)) : Elem)).join(" · "))(styles.small)).|(Empty)
 
-        // the Embassy module's Court: ambassadors in the supply and at court, the Charters secured (tapping one opens it)
-        val courtRow = game.court.?(Div(
-            Hint("Ambassadors: " + game.supply(f, Ambassador).num + " in the supply, " + game.allEnvoys.count(_.faction == f) + " at court",
-                item(game.supply(f, Ambassador).num.hlb ~ ("+" + game.allEnvoys.count(_.faction == f)).txt, Image("piece:ambassador-" + f.id, styles.piece, "Ambassadors"))) ~
+        // the Embassy module's Court: the Charters secured (tapping one opens it)
+        val courtRow = (game.court && game.chartersOf(f).any).?(Div(
             game.chartersOf(f)./(c => OnClick(c, (" " ~ c.elem ~ game.holds(f, c).not.?(" (vacant)".spn(styles.small)).|(Empty)).spn(xlo.pointer)) : Elem).merge
         )(styles.small)).|(Empty)
 
