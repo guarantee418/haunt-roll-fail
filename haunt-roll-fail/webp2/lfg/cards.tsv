@@ -326,50 +326,84 @@ nort	card	Wood Trader	Achievement	webp2/nort/images/card/achievement/wood-trader
 nort	card	Woodcutters	Development	webp2/nort/images/card/dev/woodcutters.webp
 nort	card	Woodland Bounty	Raid	webp2/nort/images/card/raid/woodland-bounty.webp
 nort	creature	Wyvern	Creature, card 1	webp2/nort/images/card/creature/wyvern-1.webp
+pincer	card	Admiralty Prize Court	Charter, The Court	webp2/pincer/images/court/prize-court.webp
 pincer	card	Ambush	Maneuver, Lumber deck	webp2/pincer/images/card/ambush.webp
 pincer	lore	Amsterdam Wisselbank	Lore, Leaders and Lore	webp2/pincer/images/lore/wisselbank.webp
 pincer	seal	Black Powder Volley	Royal Seal, Badge	webp2/pincer/images/seal/black-powder-volley.webp
+pincer	unit	Blue Ambassador	Ambassador, The Court	webp2/pincer/images/piece/ambassador-blue.webp
+pincer	card	Board of Ordnance	Charter, The Court	webp2/pincer/images/court/board-of-ordnance.webp
 pincer	card	Broadside	Maneuver, Fish deck	webp2/pincer/images/card/broadside.webp
+pincer	seal	Cabinet Noir	Royal Seal, The Court	webp2/pincer/images/seal/cabinet-noir.webp
 pincer	lore	Coehoorn Mortar	Lore, Leaders and Lore	webp2/pincer/images/lore/coehoorn.webp
 pincer	seal	Colonial Equine	Royal Seal, Company	webp2/pincer/images/seal/colonial-equine.webp
 pincer	seal	Crossroads Guild	Royal Seal, Society	webp2/pincer/images/seal/crossroads-guild.webp
 pincer	seal	Crown & Chisel	Royal Seal, Company	webp2/pincer/images/seal/crown-and-chisel.webp
+pincer	card	Customs House	Charter, The Court	webp2/pincer/images/court/customs-house.webp
+pincer	card	Defection	Intrigue, The Court	webp2/pincer/images/court/defection.webp
+pincer	card	Embargo	Charter, The Court	webp2/pincer/images/court/embargo.webp
 pincer	card	Fish	Resource card	webp2/pincer/images/card/fish.webp
 pincer	lore	Flintlock Musket	Lore, Leaders and Lore	webp2/pincer/images/lore/flintlock.webp
+pincer	card	Forged Letters	Intrigue, The Court	webp2/pincer/images/court/forged-letters.webp
 pincer	card	Fortify	Maneuver, Mustang deck	webp2/pincer/images/card/fortify.webp
 pincer	seal	Founder's Oath Society	Royal Seal, Society	webp2/pincer/images/seal/founders-oath.webp
 pincer	leader	George Wade	Leader, Leaders and Lore	webp2/pincer/images/leader/wade.webp
+pincer	leader	George Wade (Embassy)	Leader, Embassy module	webp2/pincer/images/leader/wade-embassy.webp
 pincer	seal	Golden Grain	Royal Seal, Company	webp2/pincer/images/seal/golden-grain.webp
+pincer	unit	Green Ambassador	Ambassador, The Court	webp2/pincer/images/piece/ambassador-green.webp
 pincer	leader	Gustavus Adolphus	Leader, Leaders and Lore	webp2/pincer/images/leader/gustavus.webp
+pincer	leader	Gustavus Adolphus (Embassy)	Leader, Embassy module	webp2/pincer/images/leader/gustavus-embassy.webp
 pincer	lore	Harrison's Chronometer	Lore, Leaders and Lore	webp2/pincer/images/lore/chronometer.webp
+pincer	card	Hessian Subsidy Treaty	Charter, The Court	webp2/pincer/images/court/hessian-subsidy.webp
 pincer	card	Hideout	Maneuver, Iron deck	webp2/pincer/images/card/hideout.webp
+pincer	card	Intelligencers	Charter, The Court	webp2/pincer/images/court/intelligencers.webp
 pincer	card	Iron	Resource card	webp2/pincer/images/card/iron.webp
 pincer	seal	Iron Mark	Royal Seal, Company	webp2/pincer/images/seal/iron-mark.webp
 pincer	leader	Jean-Baptiste Colbert	Leader, Leaders and Lore	webp2/pincer/images/leader/colbert.webp
+pincer	leader	Jean-Baptiste Colbert (Embassy)	Leader, Embassy module	webp2/pincer/images/leader/colbert-embassy.webp
+pincer	card	Land Grant	Intrigue, The Court	webp2/pincer/images/court/land-grant.webp
+pincer	card	Letters of Marque	Charter, The Court	webp2/pincer/images/court/letters-of-marque.webp
 pincer	lore	Lloyd's Coffee House	Lore, Leaders and Lore	webp2/pincer/images/lore/lloyds.webp
 pincer	leader	Lord Charles Hay	Leader, Leaders and Lore	webp2/pincer/images/leader/hay.webp
+pincer	leader	Lord Charles Hay (Embassy)	Leader, Embassy module	webp2/pincer/images/leader/hay-embassy.webp
 pincer	card	Lumber	Resource card	webp2/pincer/images/card/lumber.webp
 pincer	seal	Maritime Exchange Guild	Royal Seal, Society	webp2/pincer/images/seal/maritime-exchange.webp
 pincer	leader	Michiel de Ruyter	Leader, Leaders and Lore	webp2/pincer/images/leader/de-ruyter.webp
+pincer	leader	Michiel de Ruyter (Embassy)	Leader, Embassy module	webp2/pincer/images/leader/de-ruyter-embassy.webp
 pincer	seal	Mounted Vanguard	Royal Seal, Badge	webp2/pincer/images/seal/mounted-vanguard.webp
 pincer	card	Mustang	Resource card	webp2/pincer/images/card/mustang.webp
+pincer	card	Muster in the Fields	Intrigue, The Court	webp2/pincer/images/court/muster.webp
 pincer	seal	Naval Supremacy	Royal Seal, Badge	webp2/pincer/images/seal/naval-supremacy.webp
 pincer	seal	Neptune's Bounty	Royal Seal, Company	webp2/pincer/images/seal/neptunes-bounty.webp
 pincer	seal	Northern Axe	Royal Seal, Company	webp2/pincer/images/seal/northern-axe.webp
 pincer	card	Outflank	Maneuver, Stone deck	webp2/pincer/images/card/outflank.webp
 pincer	lore	Peace of Westphalia	Lore, Leaders and Lore	webp2/pincer/images/lore/westphalia.webp
+pincer	lore	Peace of Westphalia (Embassy)	Lore, Embassy module	webp2/pincer/images/lore/westphalia-embassy.webp
 pincer	card	Player Reference	Reference card	webp2/pincer/images/card/reference.webp
+pincer	card	Press Gang	Intrigue, The Court	webp2/pincer/images/court/press-gang.webp
 pincer	leader	Prince Rupert of the Rhine	Leader, Leaders and Lore	webp2/pincer/images/leader/rupert.webp
+pincer	leader	Prince Rupert of the Rhine (Embassy)	Leader, Embassy module	webp2/pincer/images/leader/rupert-embassy.webp
+pincer	card	Prisoner Exchange	Intrigue, The Court	webp2/pincer/images/court/prisoner-exchange.webp
+pincer	card	Proprietary Charter	Charter, The Court	webp2/pincer/images/court/proprietary-charter.webp
+pincer	unit	Red Ambassador	Ambassador, The Court	webp2/pincer/images/piece/ambassador-red.webp
+pincer	card	Remount	Intrigue, The Court	webp2/pincer/images/court/remount.webp
+pincer	card	Remount Depots	Charter, The Court	webp2/pincer/images/court/remount-depots.webp
+pincer	card	Requisition	Intrigue, The Court	webp2/pincer/images/court/requisition.webp
 pincer	card	Retreat	Maneuver, Wheat deck	webp2/pincer/images/card/retreat.webp
+pincer	card	Royal Engineers	Charter, The Court	webp2/pincer/images/court/royal-engineers.webp
 pincer	seal	Royal Musket Badge	Royal Seal, Badge	webp2/pincer/images/seal/royal-musket.webp
 pincer	leader	Samuel de Champlain	Leader, Leaders and Lore	webp2/pincer/images/leader/champlain.webp
+pincer	leader	Samuel de Champlain (Embassy)	Leader, Embassy module	webp2/pincer/images/leader/champlain-embassy.webp
+pincer	card	Secret Treaty	Intrigue, The Court	webp2/pincer/images/court/secret-treaty.webp
 pincer	card	Stone	Resource card	webp2/pincer/images/card/stone.webp
 pincer	seal	Stonewall Society	Royal Seal, Society	webp2/pincer/images/seal/stonewall-society.webp
 pincer	lore	Tull's Seed Drill	Lore, Leaders and Lore	webp2/pincer/images/lore/seed-drill.webp
 pincer	lore	Turnpike Trust	Lore, Leaders and Lore	webp2/pincer/images/lore/turnpike.webp
 pincer	leader	Vauban	Leader, Leaders and Lore	webp2/pincer/images/leader/vauban.webp
+pincer	leader	Vauban (Embassy)	Leader, Embassy module	webp2/pincer/images/leader/vauban-embassy.webp
 pincer	card	Victory	Map to Victory sheet	webp2/pincer/images/card/victory.webp
+pincer	card	Victualling Board	Charter, The Court	webp2/pincer/images/court/victualling-board.webp
 pincer	card	Wheat	Resource card	webp2/pincer/images/card/wheat.webp
+pincer	unit	Yellow Ambassador	Ambassador, The Court	webp2/pincer/images/piece/ambassador-yellow.webp
 root	card	A Visit to Friends	Dark Deck	webp2/root/images/card/dark/dark-a-visit-to-friends.webp
 root	card	A Visit to Friends	Frankendeck	webp2/root/images/card/franken/franken-a-visit-to-friends.webp
 root	card	A Visit to Friends	Might and Right	webp2/root/images/card/deck/a-visit-to-friends.webp
