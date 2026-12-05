@@ -66,7 +66,7 @@ object BattleExpansion extends Expansion {
             val forces = systems.%(s => f.at(s).ships.any)
 
             Ask(f).group(f, "battles", x, effect./("with" -> _), "in")
-                .some(forces)(s => f.rivals.%(_.present(s)).some./(l => BattleSystemAction(f, x, effect, s, $($), l, then).as(s, "|", l)))
+                .some(forces)(s => (f.rivals.%(_.present(s)) ++ Vaults.defending(s).any.$(Free)).some./(l => BattleSystemAction(f, x, effect, s, $($), l, then).as(s, "|", l)))
                 .group(" ")
                 .skipIf(skip)(then)
                 .cancelIf(cancel)
@@ -377,7 +377,7 @@ object BattleExpansion extends Expansion {
             val u = allies.has(Empire).$(ImperialBattle) ++ f.rivals.%(_.fates.has(Judge)).exists(allies.has).$(ChosenBattle) ++ used
 
             AssignHitsAction(f, s, e, f, attackers, sd + ic, 0, 0, None, used,
-                AssignHitsAction(f, s, f, e, e.at(s) ++ campaign.??((e.regent && allies.has(Empire).not).??(Empire.at(s).ships)), hs, bb, rd, None, u,
+                AssignHitsAction(f, s, f, e, e.at(s) ++ campaign.??((e.regent && allies.has(Empire).not).??(Empire.at(s).ships)) ++ Vaults.joining(e, s), hs, bb, rd, None, u,
                     HarmAction(f, e, s,
                         BattleRaidAction(f, s, e, rd, u,
                             PostBattleAction(f, s, e, used, then)))))
@@ -586,6 +586,9 @@ object BattleExpansion extends Expansion {
                     game.unslotted :-= u
 
                 if (u.faction == f)
+                    u --> default
+                else
+                if (u.faction == Free && game.vaults)
                     u --> default
                 else
                 if (f == Free)

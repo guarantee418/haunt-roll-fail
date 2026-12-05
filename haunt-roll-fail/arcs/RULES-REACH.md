@@ -69,7 +69,8 @@ These are the cases where the cards leave room for interpretation.
 - The Void is one hub system. Its controller is the player who rules the first covered planet.
 - Lost Vaults:
   - A Vault is a Free city, which players can tax when they rule its system.
-  - Vaults don't yet join a player's defending pieces in battle; the card says they can be the defender.
+  - A Vault can be the defender: a player with ships in its system can battle it, like a Free city in the campaign (raiding it takes one resource of the system). Destroying it provokes Outrage, as destroying any city does, and it goes back to the Free supply, not to the attacker's trophies.
+  - When a player who controls a Vault's system is battled there, the Vault is one of the defender's pieces: the defender can assign building hits to it.
 
 ### Art
 

@@ -155,6 +155,13 @@ case class UnearthRolledAction(self : Faction, s : System, u : Figure, random : 
 object Vaults {
     def leaderPool = Leaders.all ++ Leaders.reach
 
+    // Lost Vaults: "In battle, Vaults can be the defender and add to a player's defending pieces."
+    // The campaign already lets Free cities be battled.
+    def defending(s : System)(implicit game : Game) : $[Figure] = (game.vaults && campaign.not).??(Free.at(s).cities)
+
+    // A Vault joins the defending player's pieces when that player controls its system, as players control the Vaults they tax.
+    def joining(e : Color, s : System)(implicit game : Game) : $[Figure] = (game.vaults && e.as[Faction].?(_.rules(s))).??(Free.at(s).cities)
+
     def seized(f : Faction, then : ForcedAction)(implicit builder : ActionCollector, game : Game) {
         f.loyal.of[ArtifactCard].%(_.effect == VoidKey).foreach { c =>
             + VoidKeyAction(f, c, then).as("Damage all ships")(VoidKey)
