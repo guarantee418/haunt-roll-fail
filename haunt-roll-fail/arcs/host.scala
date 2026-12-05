@@ -84,7 +84,7 @@ trait CampaignHost extends hrf.host.BaseHost {
     type W = Fate
 
     def factions = $(Red, White, Blue, Yellow)
-    def subjects = Fates.act1 // ++ Fates.act2 ++ Fates.act3
+    def subjects = Fates.act1 ++ sys.env.contains("ARCS_FULL").??(Fates.act2 ++ Fates.act3)
 
     def nameWinner(w : Fate) = w.name
 
@@ -103,17 +103,20 @@ trait CampaignHost extends hrf.host.BaseHost {
         def allSeatings(factions : $[Faction]) = factions.permutations.$
         def randomSeating(factions : $[Faction]) = allSeatings(factions).shuffle.head
 
-        val base = allSeatings(factions)./(l => () => new G(l, $(
-            // NoFate,
-            HostTest,
-            Act1Only,
+        // ARCS_FULL=1: the whole campaign, all three acts; ARCS_GAMES: how many games
+        val acts = sys.env.contains("ARCS_FULL").?($(FullCampaign)).|($(HostTest, Act1Only))
+
+        val base = allSeatings(factions).shuffle.take(sys.env.get("ARCS_GAMES")./(_.toInt).|(24))./(l => () => new G(l, $(
             RandomPlayerOrder,
-        )))
+        ) ++ acts))
 
         base
     }
 
 }
 
+// sbt "runMain arcs.Host" with ARCS_FULL, ARCS_GAMES and ARCS_ECHO: bot games of the campaign
 object Host extends CampaignHost {
+    if (sys.env.contains("ARCS_ECHO"))
+        GameEcho.out = s => println("LOG " + s)
 }

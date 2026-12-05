@@ -205,12 +205,22 @@ case object TheVoid extends ReachFeatureOption { val valueOn = "The Void".hh }
 
 trait CampaignOption extends GameOption
 
-trait CampaignModeOption extends CampaignOption with ImportantOption {
+trait CampaignModeOption extends CampaignOption with ImportantOption with OneOfGroup {
     val group = "Campaign Mode".hh
     override def blocked(all : $[BaseOption]) = all.of[LeadersAndLoreOption]./($(_))
 }
 
-case object NoFate extends CampaignModeOption with ToggleOption {
+// The whole campaign: three acts, an Intermission after the first two, as the rulebook plays it
+case object FullCampaign extends CampaignModeOption {
+    val valueOn = "Full Campaign".hlb
+
+    override val explain = $(
+        ("Three acts, with an " ~ "Intermission".styled(styles.title)(styles.intermission) ~ " after the first two.").& ~ " " ~
+        ("A player who completed their fate may keep it or take a new one; a player who failed draws two new fates.").&
+    )
+}
+
+case object NoFate extends CampaignModeOption {
     val valueOn = "No Fate".hlb
 
     override val explain = $(
@@ -218,8 +228,12 @@ case object NoFate extends CampaignModeOption with ToggleOption {
     )
 }
 
-case object Act1Only extends CampaignModeOption with ToggleOption {
+case object Act1Only extends CampaignModeOption {
     val valueOn = "Act I Only".hlb
+
+    override val explain = $(
+        ("The first act alone, scored at its end.").&
+    )
 }
 
 
@@ -393,28 +407,25 @@ object MetaBR extends CommonMeta {
     def development = hrf.HRF.version.startsWith("test")
 
     override val name = "arcs-br"
-    override val label = "Arcs: The Blighted Reach " + development.?("(No Fate Mode)").|("(Act I Only)")
+    override val label = "Arcs: The Blighted Reach"
     override val path = Meta.path
 
-    override val hiddenOptions = development.not.$(Act1Only)
-
-    override def mandatoryFor(n : Int, l : $[F]) = development.not.$(Act1Only)
-
+    // FullCampaign, Act1Only (once the only mode outside test builds) or NoFate
     override lazy val options =
-        development.$(NoFate) ++
+        $(FullCampaign, Act1Only, NoFate) ++
         development.$(SetupActTwo) ++
         $(RandomPlayerOrder, RandomizePlanetResources) ++
-        development.$(DebugInterface) ++
-        hiddenOptions
+        development.$(DebugInterface)
+
+    override def defaultsFor(n : Int, l : $[F]) = $(FullCampaign, RandomPlayerOrder)
 
     override val quickOptions = Map(
-        NoFate -> development.??(1),
-        Act1Only -> development.not.??(1),
+        FullCampaign -> 1,
         RandomPlayerOrder -> 1,
     )
 
     override def validateFactionSeatingOptions(factions : $[Faction], options : $[O]) = None ||
-        (options.of[CampaignModeOption].none && development).?(ErrorResult("Select a campaign option")) ||
+        options.of[CampaignModeOption].none.?(ErrorResult("Select a campaign mode")) ||
         (factions.num > 4).?(ErrorResult("Max four factions in the campaign")) |
         validateFactionCombination(factions)
 

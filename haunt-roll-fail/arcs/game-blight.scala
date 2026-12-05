@@ -315,6 +315,7 @@ case class DistributeWeaponsAction(self : Faction, l : $[Faction], then : Forced
 case class FateInitAction(f : Faction, fate : Fate, act : Int, then : ForcedAction) extends ForcedAction
 case class FateSetupInitAction(f : Faction, fate : Fate, act : Int, then : ForcedAction) extends ForcedAction
 case object IntermissionAction extends ForcedAction
+case object ActOneOverAction extends ForcedAction
 case class FateFailAction(f : Faction, fate : Fate, act : Int, then : ForcedAction) extends ForcedAction
 case class FateDoneAction(f : Faction, fate : Fate, act : Int, then : ForcedAction) extends ForcedAction
 case class FateSetupFailAction(f : Faction, fate : Fate, act : Int, then : ForcedAction) extends ForcedAction
@@ -982,20 +983,15 @@ object BlightExpansion extends Expansion {
 
                 implicit val convert = (x : Fate) => x.img
 
+                // every player sees the report and their fate, and any of them starts the next act
+                // (it was "under development" outside test builds until 2026-12-05)
+                val next = "Act " + game.act.times("I").join("")
+
                 MultiAsk(factions./(f =>
-                    YYSelectObjectsAction(f, f.fates)
-                        .withGroup("Choose Fate")
-                        .withRule(_ => false)
-                        .withExtras(
-                            Info("Thank you for playing.".&.hl ~ " " ~ ("Act " + game.act.times("I").join("") + " is currently under development.").&.hl),
-                            OnClickInfo(report)("Intermission Report".hl.styled(styles.title)),
-                            // DeadlockAction(f, NoMessage,
-                            //     ArcsBlightedReachGameOverAction(hrf.HRF.version, game.seating, game.options, factions.maxBy(_.power), false, 3, factions./(f => f -> f.power).to(ListMap), factions./(f => f -> f.past).to(ListMap))
-                            // ),
-                            NewActSetupAction.as("Get on with it!".hlb)(" ").!(MetaBR.development.not),
-                            HiddenOkAction,
-                        )
-                        .ask
+                    Ask(f).group(f, "plays", f.fates.only, "in", next.hl)
+                        .add(Info(f.fates.only.img))
+                        .add(OnClickInfo(report)("Intermission Report".hl.styled(styles.title)))
+                        .add(NewActSetupAction.as(("Begin " + next).hlb)(" "))
                 ))
             }
 
@@ -2106,7 +2102,13 @@ object BlightExpansion extends Expansion {
 
             game.current = None
 
-            factions.reverse.foldLeft(IntermissionClearCourtAction : ForcedAction)((q, f) => FateResolveAction(f, q))
+            factions.reverse.foldLeft(options.has(Act1Only).?(ActOneOverAction).|(IntermissionClearCourtAction) : ForcedAction)((q, f) => FateResolveAction(f, q))
+
+        // Act I Only: the game ends after the first act's fates are resolved, the most Power winning, ties to the earliest in turn order
+        case ActOneOverAction =>
+            val winner = factions.%(_.power == factions./(_.power).max).starting.get
+
+            Milestone(ArcsBlightedReachGameOverAction(hrf.HRF.version, game.seating, game.options, winner, false, game.chapter, factions./(f => f -> f.power).to(ListMap), factions./(f => f -> f.past).to(ListMap)))
 
         case FateResolveAction(f, then) =>
             val fate = f.fates.only
