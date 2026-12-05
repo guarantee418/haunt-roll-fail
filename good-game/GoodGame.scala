@@ -165,19 +165,12 @@ object GoodGame {
 
         def index = readFile(directory + "/index.html")
 
-        // the description in index.html's head (meta description and og:description), taken out of game links with the title
-        val siteDescription = "Board games to play here online with friends, against bots, or around one device."
-
         // Game links (player and spectator) have no page title or og:title, so
         // chat apps like Discord show no "Chronicles" preview card under each
         // shared link. The client sets the real title once it loads.
         def gameIndex = index
             .replace(">Kings and Chronicles</title>", "></title>")
             .replace("<meta property=\"og:title\" content=\"Kings and Chronicles\" />", "")
-            .replace("<meta name=\"description\" content=\"" + siteDescription + "\" />", "")
-            .replace("<meta property=\"og:description\" content=\"" + siteDescription + "\" />", "")
-            .replace("<meta property=\"og:site_name\" content=\"Kings and Chronicles\" />", "")
-            .replace("<meta property=\"og:type\" content=\"website\" />", "")
 
         // the client build's fingerprint (2026-11-22): open game pages ask for it and reload when it changes, so a page loaded before a
         // deploy doesn't keep running old code (it sent turn reports without the attacker after the turn pings were changed);
