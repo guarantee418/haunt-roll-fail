@@ -97,7 +97,7 @@ object JudgeExpansion extends FateExpansion(Judge) {
 
         case JugdeAgendaAction(f, then) =>
             Ask(f).group("Declare ambition with", JudgeSetsAgenda)
-                .each(game.ambitionable)(m => AmbitionMarkerMainAction(f, m, then).as(Image("ambition-values-" + m.high + "-" + m.low, styles.qbuilding)))
+                .each(game.ambitionable)(m => AmbitionMarkerMainAction(f, m, then).as(Image(game.markerImage(m), styles.qbuilding)))
                 .skip(AssignChosenMainAction(f, then))
 
         case AmbitionMarkerMainAction(f, m, then) =>

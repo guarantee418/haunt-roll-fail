@@ -71,6 +71,28 @@ case object Irregular extends LeaderEffect
 case object Resilient extends LeaderEffect
 case object Greedy extends LeaderEffect
 
+// Beyond the Reach leaders (17-26)
+case object EmpireBuilder extends LeaderEffect { override def name = "Empire Builder" }
+case object Expansionist extends LeaderEffect
+case object Creative extends LeaderEffect
+case object Pretentious extends LeaderEffect
+case object Scrappy extends LeaderEffect
+case object Messy extends LeaderEffect
+case object Prescient extends LeaderEffect
+case object Petulant extends LeaderEffect
+case object Efficient extends LeaderEffect
+case object Rigid extends LeaderEffect
+case object Crafty extends LeaderEffect
+case object Pompous extends LeaderEffect
+case object TheFaithful extends LeaderEffect { override def name = "The Faithful" }
+case object TrueBeliever extends LeaderEffect { override def name = "True Believer" }
+case object ReachAblaze extends LeaderEffect { override def name = "The Reach Ablaze" }
+case object FosteringOutrage extends LeaderEffect { override def name = "Fostering Outrage" }
+case object EcologicalDominance extends LeaderEffect { override def name = "Ecological Dominance" }
+case object RighteousFury extends LeaderEffect { override def name = "Righteous Fury" }
+case object MarketForWar extends LeaderEffect { override def name = "Market for War" }
+case object Calculating extends LeaderEffect
+
 case object AttackerResilient extends LeaderEffect {
     override def name = "Resilient"
 }
@@ -100,6 +122,16 @@ case object Anarchist     extends Leader("leader13", "Anarchist",     $(Decentra
 case object Shaper        extends Leader("leader14", "Shaper",        $(Mythic, Ancient), $(Relic, Material), $(City, Ship, Ship, Ship), $(Ship, Ship, Ship), $(Ship, Ship, Ship))
 case object Agitator      extends Leader("leader15", "Agitator",      $(Firebrand, Irregular), $(Fuel, Material), $(City, Ship, Ship, Ship), $(Starport, Ship, Ship, Ship, Ship), $(Ship, Ship))
 case object Quartermaster extends Leader("leader16", "Quartermaster", $(Resilient, Greedy), $(Fuel, Weapon), $(Starport, Ship, Ship, Ship, Ship), $(Ship, Ship, Ship), $(Ship, Ship))
+case object Imperator     extends Leader("leader17", "Imperator",     $(EmpireBuilder, Expansionist), $(Material, Weapon), $(Starport, Ship, Ship, Ship), $(City, Ship, Ship, Ship), $(Ship, Ship))
+case object Poet          extends Leader("leader18", "Poet",          $(Creative, Pretentious), $(Psionic, Weapon), $(City, Ship, Ship, Ship), $(Ship, Ship), $(Ship, Ship))
+case object Scavenger     extends Leader("leader19", "Scavenger",     $(Scrappy, Messy), $(Material, Fuel), $(City, Ship, Ship, Ship), $(Starport, Ship, Ship, Ship), $(Ship, Ship))
+case object Oracle        extends Leader("leader20", "Oracle",        $(Prescient, Petulant), $(Psionic, Material), $(City, Ship, Ship, Ship), $(Starport, Ship, Ship, Ship), $(Ship, Ship))
+case object Brainbox      extends Leader("leader21", "Brainbox",      $(Efficient, Rigid), $(Weapon, Material), $(City, Ship, Ship, Ship), $(Starport, Ship, Ship, Ship), $(Ship, Ship))
+case object Schemer       extends Leader("leader22", "Schemer",       $(Crafty, Pompous), $(Relic, Material), $(City, Ship, Ship, Ship), $(Starport, Ship, Ship, Ship), $(Ship, Ship))
+case object Lightbringer  extends Leader("leader23", "Lightbringer",  $(TheFaithful, TrueBeliever), $(Psionic, Relic), $(City, Ship, Ship, Ship), $(City, Ship, Ship, Ship), $(Ship, Ship))
+case object FirebrandLeader extends Leader("leader24", "Firebrand",   $(ReachAblaze, FosteringOutrage), $(Weapon, Psionic), $(City, Ship, Ship, Ship), $(Starport, Ship, Ship, Ship), $(Ship, Ship))
+case object Edenlord      extends Leader("leader25", "Edenlord",      $(EcologicalDominance, RighteousFury), $(Weapon, Psionic), $(Ship, Ship, Ship, Ship), $(Ship, Ship, Ship), $(Ship, Ship))
+case object Profiteer     extends Leader("leader26", "Profiteer",     $(MarketForWar, Calculating), $(Weapon, Psionic), $(City, Ship, Ship, Ship), $(Starport, Ship, Ship, Ship), $(Ship, Ship))
 
 
 object Leaders {
@@ -121,6 +153,10 @@ object Leaders {
         Agitator      ,
         Quartermaster ,
     )
+
+    def reach : $[Leader] = $(Imperator, Poet, Scavenger, Oracle, Brainbox, Schemer, Lightbringer, FirebrandLeader, Edenlord, Profiteer)
+
+    def fated : $[Leader] = $(Lightbringer, FirebrandLeader, Edenlord, Profiteer)
 
     def preset1 = $(Elder, Mystic, Feastbringer, Noble, Demagogue)
     def preset2 = $(FuelDrinker, Overseer, Upstart, Shaper, Anarchist)
@@ -261,7 +297,11 @@ object LeadersExpansion extends Expansion {
                 }
 
                 leader.resources.foreach { r =>
-                    Supply(r).first --> f.spendable.of[CityResourceSlot].%(_.none).first
+                    Supply(r).$.starting.foreach { t =>
+                        f.spendable.of[CityResourceSlot].%(_.none).starting.foreach { slot =>
+                            t --> slot
+                        }
+                    }
                 }
 
                 f.adjust = false

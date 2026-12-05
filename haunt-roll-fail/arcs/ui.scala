@@ -45,6 +45,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
 
     val campaign : Boolean = options.of[CampaignOption].any
 
+    // Five players use every cluster, so the ambition track goes in its own pane, as in the campaign
+    val sideAmbitions : Boolean = campaign || arity == 5
+
     def stars = callbacks.settings.has(StarStarports)
     def starport : String = callbacks.settings.has(StarStarports).?("starport-alt").|("starport")
 
@@ -177,7 +180,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
         dY = card.height / 2 * 0
     }
 
-    val ambitions : |[CanvasPane] = campaign.?(new CanvasPaneX(newPane("ambitions", Content), 2/2, Inside)(resources) {
+    val ambitions : |[CanvasPane] = sideAmbitions.?(new CanvasPaneX(newPane("ambitions", Content), 2/2, Inside)(resources) {
         moveSpeedUp = 3.8
 
         dY = 240
@@ -218,9 +221,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
 
             val tokens = new OrderedLayer
 
-            game.ambitionable.lift(0)./(m => tokens.add(Sprite($(ImageRect(new RawImage(img("ambition-values-" + m.high + "-" + m.low)), Rectangle(0, 0, 123, 139), 1.0)), $))(20, line))
-            game.ambitionable.lift(1)./(m => tokens.add(Sprite($(ImageRect(new RawImage(img("ambition-values-" + m.high + "-" + m.low)), Rectangle(0, 0, 123, 139), 1.0)), $))(154, line))
-            game.ambitionable.lift(2)./(m => tokens.add(Sprite($(ImageRect(new RawImage(img("ambition-values-" + m.high + "-" + m.low)), Rectangle(0, 0, 123, 139), 1.0)), $))(288, line))
+            game.ambitionable.lift(0)./(m => tokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 123, 139), 1.0)), $))(20, line))
+            game.ambitionable.lift(1)./(m => tokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 123, 139), 1.0)), $))(154, line))
+            game.ambitionable.lift(2)./(m => tokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 123, 139), 1.0)), $))(288, line))
 
             def ambitionTokens(a : Ambition) {
                 val l1 = game.declared.get(a).|($)
@@ -234,12 +237,12 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
 
                 l.indexed./ { (m, i) =>
                     val x = m @@ {
-                        case AmbitionMarker(high, low) => "ambition-values-" + high + "-" + low
+                        case m : AmbitionMarker => game.markerImage(m)
                         case Conspired(f) => "conspiracy"
                         case Revealed(f) => "conspiracy-" + f.short
                     }
                     val w = m @@ {
-                        case AmbitionMarker(high, low) => 123
+                        case m : AmbitionMarker => 123
                         case Conspired(f) => 139
                         case Revealed(f) => 139
                     }
@@ -553,7 +556,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                     val gl = img("goal-" + game.seating.num @@ {
                         case 2 => "33"
                         case 3 => "30"
-                        case 4 => "27"
+                        case _ => "27"
                     })
 
                     if (i == 3) {
@@ -774,27 +777,27 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                     val x1 = 1724
                     val y1 = 1017
 
-                    game.ambitionable.lift(0)./(m => ambTokens.add(Sprite($(ImageRect(new RawImage(img("ambition-values-" + m.high + "-" + m.low)), Rectangle(0, 0, 111, 125), 1.0)), $))( 34+x1, 82+y1))
-                    game.ambitionable.lift(1)./(m => ambTokens.add(Sprite($(ImageRect(new RawImage(img("ambition-values-" + m.high + "-" + m.low)), Rectangle(0, 0, 111, 125), 1.0)), $))(154+x1, 82+y1))
-                    game.ambitionable.lift(2)./(m => ambTokens.add(Sprite($(ImageRect(new RawImage(img("ambition-values-" + m.high + "-" + m.low)), Rectangle(0, 0, 111, 125), 1.0)), $))(274+x1, 82+y1))
+                    game.ambitionable.lift(0)./(m => ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))( 34+x1, 82+y1))
+                    game.ambitionable.lift(1)./(m => ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(154+x1, 82+y1))
+                    game.ambitionable.lift(2)./(m => ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(274+x1, 82+y1))
 
                     game.declared.get(Tycoon)./(l => l.indexed./{ (m, i) =>
-                        ambTokens.add(Sprite($(ImageRect(new RawImage(img("ambition-values-" + m.high + "-" + m.low)), Rectangle(0, 0, 111, 125), 1.0)), $))(154 + 120*(2*i - l.num + 1)/2+x1, 250+y1)
+                        ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(154 + 120*(2*i - l.num + 1)/2+x1, 250+y1)
                     })
 
                     val x2 = 1724 + 391
                     val y2 = 1017 - 359
                     game.declared.get(Tyrant)./(l => l.indexed./{ (m, i) =>
-                        ambTokens.add(Sprite($(ImageRect(new RawImage(img("ambition-values-" + m.high + "-" + m.low)), Rectangle(0, 0, 111, 125), 1.0)), $))(154 + 120*(2*i - l.num + 1)/2+x2, 430+y2)
+                        ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(154 + 120*(2*i - l.num + 1)/2+x2, 430+y2)
                     })
                     game.declared.get(Warlord)./(l => l.indexed./{ (m, i) =>
-                        ambTokens.add(Sprite($(ImageRect(new RawImage(img("ambition-values-" + m.high + "-" + m.low)), Rectangle(0, 0, 111, 125), 1.0)), $))(154 + 120*(2*i - l.num + 1)/2+x2, 608+y2)
+                        ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(154 + 120*(2*i - l.num + 1)/2+x2, 608+y2)
                     })
                     game.declared.get(Keeper)./(l => l.indexed./{ (m, i) =>
-                        ambTokens.add(Sprite($(ImageRect(new RawImage(img("ambition-values-" + m.high + "-" + m.low)), Rectangle(0, 0, 111, 125), 1.0)), $))(154 + 120*(2*i - l.num + 1)/2+x2, 787+y2)
+                        ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(154 + 120*(2*i - l.num + 1)/2+x2, 787+y2)
                     })
                     game.declared.get(Empath)./(l => l.indexed./{ (m, i) =>
-                        ambTokens.add(Sprite($(ImageRect(new RawImage(img("ambition-values-" + m.high + "-" + m.low)), Rectangle(0, 0, 111, 125), 1.0)), $))(154 + 120*(2*i - l.num + 1)/2+x2, 967+y2)
+                        ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(154 + 120*(2*i - l.num + 1)/2+x2, 967+y2)
                     })
 
                     if (game.factions.forall(game.states.contains)) {
@@ -856,24 +859,24 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                 }
 
                 if (i == 4) {
-                    game.ambitionable.lift(0)./(m => ambTokens.add(Sprite($(ImageRect(new RawImage(img("ambition-values-" + m.high + "-" + m.low)), Rectangle(0, 0, 111, 125), 1.0)), $))(1100, 1280))
-                    game.ambitionable.lift(1)./(m => ambTokens.add(Sprite($(ImageRect(new RawImage(img("ambition-values-" + m.high + "-" + m.low)), Rectangle(0, 0, 111, 125), 1.0)), $))(1220, 1280))
-                    game.ambitionable.lift(2)./(m => ambTokens.add(Sprite($(ImageRect(new RawImage(img("ambition-values-" + m.high + "-" + m.low)), Rectangle(0, 0, 111, 125), 1.0)), $))(1340, 1280))
+                    game.ambitionable.lift(0)./(m => ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(1100, 1280))
+                    game.ambitionable.lift(1)./(m => ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(1220, 1280))
+                    game.ambitionable.lift(2)./(m => ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(1340, 1280))
 
                     game.declared.get(Tycoon)./(l => l.indexed./{ (m, i) =>
-                        ambTokens.add(Sprite($(ImageRect(new RawImage(img("ambition-values-" + m.high + "-" + m.low)), Rectangle(0, 0, 111, 125), 1.0)), $))(154 + 120*(2*i - l.num + 1)/2 + 419, 1628)
+                        ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(154 + 120*(2*i - l.num + 1)/2 + 419, 1628)
                     })
                     game.declared.get(Tyrant)./(l => l.indexed./{ (m, i) =>
-                        ambTokens.add(Sprite($(ImageRect(new RawImage(img("ambition-values-" + m.high + "-" + m.low)), Rectangle(0, 0, 111, 125), 1.0)), $))(154 + 120*(2*i - l.num + 1)/2 + 641, 1450)
+                        ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(154 + 120*(2*i - l.num + 1)/2 + 641, 1450)
                     })
                     game.declared.get(Warlord)./(l => l.indexed./{ (m, i) =>
-                        ambTokens.add(Sprite($(ImageRect(new RawImage(img("ambition-values-" + m.high + "-" + m.low)), Rectangle(0, 0, 111, 125), 1.0)), $))(154 + 120*(2*i - l.num + 1)/2 + 813, 1628)
+                        ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(154 + 120*(2*i - l.num + 1)/2 + 813, 1628)
                     })
                     game.declared.get(Keeper)./(l => l.indexed./{ (m, i) =>
-                        ambTokens.add(Sprite($(ImageRect(new RawImage(img("ambition-values-" + m.high + "-" + m.low)), Rectangle(0, 0, 111, 125), 1.0)), $))(154 + 120*(2*i - l.num + 1)/2 + 1035, 1450)
+                        ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(154 + 120*(2*i - l.num + 1)/2 + 1035, 1450)
                     })
                     game.declared.get(Empath)./(l => l.indexed./{ (m, i) =>
-                        ambTokens.add(Sprite($(ImageRect(new RawImage(img("ambition-values-" + m.high + "-" + m.low)), Rectangle(0, 0, 111, 125), 1.0)), $))(154 + 120*(2*i - l.num + 1)/2 + 1207, 1628)
+                        ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(154 + 120*(2*i - l.num + 1)/2 + 1207, 1628)
                     })
 
                     if (game.factions.forall(game.states.contains)) {
@@ -1005,7 +1008,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
         })).pointer.onClick.param(c)).merge
 
         val play =
-            f.played.starting./{ d => f.displayed./(_.suit).use(suit =>
+            f.played.starting.%(_.is[MandateCard])./{ d =>
+                // the Mandate has no number or pips plaques: its card, then the suit it was played as
+                (Image(d.id, styles.mandatePlay) ~ (f.lead || f.pivot).?(Image(game.lead.get.suit.name + "-plaque-new", styles.plaque))).div(styles.plaqueContainer)
+            }.||(f.played.starting./{ d => f.displayed./(_.suit).use(suit =>
                 f.zeroed.?(Image("zeroed", styles.plaque)) ~
                 (f.lead && f.zeroed.not).?(Image(suit.get.name + "-number-" + d.strength, styles.plaque)) ~
                 f.mirror.?(Image("event-number", styles.plaque)) ~
@@ -1019,7 +1025,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
 
                 f.mirror.not.?(Image(suit.get.name + "-plaque-new", styles.plaque)) ~
                 f.mirror.?(Image(game.lead.get.suit + "-plaque-new", styles.plaque))
-            ).div(styles.plaqueContainer) }.||(
+            ).div(styles.plaqueContainer) }).||(
             f.blind.starting./ { d =>
                 (Image("hidden" + (d.suit == Faithful).??("-faithful"), styles.plaque) ~ Image(game.lead.get.suit + "-pips-copy", styles.plaque) ~ Image(game.lead.get.suit + "-plaque-new", styles.plaque)).div(styles.plaqueContainer)
             }).|(
@@ -1042,6 +1048,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                 case Yellow => "#684f19"
                 case Blue => "#05274c"
                 case White => "#666666"
+                case Pink => "#6b1e48"
             }
         else
         if (f == game.current)
@@ -1542,7 +1549,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
             BasicPane("action-b", 50, 47, Priorities(bottom = 1, right = 3, grow = 1, maxXscale = 1.2)),
             // BasicPane("action-c", 60, 40, Priorities(bottom = 1, right = 3, grow = 1)),
         ).++(
-            campaign.?(BasicPane("ambitions", 16, 60, Priorities(right = -1, left = 1, grow = -4, maxXscale = 1.0)))
+            sideAmbitions.?(BasicPane("ambitions", 16, 60, Priorities(right = -1, left = 1, grow = -4, maxXscale = 1.0)))
         )
        ./(p => p.copy(kX = p.kX * layoutZoom, kY = p.kY * layoutZoom))
     ))./~(l =>

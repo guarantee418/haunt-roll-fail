@@ -27,7 +27,16 @@ object Meta extends MetaGame { mmm =>
 
     val minPlayers = 3
 
-    val options = $[O](TeamsOption, FourMetropolisesOption)
+    val options = $[O](TeamsOption, FourMetropolisesOption) ++ hiddenOptions
+
+    // the Tutorial's practice game (tutorial.scala)
+    override def hiddenOptions = $[O](TutorialOption)
+
+    // The menu's "Tutorial" (tutorial.scala; 2026-12-05): lessons on the rules and on the site, then a practice game as Blue
+    // against the Red and Green Easy bots with a tip for every choice
+    override def tutorialAbout = Tutorial.about
+    override def tutorialLessons = Tutorial.lessons
+    override def tutorialGame = |((Tutorial.seating, Tutorial.bots, Tutorial.options))
 
     val quickMin = 3
     val quickMax = 5
@@ -43,12 +52,12 @@ object Meta extends MetaGame { mmm =>
 
     override def howToPlay = $[(Elem, $[Elem])](
         ("The rules".txt, $[Elem](
-            "The rules are the Legendary Edition's rulebook's: this site keeps to them for you, offering only the moves they allow. Where they leave room, the choices made here are in the game's RULES notes.",
+            "The rules are the Legendary Edition's rulebook's: this site keeps to them for you, offering only the moves they allow. " ~ "Tutorial".hh ~ " on this menu teaches them, with a practice game. Where they leave room, the choices made here are in the game's RULES notes.",
             "Each cycle: collect your income, make offerings to the gods (Apollo is free), keep your Creature miniatures for a Priestess each, then act with your god. The first to 3 Metropolises at the end of a cycle wins; ties go to the most GP.",
             "Team play".hh ~ " (an option in Local Game and Play Online): 4 or 6 colours in teams of two, the 1st and 3rd colours against the 2nd and 4th (with 6: 1st and 4th, 2nd and 5th, 3rd and 6th). Teammates share their GP (10 to start), can't attack each other, may move through each other's areas paying for each area, and build a Metropolis as soon as the team has all four kinds of building. For " ~ "2 players".hh ~ ", pick 4 colours and Team play: each player plays both colours of a team.",
         )),
         ("Starting a game".txt, $[Elem](
-            "Quick Game".hh ~ " starts at once against Easy bots.",
+            "Quick Game".hh ~ " starts at once against Normal bots (Easy bots are in Local Game and Play Online).",
             "Local Game".hh ~ " lets you pick 3 to 6 colours and make each one a person or a bot; people take turns on this device.",
             "Play Online".hh ~ " makes a game with a link for each player, so everyone plays from their own device, whenever they like.",
         )),
@@ -93,7 +102,10 @@ object Meta extends MetaGame { mmm =>
     override def setupDesign = true
     override def factionsWord = "players"
     override def setupRowsLabel = "Players"
-    override def menuImages = Faction.all./(f => ("menu-" + f.id) -> ("/hrf/webp2/cycladesle/images/piece/troop-" + f.id + ".webp")).toMap
+    override def menuImages = Faction.all./(f => ("menu-" + f.id) -> ("/hrf/webp2/cycladesle/images/piece/troop-" + f.id + ".webp")).toMap ++
+        // the gods' heads and the buildings in the Tutorial's lessons, under their game asset names
+        (God.tiles :+ Apollo)./(g => ("god:head-" + g.id) -> ("/hrf/webp2/cycladesle/images/god/head-" + g.id + ".webp")).toMap ++
+        (Building.all./(_.id) :+ "metropolis")./(b => ("building:" + b) -> ("/hrf/webp2/cycladesle/images/building/" + b + ".webp")).toMap
     override def factionTile(f : Faction) = |(Div(Image("menu-" + f.id, ExternalStyle("setup-emblem"), "")) ~ Div(f.name.hlb))
     override def factionRowIcon(f : Faction) : Elem = Image("menu-" + f.id, ExternalStyle("setup-row-emblem"), "")
     override def factionChosenElem(f : Faction) = factionRowIcon(f) ~ factionElem(f).spn(xstyles.bold)
@@ -104,11 +116,14 @@ object Meta extends MetaGame { mmm =>
 
     def createGame(factions : $[Faction], options : $[O]) = new Game(factions, options)
 
-    def getBots(f : Faction) = $("Easy")
+    def getBots(f : Faction) = $("Normal", "Easy")
 
-    def getBot(f : Faction, b : String) = new BotXX(f)
+    def getBot(f : Faction, b : String) = b match {
+        case "Easy" => new BotXX(f)
+        case _ => new BotNormal(f)
+    }
 
-    def defaultBot(f : Faction) = "Easy"
+    def defaultBot(f : Faction) = "Normal"
 
     def writeFaction(f : Faction) = f.short
     def parseFaction(s : String) : |[Faction] = factions.%(_.short == s).single

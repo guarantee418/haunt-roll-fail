@@ -227,6 +227,112 @@ class GameEvaluation(val game : Game, val self : Faction) {
     }
 }
 
+// The Normal bot: the Easy bot's habits, with a plan. It values each god by how near it brings a Metropolis (one this cycle
+// above all), offers enough that the players who need that god can't outbid it cheaply, keeps a god away from an opponent
+// it would give a Metropolis, saves a few GP for its god's actions, and attacks land areas holding enemy Metropolises.
+class BotNormal(f : Faction) extends EvalBot {
+    def eval(actions : $[UserAction])(implicit game : Game) : Compute[$[ActionEval]] = {
+        val ev = new PlanEvaluation(game, f)
+        actions./{ a => ActionEval(a, ev.eval(a)) }
+    }
+}
+
+class PlanEvaluation(g0 : Game, f0 : Faction) extends GameEvaluation(g0, f0) {
+    import game._
+
+    def lacking(f : Faction) = Building.all.%(b => basicCount(f, b) == 0)
+    def teamLacking(f : Faction) = teams.?(Building.all.%(b => teamBasic(f, b) == 0)).|(lacking(f))
+
+    // whether building b now gives f a Metropolis: its last missing building (or the team's), on a free site or one with a spare
+    def finishes(f : Faction, b : Building) = lands(f).any && (
+        (lacking(f) == $(b) && (freeSites(f).any || basicSites(f).exists(p => basicCount(f, p._2) > 1))) ||
+        (teams && teamLacking(f) == $(b) && lacking(f).has(b) && (freeSites(f).any || basicSites(f).exists(p => teamBasic(f, p._2) > 1))))
+
+    // whether winning god g gives f a Metropolis this cycle, with `left` GP after the offering
+    def metroWith(f : Faction, g : God, left : Int) : Boolean = g match {
+        case Athena => f.philosophers >= 3 || (f.philosophers == 2 && left >= 4)
+        case Hera => lacking(f).exists(b => finishes(f, b))
+        case Apollo => false
+        case g => Building.of(g).exists(b => finishes(f, b))
+    }
+
+    def lastOne(f : Faction) = teams.?(teamMetros(f)).|(metropolisesOf(f)) + 1 >= goal
+
+    // an enemy Metropolis it could take with Ares (one more Troop counted, Ares' free one)
+    def metroTarget(extra : Int) = mine.exists(l => groupAt(l).num > 0 &&
+        targets(self, l, AresMove, Group.empty).exists(x => metroCount(x) > 0 && owner.get(x).exists(e => ally(self, e).not) && attackable(x, groupAt(l).strength + extra)))
+
+    def wants(e : Faction, g : God) : Double =
+        if (metroWith(e, g, e.gold)) 1.0
+        else if (g != Apollo && (g == Hera || g == Athena && e.philosophers >= 2 || Building.of(g).exists(b => lacking(e).has(b)))) 0.4
+        else 0.15
+
+    // steps toward a Metropolis beyond this cycle: the third and fourth Philosophers, a building that leaves one missing
+    def progress(g : God) : Int = g match {
+        case Athena => if (self.philosophers == 2) (self.gold >= 5).?(500).|(250) else (self.philosophers == 1).??(150)
+        case Hera => (room && lacking(self).num == 2).??(300)
+        case Apollo => 0
+        case g => Building.of(g).exists(b => lacking(self).has(b) && room).??((4 - lacking(self).num) * 120)
+    }
+
+    def offerValue(g : God, n : Int, queue : $[Faction]) : Int = {
+        val pay = payment(self, n)
+        val left = self.gold - pay
+        var v = godValue(g) + progress(g) - pay * 45
+
+        // a Metropolis this cycle: worth offering more, so that those still to offer can't take the god back cheaply
+        if (metroWith(self, g, left)) {
+            v += lastOne(self).?(3000).|(1200)
+            v -= queue.%(e => ally(self, e).not && maxBid(e) >= n + 1)./(e => (wants(e, g) * 600).round.toInt).sum
+        }
+        else
+        if (g == Ares && metroTarget(1))
+            v += 900
+
+        // the god kept away from an enemy it would give a Metropolis
+        val near = enemies(self).%(e => apollo.has(e).not && metroWith(e, g, e.gold - 1))
+        if (near.any && near.forall(e => maxBid(e) < n + 1))
+            v += near.exists(lastOne).?(1200).|(300)
+
+        v
+    }
+
+    // what paying for something leaves for the rest of the god's actions
+    def spend(c : Int) = (self.gold - c < 2).??((2 - (self.gold - c)) * 80)
+
+    override def eval(a : Action) : $[Evaluation] = a.unwrap match {
+        case BidAction(_, g, n, queue, _) =>
+            $(Evaluation(offerValue(g, n, queue), "offering"), Evaluation(-((1 + math.random() * 30).round.toInt), "random"))
+
+        case RecruitPhilosopherAction(_, c) if self.philosophers >= 3 =>
+            $(Evaluation(5000, "metropolis"))
+
+        case BuildAction(_, b, s, _, _) if finishes(self, b) =>
+            $(Evaluation(5000 + board.sites(s.land) * 10, "metropolis"))
+
+        case TroopsToAction(_, from, to, _, _, _) if metroCount(to) > 0 && owner.get(to).exists(e => ally(self, e).not) && attackable(to, groupAt(from).strength) =>
+            $(Evaluation(3000 + metroCount(to) * 500 + owner.get(to).exists(lastOne).??(1000), "take a metropolis"))
+
+        case RecruitTroopAction(_, l, c, _) if c > 0 && targets(self, l, AresMove, Group.empty).exists(x => metroCount(x) > 0 && owner.get(x).exists(e => ally(self, e).not) &&
+                attackable(x, groupAt(l).strength + 1) && attackable(x, groupAt(l).strength).not) =>
+            $(Evaluation(1500 - c * 50, "strike force"))
+
+        case RecruitTroopAction(_, _, c, _) if c > 0 =>
+            super.eval(a)./(e => (e.desc == "random").?(e).|(Evaluation(e.weight - spend(c), e.desc)))
+        case RecruitFleetAction(_, _, c, _) if c > 0 =>
+            super.eval(a)./(e => (e.desc == "random").?(e).|(Evaluation(e.weight - spend(c), e.desc)))
+        case RecruitMercAction(_, _, c, _) if c > 0 =>
+            super.eval(a)./(e => (e.desc == "random").?(e).|(Evaluation(e.weight - spend(c), e.desc)))
+
+        case BuyCreatureAction(_, _, Satyr, cost) if enemies(self).exists(e => e.philosophers >= 3) =>
+            $(Evaluation(800 - cost * 40, "keep them from a metropolis"))
+        case BuyCreatureAction(_, _, Dryad, cost) if self.priestesses < 2 && enemies(self).exists(_.priestesses >= 2) && self.gold - cost >= 3 =>
+            $(Evaluation(300 - cost * 40, "a priestess"))
+
+        case _ => super.eval(a)
+    }
+}
+
 // For the headless tests (CYCLADESLE_RANDOM in host.scala): any choice at random, to reach every rule
 class BotRandom(f : Faction) extends EvalBot {
     def eval(actions : $[UserAction])(implicit game : Game) : Compute[$[ActionEval]] =

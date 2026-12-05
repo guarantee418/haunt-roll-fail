@@ -23,9 +23,6 @@ object Meta extends MetaGame { mmm =>
     val name = "oath"
     val label = "Oath: New Foundations"
 
-    // not listed on the main menu yet: /play/oath only (HANDOFF.md)
-    override val underConstruction = true
-
     // seats are lineages (colors), not factions to pick
     val factions = Faction.all
 
