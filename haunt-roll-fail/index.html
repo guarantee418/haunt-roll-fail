@@ -1130,12 +1130,12 @@
                 body[data-meta=pincer] [class*="pincer-status"],
                 body[data-meta=pincer] [class*="pincer-status"] [class*="pincer-small"],
                 body[data-meta=pincer] [class*="pincer-status"] [class*="pincer-row"] {
-                    font-size: 11px;
+                    font-size: var(--pincer-panel-font, 11px);
                     line-height: 1.3;
                 }
 
                 body[data-meta=pincer] [class*="pincer-status"] [class*="pincer-title"] {
-                    font-size: 13px;
+                    font-size: calc(var(--pincer-panel-font, 11px) * 13 / 11);
                 }
 
                 body[data-meta=pincer] [class*="pincer-status"] [class*="pincer-badge"] {

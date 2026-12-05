@@ -686,7 +686,11 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
         val row = group("The Court".hh ~ (" (deck " + game.courtDeck.num + ", discard " + game.courtDiscard.num + ")").spn(styles.small), game.courtRow./(card(_, false)))
         val held = game.setup./~(f => game.chartersOf(f).some./(l => group(f.elem ~ " " ~ "Charters".txt, l./(c => card(c, game.holds(f, c).not)))))
 
-        courtPane.replace(Div((row +: held).merge, styles.stripRow), resources, onClick)
+        courtPane.node.style.zIndex = courtFolded.?("300").|("")
+        if (courtFolded)
+            courtPane.replace(OnClick("court-unfold", Div(Span("▸\u00a0The\u00a0Court".hh ~ ("\u00a0(" + game.courtRow.num + ")").txt), styles.courtTab)), resources, onClick)
+        else
+            courtPane.replace(Div(OnClick("court-fold", Div("◂".txt, styles.courtFold)) ~ (row +: held).merge, styles.stripRow), resources, onClick)
     }
 
     def updateStatus() {
@@ -708,7 +712,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
 
     val layoutZoom = 0.49
 
-    val layouts = $(Layout("base",
+    def layoutsWith(court : Boolean) = $(Layout("base",
         $(
             BasicPane("status", 14, narrow.?(21.0).|(10.6), Priorities(top = 3, right = 2, maxXscale = 1.8, maxYscale = 1.8)),
             BasicPane("status-game", 16, 12, Priorities(maxXscale = 1.2, maxYscale = 1.2)),
@@ -716,7 +720,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
             BasicPane("map-small", 60, 60, Priorities(top = 2, left = 1, grow = -1)),
             BasicPane("action-a", 64, 26, Priorities(bottom = 1, right = 3, grow = 1)),
             BasicPane("action-b", 52, 47, Priorities(bottom = 1, right = 3, grow = 1, maxXscale = 1.2))
-        ) ++ courtOn.$(BasicPane("court", 56, 26, Priorities(right = 3, top = 1, maxXscale = 1.6, maxYscale = 1.5, grow = -1)))./(p => p.copy(kX = p.kX * layoutZoom, kY = p.kY * layoutZoom))
+        ) ++ court.$(BasicPane("court", 56, 26, Priorities(right = 3, top = 1, maxXscale = 1.6, maxYscale = 1.5, grow = -1)))./(p => p.copy(kX = p.kX * layoutZoom, kY = p.kY * layoutZoom))
     ))./~(l =>
         l.copy(name = l.name + "-fulldim", panes = l.panes./{
             case p : BasicPane if p.name == "map-small" => FullDimPane(p.name, p.kX, p.kY, p.pr)
@@ -758,7 +762,11 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
         case f => $(f)
     })
 
+    val layouts = layoutsWith(courtOn)
+
     val layouterWide = Layouter(layouts, process : _*)
+    // the court folded into a tab over the map's corner, the map taking its room
+    lazy val layouterWideFolded = Layouter(layoutsWith(false), process : _*)
     // The top row is the turn box and the player panels, together as wide as the map; under the map the log in a strip as wide as
     // the map, then the choices (2026-12-04, asked for: the log under the map, the map raised, as the panels beside the turn box
     // are shorter)
@@ -772,46 +780,81 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
         case p => p
     })), process : _*)
 
-    def layouter = tall.?(layouterTall).|(layouterWide)
+    def layouter = tall.?(layouterTall).|(courtFolded.?(layouterWideFolded).|(layouterWide))
+
+    // The court strip folds into a small tab so the map gets its room, and back (2026-12-05, asked for); each browser remembers it
+    val courtFoldKey = Meta.settingsKey + ".court-folded"
+    var courtFolded : Boolean = courtOn && (try { hrf.web.Local.get(courtFoldKey, "") == "yes" } catch { case _ : Throwable => false })
+
+    def foldCourt(fold : Boolean) {
+        courtFolded = fold
+        try { hrf.web.Local.set(courtFoldKey, fold.?("yes").|("")) } catch { case _ : Throwable => }
+        resize()
+    }
+
+    // the folded court's tab, over the map's bottom left corner
+    def courtTab(map : Rect, font : Double, height : Int) : PanePlacement = {
+        // a pane's font is a percentage, font * 3612 / height, of the page's 16 px
+        val em = max(12.0, font * 3612 / height / 100 * 16)
+        val h = (em * 2.6).round.toInt
+        val w = min(map.width - 8, (em * 12).round.toInt)
+        PanePlacement("court", Rect(map.x + 4, map.y + map.height - h - 4, w, h), Some(font))
+    }
 
     // A phone held upright gets a fixed layout, not the fitter's pick, which differed from phone to phone (2026-12-04: on one the
     // panels went under the map beside the choices, cut off): the turn box and the player panels across the top, the map under them
     // as wide as the screen, the log in a strip under the map, the choices below
     override def layout(width : Int, height : Int)(onLayout : $[PanePlacement] => Unit) {
-        if (tall.not)
-            return super.layout(width, height)(onLayout)
+        if (tall.not) {
+            statuses.foreach(_.node.style.removeProperty("--pincer-panel-font"))
+            return super.layout(width, height) { l =>
+                if (courtOn && courtFolded)
+                    l.find(_.name == "map-small")./(m => onLayout(l.%(_.name != "court") :+ courtTab(m.rect, m.fontSize.|(14.0), height))).|(onLayout(l))
+                else
+                    onLayout(l)
+            }
+        }
 
+        // With four players or more the turn box goes beside the log under the map, and the panels take the whole top row (2026-12-05,
+        // asked for: four panels beside the box were too narrow)
+        val boxDown = arity >= 4
         val font = min(width / 32.5, height / 55.0)
-        val topH = max(font * 10.6, width * 0.37).round.toInt
-        val logH = (font * 4.6).round.toInt
+        // four panels are narrower than two beside the box, so their font shrinks to fit their width
+        val panelFont = boxDown.?(min(1.0, width / arity / (width * 0.375)) * font).|(font)
+        val topH = boxDown.?(panelFont * 10.6).|(max(font * 10.6, width * 0.37)).round.toInt
+        val logH = boxDown.?(font * 5.8).|(font * 4.6).round.toInt
         val minAction = (height * 0.2).round.toInt
-        // the Embassy module's court, a strip under the log
-        val courtH = courtOn.?((font * 9.5).round.toInt).|(0)
+        // the court, a strip under the map, or folded, a tab over its corner
+        val courtH = (courtOn && courtFolded.not).?(max(font * 12, height * 0.16)).|(0.0).round.toInt
         val mapH = max(height / 3, min(width, height - topH - logH - courtH - minAction))
         val boxW = (width * 0.25).round.toInt
-        val panelsW = width - boxW
+        val panelsX = boxDown.?(0).|(boxW)
+        val panelsW = width - panelsX
 
         def place(name : String, x : Int, y : Int, w : Int, h : Int) = PanePlacement(name, Rect(x, y, w, h), Some(font))
 
-        val action = place("action", 0, topH + mapH + logH + courtH, width, height - topH - mapH - logH - courtH)
+        val logY = topH + mapH + courtH
+        val action = place("action", 0, logY + logH, width, height - logY - logH)
+
+        // the phone's fixed panel font (index.html) follows the panels' width, so four panels' icons and counts fit (2026-12-05, asked for)
+        statuses.foreach(_.node.style.setProperty("--pincer-panel-font", (11 * panelFont / font) + "px"))
 
         onLayout(
-            $(place("status-game", 0, 0, boxW, topH)) ++
-            1.to(arity)./(n => place("status-" + n, boxW + (n - 1) * panelsW / arity, 0, n * panelsW / arity - (n - 1) * panelsW / arity, topH)) ++
+            $(boxDown.?(place("status-game", 0, logY, boxW, logH)).|(place("status-game", 0, 0, boxW, topH))) ++
+            1.to(arity)./(n => PanePlacement("status-" + n, Rect(panelsX + (n - 1) * panelsW / arity, 0, n * panelsW / arity - (n - 1) * panelsW / arity, topH), Some(panelFont))) ++
             $(
                 place("map-small", 0, topH, width, mapH),
                 place("map-small-overlay", 0, topH, width, mapH),
-                place("log", 0, topH + mapH, width, logH)) ++
-            courtOn.$(place("court", 0, topH + mapH + logH, width, courtH)) ++
-            $(
+                boxDown.?(place("log", boxW, logY, width - boxW, logH)).|(place("log", 0, logY, width, logH)),
                 action, action.copy(name = "undo"), action.copy(name = "settings")
-            )
+            ) ++
+            courtOn.$(courtFolded.?(courtTab(Rect(0, topH, width, mapH), font, height)).|(place("court", 0, topH + mapH, width, courtH)))
         )
     }
 
     val settingsKey = Meta.settingsKey
 
-    val layoutKey = "v" + 9 + "." + "arity-" + arity + narrow.??(".narrow") + courtOn.??(".court")
+    def layoutKey = "v" + 9 + "." + "arity-" + arity + narrow.??(".narrow") + courtOn.??(courtFolded.?(".court-folded").|(".court"))
 
     // A hex close up over the map, with the roads (and bridges) offered from it drawn as thick lines on its edges: a tap on one builds
     // it, a tap elsewhere closes it (2026-12-04, asked for, as the list of "Road between F9 and G9" was hard to read; like Company of
@@ -1022,6 +1065,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
     }
 
     override def onClick(a : Any) = a @@ {
+        case "court-fold" => foldCourt(true)
+        case "court-unfold" => foldCourt(false)
+
         case ("notifications", Some(f : Faction)) =>
             shown = $
             showNotifications($(f))
