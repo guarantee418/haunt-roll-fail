@@ -1593,7 +1593,7 @@ object BlightExpansion extends Expansion {
         case ResolveEdictAction(priority, then) if $(PolicyOfPeace, PolicyOfEscalation, PolicyOfWar).exists(_.priority == priority) =>
             val primus = factions.%(_.primus).single
 
-            val policies = $(PolicyOfPeace, PolicyOfEscalation, PolicyOfWar)
+            val policies = Policies.all
 
             if (primus.any) {
                 val f = primus.get
@@ -1612,7 +1612,7 @@ object BlightExpansion extends Expansion {
                 ResolveNextEdictAction(priority, then)
 
         case SwitchPolicyAction(f, priority, neu, then) =>
-            val policies = $(PolicyOfPeace, PolicyOfEscalation, PolicyOfWar)
+            val policies = Policies.all
 
             game.edicts :-= policies.%(_.priority == priority).only
             game.edicts :+= policies.%(_.priority == neu).only
@@ -1626,21 +1626,21 @@ object BlightExpansion extends Expansion {
         case EnforcePolicyAction(f, priority, then) if priority == PolicyOfPeace.priority =>
             f.log("enforced", PolicyOfPeace)
 
-            CollectDemandAction(f, $(Relic, Psionic), factions.%(_.regent), PeaceBonusAction(f, priority, then))
+            CollectDemandAction(f, $(Relic, Psionic), factions.%(_.regent) ++ Policies.outlaws($(Relic, Psionic)), PeaceBonusAction(f, priority, then))
 
         case EnforcePolicyAction(f, priority, then) if priority == PolicyOfEscalation.priority =>
             f.log("enforced", PolicyOfEscalation)
 
-            CollectDemandAction(f, $(Material, Fuel, Weapon), factions.%(_.regent), EscalationBonusAction(f, priority, then))
+            CollectDemandAction(f, $(Material, Fuel, Weapon), factions.%(_.regent) ++ Policies.outlaws($(Material, Fuel, Weapon)), EscalationBonusAction(f, priority, then))
 
         case EnforcePolicyAction(f, priority, then) if priority == PolicyOfWar.priority =>
             f.log("enforced", PolicyOfWar)
 
-            CollectTrophyDemandAction(f, factions.%(_.regent).but(f), WarBonusAction(f, priority, then))
+            CollectTrophyDemandAction(f, factions.%(_.regent).but(f) ++ Policies.outlaws($), WarBonusAction(f, priority, then))
 
         case PeaceBonusAction(f, priority, then) =>
             factions.%(_.regent).foreach { e =>
-                val bonus = (e.pooled(City) < 2).??(2) + (e.pooled(City) < 1).??(3)
+                val bonus = ((e.pooled(City) < 2).??(2) + (e.pooled(City) < 1).??(3)) * game.authority.?(2).|(1)
 
                 if (bonus > 0) {
                     e.power += bonus
@@ -1659,9 +1659,11 @@ object BlightExpansion extends Expansion {
 
             val next = ResolveNextEdictAction(priority, then)
 
+            val n = game.authority.?(4).|(2)
+
             if (l.any && Empire.reserve.$.ships.any)
-                Ask(f).group("Place", 2.hlb, Ship.sof(Empire), "with", PolicyOfEscalation)
-                    .each(l)(s => EmpireShipsAction(f, $(s, s), next).as(s))
+                Ask(f).group("Place", n.hlb, Ship.sof(Empire), "with", PolicyOfEscalation)
+                    .each(l)(s => EmpireShipsAction(f, n.times(s), next).as(s))
             else {
                 if (Empire.reserve.$.ships.any)
                     Empire.log("had no more ships in supply")
@@ -1671,6 +1673,9 @@ object BlightExpansion extends Expansion {
 
                 Then(next)
             }
+
+        case WarBonusAction(f, priority, then) if game.authority =>
+            AuthorityWarAction(f, factions.%(_.regent), ResolveNextEdictAction(priority, then))
 
         case WarBonusAction(f, priority, then) =>
             val next = ResolveNextEdictAction(priority, then)

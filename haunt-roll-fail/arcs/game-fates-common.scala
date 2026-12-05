@@ -95,6 +95,68 @@ object FatesCommonExpansion extends Expansion {
             else
                 Ask(f).group("Declare Ambition".hl, "with", v).add(next.as("No Ambition Markers")).needOk
 
+        // IMPERIAL DEFECTORS: Admiral I and Steward II
+        case CourtCrisesPerformAction(cluster, symbol, lane, skip, main, v @ VoxCard(_, ImperialDefectors), then) =>
+            val next : ForcedAction = BuryCrisisVoxCardAction(v, lane, CourtCrisesContinueAction(cluster, symbol, lane, skip + main.??(1), then))
+
+            log("Crisis", v)
+
+            ImperialDefectorsMainAction(cluster, next)
+
+        case GainCourtCardAction(f, v @ VoxCard(_, ImperialDefectors), lane, main, then) =>
+            val e = factions.dropWhile(_.regent).starting
+
+            if (e.none)
+                Ask(f).group(ImperialDefectors, "can't defect")
+                    .done(BuryOrDiscardVoxCardAction(f, v, then))
+                    .needOk
+            else
+                Ask(f).group(ImperialDefectors, "defect to", e, "in")
+                    .each(1.to(6).$)(i => ImperialDefectorsMainAction(i, BuryVoxCardAction(f, v, then)).as(systems.%(_.cluster == i).intersperse(Comma)))
+                    .skip(BuryOrDiscardVoxCardAction(f, v, then))
+
+        case BuryOrDiscardVoxCardAction(f, v, then) =>
+            Ask(f).group(v)
+                .add(BuryVoxCardAction(f, v, then).as("Bury", v))
+                .add(DiscardVoxCardAction(f, v, then).as("Discard", v))
+
+        case ImperialDefectorsMainAction(n, then) =>
+            factions.dropWhile(_.regent).starting./ { e =>
+                val f = game.current.|(e)
+
+                val l = systems.%(_.cluster == n)./~(s => Empire.at(s).ships./(_ -> s))
+
+                if (e.pool(Ship).not)
+                    Then(then)
+                else
+                if (l.num < e.pooled(Ship))
+                    Then(ImperialDefectorsAction(game.current.|(f), e, l.lefts, then))
+                else
+                    Ask(game.current.|(f)).group(ImperialDefectors, "defect to", e)
+                        .each(l)((u, s) => ImperialDefectorsAction(game.current.|(f), e, $(u), ImperialDefectorsMainAction(n, then)).as(u, game.showFigure(u), "in", s))
+            }.|(Then(then))
+
+        case ImperialDefectorsAction(f, e, l, then) =>
+            l.foreach { u =>
+                val s = u.system
+                val damaged = u.damaged
+
+                u --> Empire.reserve
+
+                val n = e.reserve.$.ships.first
+
+                n --> s
+
+                if (damaged) {
+                    Empire.damaged :-= u
+                    e.damaged :+= n
+                }
+
+                f.log("replaced", Ship.of(Empire, damaged), "with", Ship.of(e, damaged), "in", s)
+            }
+
+            then
+
         // COUNCIL INTRIGUE
         case CourtCrisesPerformAction(cluster, symbol, lane, skip, main, v @ VoxCard(_, CouncilIntrigue), then) =>
             val next : ForcedAction = BuryCrisisVoxCardAction(v, lane, CourtCrisesContinueAction(cluster, symbol, lane, skip + main.??(1), then))

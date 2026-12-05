@@ -1006,6 +1006,9 @@ class FactionState(f : Faction)(implicit game : Game) extends ColorState(f)(game
         if (e == Free && f.hasLore(BookOfLiberation))
             return false
 
+        if (Commonwealth.armistice && Commonwealth.member(f) && (e == Free || e.as[Faction].?(Commonwealth.member)))
+            return false
+
         e.as[Faction].foreach { e =>
             if (f.regent && e.regent && Empire.at(s).any && f.hasGuild(RogueAdmirals).not)
                 return false
@@ -1495,6 +1498,16 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     var winners : Map[Ambition, Faction] = Map()
 
+    // Founder II: the Commonwealth Ambition marker, its Members and those disgraced
+    var commonwealth : |[Ambition] = None
+    var commonwealthWon = false
+    var members : $[Faction] = $
+    var disgraced : $[Faction] = $
+
+    // Steward III: Govern with Authority and the Sponsored token
+    var authority = false
+    var sponsored : |[Ambition] = None
+
     val board : BaseBoard = factions.num @@ {
         case _ if campaign => BoardFull
         case 3 if options.has(Setup3PMixUp) => Board3MixUp
@@ -1834,6 +1847,12 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
         if (guilds.not)
             return
+
+        if (f.hasGuild(FreedomFighters)) {
+            val l = systems.%(s => Free.at(s).cities.fresh.any)
+
+            + InciteRevoltMainAction(f, l, x, then).as("Incite Revolt".styled(f), x)(group).!(l.none)
+        }
 
         if (f.hasGuild(CourtEnforcers)) {
             val limit = f.countableResources(Weapon) + f.loyal.of[GuildCard].count(_.suit == Weapon)

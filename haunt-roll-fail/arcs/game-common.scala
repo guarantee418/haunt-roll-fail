@@ -688,6 +688,9 @@ object CommonExpansion extends Expansion {
             var jaray = chosen./~(j => j.flagship./(_.system).%(_.gate).%(_ => ControlArray(j).any)./~(g => systems.%(_.cluster == g.cluster).%!(_.gate)./~(s => s.$.cities./(_ -> s)))).diff(loyal).diff(free).diff(array)
             var taxed = f.taxed.cities
 
+            if (Commonwealth.member(f))
+                free = (free ++ Commonwealth.privileged./~(s => Free.at(s).cities./(_ -> s))).distinct
+
             if (f.hasLore(ImperialAuthority))
                 free ++= systems.%(Empire.rules)./~(s => f.rivals.appended(Free)./~(e => e.at(s).cities./(_ -> s)))
 
@@ -815,7 +818,7 @@ object CommonExpansion extends Expansion {
             val officers = f.officers
             val chosen = f.abilities.has(JudgesChosen).?(f.rivals.%(_.fates.has(Judge)).only)
 
-            var present = systems.%(s => f.present(s) || officers && Empire.present(s) || chosen.?(j => j.at(s).shiplikes.any))
+            var present = systems.%(s => f.present(s) || officers && Empire.present(s) || chosen.?(j => j.at(s).shiplikes.any) || (Commonwealth.member(f) && Commonwealth.privileged.has(s)))
 
             val slots = present.%(s => game.freeSlots(s) > 0)
 
@@ -869,6 +872,9 @@ object CommonExpansion extends Expansion {
 
             if (campaign)
                 yards ++= systems./~(s => Free.at(s).starports./(_ -> s).some.%(_ => f.rules(s)).|($))
+
+            if (Commonwealth.member(f))
+                yards = (yards ++ Commonwealth.privileged./~(s => Free.at(s).starports./(_ -> s))).distinct
 
             if (f.hasLore(EmpathsBond) && game.declared.contains(Empath))
                 yards = systems./~(s => s.$.starports./(_ -> s))
@@ -1013,7 +1019,7 @@ object CommonExpansion extends Expansion {
             val u = f.reserve --> Ship.of(f)
 
             if (f.rivals.exists(_.rules(s)) || campaign.&&(f.regent.not && Empire.rules(s)) || Reach.starportsDamaged)
-                if (f.hasLore(HiddenHarbors).not)
+                if (f.hasLore(HiddenHarbors).not && (b.faction == Free && Commonwealth.member(f)).not)
                     f.damaged :+= u
 
             u --> s
@@ -1050,7 +1056,7 @@ object CommonExpansion extends Expansion {
             val loyal = systems.%(f.present)
             val allied = chosen./~(j => systems.%(j.present))
             val imperial = f.regent.??(officers.?(systems.%(Empire.present))|((loyal ++ allied).distinct))
-            val free = campaign.??(systems.%(f.rules))
+            val free = campaign.??((systems.%(f.rules) ++ Commonwealth.member(f).??(Commonwealth.privileged)).distinct)
             val blights = campaign.??((f.hasLore(BlightFury) || f.hasLore(BlightSociety)).??(free))
             val upgrades = campaign.??(f.flagship.any.??(Flagship.scheme(f)).%(_.$.damaged.any)) ++ chosen./~(j => j.flagship.any.??(Flagship.scheme(j)).%(_.$.damaged.any))
 
@@ -1169,7 +1175,7 @@ object CommonExpansion extends Expansion {
         case SecureMainAction(f, x, effect, skip, cancel, then) =>
             Ask(f).group("Secure".hl, effect./("with" -> _), x)
                 .each(game.market)(m => SecureAction(f, x, m.index, effect, then).as(m.$.intersperse("|"))
-                    .!(Influence(m.index).$.use(l => l.%(_.faction == f).num <= f.rivals./(e => l.%(_.faction == e).num).max))
+                    .!(Influence(m.index).$.use(l => l.%(_.faction == f).num <= f.rivals./(e => l.%(_.faction == e).num).max && Commonwealth.spiritTie(f, l).not))
                     .!(f.hasTrait(Paranoid) && m.$.starting.exists(_.is[GuildCard]) && Influence(m.index).%(_.faction == f).num <= 1, "Paranoid")
                     .!(m.$.none, "empty")
                     .!(game.feudal.get(m.index).?(i => f.isLordIn(i).not && f.isVassalIn(i).not), "feudal court")
@@ -1481,6 +1487,9 @@ object CommonExpansion extends Expansion {
 
             if (f.hasGuild(Farseers) && used.has(Farseers).not)
                 ask = ask.each(f.rivals)(e => FarseersMainAction(f, e, AmbitionDeclaredAction(f, a, used :+ Farseers, then)).as(e)(Farseers))
+
+            if (f.abilities.has(FounderOfTheCommonwealth) && game.commonwealth.none && used.has(FounderOfTheCommonwealth).not)
+                ask = ask.add(CommonwealthMarkerAction(f, a, AmbitionDeclaredAction(f, a, used :+ FounderOfTheCommonwealth, then)).as("Place the", "Commonwealth".hh, "marker on", a)(FounderOfTheCommonwealth))
 
             if (f.hasGuild(ParadeFleets) && used.has(ParadeFleets).not)
                 ask = ask.add(ParadeFleetsMainAction(f, AmbitionDeclaredAction(f, a, used :+ ParadeFleets, then)).as("Place Ships".hh)(ParadeFleets)/*.!(f.pool(Ship).not, "no ships")*/)
@@ -2353,6 +2362,16 @@ object CommonExpansion extends Expansion {
                 if (f.objective.has(PlantBanners))
                     f.advance(systems.%(_.$.hasA(Banner)).num, $("for each banner"))
 
+                if (f.objective.has(ExpandTheEmpire)) {
+                    if (f.primus)
+                        f.advance(systems.%(Empire.rules)./(_.cluster).distinct.num, $("for clusters with Imperial systems"))
+
+                    f.advance(ImperialTrust.$.num, $("for resources in the", ImperialTrust))
+                }
+
+                if (f.objective.has(DistributePowerFairly))
+                    f.advance(systems.%!(Empire.rules)./(s => Free.at(s).cities.num).sum, $("for", "Free".styled(Free), "cities not controlled by the Empire"))
+
                 if (f.objective.has(GrowYourHoard)) {
                     if (f.hasLore(PirateHoard)) {
                         f.advance(PirateHoardSlots.num, $("for resources in", PirateHoard))
@@ -2398,7 +2417,9 @@ object CommonExpansion extends Expansion {
 
             val writMarker = game.writ.any.?(game.markers.minBy(m => m.high + m.low))
 
-            game.ambitions.%(a => game.scoringOnly.forall(_.has(a))).foreach { ambition =>
+            game.commonwealthWon = false
+
+            game.ambitions.%(a => game.scoringOnly.forall(_.has(a))).foreach { ambition => if (Commonwealth.score(ambition)) {} else {
                 val writ = game.declared.contains(ambition).not && game.scoringOnly.none && writMarker.any
                 val markers = writ.?($(writMarker.get)).|(game.declared.get(ambition).|($))
 
@@ -2669,7 +2690,10 @@ object CommonExpansion extends Expansion {
                     }
 
                 }
-            }
+            }}
+
+            if (game.scoringOnly.none)
+                game.commonwealth = None
 
             if (game.scoringOnly.any) {
                 val only = game.scoringOnly.get
