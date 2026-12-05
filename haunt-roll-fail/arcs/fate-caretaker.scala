@@ -834,9 +834,9 @@ object CaretakerExpansion extends FateExpansion(Caretaker) {
 
             log("Crisis", v)
 
-            val f = factions.%(_.spendable.exists(s => s.has(GolemToken(WarriorGolem, false)) || s.has(GolemToken(WarriorGolem, true)))).only
+            val f = factions.%(_.spendable.exists(s => s.has(GolemToken(WarriorGolem, false)) || s.has(GolemToken(WarriorGolem, true)))).single
 
-            systems.foreach { s =>
+            f.foreach { f => systems.foreach { s =>
                 f.at(s).ships.damaged.some./ { l =>
                     log(v, "destroyed", l.intersperse(Comma), "in", s)
 
@@ -844,7 +844,7 @@ object CaretakerExpansion extends FateExpansion(Caretaker) {
 
                     f.damaged = f.damaged.diff(l)
                 }
-            }
+            } }
 
             next
 
@@ -853,10 +853,10 @@ object CaretakerExpansion extends FateExpansion(Caretaker) {
 
             log("Crisis", v)
 
-            val f = factions.%(_.spendable.exists(s => s.has(GolemToken(ProtectorGolem, false)) || s.has(GolemToken(ProtectorGolem, true)))).only
+            val f = factions.%(_.spendable.exists(s => s.has(GolemToken(ProtectorGolem, false)) || s.has(GolemToken(ProtectorGolem, true)))).single
 
             systems.foreach { s =>
-                val l = s.$.ships.damaged.%!(_.faction == f)
+                val l = s.$.ships.damaged.%!(u => f.has(u.faction))
 
                 if (l.any) {
                     log(v, "repaired", l.intersperse(Comma), "in", s)
@@ -867,7 +867,7 @@ object CaretakerExpansion extends FateExpansion(Caretaker) {
                 }
             }
 
-            val l = factions.but(f).%(_.flagship.any).%(e => Flagship.scheme(e).exists(_.$.damaged.any))
+            val l = factions.%!(f.has).%(_.flagship.any).%(e => Flagship.scheme(e).exists(_.$.damaged.any))
 
             l.foldLeft(next : ForcedAction)((q, e) => ProtectorFlagshipRepairAction(e, q))
 
@@ -886,9 +886,9 @@ object CaretakerExpansion extends FateExpansion(Caretaker) {
 
             val dest = System(cluster, Gate)
 
-            val f = factions.%(_.spendable.exists(s => s.has(GolemToken(SeekerGolem, false)) || s.has(GolemToken(SeekerGolem, true)))).only
+            val f = factions.%(_.spendable.exists(s => s.has(GolemToken(SeekerGolem, false)) || s.has(GolemToken(SeekerGolem, true)))).single
 
-            systems.%(_.symbol == symbol).foreach { s =>
+            f.foreach { f => systems.%(_.symbol == symbol).foreach { s =>
                 val l = f.at(s).ships
 
                 if (l.any) {
@@ -896,7 +896,7 @@ object CaretakerExpansion extends FateExpansion(Caretaker) {
 
                     l --> dest
                 }
-            }
+            } }
 
             next
 
@@ -905,13 +905,15 @@ object CaretakerExpansion extends FateExpansion(Caretaker) {
 
             log("Crisis", v)
 
-            val f = factions.%(_.spendable.exists(s => s.has(GolemToken(HarvesterGolem, false)) || s.has(GolemToken(HarvesterGolem, true)))).only
+            val f = factions.%(_.spendable.exists(s => s.has(GolemToken(HarvesterGolem, false)) || s.has(GolemToken(HarvesterGolem, true)))).single
 
-            val l = f.spendable.resources.content
+            f.foreach { f =>
+                val l = f.spendable.resources.content
 
-            l.foreach { r => r --> r.supply }
+                l.foreach { r => r --> r.supply }
 
-            f.log("discarded", l)
+                f.log("discarded", l)
+            }
 
             next
 
