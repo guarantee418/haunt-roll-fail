@@ -237,10 +237,10 @@ object RuleLookup extends BotCommand {
 object Lookup {
     // the games the list has: its game field -> the name shown
     // (Pincer, Company of Heroes and Cyclades since 2026-11-28, asked for: /card for every game; /rule stays Root's and Northgard's)
-    val games = scala.collection.immutable.ListMap("root" -> "Root", "nort" -> "Northgard", "pincer" -> "Pincer", "tactics" -> "Company of Heroes", "cyclades" -> "Cyclades")
+    val games = scala.collection.immutable.ListMap("root" -> "Root", "nort" -> "Northgard", "pincer" -> "Pincer", "tactics" -> "Company of Heroes", "cyclades" -> "Cyclades", "arcs" -> "Arcs")
     // the games /rule has rulebooks for
     val ruleGames = games.filter { case (g, _) => g == "root" || g == "nort" }
-    val colors = Map("root" -> 0xd9792b, "nort" -> 0x5b8fb9, "pincer" -> 0x8b2e2e, "tactics" -> 0x5a6b3a, "cyclades" -> 0x2e86c1)
+    val colors = Map("root" -> 0xd9792b, "nort" -> 0x5b8fb9, "pincer" -> 0x8b2e2e, "tactics" -> 0x5a6b3a, "cyclades" -> 0x2e86c1, "arcs" -> 0x6b3fa0)
 
     // the same card in another deck's art (the Frankendeck's and the Dark Deck's ambushes ...) after the usual one
     def later(group : String) = if (group == "Frankendeck" || group == "Dark Deck") 1 else 0

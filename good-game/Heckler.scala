@@ -16,6 +16,8 @@ import java.nio.file.Files
 //                     the top (Vedrfolnir) and the dragon at the roots (Nidhogg); so his jabs are what "the eagle says"
 //   Pincer            the Pamphleteer, an 18th-century broadsheet satirist (pictured as the Musketeer of the Player Reference card, heckler-pincer.png, 2026-12-02)
 //   Company of Heroes the Assault Specialist (the Sergeant Major until 2026-11-27), over the field radio
+//   Cyclades          the Satyr
+//   Arcs              the Agitator, a rabble-rouser of the Reach (a leader's portrait, heckler-arcs.png, 2026-12-05); its jests in arcs/online.scala
 // The jabs make fun of the play, never the person, and keep to what a ping already says (nothing only the player may know).
 // Root's Court Crow also mocks what happens to a player on anyone's turn (a 3-0 roll against them, a Raze, a Revolt, a Lizard
 // conversion ...; jests, below, and root/jests.scala).
@@ -65,6 +67,7 @@ object Heckler {
         case "pincer" => pamphleteer
         case "tactics" => sergeant
         case "cyclades" => satyr
+        case "arcs" | "arcs-br" => agitator
         case _ => crow
     }
 
@@ -1286,7 +1289,7 @@ object Heckler {
         "After {hours} hours, {name} makes a move in {game}. The skalds have added a verse: \"and then, eventually...\"")
 
     // the jests of the games whose players pick a side (pincer/online.scala, tactics/online.scala; 2026-11-27): the voice and its book
-    lazy val sideJests : Map[String, (Voice, Map[String, List[String]])] = Map("pincer" -> (pamphleteer, pamphleteerJests), "tactics" -> (sergeant, sergeantJests))
+    lazy val sideJests : Map[String, (Voice, Map[String, List[String]])] = Map("pincer" -> (pamphleteer, pamphleteerJests), "tactics" -> (sergeant, sergeantJests), "arcs" -> (agitator, agitatorJests), "arcs-br" -> (agitator, agitatorJests))
 
     // the Pamphleteer's jests: a unit captured (the what its kind), a Royal Seal lost (the what the seal), war declared, a colony taken
     // in a surrender (the what the hex)
@@ -1497,4 +1500,62 @@ object Heckler {
         "reminder" -> List(
             "Still waiting, {name}. The Minotaur has finished his maze and started another.",
             "{name}, your fleets have rusted at anchor. It's STILL your turn.")))
+
+    // ARCS (2026-12-05, the owner's pick): the Agitator, a rabble-rouser of the Reach who stirs up the crowds against whoever is
+    // losing (heckler-arcs.png, a leader's portrait by webhook-avatars.py); the jabs mock the play, never the person
+    val agitator = Voice("The Agitator", "lfg/webhooks/heckler-arcs.png", Map(
+        "turn" -> List(
+            "The Reach has been holding its breath, {name}. Mostly out of boredom. Your turn.",
+            "{name}! The crowds are restless and so am I. Play a card. Any card. Please.",
+            "Your turn, {name}. The other empires have drafted a speech for your funeral. Don't make them use it early.",
+            "{name}, the initiative is yours. Try not to hand it straight back.",
+            "Comrades of the Reach! {name} is about to make a decision. Lower your expectations accordingly."),
+        "lead" -> List(
+            "Lead a card, {name}. Something above a 1, ideally.",
+            "{name}, you have the initiative. The Reach waits to see what you'll squander it on.",
+            "Your lead, {name}. The others are already planning how to copy it badly."),
+        "follow" -> List(
+            "Follow, {name}: surpass, copy or pivot. Or do what you always do and pivot into nothing.",
+            "{name}, someone led. You get to follow. It's the part you're best at.",
+            "Surpass, copy or pivot, {name}. Choose wisely. Or at least choose."),
+        "defend" -> List(
+            "{name}, your fleet is under fire. Assign the hits before they assign themselves.",
+            "Battle, {name}! Your ships want to know which of them gets to die for the cause."),
+        "summit" -> List(
+            "The Summit, {name}. Smile, shake hands, and count your fingers afterwards.",
+            "{name}, diplomacy at the Summit. Try promising less than you can't deliver."),
+        "consent" -> List("The Regent wants your consent, {name}. Say no. It's more fun to watch."),
+        "council" -> List("The Imperial Council wants your choice, {name}. History will judge it. So will I."),
+        "discard" -> List("Too much stuff, {name}. Discard down. The Reach takes pity on no hoarder."),
+        "setup" -> List("Set up, {name}. Every empire starts somewhere. Yours starts late."),
+        "asked" -> List("{name}, the Reach needs you. Briefly, it hopes."),
+        "intro-waiting" -> List("Welcome to the trolls, {name}! {game} has waited on you for {time}. Whole empires have risen and fallen in less."),
+        "intro-pings" -> List("{name} needed {n} turn pings in {game}. The Quartermaster has started charging by the ping."),
+        "intro-lost" -> List("I read the Archive's record of {game}, {name}: {score}, while {winner} won with {top}. The Reach remembers, and so do I."),
+        "intro-finishedlast" -> List("{name}, welcome to the trolls. In {game} you came dead last as {faction}, {score}, while {winner} took it with {top}. A fine speech could be made about it. I'll make it."),
+        "reminder" -> List(
+            "Still waiting, {name}. The Blight has spread two systems while you thought it over.",
+            "{name}, your fleets have been idling at the gate so long they've opened a café. It's STILL your turn.",
+            "The crowds have gone home, {name}. Come back and give them something to shout about.")))
+
+    // the Agitator's jests (arcs/online.scala): {where} a system, a resource
+    val agitatorJests = Map(
+        "fleet" -> List(
+            "{name}'s fleet just got wiped out at {where}. {other} sends regards. And debris.",
+            "There were {name} ships at {where}. {other} has corrected that.",
+            "{other} cleared {where} of {name}'s fleet. The Reach applauds. Politely."),
+        "city" -> List(
+            "{name}'s city at {where} is rubble now. {other} calls it urban renewal.",
+            "{other} levelled {name}'s city at {where}. The refugees have opinions. Mostly about {name}."),
+        "outrage" -> List(
+            "{name} gained Outrage over {where}. The Reach remembers, and so do I.",
+            "Outrage! {name} has upset the {where} trade. The pitchforks are on backorder.",
+            "{name} provoked {where} Outrage. A bold way to make enemies. The usual way, for {name}."),
+        "tyrant" -> List(
+            "{name} declared Tyrant with no captives. A tyrant of what, exactly? Their own hand?",
+            "Tyrant, {name}? Holding nobody? That's not tyranny, that's loneliness."),
+        "lowlead" -> List(
+            "{name} is leading with a 1? Bold. Stupid, but bold.",
+            "A 1, {name}? The initiative trembles in fear. Of being wasted.",
+            "{name} led a 1. The others are already counting the ways to surpass it."))
 }

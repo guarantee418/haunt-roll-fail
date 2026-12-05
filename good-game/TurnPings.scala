@@ -57,6 +57,9 @@ import scala.concurrent.duration.Duration
 //
 // CYCLADES (2026-11-27): the same in #cyclades-games, through HRF_DISCORD_CYCLADES_TURNS_WEBHOOK or discord-cyclades-turns-webhook (the change
 // "cyclades-turns <url>", or make-webhook ... | for cyclades-turns), threads in threads-cyclades.tsv, its pings led by a temple.
+// ARCS (2026-12-05): the same in #arcs-games, base game and campaign, through HRF_DISCORD_ARCS_TURNS_WEBHOOK or discord-arcs-turns-webhook
+// (the change "arcs-turns <url>", or make-webhook ... | for arcs-turns; the Quartermaster), threads in threads-arcs.tsv, its pings led
+// by a rocket and the player's color, with reasons from arcs/online.scala.
 object TurnPings {
     import GoodGame._
     import Backup.{rows, row}
@@ -70,7 +73,7 @@ object TurnPings {
 
     // the games that get a thread and pings
     val metas = Map("root" -> "Root", "root-adset" -> "Root Advanced Setup", "nort" -> "Northgard", "nort-adset" -> "Northgard Adset",
-        "pincer" -> "Pincer", "tactics" -> "Company of Heroes", "cyclades" -> "Cyclades")
+        "pincer" -> "Pincer", "tactics" -> "Company of Heroes", "cyclades" -> "Cyclades", "arcs" -> "Arcs", "arcs-br" -> "Arcs: The Blighted Reach")
 
     val rootMetas = Set("root", "root-adset")
     val nortMetas = Set("nort", "nort-adset")
@@ -84,7 +87,8 @@ object TurnPings {
         Slot("nort-turns", "HRF_DISCORD_NORT_TURNS_WEBHOOK", "discord-nort-turns-webhook", nortThreads),
         Slot("pincer-turns", "HRF_DISCORD_PINCER_TURNS_WEBHOOK", "discord-pincer-turns-webhook", dir.resolve("threads-pincer.tsv")),
         Slot("tactics-turns", "HRF_DISCORD_TACTICS_TURNS_WEBHOOK", "discord-tactics-turns-webhook", dir.resolve("threads-tactics.tsv")),
-        Slot("cyclades-turns", "HRF_DISCORD_CYCLADES_TURNS_WEBHOOK", "discord-cyclades-turns-webhook", dir.resolve("threads-cyclades.tsv")))
+        Slot("cyclades-turns", "HRF_DISCORD_CYCLADES_TURNS_WEBHOOK", "discord-cyclades-turns-webhook", dir.resolve("threads-cyclades.tsv")),
+        Slot("arcs-turns", "HRF_DISCORD_ARCS_TURNS_WEBHOOK", "discord-arcs-turns-webhook", dir.resolve("threads-arcs.tsv")))
 
     def slot(name : String) : Option[Slot] = slots.find(_.name == name)
 
@@ -93,6 +97,7 @@ object TurnPings {
         case "pincer" => "pincer-turns"
         case "tactics" => "tactics-turns"
         case "cyclades" => "cyclades-turns"
+        case "arcs" | "arcs-br" => "arcs-turns"
         case _ => "turns"
     }).get
 
@@ -118,9 +123,9 @@ object TurnPings {
             "not done: " + s.name + " <https://discord.com/api/webhooks/...> or " + s.name + " off"
 
     // the emoji a game with no faction emojis leads its pings with
-    val gameIcon = Map("pincer" -> "🥁 ", "tactics" -> "🎖️ ", "cyclades" -> "🏛️ ")
+    val gameIcon = Map("pincer" -> "🥁 ", "tactics" -> "🎖️ ", "cyclades" -> "🏛️ ", "arcs" -> "🚀 ", "arcs-br" -> "🚀 ")
     // the games whose clients give reasons (pincer/online.scala, tactics/online.scala; 2026-11-27)
-    val sideReasons = Set("pincer", "tactics")
+    val sideReasons = Set("pincer", "tactics", "arcs", "arcs-br")
 
     // 10 seconds for every wait (owner, 2026-11-24): it was a minute, and 30 seconds for a battle on another's turn (Tournament 1
     // Table A: the Duchy answered an ambush before the bot's ping, due 60 to 90 seconds in, came)
@@ -348,7 +353,7 @@ object TurnPings {
             }).distinctBy(_.user)
 
             if (seats.nonEmpty) {
-                val unit = if (rootMetas.contains(lobby.meta) || lobby.meta == "tactics") "VP" else if (lobby.meta.startsWith("nort")) "fame" else if (lobby.meta == "pincer") "Royal Seals" else "points"
+                val unit = if (rootMetas.contains(lobby.meta) || lobby.meta == "tactics") "VP" else if (lobby.meta.startsWith("nort")) "fame" else if (lobby.meta == "pincer") "Royal Seals" else if (lobby.meta.startsWith("arcs")) "Power" else "points"
                 def points(s : S) = if (s.score == "D") "dominance" else if (s.score.isEmpty) "" else s.score + " " + unit
                 // each seat's faction (or clan) emoji before its name (2026-11-25, asked for): the report names the faction as the game
                 // shows it, so a Root faction is found by its label in the LFG catalog ("Vagabond (Thief)" by "Vagabond"), a clan by its
@@ -579,6 +584,15 @@ object TurnPings {
                 case ("tactics", "retreat") => "Final Retreats 🏃"
                 case ("tactics", "demolish") => "demolitions 💥"
                 case ("tactics", "supply") => "Supply Phase: purchase and spawn 🏭"
+                // ARCS (2026-12-05): the Quartermaster's plain words (arcs/online.scala gives the tags)
+                case ("arcs" | "arcs-br", "setup") => "time to set up: your leader, lore or Fate 🧭"
+                case ("arcs" | "arcs-br", "lead") => "your turn: lead a card or pass the initiative"
+                case ("arcs" | "arcs-br", "follow") => "follow 🃏: surpass, copy or pivot"
+                case ("arcs" | "arcs-br", "defend") => "your battle ⚔️" + by("against") + " needs you"
+                case ("arcs" | "arcs-br", "summit") => "the Summit 🤝"
+                case ("arcs" | "arcs-br", "consent") => "the Regent asks your consent 👑"
+                case ("arcs" | "arcs-br", "council") => "the Imperial Council awaits your choice 🏛️"
+                case ("arcs" | "arcs-br", "discard") => "discard down to your limit 📦"
                 case (_, "asked") => "you're needed"
                 case _ => "it's your turn"
             }

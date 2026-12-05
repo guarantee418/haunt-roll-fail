@@ -1,6 +1,6 @@
 package hrf
 //
-// THE ART INDEX for the Discord bot's /card command (good-game/Lookup.scala; asked for on 2026-11-22): every Root, Northgard, Pincer, Company of Heroes and Cyclades card,
+// THE ART INDEX for the Discord bot's /card command (good-game/Lookup.scala; asked for on 2026-11-22): every Root, Northgard, Pincer, Company of Heroes, Cyclades and Arcs card,
 // faction or clan board, unit and the like, by its name in the game, with its image file. Run it in the JVM host project (see
 // nort/HANDOFF.md) after adding or renaming cards:
 //   sbt "runMain hrf.LookupIndex <haunt-roll-fail directory>"
@@ -160,6 +160,24 @@ object LookupIndex {
             add("cyclades", "building", "Metropolis", "Building", src.get("building:metropolis"))
             add("cyclades", "card", "Priest", "Card", src.get("card:priest"))
             add("cyclades", "card", "Philosopher", "Card", src.get("card:philosopher"))
+        }
+
+        // ARCS (2026-12-05): the court cards of the base game, the Reach and the campaign, the leaders, lore and Fates
+        {
+            import arcs._
+            val src = sources(arcs.Meta)
+            def court(l : $[Any], deck : String) = l.foreach {
+                case c : GuildCard => add("arcs", "card", c.name, deck, src.get(c.id))
+                case c : VoxCard => add("arcs", "card", c.name, deck, src.get(c.id))
+                case c : Lore => add("arcs", "lore", c.name, "Lore", src.get(c.id))
+                case _ =>
+            }
+            court(BaseCards.base, "Base court")
+            court(ReachCards.reach, "Beyond the Reach court")
+            court(BlightCards.court, "Campaign court")
+            (Leaders.all ++ Leaders.reach).foreach(l => add("arcs", "leader", l.name, "Leader", src.get(l.id)))
+            Lores.all.foreach(l => add("arcs", "lore", l.name, "Lore", src.get(l.id)))
+            (Fates.ready ++ Fates.kit1 ++ Fates.kit2 ++ Fates.kit3).foreach(f => add("arcs", "fate", f.name, "Fate, Act " + f.act, src.get(f.id)))
         }
 
         val file = Paths.get(dir, "webp2", "lfg", "cards.tsv")

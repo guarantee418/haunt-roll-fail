@@ -623,6 +623,14 @@ object BattleExpansion extends Expansion {
                 }
             }
 
+            // the Agitator's jests (online.scala): a fleet wiped out of the system, a city destroyed
+            destroyed./~(u => u.faction.as[Faction]./(u -> _)).groupBy(_._2).foreach { case (v, us) =>
+                if (us.exists(_._1.piece == Ship) && v.at(s).ships.none)
+                    Jests.note(game, "fleet", v, f.as[Faction], s.name)
+                if (us.exists(_._1.piece == City))
+                    Jests.note(game, "city", v, f.as[Faction], s.name)
+            }
+
             if (self.hasLore(BlightSociety) && l.blights.any)
                 if (self.pool(Agent)) {
                     self.reserve.$.agents.first --> Scrap

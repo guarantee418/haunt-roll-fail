@@ -537,6 +537,8 @@ object CommonExpansion extends Expansion {
             if (f.outraged.has(r).not) {
                 f.outraged :+= r
 
+                Jests.note(game, "outrage", f, None, r.toString)
+
                 f.log("provoked", r, "outrage", effect./("with" -> _))
             }
             else
@@ -1399,6 +1401,9 @@ object CommonExpansion extends Expansion {
         case LeadAction(f, d, suit) =>
             game.passed = 0
 
+            if (d.as[ActionCard].exists(_.strength == 1))
+                Jests.note(game, "lowlead", f, None, "")
+
             f.hand --> d --> f.played
 
             game.seen :+= (game.round, f, |(d))
@@ -1472,6 +1477,9 @@ object CommonExpansion extends Expansion {
 
         case DeclareAmbitionAction(f, a, marker, zero, faithful, then) =>
             f.log("declared", a, "ambition")
+
+            if (a == Tyrant && f.captives.none)
+                Jests.note(game, "tyrant", f, None, "")
 
             Ideals.place(f, a)
 

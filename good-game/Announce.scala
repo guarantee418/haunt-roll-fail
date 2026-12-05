@@ -70,7 +70,11 @@ object Announce {
     val cyclades = Desk("cyclades-announcements", "cyclades-announce", "Cyclades announcements", "HRF_DISCORD_CYCLADES_ANNOUNCE_WEBHOOK", "discord-cyclades-announce-webhook", List(
         Voice("Oracle of Delphi", "oracle-of-delphi.png")), "cyclades-announce-voice.tsv")
 
-    val desks = List(general, nort, root, pincer, tactics, cyclades)
+    // Arcs' (2026-12-05, the owner's pick): the Archivist, in #arcs-announcements (arcs-announce <name>), base game and campaign
+    val arcs = Desk("arcs-announcements", "arcs-announce", "Arcs announcements", "HRF_DISCORD_ARCS_ANNOUNCE_WEBHOOK", "discord-arcs-announce-webhook", List(
+        Voice("The Archivist", "arcs-archivist.png")), "arcs-announce-voice.tsv")
+
+    val desks = List(general, nort, root, pincer, tactics, cyclades, arcs)
 
     // make-webhook's "for": a desk's name, or nort, root, pincer, coh (root only through the tournament change "webhook")
     def desk(s : String) : Option[Desk] = s.trim.toLowerCase match {
@@ -78,6 +82,7 @@ object Announce {
         case "pincer" => Some(pincer)
         case "coh" | "tactics" | "tactics-announcements" => Some(tactics)
         case "cyclades" => Some(cyclades)
+        case "arcs" => Some(arcs)
         case n => desks.find(_.name == n).filter(_ != root)
     }
 
