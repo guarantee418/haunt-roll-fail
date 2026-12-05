@@ -2737,7 +2737,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         val sources = parts.filter(_._1 > 0).map { case (n, e) => n.hl ~ " " ~ e }
         val defense =
             if (rolled.any)
-                Image("icon:defense", styles.icon, "") ~ "Defense ".txt ~ rolled./(_.elem).merge ~ sources.any.?(" (".txt ~ sources.join(", ") ~ ")").|(Empty)
+                "Defense roll: ".txt ~ rolled./(_.elem).merge ~ sources.any.?(" (".txt ~ sources.join(", ") ~ ")").|(Empty)
             else
                 "no Defense Dice".txt ~ none
         "↳ ".txt ~ attackers.join(", ") ~ (attackers.any.?(" vs. ").|("")) ~ defense ~ sum
@@ -2750,6 +2750,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             (flame > 0).?(" + ".txt ~ flame.hl ~ " Flame").|(Empty) ~ " = " ~ damage.hl ~ " damage"
     }
 
+    // an HE die and the face it rolled, "HE: face", so the two icons don't read as two dice (ironhide, 2026-12-05)
+    def heRolled(icon : Elem, f : Face) : Elem = icon ~ ": ".txt ~ f.elem ~ " ".txt
+
     // attack dice, each HE die followed by the face it rolled
     def diceFaces(dice : $[Attack], faces : $[Face]) : Elem = {
         var left = faces
@@ -2757,7 +2760,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             if (d.dmg == HE && left.any) {
                 val x = left.head
                 left = left.drop(1)
-                d.icon ~ x.elem
+                heRolled(d.icon, x)
             }
             else
                 d.icon
@@ -3227,8 +3230,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             if (t.kind == Infantry)
                 hurt(h, value(direct) + flame + inBuilding(h).??(shells./(_.dice.count(_.dmg == AP)).sum))
             val note = defense.any.?(diceNote(t, l, direct,
-                splash./{ case (s, x) => s.attacker.elem ~ " splash " ~ x./(f => HE.icon ~ f.elem).merge } ++
-                struck./{ case (s, _, x) => s.ability.elem ~ " " ~ (Matrix.resist(t.kind, AP).any.??(s.dice.%(_.dmg == AP))./(_.icon) ++ x./(f => HE.icon ~ f.elem)).merge },
+                splash./{ case (s, x) => s.attacker.elem ~ " splash " ~ x./(f => heRolled(HE.icon, f)).merge } ++
+                struck./{ case (s, _, x) => s.ability.elem ~ " " ~ (Matrix.resist(t.kind, AP).any.??(s.dice.%(_.dmg == AP))./(_.icon) ++ x./(f => heRolled(HE.icon, f))).merge },
                 rolled,
                 marked.get(t).has(round).?($[(Int, Elem)]()).|(matrixParts(t, dice, strikeAP, faces.count(_.success)) ++ $(
                     (cover, "Cover".txt), (frontal, "Frontal Armor".txt), (hull, "Hull Down".txt), (defenseOf(t), "the unit's Defense".txt),
