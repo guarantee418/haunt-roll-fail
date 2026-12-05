@@ -49,6 +49,8 @@ package object elem {
         object glyphLine extends CustomStyle(margin.top("0.6ex"), display("flex"), align.items("center"), SimpleCSSRule("gap", "1ex"))
         object glyphBox extends CustomStyle(SimpleCSSRule("flex", "0 0 auto"), max.width("40%"))
         object glyphHead extends CustomStyle(margin.top("1.2ex"), text.align("center"))
+        // a plane's own token in its info, as planes have no Building Board row or Commander card (squadInfo in ui.scala)
+        object planeToken extends CustomStyle(width("9em"), max.width("40%"), margin.top("0.5ex"))
         object unitCard extends CustomStyle(width("24em"), max.width("100%"), border.radius("0.6ex"), margin.top("0.5ex"))
         // the Tutorial's lessons and tips (tutorial.scala)
         object tutorialText extends CustomStyle(width("60ex"), max.width("100%"), margin.left("auto"), margin.right("auto"), margin.top("1ex"), text.align("left"))

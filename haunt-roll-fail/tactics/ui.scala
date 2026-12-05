@@ -1045,7 +1045,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         val row = t.id + "-" + f.id
         val picture : Elem =
-            if (Meta.boardRows.has(row))
+            // a plane is no Commander's (3rd printing Planes; 2026-12-05: its info showed the Commander's card)
+            if (t.kind == Plane)
+                Div(Image("token:" + row, styles.planeToken)) ~ Div(("Plane (3rd printing): unlocked once a game for 2 XP in the purchases, spawned for 2 Fuel").spn(styles.small))
+            else if (Meta.boardRows.has(row))
                 Div(Image("row:" + row, styles.unitRow)) ~ Div(("Building Board: Tier " + t.tier + ", " + Tiers.name(f, t.tier)).spn(styles.small))
             else if (t.commander && game.commanderOf.contains(f))
                 Div(Image(game.commanderOf(f).image, styles.unitCard)) ~ Div(("From the Commander " + game.commanderOf(f).name).spn(styles.small))
@@ -1065,6 +1068,12 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             (game.defenseOf(u) > 0).?(", ".txt ~ Image("icon:defense", styles.icon, "") ~ (game.defenseOf(u) + " Defense " + (game.defenseOf(u) > 1).?("Dice").|("Die")).txt).|(Empty) ~
             (game.speedOf(u) > 0).?(", ".txt ~ Image("icon:speed", styles.icon, "") ~ (game.speedOf(u) + " Speed " + (game.speedOf(u) > 1).?("Dice").|("Die")).txt).|(Empty)) ~
         Div("Attack " ~ game.attacksOf(u)./(a => a.icon ~ (game.full && game.fixedGun(u, a)).?("(fixed)".spn(styles.small)).|(Empty)).merge) ~
+        // how a plane flies and fires (tactics/RULES.md, Planes and anti-air)
+        (t.kind == Plane).?(
+            t.alt.any.?(Div("Or, for " ~ "3 Munitions".hl ~ ", " ~ t.alt./(_.icon).merge ~ " (" ~ t.alt.num.hl ~ " " ~ t.alt.head.dmg.short ~ ") in place of its AI")).|(Empty) ~
+            note("Flies forward only: each CP (or its Speed Die) takes it one hex, turning one hex side or not, or two hexes straight on, over Buildings, water, impassable lines and units, onto an empty hex. Fires forward only.".txt) ~
+            note("Only AI from an enemy anti-air unit damages it (it rolls a Defense Die for each), and each hex it flies onto in an enemy anti-air unit's range deals it 1 damage. It never captures, neutralizes, retreats or assaults, and can't be assaulted.".txt)
+        ).|(Empty) ~
         ups.any.?(Div("Upgrades: " ~ ups./(_.elem).comma)).|(Empty) ~
         // a transport and its passenger
         t.transport.?(game.passenger(u)./(p => Div(Image("status:transport", styles.icon, "") ~ "Carrying " ~ link(p) ~ " (tap for its info)")).|(
