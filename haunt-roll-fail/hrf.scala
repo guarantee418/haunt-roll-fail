@@ -742,7 +742,8 @@ class HRFUI(implicit resources : Resources) {
         action.asker.zask(
             wrong.$(ZOption(title, Div("There is no page at that address. Pick a game below.", ZBasic.info :+ xstyles.warning))) ++
             $(ZOption(title, Div("Board games to play here online with friends, against bots, or around one device.", ExternalStyle("home-lead")))) ++
-            HRF.menuMetas./(m =>
+            // one Cyclades card, like Root's: it opens Standard or the Legendary Edition (2026-12-04, asked for)
+            HRF.menuMetas.%(_ != cycladesle.Meta)./(m =>
                 if (m == root.Meta)
                     card(m, $("home-mc", "home-ed", "home-wa", "home-vb"), "Woodland factions fight for the forest", () => { rootLanguage(root.EnglishLanguage) ; rootMenu() })
                 else if (m == pincer.Meta)
@@ -750,9 +751,7 @@ class HRFUI(implicit resources : Resources) {
                 else if (m == tactics.Meta)
                     card(m, $("home-us", "home-wehrmacht", "home-british", "home-soviet"), "Squads and armor fight for ground, munitions and fuel", () => new HRFMetaUI(this, m, 0)(resources).withMeta())
                 else if (m == cyclades.Meta)
-                    card(m, $("home-poseidon", "home-ares", "home-zeus", "home-athena"), "Greek cities bid for the gods' favor to raise two Metropolises", () => new HRFMetaUI(this, m, 0)(resources).withMeta())
-                else if (m == cycladesle.Meta)
-                    card(m, $("home-le-zeus", "home-le-hera", "home-le-poseidon", "home-le-ares"), "The Legendary Edition: Heroes, Hera and Creatures, first to three Metropolises", () => new HRFMetaUI(this, m, 0)(resources).withMeta())
+                    card(m, $("home-poseidon", "home-ares", "home-zeus", "home-athena"), "Greek cities bid for the gods' favor: the original game or the Legendary Edition", () => cycladesMenu())
                 else
                     card(m, $("home-wolf", "home-stag", "home-bear", "home-raven"), "Viking clans explore, build and conquer", () => new HRFMetaUI(this, m, 0)(resources).withMeta())
             ) ++
@@ -782,6 +781,18 @@ class HRFUI(implicit resources : Resources) {
     def rootMenu() {
         action.asker.zask(HRF.rootMetas./(m => ZBasic("Root".hh(xstyles.larger110)(ExternalStyle(root.Meta.titleFont.|(""))), rootLabel(m), () => new HRFMetaUI(this, m, 0)(resources).withMeta(), ZBasic.choice.but(xstyles.thumargin))) :+
             ZBasic(" ", "Back", () => topMenu()))
+    }
+
+    def cycladesMenu() {
+        val head = "Cyclades".hh(xstyles.larger110)(ExternalStyle(cyclades.Meta.titleFont.|("")))
+        // each edition as a card like the home page's, with its own gods' art
+        def emblems(l : $[String]) : Elem = Div(l./(i => Image(i, $(ExternalStyle("home-emblem")), |("")) : Elem).merge, ExternalStyle("home-emblems"))
+        def edition(m : MetaGame, art : $[String], name : String, about : String) =
+            ZBasic(head, Div(emblems(art) ~ Div(name.spn(xstyles.larger110)(ExternalStyle(m.titleFont.|(""))), ExternalStyle("home-name")) ~ Div(about, ExternalStyle("home-about")), ExternalStyle("home-in")), () => new HRFMetaUI(this, m, 0)(resources).withMeta(), ZBasic.choice.but(xstyles.thumargin) :+ ExternalStyle("home-card"))
+        action.asker.zask($(
+            edition(cyclades.Meta, $("home-poseidon", "home-ares", "home-zeus", "home-athena"), "Standard", "The original game: bid for the gods' favor, first to two Metropolises"),
+            edition(cycladesle.Meta, $("home-le-zeus", "home-le-hera", "home-le-poseidon", "home-le-ares"), "Legendary Edition", "Heroes, Hera and Creatures, first to three Metropolises; teams and 2 players"),
+            ZBasic(" ", "Back", () => topMenu())))
     }
 
     def rootLabel(m : MetaGame) : Elem = (m match {
