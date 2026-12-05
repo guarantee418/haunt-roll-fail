@@ -25,6 +25,7 @@ package object elem {
         // Green --> color("#087033")
         Blue --> color("#0b4e98")
         White --> color("#cccccc")
+        Pink --> color("#e03f96")
 
         Free --> color("#908977")
         Empire --> color("#d942ff")
@@ -55,6 +56,7 @@ package object elem {
         object inlineTokenDarken extends CustomStyle(width("2.8ex"), vertical.align("middle"), margin.left("0.2ex"), margin.right("0.2ex"), margin.top("-0.1ex"), margin.bottom("-0.1ex"), filter("brightness(0.5)"))
         object building extends CustomStyle(height("3ex"), vertical.align("middle"), margin.left("-0.1ex"), margin.right("-0.1ex"), margin.top("-0.1ex"), margin.bottom("0.2ex"))
         object ship extends CustomStyle(height("2.4ex"), vertical.align("middle"), margin.left("-0.1ex"), margin.right("-0.1ex"), margin.top("-0.1ex"), margin.bottom("0.2ex"))
+        object mandatePlay extends CustomStyle(height("8.4ex"), vertical.align("middle"), margin("-0.1ex"))
         object plaque extends CustomStyle(height("4.2ex"), vertical.align("middle"), margin("-0.1ex"))
         object plaqueContainer extends CustomStyle(margin("0.1ex"), white.space("nowrap"))
 
@@ -164,5 +166,6 @@ package object elem {
         Yellow --> outline.color("#a88228")
         Blue --> outline.color("#09407a")
         White --> outline.color("#a3a3a3")
+        Pink --> outline.color("#b3327a")
     }
 }

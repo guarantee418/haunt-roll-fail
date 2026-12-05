@@ -347,6 +347,16 @@ Its Discord section (2026-11-27, asked for): the `cyclades` role and category wi
 `cyclades-turns` in `TurnPings.slots`, led by 🏛️), game updates in #cyclades-announcements as the "Oracle of Delphi" (Apollo; `cyclades-announce
 <name>`, `Announce.cyclades`), the Roast Me heckler the Satyr (`Heckler.satyr`, the Satyr card's art), avatars by `tools/webhook-avatars.py`.
 
+Arcs (Leder Games; `haunt-roll-fail/arcs/`, meta `arcs`, unlisted, and still missing much of its art) has Beyond the Reach as
+official content (2026-12-05, asked for from the kits' Dropbox folder; art cut by `arcs/tools/lvfl-art.py` into
+`webp2/arcs/images/`): a fifth player (Pink, the five-player setup cards, Mandate cards, markers with a third place), the
+second Court deck (`ReachCourtDeck`, `game-reach-court.scala`), leaders 17 to 26 (`ReachLeaders` adds them to the Leaders and
+Lore draft, `game-leaders.scala`), the Fated Leaders' support cards, the 11 artifacts and the Last Testament and the Lost Vaults
+setup (`LostVaultsSetup`: two leaders and a family heirloom, then Search the Archives; `game-reach-vaults.scala`), and the six
+Reach Politics and four Reach Features (one-of-group setup sections with None and Random, `game-reach-politics.scala`). New
+locations extend `ReachCourtLocation` and the like so the tracker's `-->` works on them (`game.scala`). `arcs/RULES-REACH.md`
+has the readings and how to test (`arcs.BaseGameHost` with `ARCS_PLAYERS`, `ARCS_OPTIONS`, `ARCS_GAMES`, `ARCS_ECHO`).
+
 Brass: Pittsburgh (Gavan Brown, Roxley Games, 2026; asked for on 2026-11-27 by the owner, who reviews it for Roxley) is parked until
 the other games are done: `haunt-roll-fail/brass/RULES.md` has the rules from Roxley's rulebook v2026.01 with the readings and open
 questions, `brass/HANDOFF.md` the data still missing (card list, player mat, tile pools, art), a first reading of the board and the plan.
