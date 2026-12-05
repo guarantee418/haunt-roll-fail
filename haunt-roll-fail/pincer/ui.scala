@@ -734,6 +734,37 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     def layouter = tall.?(layouterTall).|(layouterWide)
 
+    // A phone held upright gets a fixed layout, not the fitter's pick, which differed from phone to phone (2026-12-04: on one the
+    // panels went under the map beside the choices, cut off): the turn box and the player panels across the top, the map under them
+    // as wide as the screen, the log in a strip under the map, the choices below
+    override def layout(width : Int, height : Int)(onLayout : $[PanePlacement] => Unit) {
+        if (tall.not)
+            return super.layout(width, height)(onLayout)
+
+        val font = min(width / 32.5, height / 55.0)
+        val topH = max(font * 10.6, width * 0.37).round.toInt
+        val logH = (font * 4.6).round.toInt
+        val minAction = (height * 0.2).round.toInt
+        val mapH = max(height / 3, min(width, height - topH - logH - minAction))
+        val boxW = (width * 0.25).round.toInt
+        val panelsW = width - boxW
+
+        def place(name : String, x : Int, y : Int, w : Int, h : Int) = PanePlacement(name, Rect(x, y, w, h), Some(font))
+
+        val action = place("action", 0, topH + mapH + logH, width, height - topH - mapH - logH)
+
+        onLayout(
+            $(place("status-game", 0, 0, boxW, topH)) ++
+            1.to(arity)./(n => place("status-" + n, boxW + (n - 1) * panelsW / arity, 0, n * panelsW / arity - (n - 1) * panelsW / arity, topH)) ++
+            $(
+                place("map-small", 0, topH, width, mapH),
+                place("map-small-overlay", 0, topH, width, mapH),
+                place("log", 0, topH + mapH, width, logH),
+                action, action.copy(name = "undo"), action.copy(name = "settings")
+            )
+        )
+    }
+
     val settingsKey = Meta.settingsKey
 
     val layoutKey = "v" + 9 + "." + "arity-" + arity + narrow.??(".narrow")
