@@ -997,6 +997,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
             case WellOfEmpathy => WellOfEmpathySlots./(t => Image(t.id, styles.tokenTopPlus)).merge
             case GreenVault => GreenVaultSlots.$.of[ResourceToken]./(r => Image(r.resource, styles.tokenTop)).some./(_.merge.div(styles.merchantLeague)).|(Empty)
             case WardensLevy => WardensLevy.$./(u => Image(game.showFigure(u).image, u.piece.is[Building].?(styles.building).|(styles.ship)))./(_.&).join(" ").div
+            case GrandBall => GrandBallCards.$./(c => Image(c.id, styles.fund)).merge
             case BlightHunger => BlightHunger.$./(u => Image(game.showFigure(u).image, u.piece.is[Building].?(styles.building).|(styles.ship)))./(_.&).join(" ").div
             case _ => Empty
         })).pointer.onClick.param(l)).merge
@@ -1008,7 +1009,6 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
             case _ => l.elem
         }.div(xstyles.smaller75)(styles.cardName).pointer.onClick.param(l) ~ l.@@{
             case SpreadingTheFaith => BelieverCourtDeck.$./(c => Image(c.id, styles.fund)).merge.pointer.onClick.param(BelieverCourtDeck)
-            case GrandBall => GrandBallCards.$./(c => Image(c.id, styles.fund)).merge
             case _ => Empty
         }).merge
 
