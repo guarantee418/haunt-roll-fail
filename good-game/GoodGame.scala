@@ -188,7 +188,8 @@ object GoodGame {
             }
         }
 
-        def html(s : String) = complete(HttpEntity(ContentTypes.`text/html(UTF-8)`, s))
+        // the pages are about 90 KB of HTML, about 20 KB gzipped (2026-12-04)
+        def html(s : String) = encodeResponse { complete(HttpEntity(ContentTypes.`text/html(UTF-8)`, s)) }
         def plain(s : String) = complete(HttpEntity(ContentTypes.`text/plain(UTF-8)`, s))
         def redir(s : String) = redirect(s, StatusCodes.SeeOther)
 
@@ -281,6 +282,12 @@ object GoodGame {
                                         getFromDirectory(directory)
                                     }
                                 else
+                                // the fonts never change under the same name: a week in the browser's cache
+                                if (p.toString.startsWith("/fonts/"))
+                                    respondWithHeader(`Cache-Control`(CacheDirectives.`max-age`(7 * 86400))) {
+                                        getFromDirectory(directory)
+                                    }
+                                else
                                     getFromDirectory(directory)
                             }
                         }
@@ -290,6 +297,27 @@ object GoodGame {
             } ~
             (get & path("")) {
                 redir("/play")
+            } ~
+            // The site is unlisted (owner, 2026-12-04): every page says noindex (siteHeaders below and the meta robots in
+            // index.html), so crawlers may read pages but not list them; AI crawlers are asked to stay out altogether.
+            (get & path("robots.txt")) {
+                plain(Seq(
+                    "# Kings and Chronicles is not listed in search: every page answers noindex.",
+                    "User-agent: *",
+                    "Allow: /",
+                    "",
+                    Seq("GPTBot", "ChatGPT-User", "OAI-SearchBot", "ClaudeBot", "Claude-User", "Claude-SearchBot", "anthropic-ai", "CCBot",
+                        "Google-Extended", "Applebot-Extended", "PerplexityBot", "Perplexity-User", "Bytespider", "Meta-ExternalAgent",
+                        "Amazonbot", "cohere-ai").map("User-agent: " + _).mkString("\n"),
+                    "Disallow: /",
+                    ""
+                ).mkString("\n"))
+            } ~
+            // browsers and bookmark tools ask for /favicon.ico whatever the page's own icon says
+            (get & path("favicon.ico")) {
+                respondWithHeader(`Cache-Control`(CacheDirectives.`max-age`(86400))) {
+                    getFromFile(new java.io.File(directory + "/drop.png"), ContentType(MediaTypes.`image/png`))
+                }
             } ~
             (get & path("play" / "")) {
                 redir("/play")
@@ -834,7 +862,17 @@ object GoodGame {
 
 
 
-        val settings = ServerSettings("").withRemoteAddressAttribute(true)
+        // HEAD answered like GET without the body (link checkers and previews send HEAD; it was a 405, 2026-12-04)
+        val settings = ServerSettings("akka.http.server.transparent-head-requests = on").withRemoteAddressAttribute(true)
+
+        // on every answer: not listed in search (the site is unlisted, owner 2026-12-04), no MIME sniffing, and only the
+        // origin sent to other sites, so a game link's secret never leaves in a Referer (same-site requests keep the full
+        // Referer, which /hrf checks)
+        val siteHeaders = respondWithDefaultHeaders(List(
+            RawHeader("X-Robots-Tag", "noindex, nofollow"),
+            RawHeader("X-Content-Type-Options", "nosniff"),
+            RawHeader("Referrer-Policy", "strict-origin-when-cross-origin")
+        ) ++ (if (url.startsWith("https://")) List(`Strict-Transport-Security`(31536000L)) else Nil))
 
         var server = Http().newServerAt("0.0.0.0", port).withSettings(settings)
 
@@ -846,7 +884,7 @@ object GoodGame {
             server = server.enableHttps(hcc)
         }
 
-        val bindingFuture = server.bind(route)
+        val bindingFuture = server.bind(siteHeaders { route })
 
         println("Started server.")
 
