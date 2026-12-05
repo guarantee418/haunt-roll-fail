@@ -1299,6 +1299,8 @@ object CommonExpansion extends Expansion {
             game.chapter += 1
             game.round = 0
 
+            Council.chapterStarts()
+
             game.current = factions.starting
 
             if (game.act > 0)
@@ -2685,6 +2687,8 @@ object CommonExpansion extends Expansion {
                         if (ambition == Tyrant && Reach.inCourt(TaxRiots))
                             p = -p
 
+                        p += Council.celebration(f, first, writ.not.??((f.boardPooled < 2).??(2) + (f.boardPooled < 1).??(3)))
+
                         f.power += p
 
                         f.log("scored second place", ambition, "for", p.power)
@@ -2952,6 +2956,8 @@ object CommonExpansion extends Expansion {
                     }
                 }
             }
+
+            Council.scored()
 
             game.winners = Map()
 

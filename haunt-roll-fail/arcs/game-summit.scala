@@ -151,6 +151,8 @@ class NegotiationState(implicit val game : Game) {
         if (from.primus && to.regent.not)
             result += NegotiationEmpireInvitation(_from, _to)
 
+        result ++= Council.negotiationItems(_from, _to)(game)
+
         if (game.laws.has(ReconcileWithTheOutraged)) {
             from.outraged.foreach { r =>
                 result += NegotiationForgive(_from, _to, r)
@@ -284,6 +286,8 @@ class NegotiationState(implicit val game : Game) {
         }
 
         n @@ {
+            case _ : NegotiationShapePolicy | _ : NegotiationAdminister | _ : NegotiationProbateForgive | _ : NegotiationHonor =>
+
             case NegotiationShip(from, to, s, false) =>
                 factions(from).systems(s).shipsFresh -= 1
                 factions(from).reserve.ships += 1
@@ -500,6 +504,9 @@ case class NegotiateSubmitAction(self : Faction, items : $[NegotiationItem], the
 
 object SummitExpansion extends Expansion {
     def executeNegotiationItem(i : NegotiationItem, forced : Boolean)(implicit game : Game) = i @@ {
+        case _ : NegotiationShapePolicy | _ : NegotiationAdminister | _ : NegotiationProbateForgive | _ : NegotiationHonor =>
+            Council.execute(i)
+
         case NegotiationShip(from, to, s, damaged) =>
             val u = from.at(s).ships.%(_.damaged == damaged).first
             u --> from.reserve
@@ -629,6 +636,9 @@ object SummitExpansion extends Expansion {
         // SUMMIT
         case StartSummitAction(f, then) =>
             f.log("started a", "Summit".styled(styles.title)(styles.intermission).hl)
+
+            if (game.updated)
+                Council.summitStarts(f)
 
             log(DoubleLine)
 

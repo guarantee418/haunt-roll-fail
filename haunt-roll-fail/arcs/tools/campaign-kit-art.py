@@ -45,3 +45,21 @@ fronts = [
 backs = {"f01-01a": "f01-01b", "f03-12a": "f03-12b", "f07-01a": "f07-01b", "f10-01a": "f10-01b", "f12-08a": "f12-08b"}
 cut("Small Fate Changes.jpg", 4, ["fate-updated/" + n for n in fronts])
 cut("Small Fate Changes Backs.jpg", 4, [backs.get(n) and "fate-updated/" + backs[n] for n in fronts])
+
+# the new Fates' Fate cards, 4 across
+fc = Image.open(os.path.join(assets, "Fate Cards.jpg")).convert("RGB")
+for i, n in enumerate(["fate-co", "fate-ra", "fate-so", "fate-sp", "fate-bo", "fate-he", "fate-ma"]):
+    x, y = i % 4, i // 4
+    save(fc.crop((round(x * fc.width / 4), round(y * fc.height / 3), round((x + 1) * fc.width / 4), round((y + 1) * fc.height / 3))), "fate/" + n + ".webp")
+
+# the Councilor (a and b are the two sides of a card)
+cut("Councilor.jpg", 4, ["co/" + n if n else None for n in [
+    "co01a", "co02a", "co03", "co04", "co05", "co06", "co07a",
+    "co08a", "co09", "co10", "co11", "co12", "co13", "co14",
+    "co15", "co16", "co17a", "co18a", "co19a",
+]])
+cut("Councilor Backs.jpg", 4, ["co/" + n if n else None for n in [
+    "co01b", "co02b", None, None, None, None, "co07b",
+    "co08b", None, None, None, None, None, None,
+    None, None, "co17b", "co18b", "co19b",
+]])

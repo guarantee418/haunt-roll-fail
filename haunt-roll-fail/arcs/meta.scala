@@ -1100,6 +1100,13 @@ trait CommonMeta extends MetaGame {
     $) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "fate")(
         ImageAsset("no-fate") ::
+        ImageAsset("fate-co") ::
+        ImageAsset("fate-ra") ::
+        ImageAsset("fate-so") ::
+        ImageAsset("fate-sp") ::
+        ImageAsset("fate-bo") ::
+        ImageAsset("fate-he") ::
+        ImageAsset("fate-ma") ::
         ImageAsset("fate01") ::
         ImageAsset("fate02") ::
         ImageAsset("fate03") ::
@@ -1780,6 +1787,35 @@ trait CommonMeta extends MetaGame {
         ImageAsset("free-starport-damaged") ::
         ImageAsset("free-starport-alt") ::
         ImageAsset("free-starport-alt-damaged") ::
+    $) ::
+    // the new kit's Councilor
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(UpdatedCampaignCards), "co")(
+        ImageAsset("co01a") ::
+        ImageAsset("co01b") ::
+        ImageAsset("co02a") ::
+        ImageAsset("co02b") ::
+        ImageAsset("co03") ::
+        ImageAsset("co04") ::
+        ImageAsset("co05") ::
+        ImageAsset("co06") ::
+        ImageAsset("co07a") ::
+        ImageAsset("co07b") ::
+        ImageAsset("co08a") ::
+        ImageAsset("co08b") ::
+        ImageAsset("co09") ::
+        ImageAsset("co10") ::
+        ImageAsset("co11") ::
+        ImageAsset("co12") ::
+        ImageAsset("co13") ::
+        ImageAsset("co14") ::
+        ImageAsset("co15") ::
+        ImageAsset("co16") ::
+        ImageAsset("co17a") ::
+        ImageAsset("co17b") ::
+        ImageAsset("co18a") ::
+        ImageAsset("co18b") ::
+        ImageAsset("co19a") ::
+        ImageAsset("co19b") ::
     $) ::
     // the new kit's Fate tweaks keep their cards' ids; last, so they replace the original pictures (hrf.scala's sources)
     ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(UpdatedCampaignCards), "fate-updated")(

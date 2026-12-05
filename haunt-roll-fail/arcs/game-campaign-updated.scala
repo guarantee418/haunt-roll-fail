@@ -78,11 +78,14 @@ object Titles {
     def mayOutlaw(e : Faction)(implicit game : Game) = updated && e.regent && e.senior.not && e.probate
 
     // the updated Imperial Council in Session: Regents don't capture Regent agents from it, and can't Ransack it
+    // the Prime Council lets the Councilor capture; Imperial Surveillance returns Rival Regents' agents from any card
     def returns(f : Faction, u : Figure, lane : Int)(implicit game : Game) =
-        updated && lane == 0 && f.regent && u.faction.as[Faction].?(_.regent)
+        (updated && lane == 0 && f.regent && u.faction.as[Faction].?(_.regent) && (game.laws.has(PrimeCouncil) && f.fates.has(Councilor)).not) ||
+        (Council.surveillance && f.regent && u.faction.as[Faction].?(e => e.regent && e != f))
 
     def noRansack(f : Faction, lane : Int)(implicit game : Game) =
-        updated && lane == 0 && game.council.has(ImperialCouncilInSession) && f.regent
+        (updated && lane == 0 && game.council.has(ImperialCouncilInSession) && f.regent) ||
+        (Council.surveillance && f.regent && Influence(lane).$.exists(u => u.faction.as[Faction].?(e => e.regent && e != f)))
 
     def court = $(
         VoxCard("ucc01", PopulistDemands),
@@ -229,13 +232,16 @@ object UpdatedCampaignExpansion extends Expansion {
             if (f.regent || factions.exists(_.regent).not)
                 if (f.primus.not)
                     Ask(f).group(ImperialCouncilDecided)
-                        .add(UpdatedCouncilFirstAction(f, UpdatedCouncilSummitAction(f)).as("Become the", FirstRegent))
+                        .add(UpdatedCouncilFirstAction(f, UpdatedCouncilSummitAction(f)).as("Become the", FirstRegent).!(Council.locked(f), "Policy Agreement"))
                         .skip(UpdatedCouncilSummitAction(f))
                 else
                     UpdatedCouncilSummitAction(f)
             else
             if (factions.exists(_.primus))
                 Then(CouncilStealMainAction(f, factions.%(_.primus).only, $, UpdatedCouncilSummitAction(f)))
+            else
+            if (game.laws.has(PrimeCouncil))
+                Then(CouncilStealMainAction(f, f, $, UpdatedCouncilSummitAction(f)))
             else
                 UpdatedCouncilSummitAction(f)
 

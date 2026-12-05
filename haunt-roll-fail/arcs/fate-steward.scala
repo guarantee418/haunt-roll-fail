@@ -163,7 +163,7 @@ object StewardExpansion extends FateExpansion(Steward) {
     def quorumChange(most : |[Faction], then : ForcedAction)(implicit game : Game) : Continue = {
         val next = ResolveNextEdictAction("03~", then)
 
-        (most, Policies.current) match {
+        (most.%(_ => Council.agreed.not), Policies.current) match {
             case (Some(e), Some(p)) =>
                 Ask(e).group(ImperialQuorum, "with the most", "Cities".hh)
                     .each(Policies.all.but(p))(q => QuorumSwitchAction(e, q, next).as("Change the Policy to", q))

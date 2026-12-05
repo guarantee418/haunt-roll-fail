@@ -86,6 +86,22 @@ Readings: Become a Regent is offered only to the Summit's caller; Free States Re
 freed city's system for each city freed; Guild Conspiracy secured puts the top guild card of the discard on top of the
 court deck. Guild Envoys Depart (two players) isn't played: Convene is used at every count.
 
+## The new campaign kit's new Fates
+
+The kit's seven new Fates are dealt with the updated cards only (`Fates.kit1` to `kit3` in `game-blight.scala`, by
+the act they start in; `Fates.forAct`). Their Fate cards are cut into `fate/fate-co.webp` ... `fate-ma.webp`.
+
+- Councilor (Acts I to III, `fate-councilor.scala`; cards `co/`): its Council Seats flip to Policy Agreements, which
+  hold the Imperial Policy (no Switch, no Quorum change) and keep their holder from becoming First Regent until the
+  next Summit is called (`Council.summitStarts`). Its Summit actions (Shape Policy, Administer, forgiving a Probate,
+  Honor) are negotiation items given by the player whose consent they need (`Council.negotiationItems`, `execute`).
+  The laws Imperial Protection (no harm in a Truce), Imperial Surveillance (captured agents go back, no ransacking),
+  Imperial Celebration (a Regent second scores the city bonus when a Regent wins) and the Prime Council come from
+  Institute Policy Regime and the Imperial actions of Govern the Imperial Reach (`Council.imperialAction`). The
+  Inquisitor, Supplicants, Whisperers and the two Auditors are the Reach court's cards (`ReachCourtExpansion` is on
+  in every updated campaign). Readings: a new First Regent is noticed by comparing with the chapter's start
+  (`Council.watch`); Act II replaces a seat only if one is held; Honor doesn't check who became Regent at that Summit.
+
 ## Testing
 
 `ARCS_FULL=1 ARCS_GAMES=16 sbt "runMain arcs.Host"` (the host setup of `RULES-REACH.md`) plays whole campaigns,

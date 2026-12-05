@@ -105,6 +105,15 @@ object Fates {
     )
 
     val ready : $[Fate] = act1 ++ act2 ++ act3
+
+    // the new campaign kit's Fates, dealt only with the updated campaign cards
+    val kit1 = $[Fate](Councilor)
+    val kit2 = $[Fate]()
+    val kit3 = $[Fate]()
+
+    def forAct(act : Int)(implicit game : Game) : $[Fate] = Map(1 -> act1, 2 -> act2, 3 -> act3)(act) ++ game.updated.??(Map(1 -> kit1, 2 -> kit2, 3 -> kit3)(act))
+
+    def all(implicit game : Game) : $[Fate] = ready ++ game.updated.??(kit1 ++ kit2 ++ kit3)
 }
 
 
@@ -909,7 +918,7 @@ object BlightExpansion extends Expansion {
         case DealFatesAction(then) =>
             game.act += 1
 
-            ShuffleUntil[Fate](Map(1 -> Fates.act1, 2 -> Fates.act2, 3 -> Fates.act3)(game.act), _.grouped(2).forall(_.first.in(Fates.ready)), FatesShuffledAction(_, then))
+            ShuffleUntil[Fate](Fates.forAct(game.act), _.grouped(2).forall(_.first.in(Fates.all)), FatesShuffledAction(_, then))
 
         case FatesShuffledAction(l, then) =>
             factions.zp(l.take(factions.num * 2).grouped(2).$).foreach { (f, fates) =>
@@ -1612,7 +1621,7 @@ object BlightExpansion extends Expansion {
                         if (p.priority == priority)
                             EnforcePolicyAction(f, priority, then).as("Enforce", p).!(p == PolicyOfWar && f.hasLore(OathOfPeace))
                         else
-                            SwitchPolicyAction(f, priority, p.priority, then).as("Switch to", p).!(p == PolicyOfWar && f.hasLore(OathOfPeace)))("~~~")
+                            SwitchPolicyAction(f, priority, p.priority, then).as("Switch to", p).!(p == PolicyOfWar && f.hasLore(OathOfPeace)).!(Council.agreed, "Policy Agreement"))("~~~")
             }
             else
                 ResolveNextEdictAction(priority, then)
@@ -1657,6 +1666,8 @@ object BlightExpansion extends Expansion {
             CollectTrophyDemandAction(f, factions.%(_.regent).but(f) ++ Policies.outlaws($), WarBonusAction(f, priority, then))
 
         case PeaceBonusAction(f, priority, then) if game.updated && game.authority.not =>
+            Council.imperialAction(PolicyOfPeace)
+
             game.demandPaid.%>(r => r == Psionic || r == Relic).lefts.distinct.%(_.regent).foreach { e =>
                 e.power += 2
 
@@ -1679,6 +1690,8 @@ object BlightExpansion extends Expansion {
             ResolveNextEdictAction(priority, then)
 
         case EscalationBonusAction(f, priority, then) if game.updated && game.authority.not =>
+            Council.imperialAction(PolicyOfEscalation)
+
             UpdatedEscalationAction(f, game.demandPaid.lefts.distinct.%(_.regent), ResolveNextEdictAction(priority, then))
 
         case UpdatedEscalationAction(f, Nil, then) =>
@@ -1723,6 +1736,8 @@ object BlightExpansion extends Expansion {
             AuthorityWarAction(f, factions.%(_.regent), ResolveNextEdictAction(priority, then))
 
         case WarBonusAction(f, priority, then) if game.updated =>
+            Council.imperialAction(PolicyOfWar)
+
             Then(DistributeWeaponsAction(f, factions.%(_.regent), ResolveNextEdictAction(priority, then)))
 
         case WarBonusAction(f, priority, then) =>

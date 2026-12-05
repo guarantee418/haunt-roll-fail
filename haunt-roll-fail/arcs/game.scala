@@ -1015,7 +1015,7 @@ class FactionState(f : Faction)(implicit game : Game) extends ColorState(f)(game
             return false
 
         e.as[Faction].foreach { e =>
-            if (f.regent && e.regent && Empire.at(s).any && f.hasGuild(RogueAdmirals).not)
+            if (f.regent && e.regent && (Empire.at(s).any || (Council.protection && systems.exists(t => t.cluster == s.cluster && Empire.at(t).any))) && f.hasGuild(RogueAdmirals).not)
                 return false
 
             if (game.seats.contains(s.cluster) && game.market.exists(_.exists(_.as[VoxCard]./(_.effect).has(FeastDay))))
@@ -1362,6 +1362,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     var expansions : $[Expansion] =
         reach.$(ReachCourtExpansion, VaultsExpansion, PoliticsExpansion) ++
         updated.$(UpdatedCampaignExpansion) ++
+        (updated && reach.not).$(ReachCourtExpansion) ++
         campaign.$(FatesCommonExpansion, SummitExpansion, BlightExpansion, LoreExpansion) ++
         (landl || options.has(LostVaultsSetup)).$(LeadersExpansion, LoreExpansion) ++
         (campaign.not).$(BaseExpansion) ++
@@ -1432,6 +1433,14 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     var doctrineMarkers : Map[Ambition, Suit] = Map()
     var eventSymbol : |[Symbol] = None
     var demandPaid : $[(Faction, Resource)] = $
+
+    // the Councilor (fate-councilor.scala)
+    var summitCaller : |[Faction] = None
+    var administered = false
+    var lastPrimus : |[Faction] = None
+    var primusWatch = false
+    var primusChanged = false
+    var tyrantWinner : |[Faction] = None
     var idealsScrapped : Boolean = false
     var seizing : |[Resource] = None
     var seizingSwapped : Int = -1
@@ -1979,6 +1988,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
         val c = action.as[SelfPerform]./(_.perform(soft)).|(internalPerform(action, soft, 0))
 
+        if (updated)
+            Council.watch()(this)
+
         highlightFaction = c match {
             case Ask(f, _) => $(f)
             case MultiAsk(a, _) => a./(_.faction)
@@ -2072,6 +2084,12 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         g.doctrineMarkers = this.doctrineMarkers
         g.eventSymbol = this.eventSymbol
         g.demandPaid = this.demandPaid
+        g.summitCaller = this.summitCaller
+        g.administered = this.administered
+        g.lastPrimus = this.lastPrimus
+        g.primusWatch = this.primusWatch
+        g.primusChanged = this.primusChanged
+        g.tyrantWinner = this.tyrantWinner
         g.idealsScrapped = this.idealsScrapped
         g.seizing = this.seizing
         g.seizingSwapped = this.seizingSwapped
