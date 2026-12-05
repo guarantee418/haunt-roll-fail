@@ -499,6 +499,20 @@ object Powers {
         c match {
             case C.alchemist => ask(f, c, 4, suitsWithFavor./(ChooseSuit), then)
             case C.spiritSnare => ask(f, c, 0, suitsWithFavor./(ChooseSuit), then)
+            case C.tutor =>
+                f.secrets += 1
+                log(f, "gained a secret with", c)
+                then
+            case C.plagueEngines =>
+                factions.foreach { e =>
+                    val n = min(ruled(e).num, e.favor)
+                    if (n > 0) {
+                        e.favor -= n
+                        banks += Arcane -> (banks.getOrElse(Arcane, 0) + n)
+                        log(e, "put", n.hl, "favor in the", Arcane, "bank")
+                    }
+                }
+                then
             case C.wizardSchool =>
                 f.secrets += 1
                 log(f, "gained a secret and ended their Act Phase")
@@ -1271,6 +1285,11 @@ object Powers {
             case C.brokenClock =>
                 advanceRound()
                 then
+            case C.greatMarket =>
+                val n = r./(r => slots.%(regionOf(_) == r)./(denizensAt(_).num).sum).|(1)
+                t.foreach(t => favorOn += t -> (favorOn.getOrElse(t, 0) + n))
+                log(c, "placed", n.hl, "favor on its site")
+                then
             case C.ruinedSchool =>
                 slots.%(bandited).foreach(s => secretsOn += s -> (secretsOn.getOrElse(s, 0) + 1))
                 log(c, "placed a secret on each bandit site")
@@ -1320,6 +1339,10 @@ object Powers {
     // "If you place your pawn here" at setup
     def pawnPlaced(f : Faction, s : Card)(implicit g : Game) {
         import g.{implicitGame => _, faction2player => _, _}
+        if (denizensAt(s).has(C.provingGrounds)) {
+            val n = gainWarbands(f, 3)
+            log(f, "gained", n.hl, "warbands at", C.provingGrounds)
+        }
         if (denizensAt(s).has(C.brokenForge)) {
             slots.%(regionOf(_) == regionOf(s)).foreach(t => relicsAt += t -> $)
             log(C.brokenForge, "discarded the relics of its region")

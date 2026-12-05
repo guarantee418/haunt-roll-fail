@@ -98,6 +98,16 @@ case class CampaignEndAction(c : Campaign) extends ForcedAction with SelfPerform
     def perform(soft : Void)(implicit g : Game) = {
         g.battle = None
         g.bs = None
+        // Herald: another player's campaign against a player gives its holder a favor, from the fullest bank (a reading)
+        if (c.defender.any)
+            g.factions.but(c.attacker).%(e => Powers.hasAdviser(e, C.herald)).foreach { e =>
+                val b = Suit.all.maxBy(g.banks.getOrElse(_, 0))
+                if (g.banks.getOrElse(b, 0) > 0) {
+                    g.banks += b -> (g.banks(b) - 1)
+                    g.states(e).favor += 1
+                    g.log(e, "gained a favor from the", b, "bank with", C.herald)
+                }
+            }
         g.checkOathkeeper()
         ActAction(c.attacker)
     }
@@ -188,10 +198,18 @@ object Battle {
         val title = c.defender.%(oathkeeper.has)./(_ => usurper.?(2).|(1)).|(0)
         val sealing = c.defender.%(d => Powers.hasAdviser(d, C.sealingWard))./(_ => c.loot.count { case LootRelic(_) => true ; case _ => false }).|(0)
         b.attack = f.board
+        // the Ramparts: +1 (Cracked) or +2 (Towering) when their site is targeted, the Towering one also when its ruler's pawn is there
+        val ramparts = g.slots./{ t =>
+            val ds = g.denizensAt(t)
+            val targeted = c.sites.has(t)
+            val home = c.defender.exists(d => g.ruler(t).has(d) && g.states(d).pawn == t)
+            ds.has(C.toweringRampart).??((targeted || home).??(2)) + ds.has(C.crackedRampart).??(targeted.??(1))
+        }.sum
+        if (ramparts > 0) log("The ramparts added", ramparts.hl, "defense di" + (ramparts > 1).?("ce").|("e"))
         b.defense = c.raid.?(2 + c.loot./{
             case LootRelic(r) => r.info.defense
             case LootBanner(bn) => bn.card.info.defense
-        }.sum).|(c.sites./(_.info.defense).sum) + title + sealing
+        }.sum).|(c.sites./(_.info.defense).sum) + title + sealing + ramparts
         if (title > 0) log("The", "Oathkeeper".styled(styles.title), "title added", title.hl, "defense di" + (title > 1).?("ce").|("e"))
 
         // Marsh Spirit: no battle plans for players targeting its site; Vow of Peace: no sacrifices against its holder

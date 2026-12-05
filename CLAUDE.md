@@ -351,7 +351,10 @@ Oath: New Foundations (Cole Wehrle; Leder Games / Buried Giant Studios; the owne
 `haunt-roll-fail/oath/` (meta `oath`, URL `/play/oath`, `underConstruction`, not on the main menu): the first game of a Chronicle
 (rule 3: no Empire, everyone an Exile) is playable since 2026-12-05 with the core rules (Search, Travel, Campaign with the real
 dice, Muster, Trade, Forge, Recover, Challenge, the minor actions, the Oathkeeper of Supremacy, Usurper and Vision wins, War
-Exhaustion), a text UI after Coup's and an Easy bot; the card powers aren't played yet (their text is shown). Seats are generic
+Exhaustion), the card powers (`oath/powers.scala`; their costs and restrictions read off the card art, `oath/card-costs.tsv`),
+battle plans (`oath/battle.scala`), Negotiate with consent, the card art (cut from the TTS sheets by `oath/tools/oath-art.py`,
+on-demand assets `card:<id in lowercase>`), a board of each region's site cards with their denizens and pieces, and an Easy bot;
+the powers that need the Empire, Citizens or a later game, and a few others, aren't played (`oath/RULES.md`, "Not played"). Seats are generic
 lineages (`Faction`, seven colors, 2 to 6 players). What a game starts from is data in `oath/setup.scala` (`Atlas`, `FirstGame`,
 `World`), so a later Chronicle game can be built from a finished one. `oath/cards.scala` is generated from `oath/cards.json` by
 `oath/tools/oath-cards.py`. `oath/RULES.md` has the rules summary, what is played and the readings, `oath/HANDOFF.md` the state,

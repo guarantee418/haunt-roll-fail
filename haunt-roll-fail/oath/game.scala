@@ -67,6 +67,9 @@ case object GoalKind extends Kind
 case class CardInfo(id : String, name : String, kind : Kind, suit : |[Suit], action : |[String], battlePlan : Boolean, side : |[String], flip : |[String], capacity : Int, defense : Int, relicSlots : Int, homeland : |[Suit], text : String, cost : String, restriction : String)
 
 object Cards {
+    // the legacies, banners and goals have no art on the sheets: they are shown as text
+    def hasArt(id : String) = id.startsWith("OATH-L").not && id.startsWith("OATH-B").not && $("263", "264", "265", "266").exists(n => id.startsWith("OATH-" + n)).not
+
     lazy val byId : Map[String, CardInfo] = CardData.all./(c => c.id -> c).toMap
 
     def of(k : Kind) = CardData.all.%(_.kind == k)./(c => Card(c.id))

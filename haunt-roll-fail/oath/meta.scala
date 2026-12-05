@@ -38,7 +38,7 @@ object Meta extends MetaGame { mmm =>
 
     override val about = $[Elem](
         "Oath".hlb ~ " with the " ~ "New Foundations".hlb ~ " expansion, by Cole Wehrle, published by Leder Games and Buried Giant Studios.",
-        "The first game of a Chronicle: everyone an Exile, no Empire. Card powers aren't played yet: the cards' text is shown, the core rules are played.",
+        "The first game of a Chronicle: everyone an Exile, no Empire.",
     )
 
     def randomGameName() = {
@@ -78,5 +78,8 @@ object Meta extends MetaGame { mmm =>
 
     val start = StartAction(gaming.version)
 
-    val assets = ConditionalAssetsList((factions : $[F], options : $[O]) => true)($) :: $
+    // the card art, cut from the Tabletop Simulator sheets by tools/oath-art.py; loaded as cards come up
+    val assets = ConditionalAssetsList((factions : $[F], options : $[O]) => true, "card", "card:", lzy = Laziness.OnDemand)(
+        CardData.all.%(i => Cards.hasArt(i.id))./(i => ImageAsset(i.id.toLowerCase, i.id))
+    ) :: $
 }

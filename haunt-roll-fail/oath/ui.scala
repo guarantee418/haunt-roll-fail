@@ -20,9 +20,9 @@ import hrf.ui.again._
 
 import oath.elem._
 
-// A text UI for the first version, with no card art yet: a panel for each lineage, the world (the three regions with their
-// sites, rulers, denizens, relics and pawns, the banners, banks and tracks), the log and the choices. Tapping a card anywhere
-// shows its text.
+// A panel for each lineage (its advisers and relics as small cards), the world (the three regions, each a row of its sites'
+// cards with the denizens under them and the pieces on them: the ruler's warbands or the bandits, the pawns, relics, favor and
+// secrets), the banners, banks and tracks, the log and the choices. Tapping a card anywhere shows it large with its text.
 object UI extends BaseUI {
     val mmeta = Meta
 
@@ -33,12 +33,26 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     val statuses = 1.to(arity)./(i => newPane("status-" + i, Content, styles.status, xlo.flexhtop))
     val worldPane = newPane("world", Content, styles.world)
     val overlayPane = newOuterPane("overlay", Content)
+    var overlayShown = false
 
     def factionElem(f : Faction) = f.name.styled(f)
 
     def count(n : Int, what : String) = n.hl ~ " " ~ what
 
     def cardLink(c : Card) : Elem = c.elem.onClick.param(c)
+
+    // a card's picture, or its name in a box for the cards without art
+    def cardPic(c : Card, style : Style) : Elem =
+        if (Cards.hasArt(c.id))
+            OnClick(c, Image("card:" + c.id.toLowerCase, style, c.info.name))
+        else
+            OnClick(c, Div(c.elem, $(styles.textcard, style)))
+
+    def facedown(style : Style) : Elem = Div("?".txt, $(styles.facedown, style))
+
+    // a piece: a colored badge with a count (warbands) or a letter (pawns)
+    def badge(color : Style, text : String, round : Boolean, hint : String) : Elem =
+        Hint(hint, Span(text.txt, $(round.?(styles.pawn).|(styles.warband), color)))
 
     def tokens(c : Card) : Elem = {
         val f = game.favorOn.getOrElse(c, 0)
@@ -64,11 +78,12 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             "Warbands: " ~ p.board.hl ~ " on board, " ~ game.onMap(f).hl ~ " on the map, " ~ game.warbandBank(f).hl ~ " in the bank" ~ Break ~
             "Sites: " ~ game.ruled(f).num.hl
 
-        val advisers = (p.advisers.num > 0).?(Break ~ "Advisers: " ~ p.advisers./(c => p.faceup.contains(c).?(cardLink(c) ~ tokens(c)).|("facedown".spn(styles.dim))).join(", "))
-        val relics = (p.relics.num > 0).?(Break ~ "Relics: " ~ p.relics./(r => p.relicsUp.contains(r).?(cardLink(r)).|("facedown".spn(styles.dim))).join(", "))
-        val vision = p.vision./(v => Break ~ "Vision: " ~ cardLink(v))
+        val advisers = p.advisers./(c => Div(p.faceup.contains(c).?(cardPic(c, styles.small_card)).|(facedown(styles.small_card)) ~ tokens(c), styles.cardslot))
+        val relics = p.relics./(r => Div(p.relicsUp.contains(r).?(cardPic(r, styles.small_card)).|(facedown(styles.small_card)), styles.cardslot))
+        val vision = p.vision./(v => Div(cardPic(v, styles.small_card), styles.cardslot)).$
+        val cards = (advisers ++ relics ++ vision).any.?(Div((advisers ++ relics ++ vision).merge, styles.cardrow))
 
-        container.replace(name ~ title ~ banners.merge ~ Break ~ stats ~ advisers ~ relics ~ vision, resources, onClick)
+        container.replace(Div(name ~ title ~ banners.merge ~ Break ~ stats ~ cards, styles.panel), resources, onClick)
 
         if (f == game.current)
             container.attach.parent.style.outline = "3px solid " + colors(f)
@@ -87,20 +102,30 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             d.forge./{ case (a, b) => "Forge " + (a > 0).??(a + " favor") + (a > 0 && b > 0).??(", ") + (b > 0).??(b + " secrets") },
         ).flatten
 
-        val ruler = game.troops.get(s) match {
-            case Some(Troop(Some(f), n)) => f.elem ~ " " ~ n.hl
-            case Some(Troop(None, n)) if n > 0 => "bandits ".spn(styles.dim) ~ n.hl
-            case _ => "nobody".spn(styles.dim)
+        val troops = game.troops.get(s) match {
+            case Some(Troop(Some(f), n)) if n > 0 => badge(pieces.get(f), n.toString, false, n + " " + f.name + " warband" + (n > 1).??("s") + ", ruling")
+            case Some(Troop(None, n)) if n > 0 => badge(styles.bandit, n.toString, false, n + " bandit" + (n > 1).??("s"))
+            case _ => Empty
         }
 
-        val pawns = game.pawnsAt(s)./(_.elem)
+        val pawns = game.pawnsAt(s)./(f => badge(pieces.get(f), f.name.take(1), true, f.name + "'s pawn"))
         val relics = game.relicsAt.getOrElse(s, $[Card]()).num
+        val fv = game.favorOn.getOrElse(s, 0)
+        val sc = game.secretsOn.getOrElse(s, 0)
+
+        val onSite =
+            troops ~ pawns.merge ~
+            (relics > 0).?(Hint(relics + " relic" + (relics > 1).??("s"), Span(("R" + relics).txt, styles.relic))) ~
+            (fv > 0).?(Hint(fv + " favor", Span(fv.toString.txt, styles.favor))) ~
+            (sc > 0).?(Hint(sc + " secret" + (sc > 1).??("s"), Span(sc.toString.txt, styles.secret)))
+
+        val denizens = game.denizensAt(s)./(c => Div(cardPic(c, styles.denizen) ~ tokens(c), styles.cardslot))
+        val free = (game.capacity(s) - game.denizensAt(s).num).times(Div(Empty, $(styles.denizen, styles.emptyslot)))
 
         Div(
-            cardLink(s).spn(styles.site) ~ " " ~ (powers ++ extra).mkString(", ").spn(styles.small) ~ tokens(s) ~ Break ~
-            "ruler: " ~ ruler ~ " | defense " ~ s.info.defense.hl ~ " | capacity " ~ s.info.capacity.hl ~ (relics > 0).?(" | " ~ relics.hl ~ " relic" ~ (relics > 1).??("s")) ~
-            pawns.any.?(" | pawns: " ~ pawns.join(" ")) ~
-            game.denizensAt(s).any.?(Break ~ game.denizensAt(s)./(c => cardLink(c) ~ tokens(c)).join(", "))
+            Div(cardPic(s, styles.siteimg) ~ Div(onSite, styles.pieces), styles.sitepic) ~
+            Div(s.elem.spn(styles.site) ~ " " ~ (powers ++ extra).mkString(", ").spn(styles.small), styles.sitecaption) ~
+            Div((denizens ++ free).merge, styles.cardrow)
         , styles.siteBox)
     }
 
@@ -119,13 +144,18 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         val regions = Region.all./{ r =>
             Div(r.elem ~ " (discard pile " ~ game.discards.getOrElse(r, $[Card]()).num.hl ~ ")", styles.regionHead) ~
-            r.slots./(i => siteElem(game.slots(i))).merge
+            Div(r.slots./(i => siteElem(game.slots(i))).merge, styles.regionRow)
         }
 
         worldPane.replace(head ~ regions.merge, resources, onClick)
     }
 
     def updateStatus() {
+        if (overlayShown)
+            overlayPane.vis()
+        else
+            overlayPane.invis()
+
         0.until(arity).foreach { n =>
             factionStatus(game.setup(n), statuses(n))
         }
@@ -145,6 +175,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             case GoalKind => "Oathkeeper goal"
         }
         Div(
+            Cards.hasArt(c.id).?(Div(Image("card:" + c.id.toLowerCase, (i.kind == SiteKind).?(styles.bigsite).|(styles.bigcard), i.name), xlo.flexhcenter)) ~
             c.elem.spn(xstyles.larger125) ~ Break ~
             (kind + i.suit./(" (" + _.name + ")").|("") + i.battlePlan.??(", battle plan") + i.action./(", modifies " + _).|("")).spn(styles.dim) ~ Break ~ Break ~
             i.text.split("\n").$./(_.txt).join(Break)
@@ -156,15 +187,18 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             showOverlay(overlayScroll(cardOverlay(c))(xstyles.seeThrough).onClick, onClick)
 
         case Nil =>
+            overlayShown = false
             overlayPane.invis()
             overlayPane.clear()
 
         case _ =>
+            overlayShown = false
             overlayPane.invis()
             overlayPane.clear()
     }
 
     def showOverlay(e : Elem, onClick : Any => Unit) {
+        overlayShown = true
         overlayPane.vis()
         overlayPane.replace(e, resources, onClick, _ => {}, _ => {})
     }
@@ -174,7 +208,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     val layouts = $(Layout("base",
         $(
             BasicPane("status", 22, 14, Priorities(top = 1, left = 1, grow = 2)),
-            BasicPane("world", 40, 40, Priorities(grow = 4)),
+            BasicPane("world", 62, 46, Priorities(grow = 4)),
             BasicPane("log", 24, 14, Priorities(grow = 2, maxYscale = 4)),
             BasicPane("action", 26, 30, Priorities(bottom = 1, right = 1, grow = 3, maxXscale = 3, maxYscale = 3))
         )
