@@ -120,6 +120,12 @@ object LookupIndex {
             // the Leaders and Lore fan module's cards (2026-12-03)
             LeadersAndLore.leaders.foreach(l => add("pincer", "leader", l.name, "Leader, Leaders and Lore", src.get("leader:" + l.image)))
             LeadersAndLore.lores.foreach(l => add("pincer", "lore", l.name, "Lore, Leaders and Lore", src.get("lore:" + l.image)))
+            // the Embassy module (2026-12-05): the reworked Leaders and Peace of Westphalia, the court cards, the Ambassador, the Cabinet Noir
+            LeadersAndLore.leaders.foreach(l => add("pincer", "leader", l.name + " (Embassy)", "Leader, Embassy module", src.get("leader:" + l.image + "-embassy")))
+            add("pincer", "lore", Westphalia.name + " (Embassy)", "Lore, Embassy module", src.get("lore:westphalia-embassy"))
+            Court.all.foreach(c => add("pincer", "card", c.name, c.kind + ", The Court", src.get("court:" + c.image)))
+            add("pincer", "seal", CabinetNoir.name, "Royal Seal, The Court", src.get("seal:" + CabinetNoir.image))
+            Faction.all.foreach(f => add("pincer", "unit", f.name + " Ambassador", "Ambassador, The Court", src.get("piece:ambassador-" + f.id)))
         }
 
         // COMPANY OF HEROES (2026-11-28): every faction's units, Commanders, Lost Brigades and Building Boards, and the Operations cards
