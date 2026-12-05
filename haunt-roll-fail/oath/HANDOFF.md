@@ -1,98 +1,78 @@
 # Oath handoff notes
 
-Session 1, 2026-12-04: starting from nothing. The owner mentioned a previous session
-may have made progress on this, but it isn't in this repository (no `oath/` branch,
-commit or directory anywhere in `guarantee418/haunt-roll-fail`'s history as of this
-session) and isn't in session history either — whatever was done wasn't pushed, or
-was in a different checkout. Treat this as the first session.
+Notes for the next agent on Oath: Chronicles of Empire and Exile (package `oath`). Read this,
+then `RULES.md` (rules summary, open questions, status), then `CARDS.md` (the card names).
 
-`RULES.md` has the rules as best remembered (Cole Wehrle, Leder Games, 2021), with
-every specific flagged **needs verification**: there is no rulebook PDF, TTS mod or
-BGG file for this one in hand yet, unlike Northgard (owner's Dropbox PDF) and Pincer
-(the designer's draft). Read `RULES.md` first.
+Started 2026-12-04. The owner thought an earlier session had begun Oath, but nothing of it is
+in this repository (no `oath` folder, branch or commit in `guarantee418/haunt-roll-fail` then),
+so that session is the first.
+
+## Sources
+
+- **Rules**: RulesPal's summary (https://rulespal.com/oath/rulebook), in `RULES.md`. RulesPal also
+  hosts Leder's two PDFs, the **Law of Oath** (`https://www.rulespal.com/rulebooks/oath.pdf`,
+  3.7 MB, the technical rules) and the **Playbook** (`oath--2.pdf`, 18.6 MB, teaching and
+  walkthroughs); Leder's own 2020 link to the Law returns 404, and ledergames.com refuses scripted
+  requests (HTTP 429). Not read yet. An errata/clarifications PDF (March 2021) exists too.
+- **Components, card names, art, FAQ**: Leder's official Tabletop Simulator mod, "Oath Official
+  Scripted" (Steam Workshop **1982113586**, updated 2021-07-01, ~47k subscribers). Download it
+  without Steam as `tools/tts-cards.py`'s header says (the save is BSON). In it:
+  - card names by bag, made into `CARDS.md` by `tools/tts-cards.py`;
+  - each card's FAQ (Q and A) in its TTS `Description`;
+  - the art at `http://tts.ledergames.com/Oath/<kind>/3_2_0/...`: card sheets `cards.jpg`,
+    `cards2.jpg` ... `cards10.jpg` (5x4), `lands.jpg`, `lands2.jpg`, `lands3.jpg` (2x4, sites),
+    `visions.jpg` and `edificeFront.jpg` (3x2), `relics.jpg` (5x5); `map/map_1..3.jpg`;
+    `players/player_board_<color>_exile.jpg` and `player_board_chancellor.jpg`;
+    `misc/oath_reference_front_1/2.jpg` (the reference cards), `reliquary.jpg`,
+    `oathkeeperFront.jpg`, `peoplesFavorFront.jpg`, `darkestSecretFront.jpg`, the four
+    `oath_token_<goal>.png`; `dice/attack_die.png`, `defense_die.png`; the Clockwork Prince in
+    `bot/` (rules cards, board, tokens, mind map);
+  - a 366 KB Lua script that places and moves components; it refers to cards by TTS id, not by
+    name, so it has no card data table (only the six suit names, for the favor banks).
+
+Leave the downloads out of the repository except for what the site serves (images, cut and
+converted by a `tools/oath-art.py` when there is one), like the other games.
 
 ## State
 
-- Nothing is built: no `.scala` files, no card/site data, no art. This folder isn't
-  in `common.sbt` yet, so nothing here is compiled — `.scala` files can be added
-  and iterated on before the game is wired into the build at all, exactly as
-  `brass/` sits today (see `brass/HANDOFF.md` for that same parked pattern).
-- Names picked for when there is code: meta `oath`, URL `/play/oath`, package
-  `oath`, folder `haunt-roll-fail/oath/`, images in `webp2/oath/images/`.
-- Architecture decision made now, before any code: `Faction` should be generic
-  player seats (like `coup`'s Jovian moons — Amalthea, Thebe, ...), not Root- or
-  Northgard-style pre-chosen factions. Oath's Chancellor / Exile / Citizen are
-  roles a seat holds during a game, which can change mid-game (an Exile swearing
-  Citizenship) and are assigned by play (the Chancellor is whoever drew that role
-  at setup), not a setup pick. Trying to model them as `Faction`s the way Root
-  models the Marquise and the Eyrie would fight the engine everywhere a Faction is
-  used as a stable identity (scoring, `FactionState`, the setup screen's faction
-  picker grid). A `coup`-style seat identity plus a `role : Seat => Role` lookup
-  in `Game` state is the better fit; revisit only if this turns out wrong once
-  `game.scala` is actually being written.
+- No code. `oath/` isn't in `common.sbt`, so `.scala` files can be added here before the game is
+  wired in, as `brass/` is.
+- Names for when there is code: meta `oath`, URL `/play/oath`, package `oath`, images in
+  `webp2/oath/images/`.
+- Architecture, decided before any code: `Faction` should be generic seats (like `coup`'s
+  moons), not Root- or Northgard-style picked factions. Chancellor, Exile and Citizen are roles a
+  seat holds and changes during a game (Citizenship offered and accepted, a Citizen exiled or
+  self-exiled), and the next game's Chancellor is the last winner. Keep the role in `Game` state
+  (`role(seat)`), with the player's color (purple for the Chancellor and Citizens' warbands, the
+  Exile board's color otherwise) separate from the seat.
 
 ## What is missing (needed before building)
 
-In order of value, same shape as `brass/HANDOFF.md`'s list:
-
-1. **A rulebook source.** Oath's rulebook isn't a free public download the way
-   Roxley's Brass one is. Ask the owner: does he own a physical or digital copy,
-   or know of a TTS/Tabletopia mod with the cards and board scanned (the way
-   Northgard's and Pincer's art and rules-gaps were filled from TTS mods and
-   Discord)? Nothing past the "shape of the game" section of `RULES.md` should be
-   built without this — the risk is building confidently wrong rules that later
-   sessions trust as settled, the way `RULES.md` elsewhere in this repo records a
-   rulebook check with a date and page count.
-2. **The map**: Region names and count, the Sites in each, how they connect
-   (paths/roads, which are "advanced" or otherwise restricted), which Sites are
-   the Chancellor's starting Capital/Hearth, where the World Deck's face-down
-   Sites go at setup.
-3. **The World Deck**: every Denizen, Vision, and Edifice card — name, suit, Favor
-   cost/gain, ability text, count in the deck. This is the single biggest piece of
-   missing data, same role Northgard's `cards.scala` and Brass's card list play.
-4. **Suits**: the real six names (or however many there are) and which resources/
-   abilities key off each.
-5. **The exact turn sequence and endgame**: the Major/minor action list in the
-   rulebook's own words, what a Campaign resolves (I recall force plus suited
-   bonuses, roll-free unlike Root's dice, but am not confident), what triggers a
-   Vision check and the game's end, and how Citizenship is offered and accepted.
-6. **Art.** Leder Games' own print files, a TTS/Tabletopia module, or photos/scans,
-   the way Northgard's came from a Tabletopia export and two TTS mods.
-7. **The Chronicle Tracker's fields**, if we end up supporting multi-game
-   Chronicles rather than only stand-alone games (see `RULES.md`); lower priority
-   than a working single game.
+1. **The Law of Oath read**, to answer `RULES.md`'s Open questions (Conspiracy, Campaign dice and
+   force, Supply track, Travel and Search costs, ruling, first-game setup). Ask the owner before
+   downloading the PDFs (`rulespal.com/rulebooks/oath.pdf`).
+2. **Card data**: every card's suit, costs and power, transcribed from the card sheets (the
+   names are in `CARDS.md`; which name sits at which sheet position comes from each TTS card's
+   `CardID`, sheet = id / 100, position = id % 100). 23 sites, 54 starting denizens, 144 Archive
+   denizens, 20 relics and the Grand Scepter, 6 edifices, 5 Visions.
+3. **The map's geometry**: site slot positions on `map_1..3.jpg` (three map pieces), for drawing.
+4. **The Clockwork Prince**: its rules from the bot's two rules cards, if solo play is wanted.
 
 ## Plan
 
-Follow Brass's plan (`brass/HANDOFF.md`) and Northgard's file layout
-(`nort/HANDOFF.md`'s "What exists" table) once there's a rulebook to build from:
+Follow Cyclades' and Brass's layout (`cyclades/HANDOFF.md`, `brass/HANDOFF.md`):
 
-- `board.scala`: Regions, Sites, connections, starting Capital; a `Check` the data
-  is consistent (every path joins two Sites, no orphan Site), as Brass's plan asks
-  for its board.
-- `cards.scala`: the World Deck — Denizens, Visions, Edifices, their suits, costs
-  and effects.
-- `game.scala`: `Seat` (not `Faction`, see Architecture above), roles (Chancellor /
-  Exile / Citizen) as mutable state, Favor and Secrets, warbands, relics, banners,
-  the turn loop (Major actions, reactions), Campaign resolution, the Vision check
-  and endgame.
-- `bot.scala`: start with an Easy/random bot, as every other game here did.
-- `host.scala` (JVM only): `oath.Host`, headless bot games, mirroring every other
-  game's.
-- `ui.scala`, `meta.scala`, `styles.scala`, `serialize.scala`, `package.scala`.
-- `tools/oath-art.py`: once there's art to cut up, following the other games'
-  `tools/*-art.py` scripts.
+- `cards.scala`: sites, denizens, relics, edifices, Visions as data, with suits and costs; powers
+  as effects, one card at a time (Northgard's `cards.scala` and `effects.scala` are the model).
+- `board.scala`: the three regions, their site slots, discard piles and favor banks.
+- `game.scala`: seats and roles, Supply, favor and secrets, warbands, the Wake/Act/Rest turn, the
+  six major and the minor actions, Campaign, Citizenship, the four wins.
+- A single stand-alone game first (the Law's first-game setup), the Chronicle later: the next
+  game's setup comes from the last one's end (the winner's Oath, the rebuilt World Deck, the
+  sites), which on this site could be an option to start a game from a finished one.
+- `bot.scala` (Easy, random), `host.scala` (`oath.Host`), `ui.scala`, `meta.scala`,
+  `styles.scala`, `serialize.scala`, `package.scala`, `tools/oath-art.py`.
 
-Then add `oath` to `common.sbt` and `oath.Meta -> oath.UI` to `HRF.metaUIs` in
-`hrf.scala` — not `HRF.menuMetas`, and set `Meta.underConstruction = true`
-(`hrf.scala` around line 1483 shows how it's used: a warning note under the game's
-name and a disclaimer at the top of its menu) until there's at least a legal setup
-and one full turn working end to end, the way a half-finished game shouldn't be
-reachable from the main menu's game list.
-
-## Next step
-
-Ask the owner for a rulebook source (see What is missing, #1) before writing
-`cards.scala` or `board.scala` from memory. Everything else in this file can
-proceed without it (the directory, `common.sbt` entry held back, the architecture
-note above), but the actual rules can't be trusted past that point without one.
+Then add `oath` to `common.sbt` and `oath.Meta -> oath.UI` to `HRF.metaUIs` in `hrf.scala`, with
+`Meta.underConstruction = true` (an "under construction" note on the game list and a disclaimer
+on its menu, `hrf.scala`), and only add it to `HRF.menuMetas` once a game can be played through.
