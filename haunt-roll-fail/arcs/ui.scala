@@ -688,6 +688,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                         case Blight => $(ImageRect(img("blight" + status), 43, 79, 1.0 + 0.4 * selected.??(1)))
                         case Banner => $(ImageRect(img("banner" + status), 64, 64, 0.76))
                         case Bunker => $(ImageRect(img("bunker" + status), 64, 64, 0.76))
+                        case Cadre => $(ImageRect(img("cadre-" + Radicals.suit(p).toString.toLowerCase + status), 64, 64, 0.6))
                         case Portal => $(ImageRect(img("portal"), 64, 64, 0.6))
                         case ClueRight => $(ImageRect(img("clue-right"), 64, 64, 0.6))
                         case ClueWrong => $(ImageRect(img("clue-wrong"), 64, 64, 0.6))
@@ -1007,6 +1008,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
             case _ => l.elem
         }.div(xstyles.smaller75)(styles.cardName).pointer.onClick.param(l) ~ l.@@{
             case SpreadingTheFaith => BelieverCourtDeck.$./(c => Image(c.id, styles.fund)).merge.pointer.onClick.param(BelieverCourtDeck)
+            case GrandBall => GrandBallCards.$./(c => Image(c.id, styles.fund)).merge
             case _ => Empty
         }).merge
 
@@ -1022,7 +1024,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
             case MerchantLeague => MerchantLeagueSlots.$.of[ResourceToken]./(r => Image(r.resource, styles.tokenTop)).some./(_.merge.div(styles.merchantLeague)(styles.dashedRect))
             case ArsenalKeepers => ArsenalKeepersSlots.$.of[ResourceToken]./(r => Image(r.resource, styles.tokenTop)).some./(_.merge.div(styles.weaponCartel)(styles.dashedRect))
             case _ => None
-        })).pointer.onClick.param(c)).merge
+        }) ~ Spymasters.on(c)./(u => Image(u.faction.short + "-agent", styles.tokenTop)).merge).pointer.onClick.param(c)).merge
 
         // a card played as another suit can have more pips than that suit's plaques show (Aggression has none for 4)
         def pipsPlaque(suit : Suit, n : Int) = suit.name + "-pips-" + n.clamp(1, (suit == Aggression).?(3).|(4))

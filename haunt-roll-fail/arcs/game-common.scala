@@ -551,7 +551,7 @@ object CommonExpansion extends Expansion {
                 r --> r.supply
             }
 
-            if (f.hasLore(GuildLoyaltyLL).not && f.hasLore(GuildLoyalty).not)
+            if (f.hasLore(GuildLoyaltyLL).not && f.hasLore(GuildLoyalty).not && effect.has(GuildRevanchism).not)
                 f.loyal.of[GuildCard].%!(_.effect.is[LoyalGuild]).foreach { c =>
                     if (c.suit == r) {
                         f.loyal --> c --> game.discourt
@@ -1099,6 +1099,7 @@ object CommonExpansion extends Expansion {
                     InfluenceAction(f, x, m.index, effect, then).as(m.$.intersperse("|"))
                         .!(m.none)
                         .!(m.has(ImperialCouncilDecided))
+                        .!(m.index == 0 && Spymasters.jammed, "Comms Jamming")
                         .!(game.feudal.get(m.index).?(i => f.isLordIn(i).not && f.isVassalIn(i).not), "feudal court")
                 }
                 .skipIf(skip)(then)
@@ -1193,6 +1194,7 @@ object CommonExpansion extends Expansion {
                     .!(Influence(m.index).$.use(l => l.%(_.faction == f).num <= f.rivals./(e => l.%(_.faction == e).num).max && Commonwealth.spiritTie(f, l).not))
                     .!(f.hasTrait(Paranoid) && m.$.starting.exists(_.is[GuildCard]) && Influence(m.index).%(_.faction == f).num <= 1, "Paranoid")
                     .!(m.$.none, "empty")
+                    .!(m.index == 0 && Spymasters.jammed, "Comms Jamming")
                     .!(game.feudal.get(m.index).?(i => f.isLordIn(i).not && f.isVassalIn(i).not), "feudal court")
                 )
                 .skipIf(skip)(then)
@@ -1552,21 +1554,21 @@ object CommonExpansion extends Expansion {
                 .withGroup(f.elem ~ " follows " ~ game.lead.get.zeroed(factions.first.zeroed))
                 .withThens {
                     case d : MandateCard => $(
-                        MandateFollowAction(f, d, leading).as("Pivot".styled(leading).styled(xstyles.bold), "with", d, "as", leading, "with all its actions"),
-                        CopyAction(f, d, leading).as("Copy".styled(leading).styled(xstyles.bold), "with", d),
+                        MandateFollowAction(f, d, leading).as("Pivot".styled(leading).styled(xstyles.bold), "with", d, "as", leading, "with all its actions").!(Machines.mustSurpass(f), "must surpass"),
+                        CopyAction(f, d, leading).as("Copy".styled(leading).styled(xstyles.bold), "with", d).!(Machines.mustSurpass(f), "must surpass"),
                     )
                     case d : ActionCard => $(
                         SurpassAction(f, d, leading).as("Surpass".styled(leading).styled(xstyles.bold), "with", d).!(game.supplicants.exists(_ != f), "Supplicants").!(game.mandate.not && d.suit.sub.has(leading).not, "wrong suit").!(game.mandate.not && d.strength < game.lead.get.strength && factions.first.zeroed.not, "low strength"),
-                        CopyAction(f, d, leading).as("Copy".styled(leading).styled(xstyles.bold), "with", d),
+                        CopyAction(f, d, leading).as("Copy".styled(leading).styled(xstyles.bold), "with", d).!(Machines.mustSurpass(f), "must surpass"),
                     ) ++ d.suit @@ {
                         case Faithful => $(Zeal, Wisdom)./(suit =>
-                            PivotAction(f, d, suit).as("Pivot".styled(suit).styled(xstyles.bold), "with", d, "as", suit).!(suit == leading, "same suit").!(game.doctrine.exists(_ != suit) && f.hasArtifact(LastTestament).not, "doctrine"),
+                            PivotAction(f, d, suit).as("Pivot".styled(suit).styled(xstyles.bold), "with", d, "as", suit).!(suit == leading, "same suit").!(game.doctrine.exists(_ != suit) && f.hasArtifact(LastTestament).not, "doctrine").!(Machines.mustSurpass(f), "must surpass"),
                         )
                         case _ =>
-                            $(PivotAction(f, d, d.suit).as("Pivot".styled(d.suit).styled(xstyles.bold), "with", d).!(d.suit == leading, "same suit"))
+                            $(PivotAction(f, d, d.suit).as("Pivot".styled(d.suit).styled(xstyles.bold), "with", d).!(d.suit == leading, "same suit").!(Machines.mustSurpass(f), "must surpass"))
                     }
                     case d : EventCard => $(
-                        MirrorAction(f, d, leading).as((factions.but(f).%(_.mirror).none && game.decided.none).?("Mirror").|("Zero").styled(leading).styled(xstyles.bold), "with", d),
+                        MirrorAction(f, d, leading).as((factions.but(f).%(_.mirror).none && game.decided.none).?("Mirror").|("Zero").styled(leading).styled(xstyles.bold), "with", d).!(Spymasters.jammed, "Comms Jamming").!(Machines.mustSurpass(f), "must surpass"),
                     )
                 }
                 .withExtras(NoHand)
@@ -2524,13 +2526,20 @@ object CommonExpansion extends Expansion {
                     val low = markers./(_.low).sum
                     val lowest = markers./(game.third).sum
 
-                    val max = records.values.max
-                    var ff = records.keys.%(f => records(f) == max).$
-                    var ss = records.keys.%(f => records(f) == records.values.$.but(max).maxOr(0)).$
-                    val tt = records.keys.%(f => records(f) == records.values.$.but(max).%(_ < records.values.$.but(max).maxOr(0)).maxOr(0)).$
+                    // Freestate Ambitions: the resources on the ambition box compete as a player would (None)
+                    val recs : Map[|[Faction], Int] = records.map { case (f, v) => (|(f) : |[Faction]) -> v } ++ Radicals.phantom(ambition)./(v => (None : |[Faction]) -> v)
 
-                    var first = (ff.num == 1).?(ff).|($)
-                    var second = (ff.num == 1).?(ss.single.$).|(ff)
+                    val max = recs.values.max
+                    val ffo = recs.keys.%(f => recs(f) == max).$
+                    val sso = recs.keys.%(f => recs(f) == recs.values.$.but(max).maxOr(0)).$
+                    val tto = recs.keys.%(f => recs(f) == recs.values.$.but(max).%(_ < recs.values.$.but(max).maxOr(0)).maxOr(0)).$
+
+                    var ff = ffo.flatten
+                    var ss = sso.flatten
+                    val tt = tto.flatten
+
+                    var first = (ffo.num == 1).?(ff).|($)
+                    var second = (ffo.num == 1).?(sso.single.$.flatten).|(ff)
 
                     // the new kit's Judge's Chosen: tied for first, the Chosen takes first and the other tied Rivals second
                     val chosenTie = game.updated && ff.num > 1 && ff.exists(_.abilities.has(JudgesChosen))
@@ -2556,7 +2565,7 @@ object CommonExpansion extends Expansion {
                     }
 
                     // Five players: ties go down a place, as ties for first take second
-                    val third = game.five.??((ff.num == 1).?((ss.num == 1).?(tt.single.$).|(ss)).|(ss.single.$))
+                    val third = game.five.??((ffo.num == 1).?((sso.num == 1).?(tto.single.$.flatten).|(ss)).|(sso.single.$.flatten))
 
                     first.foreach { f =>
                         game.winners += ambition -> f
@@ -2584,7 +2593,7 @@ object CommonExpansion extends Expansion {
                         if (ambition == Warlord && f.hasLore(OathOfPeace))
                             p = 0
 
-                        if (ambition == Tyrant && Reach.inCourt(TaxRiots))
+                        if (ambition == Tyrant && Radicals.taxRiots)
                             p = -p
 
                         f.power += p
@@ -2684,7 +2693,7 @@ object CommonExpansion extends Expansion {
                         if (ambition == Warlord && f.hasLore(OathOfPeace))
                             p = 0
 
-                        if (ambition == Tyrant && Reach.inCourt(TaxRiots))
+                        if (ambition == Tyrant && Radicals.taxRiots)
                             p = -p
 
                         p += Council.celebration(f, first, writ.not.??((f.boardPooled < 2).??(2) + (f.boardPooled < 1).??(3)))
@@ -2716,7 +2725,7 @@ object CommonExpansion extends Expansion {
                         if (ambition == Warlord && f.hasLore(OathOfPeace))
                             p = 0
 
-                        if (ambition == Tyrant && Reach.inCourt(TaxRiots))
+                        if (ambition == Tyrant && Radicals.taxRiots)
                             p = -p
 
                         f.power += p

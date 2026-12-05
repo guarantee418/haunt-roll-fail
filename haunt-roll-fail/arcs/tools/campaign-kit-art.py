@@ -63,3 +63,51 @@ cut("Councilor Backs.jpg", 4, ["co/" + n if n else None for n in [
     "co08b", None, None, None, None, None, None,
     None, None, "co17b", "co18b", "co19b",
 ]])
+
+# the Radical (a and b are the two sides of a card; ra01b, ra11b and ra18b are the objectives)
+cut("Radical.jpg", 4, ["ra/ra%02d" % i + ("a" if i in (1, 11, 18) else "") for i in range(1, 23)])
+cut("Radical Backs.jpg", 4, ["ra/ra%02db" % i if i in (1, 11, 18) else None for i in range(1, 23)])
+
+# the Cadre tokens, Material, Fuel, Weapon, Relic and Psionic on the sheet's top row, as round tokens
+ct = Image.open(os.path.join(assets, "Cadre Tokens.jpg")).convert("RGB")
+for i, r in enumerate(["weapon", "fuel", "material", "psionic", "relic"]):
+    tile = ct.crop((round(i * ct.width / 5), 0, round((i + 1) * ct.width / 5), round(ct.height * 0.34)))
+    from PIL import ImageOps, ImageChops, ImageEnhance
+    bg = Image.new("RGB", tile.size, (255, 255, 255))
+    box = ImageChops.difference(tile, bg).convert("L").point(lambda v: 255 if v > 24 else 0).getbbox()
+    tile = tile.crop(box)
+    side = int((tile.width ** 2 + tile.height ** 2) ** 0.5) + 8
+    sq = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    disc = Image.new("L", (side, side), 0)
+    from PIL import ImageDraw
+    ImageDraw.Draw(disc).ellipse((0, 0, side - 1, side - 1), fill=255)
+    face = Image.new("RGBA", (side, side), (250, 244, 228, 255))
+    face.paste(tile, ((side - tile.width) // 2, (side - tile.height) // 2))
+    sq.paste(face, (0, 0), disc)
+    ImageDraw.Draw(sq).ellipse((1, 1, side - 2, side - 2), outline=(31, 92, 128, 255), width=5)
+    sq = sq.resize((96, 96), Image.LANCZOS)
+    path = os.path.join(out, "figure/cadre-%s.webp" % r)
+    sq.save(path, "WEBP", quality=90)
+    dark = ImageEnhance.Brightness(ImageOps.grayscale(sq.convert("RGB")).convert("RGB")).enhance(0.6).convert("RGBA")
+    dark.putalpha(sq.getchannel("A"))
+    dark.rotate(90).save(os.path.join(out, "figure/cadre-%s-damaged.webp" % r), "WEBP", quality=90)
+
+# the Boss (bo01b and bo09b are the objectives)
+cut("Boss.jpg", 3, ["bo/bo%02d" % i + ("a" if i in (1, 9) else "") for i in range(1, 11)])
+cut("Boss Backs.jpg", 3, ["bo/bo%02db" % i if i in (1, 9) else None for i in range(1, 11)])
+
+# the Spymaster (sp01b and sp09b are the objectives; sp10 repeats sp09b)
+cut("Spymaster.jpg", 3, ["sp/sp%02d" % i + ("a" if i in (1, 9) else "") for i in range(1, 12)])
+cut("Spymaster Backs.jpg", 3, ["sp/sp%02db" % i if i in (1, 9) else None for i in range(1, 12)])
+
+# the Socialite (so01b and so11b are the objectives; so04 is the extra Event card; so13 is on the sheet three times)
+cut("Socialite.jpg", 4, ["so/so%02d" % i + ("a" if i in (1, 11) else "") for i in range(1, 14)])
+cut("Socialite Backs.jpg", 4, ["so/so%02db" % i if i in (1, 11) else None for i in range(1, 14)])
+
+# the Herald (he01b is the objective; he13 is on the sheet twice)
+cut("Herald.jpg", 3, ["he/he%02d" % i + ("a" if i == 1 else "") for i in range(1, 14)])
+cut("Herald Backs.jpg", 3, ["he/he01b"])
+
+# the Machine (ma01b is the objective); its four Machine action cards, numbered 8, go with the action cards
+cut("Machine.jpg", 4, ["ma/ma01a", "ma/ma02", "ma/ma03", "action/construction-8", "action/administration-8", "action/aggression-8", "action/mobilization-8"])
+cut("Machine Backs.jpg", 4, ["ma/ma01b"])

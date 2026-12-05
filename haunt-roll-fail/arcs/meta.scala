@@ -773,6 +773,7 @@ trait CommonMeta extends MetaGame {
         ImageAsset("administration-5") ::
         ImageAsset("administration-6") ::
         ImageAsset("administration-7") ::
+        ImageAsset("administration-8") ::
         ImageAsset("aggression-1") ::
         ImageAsset("aggression-2") ::
         ImageAsset("aggression-3") ::
@@ -780,6 +781,7 @@ trait CommonMeta extends MetaGame {
         ImageAsset("aggression-5") ::
         ImageAsset("aggression-6") ::
         ImageAsset("aggression-7") ::
+        ImageAsset("aggression-8") ::
         ImageAsset("construction-1") ::
         ImageAsset("construction-2") ::
         ImageAsset("construction-3") ::
@@ -787,6 +789,7 @@ trait CommonMeta extends MetaGame {
         ImageAsset("construction-5") ::
         ImageAsset("construction-6") ::
         ImageAsset("construction-7") ::
+        ImageAsset("construction-8") ::
         ImageAsset("mobilization-1") ::
         ImageAsset("mobilization-2") ::
         ImageAsset("mobilization-3") ::
@@ -794,6 +797,7 @@ trait CommonMeta extends MetaGame {
         ImageAsset("mobilization-5") ::
         ImageAsset("mobilization-6") ::
         ImageAsset("mobilization-7") ::
+        ImageAsset("mobilization-8") ::
 
         ImageAsset("administration-number-1") ::
         ImageAsset("administration-number-2") ::
@@ -1688,6 +1692,16 @@ trait CommonMeta extends MetaGame {
         ImageAsset("bunker") ::
         ImageAsset("bunker-damaged") ::
         ImageAsset("bunker-empty", "banner-empty") :: // TODO ALIGN RESOLUTION
+        ImageAsset("cadre-material") ::
+        ImageAsset("cadre-material-damaged") ::
+        ImageAsset("cadre-fuel") ::
+        ImageAsset("cadre-fuel-damaged") ::
+        ImageAsset("cadre-weapon") ::
+        ImageAsset("cadre-weapon-damaged") ::
+        ImageAsset("cadre-relic") ::
+        ImageAsset("cadre-relic-damaged") ::
+        ImageAsset("cadre-psionic") ::
+        ImageAsset("cadre-psionic-damaged") ::
 
         ImageAsset("pilgrim") ::
         ImageAsset("rumor") ::
@@ -1816,6 +1830,101 @@ trait CommonMeta extends MetaGame {
         ImageAsset("co18b") ::
         ImageAsset("co19a") ::
         ImageAsset("co19b") ::
+    $) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(UpdatedCampaignCards), "ra")(
+        ImageAsset("ra01a") ::
+        ImageAsset("ra01b") ::
+        ImageAsset("ra02") ::
+        ImageAsset("ra03") ::
+        ImageAsset("ra04") ::
+        ImageAsset("ra05") ::
+        ImageAsset("ra06") ::
+        ImageAsset("ra07") ::
+        ImageAsset("ra08") ::
+        ImageAsset("ra09") ::
+        ImageAsset("ra10") ::
+        ImageAsset("ra11a") ::
+        ImageAsset("ra11b") ::
+        ImageAsset("ra12") ::
+        ImageAsset("ra13") ::
+        ImageAsset("ra14") ::
+        ImageAsset("ra15") ::
+        ImageAsset("ra16") ::
+        ImageAsset("ra17") ::
+        ImageAsset("ra18a") ::
+        ImageAsset("ra18b") ::
+        ImageAsset("ra19") ::
+        ImageAsset("ra20") ::
+        ImageAsset("ra21") ::
+        ImageAsset("ra22") ::
+    $) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(UpdatedCampaignCards), "bo")(
+        ImageAsset("bo01a") ::
+        ImageAsset("bo01b") ::
+        ImageAsset("bo02") ::
+        ImageAsset("bo03") ::
+        ImageAsset("bo04") ::
+        ImageAsset("bo05") ::
+        ImageAsset("bo06") ::
+        ImageAsset("bo07") ::
+        ImageAsset("bo08") ::
+        ImageAsset("bo09a") ::
+        ImageAsset("bo09b") ::
+        ImageAsset("bo10") ::
+    $) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(UpdatedCampaignCards), "sp")(
+        ImageAsset("sp01a") ::
+        ImageAsset("sp01b") ::
+        ImageAsset("sp02") ::
+        ImageAsset("sp03") ::
+        ImageAsset("sp04") ::
+        ImageAsset("sp05") ::
+        ImageAsset("sp06") ::
+        ImageAsset("sp07") ::
+        ImageAsset("sp08") ::
+        ImageAsset("sp09a") ::
+        ImageAsset("sp09b") ::
+        ImageAsset("sp10") ::
+        ImageAsset("sp11") ::
+    $) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(UpdatedCampaignCards), "so")(
+        ImageAsset("so01a") ::
+        ImageAsset("so01b") ::
+        ImageAsset("so02") ::
+        ImageAsset("so03") ::
+        ImageAsset("so04") ::
+        ImageAsset("so05") ::
+        ImageAsset("so06") ::
+        ImageAsset("so07") ::
+        ImageAsset("so08") ::
+        ImageAsset("so09") ::
+        ImageAsset("so10") ::
+        ImageAsset("so11a") ::
+        ImageAsset("so11b") ::
+        ImageAsset("so12") ::
+        ImageAsset("so13") ::
+    $) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(UpdatedCampaignCards), "he")(
+        ImageAsset("he01a") ::
+        ImageAsset("he01b") ::
+        ImageAsset("he02") ::
+        ImageAsset("he03") ::
+        ImageAsset("he04") ::
+        ImageAsset("he05") ::
+        ImageAsset("he06") ::
+        ImageAsset("he07") ::
+        ImageAsset("he08") ::
+        ImageAsset("he09") ::
+        ImageAsset("he10") ::
+        ImageAsset("he11") ::
+        ImageAsset("he12") ::
+        ImageAsset("he13") ::
+    $) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(UpdatedCampaignCards), "ma")(
+        ImageAsset("ma01a") ::
+        ImageAsset("ma01b") ::
+        ImageAsset("ma02") ::
+        ImageAsset("ma03") ::
     $) ::
     // the new kit's Fate tweaks keep their cards' ids; last, so they replace the original pictures (hrf.scala's sources)
     ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(UpdatedCampaignCards), "fate-updated")(

@@ -520,7 +520,7 @@ object BattleExpansion extends Expansion {
                 case Flagship => -1
                 case City | Starport => 3
                 case Banner => 4
-                case Bunker => 5
+                case Bunker | Cadre => 5
                 case _ => 0
             }, u.faction.is[Faction], u.index)
 
@@ -586,6 +586,9 @@ object BattleExpansion extends Expansion {
                     game.unslotted :-= u
 
                 if (u.faction == f)
+                    u --> default
+                else
+                if (u.piece == Cadre)
                     u --> default
                 else
                 if (u.faction == Free && game.vaults)
@@ -670,13 +673,16 @@ object BattleExpansion extends Expansion {
                             rr = $
                     }
 
+                    // Guild Revanchism: a Regent destroying Free cities where a Cadre is keeps its guild cards
+                    val revanchism = game.laws.has(GuildRevanchism) && f.regent && u.faction == Free && Free.at(s).exists(_.piece == Cadre)
+
                     rr.distinct.foreach { r =>
-                        next = OutrageAction(f, r, None, next)
+                        next = OutrageAction(f, r, revanchism.?(GuildRevanchism), next)
                     }
                 }
             }
 
-            destroyed.bunkers.foreach { _ =>
+            destroyed.%(_.piece == Bunker).foreach { _ =>
                 f.as[Faction].foreach { f =>
                     e.as[Faction].foreach { e =>
                         next = ScrapCaptiveMainAction(f, e, next)

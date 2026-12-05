@@ -615,7 +615,7 @@ object Figure {
         def sub(n : Int, p : Piece) = sublist(n.times(p))
 
         def buildings = l.%(u => u.piece == City || u.piece == Starport)
-        def buildinglikes = l.%(u => u.piece == City || u.piece == Starport || u.piece == Banner || u.piece == Bunker)
+        def buildinglikes = l.%(u => u.piece == City || u.piece == Starport || u.piece == Banner || u.piece == Bunker || u.piece == Cadre)
         def ships = l.%(u => u.piece == Ship)
         def shiplikes = l.%(u => u.piece == Ship || u.piece == Flagship)
         def flagships = l.%(u => u.piece == Flagship)
@@ -623,7 +623,7 @@ object Figure {
         def cities = l.%(u => u.piece == City)
         def starports = l.%(u => u.piece == Starport)
         def banners = l.%(u => u.piece == Banner)
-        def bunkers = l.%(u => u.piece == Bunker)
+        def bunkers = l.%(u => u.piece == Bunker || u.piece == Cadre)
         def rumors = l.%(u => u.piece.is[Rumor])
         def blights = l.%(u => u.piece == Blight)
         def agents = l.%(u => u.piece == Agent)
@@ -665,7 +665,7 @@ object Figure {
         def cities = l.%(u => u.piece == City)
         def starports = l.%(u => u.piece == Starport)
         def banners = l.%(u => u.piece == Banner)
-        def bunkers = l.%(u => u.piece == Bunker)
+        def bunkers = l.%(u => u.piece == Bunker || u.piece == Cadre)
         def blights = l.%(u => u.piece == Blight)
         def agents = l.%(u => u.piece == Agent)
 
@@ -794,7 +794,7 @@ abstract class ColorState(val faction : Color)(implicit game : Game) {
 
     def present(s : System) = game.figures.get(s).exists(_.faction == faction)
 
-    def targetable(s : System) = game.figures.get(s).exists(u => u.faction == faction && u.piece.in(Ship, City, Starport, Flagship, Blight, Banner))
+    def targetable(s : System) = game.figures.get(s).exists(u => u.faction == faction && u.piece.in(Ship, City, Starport, Flagship, Blight, Banner, Cadre))
 
     def pooled(p : Piece) = reserve.$./(_.piece).count(p)
 
@@ -838,7 +838,8 @@ class FreeState(override val faction : Free.type)(implicit game : Game) extends 
 
     val reserve : Region = game.figures.register(Reserve(faction), _.faction == faction,
         1.to(28*2)./(Figure(faction, City, _)) ++
-        1.to(14*2)./(Figure(faction, Starport, _))
+        1.to(14*2)./(Figure(faction, Starport, _)) ++
+        1.to(5)./(Figure(faction, Cadre, _))
     )
 
     def cloned(implicit g : Game) : FreeState = {
@@ -887,6 +888,8 @@ class FactionState(f : Faction)(implicit game : Game) extends ColorState(f)(game
     val captives = game.figures.register(Captives(f))
 
     val favors = game.figures.register(Favors(f))
+
+    val spyPost = campaign.?(game.figures.register(SpyPost(f)))
 
     var fates : $[Fate] = $
     var failed : $[Fate] = $
@@ -1201,7 +1204,7 @@ class FactionState(f : Faction)(implicit game : Game) extends ColorState(f)(game
 
     def ambitionValue0(a : Ambition) : Int = a @@ {
         case Tycoon => scoringIcons(Material) + scoringIcons(Fuel)
-        case Tyrant => captives.num + (hasLore(GreenVault) || hasTrait(EcologicalDominance)).??(GreenVaultSlots.num)
+        case Tyrant => captives.num + (hasLore(GreenVault) || hasTrait(EcologicalDominance)).??(GreenVaultSlots.num) + Bosses.tyrant(f)
         case Warlord => trophies.num + game.warProfiteering.??(scoringIcons(Weapon))
         case Keeper => scoringIcons(Relic)
         case Empath => scoringIcons(Psionic)
@@ -1385,6 +1388,11 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     if (campaign)
         resources.register(ImperialTrust)
 
+    if (updated) {
+        resources.register(DiscontentSlot)
+        Radicals.boxes.foreach(a => resources.register(FreestateBox(a)))
+    }
+
     implicit val courtiers = new IdentityTracker[CourtLocation, CourtCard]
 
     var leaders : $[Leader] = $
@@ -1404,6 +1412,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     cards.register(ArchiveStack)
     cards.register(ScrappedActionCards, content = campaign.$(EventCard(4)))
+    if (campaign) cards.register(GrandBallCards)
+    if (campaign) cards.register(MachineStack, content = Machines.cards)
+    if (campaign) cards.register(MachineMind)
     cards.register(ReachActionCards, content = campaign.not.??($(ActionCard(Faithful, 1, 4), ActionCard(Faithful, 2, 4), ActionCard(Faithful, 3, 3), ActionCard(Faithful, 4, 3), ActionCard(Faithful, 5, 2), ActionCard(Faithful, 6, 2))))
 
     var seen : $[(Int, Faction, |[DeckCard])] = $
@@ -1441,6 +1452,42 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     var primusWatch = false
     var primusChanged = false
     var tyrantWinner : |[Faction] = None
+
+    // the Radical (fate-radical.scala)
+    var radicalFree : Int = -1
+    var discontentSeen : $[ResourceLike] = $
+    var radicalReserved : |[CourtCard] = None
+    var radicalCleaned : Int = 0
+
+    // the Boss (fate-boss.scala)
+    var bossCleaned : Int = 0
+
+    // the Spymaster (fate-spymaster.scala)
+    var spies : $[(Figure, GuildCard)] = $
+    var commsJammed : Boolean = false
+    var spymasterCleaned : Int = 0
+    var dealt : $[(Faction, GuildCard)] = $
+
+    // the Socialite (fate-socialite.scala)
+    var ballOn : Boolean = false
+    var ballKey : Int = 0
+    var chapterDeck : $[DeckCard] = $
+    var partnerCard : |[DeckCard] = None
+    var danceZero : |[Faction] = None
+    var limelight : $[(Int, Faction)] = $
+    var spotlights : Map[Faction, Int] = Map()
+    var currentPartner : |[Faction] = None
+    var futurePartner : |[Faction] = None
+    var socialiteCleaned : Int = 0
+
+    // the Herald (fate-herald.scala)
+    var heraldEdicts : $[HeraldEdict] = $
+    var heraldCleaned : Int = 0
+
+    // the Machine (fate-machine.scala)
+    var machineTurns : $[Int] = $
+    var machineMarked : $[Ambition] = $
+    var machineCleaned : Int = 0
     var idealsScrapped : Boolean = false
     var seizing : |[Resource] = None
     var seizingSwapped : Int = -1
@@ -1709,6 +1756,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             case Flagship => Image(prefix + "flagship", styles.qflagship)
             case Banner => Image("banner" + suffix, styles.qship)
             case Bunker => Image("bunker" + suffix, styles.qship)
+            case Cadre => Image("cadre-" + Radicals.suit(u).toString.toLowerCase + (hits == 1).??("-damaged"), styles.qship)
             case Portal => Image("portal", styles.qship)
             case Pilgrim => Image("pilgrim", styles.qship)
             case ClueRight => Image("clue-right", styles.qship)
@@ -1743,6 +1791,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     }
 
     def buildAlt(f : Faction, x : Cost, guilds : Boolean, then : ForcedAction)(implicit builder : ActionCollector, group : Elem) {
+        Machines.buildAlt(f, x, then)(builder, group, this)
+
         if (f.hasLore(LivingStructures)) {
             + NurtureMainAction(f, x, then).as("Nurture".styled(f), x)(group).!!!
         }
@@ -1817,6 +1867,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         if (f.abilities.has(HammerFragments)) {
             + RepairHammerMainAction(f, x, then).as("Repair Hammer".styled(f), x)(group).!!!
         }
+
+        Radicals.repairAlt(f, x, guilds, then)
     }
 
     def move(f : Faction, x : Cost, then : ForcedAction)(implicit builder : ActionCollector, group : Elem) {
@@ -1856,6 +1908,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     }
 
     def battleAlt(f : Faction, x : Cost, guilds : Boolean, then : ForcedAction)(implicit builder : ActionCollector, group : Elem) {
+        Radicals.battleAlt(f, x, guilds, then)
+        Bosses.battleAlt(f, x, guilds, then)
+
         if (f.hasLore(GalacticRifles)) {
             + FireRiflesMainAction(f, x, then).as("Fire Rifles".styled(f), x)(group).!!!
         }
@@ -1925,6 +1980,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     }
 
     def influenceAlt(f : Faction, x : Cost, guilds : Boolean, then : ForcedAction)(implicit builder : ActionCollector, group : Elem) {
+        Radicals.influenceAlt(f, x, guilds, then)
+
         if (f.abilities.has(SpreadingTheFaith) && BelieverCourtDeck.any) {
             + TeachMainAction(f, x, then).as("Teach".styled(f), x)(group).!!!
         }
@@ -1988,8 +2045,13 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
         val c = action.as[SelfPerform]./(_.perform(soft)).|(internalPerform(action, soft, 0))
 
-        if (updated)
+        if (updated) {
             Council.watch()(this)
+            Radicals.watch(action)(this)
+            Spymasters.watch()(this)
+            Socialites.watch(action)(this)
+            Machines.watch(action)(this)
+        }
 
         highlightFaction = c match {
             case Ask(f, _) => $(f)
@@ -2090,6 +2152,30 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         g.primusWatch = this.primusWatch
         g.primusChanged = this.primusChanged
         g.tyrantWinner = this.tyrantWinner
+        g.radicalFree = this.radicalFree
+        g.discontentSeen = this.discontentSeen
+        g.radicalReserved = this.radicalReserved
+        g.radicalCleaned = this.radicalCleaned
+        g.bossCleaned = this.bossCleaned
+        g.spies = this.spies
+        g.commsJammed = this.commsJammed
+        g.spymasterCleaned = this.spymasterCleaned
+        g.dealt = this.dealt
+        g.ballOn = this.ballOn
+        g.ballKey = this.ballKey
+        g.chapterDeck = this.chapterDeck
+        g.partnerCard = this.partnerCard
+        g.danceZero = this.danceZero
+        g.limelight = this.limelight
+        g.spotlights = this.spotlights
+        g.currentPartner = this.currentPartner
+        g.futurePartner = this.futurePartner
+        g.socialiteCleaned = this.socialiteCleaned
+        g.heraldEdicts = this.heraldEdicts
+        g.heraldCleaned = this.heraldCleaned
+        g.machineTurns = this.machineTurns
+        g.machineMarked = this.machineMarked
+        g.machineCleaned = this.machineCleaned
         g.idealsScrapped = this.idealsScrapped
         g.seizing = this.seizing
         g.seizingSwapped = this.seizingSwapped

@@ -373,7 +373,7 @@ Believer) play their Acts II and III (2026-12-05, before adding the new campaign
 `fate-<name>.scala`; `arcs/RULES-CAMPAIGN.md` has where each piece is, the readings and simplifications, and how to test
 (`arcs.Host` with `ARCS_FULL=1`). The Blighted Reach "New Campaign" kit (a playtest prototype, 2026-12-05) is the setup's
 "Campaign cards" choice, Updated (the default) or Original (older campaigns): its updated core cards and Fate tweaks
-(`game-campaign-updated.scala`, `game.updated`) and its new Fates, one file each, the Councilor so far
+(`game-campaign-updated.scala`, `game.updated`) and its seven new Fates, one file each
 (`fate-councilor.scala`; `Fates.kit1` to `kit3` in `game-blight.scala`); `RULES-CAMPAIGN.md` lists them and the readings.
 
 Brass: Pittsburgh (Gavan Brown, Roxley Games, 2026; asked for on 2026-11-27 by the owner, who reviews it for Roxley) is parked until

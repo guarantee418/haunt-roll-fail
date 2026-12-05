@@ -101,6 +101,57 @@ the act they start in; `Fates.forAct`). Their Fate cards are cut into `fate/fate
   Inquisitor, Supplicants, Whisperers and the two Auditors are the Reach court's cards (`ReachCourtExpansion` is on
   in every updated campaign). Readings: a new First Regent is noticed by comparing with the chapter's start
   (`Council.watch`); Act II replaces a seat only if one is held; Honor doesn't check who became Regent at that Summit.
+- Radical (Acts I to III, `fate-radical.scala`; cards `ra/`, Cadre tokens `figure/cadre-*`): Cadres are Free pieces
+  (`Figure(Free, Cadre, n)`, n the place of their suit in `Resources.all`), harmed like buildings and Tough, as the
+  Survivalist's Bunkers are; a destroyed Cadre goes back to the Free supply, no Trophy. Arm, Strike and Rally are the
+  Repair, Battle and Influence alternatives (`Radicals.repairAlt` ...). Readings: a Strike rolls skirmish dice at ships
+  only, 1 plus the planet's suit icons, at most 6; Solidarity attaches a Revolt after an ambition win at the chapter's
+  cleanup; Revolt and the Freestate Congress are tucked back once secured, and attached to the Imperial Council their
+  crises come first, in lane 0 (`CourtCrisesAction`); Growing Discontent is found by watching the supply
+  (`Radicals.watch`), taxing or raiding a Free city draws on it once the supply is out, and it goes back at Act III;
+  Council Sympathizer's Psionic goes straight to the player; under Freestate Ambitions each box's tokens compete as a
+  player with no seat. Not played: the Smugglers' shuffle when stolen and the Ace Pilots' steal restriction.
+- Boss (Acts II and III, `fate-boss.scala`; cards `bo/`): Clash is a Battle alternative against Rival agents beside
+  yours on a court card; Mob Captain clashes before a plain Secure (one with no effect) of a card holding the Boss's
+  agents, and the securer fails, paying, if no longer the most agents. Violent Rhetoric's crisis lets the initiative
+  player declare Warlord or Tyrant, or skip, so it can't stop the game. Underworld Goons, Mercenary Outfit and Data
+  Eater are the Reach court's cards.
+- Spymaster (Acts II and III, `fate-spymaster.scala`; cards `sp/`): a spy is an agent in its owner's `SpyPost`, with
+  `game.spies` naming its card; a spy goes home once its card leaves the Rival who held it (`Spymasters.watch`), so a
+  card with a spy can still be discarded, and the spy is lost to it. Infiltrate is a Prelude action
+  (`Spymasters.prelude`), Expose a seize option (`Reach.onSeize`). The Spies crisis comes after the round's other
+  crises (`ResolveCrisesAction`); a Secret War crisis first exposes every spy, each to its card's holder. Comms
+  Jamming is offered when its holder passes the initiative with the chapter going on; the crisis it brings is rolled
+  at the end of that round, cluster and symbol. Finder takes the court deck's last Guild card without the Secure's
+  agents. Info Dealer: when its holder calls a Summit, each spy on a Rival's card may become a Favor of that Rival
+  (the Rival's agent from its supply), and the unused ones go back to spies when the Summit ends. Whisperers is the
+  Reach court's card (3 keys; the kit's has 2). Cards with a spy have no suit only for the Spymaster's objectives.
+  Comms Jamming keeps the jammed round's players from influencing or securing the Imperial Council (lane 0) and from
+  playing event cards; a player holding only event cards then can't follow.
+- Socialite (Acts II and III, not dealt with two players, `fate-socialite.scala`; cards `so/`): the Grand Ball's two
+  cards are in `GrandBallCards`, tucked at the chapter's first round (`BallTuckAction`), and go back to the deck at
+  cleanup; once in play it stays in play, the Summit caller consenting after the Socialite fails. Its swap and Dance
+  Partners' token are Summit items (`KitNegotiationItem`, `Socialites.negotiationItems`), offered by the player whose
+  consent they need. The extra Event card is the campaign's fourth, if no Fate took it. Dance Caller gives the
+  initiative as a pass does, and the zero marker goes on the card that player leads. An Invitation lists the cards in
+  the deck and in Rivals' hands; the discard pile is the deck's cards that came back since the Grand Ball's tuck, its
+  bottom card the first of them. Nectar Dealer is a Prelude action after a Mobilization or Administration card. The
+  Dance Partners pass their cards one after the other, each unseen. Spotlight tokens: the leader takes one when it plays
+  (six at most); a Rival not the Current Partner scores 2 Power each at cleanup. Highborn and the Auditors are the Reach
+  court's cards.
+- Herald (Act III, `fate-herald.scala`; cards `he/`): its edicts have priority "95h", after the Radical's Call the
+  Congress. The Herald picks the guild and, among tied players, who gets it. The Monarch influences every court card but
+  the Decided Imperial Council; it and the Warrior's ships are offered only when there are enough agents or ships for every card or starport. A player holding a
+  Herald's Guild must declare its ambition (or one of the same number) when leading, if able (lores that forbid an
+  ambition count). The objective counts each ambition's winner at cleanup, before the guilds go back.
+- Machine (Act III, `fate-machine.scala`; cards `ma/`, the four Machine action cards as `action/<suit>-8`): the
+  Machine cards are `ActionCard(suit, 8, 2)`, in `MachineStack` until drawn. Not played: the Introspection 0 card (a
+  suit of its own) and the stack's Event card. Expand the Machine Mind is a Build alternative; the different items are
+  one resource of each kind, one Captive of each player and one Trophy of each color. A Rival with a Machine card in
+  play gives the Machine one matching action before its own (`MainTurnAction`), free. Must Declare applies when
+  declaring with the initiative and an ambition isn't forbidden; Must Surpass makes Copy, Pivot and Mirror unavailable
+  while a card could surpass. Its objective counts the power of a marked ambition as its markers' first-place values
+  (no bonus for an empty board); the objective card says 3 for each Expand, the ability card 2: 3 is played.
 
 ## Testing
 

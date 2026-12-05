@@ -20,7 +20,7 @@ import arcs.elem._
 // The Councilor, from the Blighted Reach "New Campaign" kit (a playtest prototype): Acts I to III.
 // Its summit actions are negotiation items (game-summit.scala) given by the player whose consent they need.
 case object Councilor extends Fate("Councilor", "fate-co", 1) {
-    override val expansion = CouncilorExpansion
+    override def expansion : FateExpansion = CouncilorExpansion
 }
 
 
@@ -437,7 +437,8 @@ object CouncilorExpansion extends FateExpansion(Councilor) {
             AdjustResourcesAction(then)
 
         case CheckGrandAmbitionsAction(f, then) if f.fates.has(fate) && f.objective.has(PullTheStrings) =>
-            if (game.tyrantWinner.forall(_ == f)) {
+            // checked right after the ambitions are scored, before the chapter's cleanup
+            if (game.winners.get(Tyrant).forall(_ == f)) {
                 f.grand += 1
 
                 f.log("fulfilled a grand ambition with no Rival winning", Tyrant)

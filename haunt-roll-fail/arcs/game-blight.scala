@@ -66,7 +66,7 @@ abstract class Fate(val name : String, val id : String, val act : Int) extends R
     def img = Image(id, styles.fateCard)
     def elem = (id == "no-fate").?(name.hh.styled(styles.title).spn(styles.notDoneYet)).|(name.styled(styles.titleW))
 
-    val expansion : FateExpansion = null
+    def expansion : FateExpansion = null
 }
 
 
@@ -107,11 +107,11 @@ object Fates {
     val ready : $[Fate] = act1 ++ act2 ++ act3
 
     // the new campaign kit's Fates, dealt only with the updated campaign cards
-    val kit1 = $[Fate](Councilor)
-    val kit2 = $[Fate]()
-    val kit3 = $[Fate]()
+    val kit1 = $[Fate](Councilor, Radical)
+    val kit2 = $[Fate](Socialite, Boss, Spymaster)
+    val kit3 = $[Fate](Herald, Machine)
 
-    def forAct(act : Int)(implicit game : Game) : $[Fate] = Map(1 -> act1, 2 -> act2, 3 -> act3)(act) ++ game.updated.??(Map(1 -> kit1, 2 -> kit2, 3 -> kit3)(act))
+    def forAct(act : Int)(implicit game : Game) : $[Fate] = Map(1 -> act1, 2 -> act2, 3 -> act3)(act) ++ game.updated.??(Map(1 -> kit1, 2 -> kit2, 3 -> kit3)(act)).%(f => f != Socialite || factions.num > 2)
 
     def all(implicit game : Game) : $[Fate] = ready ++ game.updated.??(kit1 ++ kit2 ++ kit3)
 }
@@ -1522,7 +1522,8 @@ object BlightExpansion extends Expansion {
         case CourtCrisesAction(cluster, symbol, then) =>
             log("Court Crises".styled(Blights)(styles.title), "", System(cluster, symbol))
 
-            CourtCrisesContinueAction(cluster, symbol, 1, 0, then)
+            // a vox attached to the Imperial Council (the Radical's) has its crisis too
+            CourtCrisesContinueAction(cluster, symbol, game.council.$.of[VoxCard].any.?(0).|(1), 0, then)
 
         case CourtCrisesContinueAction(cluster, symbol, lane, skip, then) if game.market.has(Market(lane)).not =>
             Then(then)
@@ -1667,6 +1668,7 @@ object BlightExpansion extends Expansion {
 
         case PeaceBonusAction(f, priority, then) if game.updated && game.authority.not =>
             Council.imperialAction(PolicyOfPeace)
+            Radicals.imperialAction(PolicyOfPeace)
 
             game.demandPaid.%>(r => r == Psionic || r == Relic).lefts.distinct.%(_.regent).foreach { e =>
                 e.power += 2
@@ -1691,6 +1693,7 @@ object BlightExpansion extends Expansion {
 
         case EscalationBonusAction(f, priority, then) if game.updated && game.authority.not =>
             Council.imperialAction(PolicyOfEscalation)
+            Radicals.imperialAction(PolicyOfEscalation)
 
             UpdatedEscalationAction(f, game.demandPaid.lefts.distinct.%(_.regent), ResolveNextEdictAction(priority, then))
 
@@ -1737,6 +1740,7 @@ object BlightExpansion extends Expansion {
 
         case WarBonusAction(f, priority, then) if game.updated =>
             Council.imperialAction(PolicyOfWar)
+            Radicals.imperialAction(PolicyOfWar)
 
             Then(DistributeWeaponsAction(f, factions.%(_.regent), ResolveNextEdictAction(priority, then)))
 

@@ -153,6 +153,8 @@ class NegotiationState(implicit val game : Game) {
 
         result ++= Council.negotiationItems(_from, _to)(game)
 
+        result ++= Socialites.negotiationItems(_from, _to)(game)
+
         if (game.laws.has(ReconcileWithTheOutraged)) {
             from.outraged.foreach { r =>
                 result += NegotiationForgive(_from, _to, r)
@@ -287,6 +289,8 @@ class NegotiationState(implicit val game : Game) {
 
         n @@ {
             case _ : NegotiationShapePolicy | _ : NegotiationAdminister | _ : NegotiationProbateForgive | _ : NegotiationHonor =>
+
+            case _ : KitNegotiationItem =>
 
             case NegotiationShip(from, to, s, false) =>
                 factions(from).systems(s).shipsFresh -= 1
@@ -506,6 +510,9 @@ object SummitExpansion extends Expansion {
     def executeNegotiationItem(i : NegotiationItem, forced : Boolean)(implicit game : Game) = i @@ {
         case _ : NegotiationShapePolicy | _ : NegotiationAdminister | _ : NegotiationProbateForgive | _ : NegotiationHonor =>
             Council.execute(i)
+
+        case i : KitNegotiationItem =>
+            i.execute()
 
         case NegotiationShip(from, to, s, damaged) =>
             val u = from.at(s).ships.%(_.damaged == damaged).first
