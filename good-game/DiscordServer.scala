@@ -33,6 +33,8 @@ import java.nio.charset.StandardCharsets.UTF_8
 //   move-channel <name> -> <category>         "-> none" takes it out of its category
 //   order <category> -> <channel>, <channel>, ...
 //                                             puts the category's channels in that order, top first; those left out follow, as they were
+//   move-category <category> -> above|below <category>
+//                                             moves a category among the others (2026-12-05: Arcs above Company of Heroes)
 //
 // WEBHOOKS (2026-11-24, asked for as "thematic webhooks for Pincer and CoH that the Cobbler bot can manage", like Northgard's Huginn
 // and Muninn): the bot makes a channel's webhook with a name and avatar of its own, and can hand its URL straight to a turns channel
@@ -205,6 +207,7 @@ object DiscordServer {
             case "rename-channel" => arrow(rest).flatMap { case (a, b) => channels(g).flatMap(findChannel(_, a)).flatMap(c =>
                 call("PATCH", "/channels/" + c.id, "{\"name\":" + Tournament.json(b) + "}").map(_ => "renamed")) }
             case "order" => order(g, rest)
+            case "move-category" => moveCategory(g, rest)
             case "onboarding" => listOnboarding(g)
             case "onboarding-question" => onboardingQuestion(g, rest)
             case "onboarding-remove" => onboarding(g).flatMap { o =>
@@ -246,6 +249,25 @@ object DiscordServer {
                         .map(_ => "ordered: " + all.map(_.name).mkString(", "))
                 }
             }
+        }
+    }
+
+    // the categories, by position, with the one moved taken out and put back just above or below the other, numbered 0, 1, 2, ...
+    def moveCategory(g : String, rest : String) : Either[String, String] = arrow(rest).flatMap { case (a, b) =>
+        val (where, other) = b.split(" ", 2).toList match {
+            case w :: o :: Nil if Set("above", "below").contains(w.toLowerCase) => (w.toLowerCase, o.trim)
+            case _ => ("", "")
+        }
+        if (where == "") Left("<category> -> above|below <category>") else channels(g).flatMap { cc =>
+            findChannel(cc, a, _ == 4).flatMap { c => findChannel(cc, other, _ == 4).flatMap { o =>
+                if (c.id == o.id) Left("the same category") else {
+                    val others = cc.filter(_.kind == 4).sortBy(_.position).filterNot(_.id == c.id)
+                    val i = others.indexWhere(_.id == o.id) + (if (where == "below") 1 else 0)
+                    val all = others.take(i) ++ List(c) ++ others.drop(i)
+                    call("PATCH", "/guilds/" + g + "/channels", all.zipWithIndex.map { case (k, n) => "{\"id\":" + Tournament.json(k.id) + ",\"position\":" + n + "}" }.mkString("[", ",", "]"))
+                        .map(_ => "categories: " + all.map(_.name).mkString(", "))
+                }
+            } }
         }
     }
 
@@ -512,7 +534,7 @@ object DiscordServer {
         } yield r
     }
 
-    val words = Set("roles", "role", "rename-role", "merge-role", "give-role", "take-role", "channels", "category", "channel", "rename-channel", "move-channel", "order",
+    val words = Set("roles", "role", "rename-role", "merge-role", "give-role", "take-role", "channels", "category", "channel", "rename-channel", "move-channel", "order", "move-category",
         "webhooks", "make-webhook", "rename-webhook", "test-ping", "onboarding", "onboarding-question", "onboarding-remove")
 
     // ONBOARDING: Discord's onboarding as read (GET /guilds/<g>/onboarding), written back whole (PUT), as the API takes only the whole
