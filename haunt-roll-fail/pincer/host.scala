@@ -31,11 +31,11 @@ object Host extends hrf.host.BaseHost {
             val key = Tutorial.tip(g, f, actions).any.?("TIP ").|("NO TIP ") + kinds
             if (tipsSeen.contains(key).not) { tipsSeen += key ; println(key) }
         }
-        if (lnl)
+        if (lnl || court)
             actions./(_.unwrap)./{
                 case ReviveAction(_, _, Nil, _) => "FreeRevive"
                 case a => a.getClass.getSimpleName
-            }.distinct.%(n => $("TakeLeader", "TakeLore", "StartCard", "StartFrigate", "StartRoad", "WadeRoad", "FireFirst", "BankCard", "FreeRevive").exists(n.startsWith)).foreach { n =>
+            }.distinct.%(n => ($("TakeLeader", "TakeLore", "StartCard", "StartFrigate", "StartRoad", "WadeRoad", "FireFirst", "BankCard", "FreeRevive") ++ court.??(courtSeen)).exists(n.startsWith)).foreach { n =>
                 lnlSeen += n -> (lnlSeen.getOrElse(n, 0) + 1)
             }
         (math.random() < random).?(new BotRandom(f) : EvalBot).|(new BotXX(f)).ask(actions, 0)(g)
@@ -47,16 +47,20 @@ object Host extends hrf.host.BaseHost {
     // PINCER_LNL=1 plays with Leaders and Lore (leaders.scala) and counts how often the module's choices were offered
     val lnl = sys.env.get("PINCER_LNL") == Some("1")
     var lnlSeen = Map[String, Int]()
+    // PINCER_COURT=1 plays with the Embassy module's Court too (court.scala), counting its choices offered
+    val court = sys.env.get("PINCER_COURT") == Some("1")
+    val courtSeen = $("Envoy", "FreeEnvoy", "Secure", "Intrigue", "Hostage", "Ransom", "Marque", "Intel", "EmbargoPlace", "Requisition", "Muster",
+        "PressGang", "Exchange", "Defection", "Forged", "LandGrant", "Treaty", "Remount", "Westphalia", "Steal")
     override def main(args : Array[String]) {
         super.main(args)
-        if (lnl)
+        if (lnl || court)
             println("LNL " + lnlSeen.toList.sortBy(_._1).mkString(" "))
     }
 
     def factions = Faction.all
     def subjects = factions
 
-    def batch = $(() => tutorial.?(new G(Tutorial.seating, Tutorial.options)).|(new G(factions.take(2 + scala.util.Random.nextInt(3)).shuffle, lnl.$(LeadersAndLoreOption))))
+    def batch = $(() => tutorial.?(new G(Tutorial.seating, Tutorial.options)).|(new G(factions.take(2 + scala.util.Random.nextInt(3)).shuffle, lnl.$(LeadersAndLoreOption) ++ court.$(CourtOption) ++ (lnl || court).$(EmbassyRework))))
 
     def factionName(f : F) = f.name
     def nameWinner(f : F) = f.name

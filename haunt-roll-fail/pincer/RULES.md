@@ -177,6 +177,38 @@ are in the Claude Doc "Pincer Leaders and Lore: design proposal".
   disembark later that turn (its action then ends). Lloyd's Coffee House: two cards of choice from the bank for each frigate of the
   player's captured.
 
+## The Embassy module (fan module)
+
+The owner's fan module (2026-12-04), after Arcs' court, in two parts that can be played apart or together, as Northgard's expansions
+are: **Leaders and Lore** (above) and **The Court** (`court.scala`, the setup toggle "The Court" under "Embassy module (fan content)").
+The design is in the Claude Doc "Pincer Embassy module: design proposal". Seals to win stay 7, 6 and 5.
+
+- **The rework.** Every new game has the hidden `EmbassyRework`: each Leader has a con, and five a court perk that works only with the
+  Court (`LeadersAndLore.cons` and `perks` in `leaders.scala`, drawn on the `-embassy` cards). Cons: Champlain, Far from Versailles
+  (each Secure costs 1 more card of the card's resource); De Ruyter, A Republic's admiral (a Cavalry costs 1 more Mustang); Vauban,
+  Methodical (his Cavalry can't move and then attack); Colbert, Mercantilist (bank trades cost 1 card more, never above 5:1); Rupert,
+  Pursues too far (his Cavalry make no Counter-Actions); Gustavus Adolphus, Champion of the cause (accepts peace, never offers it);
+  Wade, Roads for the enemy (other players' land units use his road networks as their own); Hay, A gentleman's war (only a
+  Gentleman's War). Perks: Champlain's Voyageurs (each colony founded, a free Ambassador on a row card), Colbert's Royal favour (a
+  Charter secured with any one card), Rupert's Hudson's Bay governor (a Trading Company founded, a free Ambassador), Gustavus's French
+  subsidies (1 Iron for each enemy Ambassador he takes hostage), Hay's Courtesy (making peace, both players get their hostage
+  Ambassadors back). Peace of Westphalia, with the rework, takes an Intrigue from the row free at each peace (it takes effect at once,
+  its Ambassadors go home); with no Court, Champlain and Peace of Westphalia are left out of the draft. Older games keep the old cards.
+- **The row.** 11 Charters and 9 Intrigues are shuffled; players + 1 are laid out as the row, refilled at the end of each turn; the
+  Intrigues used are shuffled into a new deck when it runs out.
+- **Ambassadors.** 6 a player, recruited (Recruit) for 2 Wheat or 2 Fish straight onto a row card, where they stay. Secure is part of
+  Build: with more Ambassadors on a row card than every other player (a majority, as in Arcs), pay its one card and take it. Rivals'
+  Ambassadors on it go home at peace, and are taken hostage at war.
+- **Charters** last while one of their owner's Ambassadors staffs them (a vacant one goes back to the row): Letters of Marque, Customs
+  House, Hessian Subsidy Treaty, Victualling Board, Board of Ordnance, Remount Depots, Admiralty Prize Court, Intelligencers, Royal
+  Engineers, Proprietary Charter and Embargo (the texts are in `court.scala`). **Intrigues** act once when secured, then are discarded and
+  their Ambassadors go home: Requisition, Muster in the Fields, Press Gang, Prisoner Exchange, Defection (the Ambassadors that secured it
+  staff the stolen Charter), Forged Letters, Land Grant, Secret Treaty, Remount.
+- **Hostages.** Annexing a rival's colony takes hostage all of that rival's Ambassadors on one row card of the annexer's choosing, once
+  per colony per war (a new war counts it again); secured Charters are safe. Hostages are held like captured units. The **Cabinet Noir**,
+  a fifteenth Royal Seal, goes to the most hostages held (at least 1, a tie keeps the holder); its Ransom gives any captive back to its
+  owner's supply for 3 cards of choice from the bank.
+
 ## Rulings
 
 The answers to the playtest questions of 2026-11-23 are in the rules above, the ones marked unofficial

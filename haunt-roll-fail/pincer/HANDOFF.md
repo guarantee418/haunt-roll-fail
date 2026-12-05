@@ -62,6 +62,14 @@ playtests; `RULES.md` has the rules as played and the open questions.
   action pane during the draft. `PINCER_LNL=1` in `pincer.Host` plays with it and counts how often its choices came up, and
   `PINCER_RANDOM=0.25` mixes in random choices to reach every rule (30 games on 2026-12-03, no errors).
 
+- The Embassy module (2026-12-04, the owner's fan module, from the Claude Doc "Pincer Embassy module: design proposal"): Leaders and Lore
+  and The Court (`CourtOption`, `court.scala`: the card objects, the actions, and `CourtRules.perform`; the state and helpers are in
+  `game.scala` under "THE EMBASSY MODULE", the hooks in `performInternal`). Every new game gets the hidden `EmbassyRework` (cons and perks,
+  `leaders.scala`). Ambassadors are the `Ambassador` kind, not in `Kind.all`; hostages sit in `captured`. Art: `tools/court-art.py`
+  (the Ambassador figures, the Cabinet Noir seal) and `tools/leaders-art.py` (the `-embassy` cards). `PINCER_COURT=1` in `pincer.Host`
+  plays with the Court and the rework and counts its choices. Open: annexation is played as an occupation; whether Julian means a
+  permanent color swap is for later. The court cards have no art of their own yet (the text, in the action pane).
+
 ## Files
 
 - `board.scala`: the hex grid (`Board`), terrain rows, neighbors, distances, `Hex` (named like `D4`:

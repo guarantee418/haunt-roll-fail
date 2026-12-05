@@ -42,6 +42,11 @@ package object elem {
         object leader extends CustomStyle(color("#e9c98a"), font.weight("bold"))
         object lore extends CustomStyle(color("#a9c7e8"), font.weight("bold"))
         object lnlCard extends CustomStyle(width("12ex"), margin("0.3ex"), border.radius("0.8ex"))
+        // the Court (court.scala): a card drawn as a framed box of text, Charters on parchment, Intrigues on dark red
+        object charter extends CustomStyle(color("#d9b46a"), font.weight("bold"))
+        object intrigue extends CustomStyle(color("#e07a6a"), font.weight("bold"))
+        object courtCard extends CustomStyle(display("inline-block"), vertical.align("top"), width("19ex"), margin("0.4ex"), padding("0.7ex"), border.radius("0.8ex"), SimpleCSSRule("border", "2px solid #8a6a3a"), background.color("#2a2218"), text.align("left"), font.size("85%"))
+        object courtIntrigue extends CustomStyle(SimpleCSSRule("border-color", "#8a3a32"), background.color("#2a1816"))
 
         object card extends CustomStyle(width("9.5ex"), margin("0.3ex"), border.radius("0.8ex"))
         object sealImg extends CustomStyle(width("6ex"), margin("0.15ex"))

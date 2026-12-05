@@ -487,8 +487,15 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         // Leaders and Lore: tapping either opens its card
         val lnlRow = (p.leader.any || p.lore.any).?(Div((p.leader.$./(l => OnClick(l, l.elem.spn(xlo.pointer)) : Elem) ++ p.lore.$./(l => OnClick(l, l.elem.spn(xlo.pointer)) : Elem)).join(" · "))(styles.small)).|(Empty)
 
+        // the Embassy module's Court: ambassadors in the supply and at court, the Charters secured (tapping one opens it)
+        val courtRow = game.court.?(Div(
+            Hint("Ambassadors: " + game.supply(f, Ambassador).num + " in the supply, " + game.allEnvoys.count(_.faction == f) + " at court",
+                item(game.supply(f, Ambassador).num.hlb ~ ("+" + game.allEnvoys.count(_.faction == f)).txt, Image("piece:ambassador-" + f.id, styles.piece, "Ambassadors"))) ~
+            game.chartersOf(f)./(c => OnClick(c, (" " ~ c.elem ~ game.holds(f, c).not.?(" (vacant)".spn(styles.small)).|(Empty)).spn(xlo.pointer)) : Elem).merge
+        )(styles.small)).|(Empty)
+
         // tapping the panel (but not the seals or a card on it) opens the Player Reference
-        container.replace((title ~ topRow ~ pieceRow ~ ledger ~ capRow ~ warRow ~ lnlRow).div(xstyles.fillHeight).pointer.onClick.param("reference"), resources, onClick)
+        container.replace((title ~ topRow ~ pieceRow ~ ledger ~ capRow ~ courtRow ~ warRow ~ lnlRow).div(xstyles.fillHeight).pointer.onClick.param("reference"), resources, onClick)
 
         if (f == game.current || game.highlightFaction.has(f)) {
             container.attach.parent.style.outline = "3px " + (f == game.current).?("solid").|("dashed") + " " + factionColor(f)
@@ -615,6 +622,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                     case MaritimeExchange => "Ports built so far: " ~ counts(game.factions./(f => f -> game.states(f).portsBuilt))
                     case StonewallSociety => "Forts built so far: " ~ counts(game.factions./(f => f -> game.states(f).fortsBuilt))
                     case CrossroadsGuild => "Complete road networks now: " ~ counts(game.factions./(f => f -> game.networks(f)))
+                    case CabinetNoir => "Hostage Ambassadors held now: " ~ counts(game.factions./(f => f -> game.hostages(f))) ~ ". The most (at least 1) claims it."
                 })
 
             case Some(h) =>
@@ -643,6 +651,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                         val bases = game.companyBases(h, c.resource)
                         "Buy it out: with a colony on its terrain" ~ (c.resource == Fish).?(" (a port, for Fish)").|("") ~ ", pay more " ~ c.resource.elem ~ " cards than its stockpile, " ~ (n + 1).hl ~ " or more (it holds " ~ n.hl ~ "; " ~ h.elem ~ " gets those). " ~
                             "Or annex or blockade every one of its bases (" ~ bases.num.hl ~ " now) and hold them until the start of your turn."
+                    case CabinetNoir =>
+                        "Hold more hostage Ambassadors than " ~ h.elem ~ " has: " ~ (game.hostages(h) + 1).hl ~ " or more (a tie keeps the holder); it is lost when " ~ h.elem ~ " holds none. Hostages held: " ~ counts(game.factions./(f => f -> game.hostages(f))) ~ "."
                     case b : Badge =>
                         val l = game.factions./(f => f -> game.states(f).captured.count(_._1 == b.kind))
                         val held = l.find(_._1 == h)./(_._2).|(0)
@@ -956,8 +966,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             showNotifications(game.factions)
 
         case "seals" =>
-            showOverlay(overlayScrollX(Div("Royal Seals".hlb) ~ Div(game.sealsToWin.hl ~ " of the fourteen win the game.") ~
-                Seal.all./{ s =>
+            showOverlay(overlayScrollX(Div("Royal Seals".hlb) ~ Div(game.sealsToWin.hl ~ " of the " ~ game.allSeals.num.hl ~ " win the game.") ~
+                game.allSeals./{ s =>
                     Div(OnClick(s, Image("seal:" + s.image, styles.sealImg, xlo.pointer)) ~ " " ~ s.elem ~ " " ~ game.seals.get(s)./(f => "held by " ~ f.elem).|("unclaimed".txt) ~ Break ~ SealText.of(s).spn(styles.small))
                 }.merge), onClick)
 
@@ -1003,10 +1013,16 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             showOverlay(overlayFitX(Image("card:reference", styles.artwork)), onClick)
 
         case l : Leader =>
-            showOverlay(overlayFitX(Image("leader:" + l.image, styles.zoomCard)), onClick)
+            showOverlay(overlayFitX(Image("leader:" + game.leaderImage(l), styles.zoomCard)), onClick)
 
         case l : Lore =>
-            showOverlay(overlayFitX(Image("lore:" + l.image, styles.zoomCard)), onClick)
+            showOverlay(overlayFitX(Image("lore:" + game.loreImage(l), styles.zoomCard)), onClick)
+
+        // a court card: its text, where it is and who courts it
+        case c : CourtCard =>
+            val where = game.charterOwner(c)./(o => "Secured by " ~ o.elem ~ game.holds(o, c).not.?(" (vacant: no Ambassador of theirs staffs it)".txt).|(Empty) ~ ".")
+                .|(game.courtRow.has(c).?("In the court row.".txt).|("Not in play.".txt))
+            showOverlay(overlayScrollX(game.courtCardElem(c, Empty) ~ Div(where)), onClick)
 
         // a seal (on a player panel, in the Royal Seals list): what it is, who holds it and how they got it, and how to take it
         case s : Seal =>
@@ -1238,5 +1254,6 @@ object SealText {
         case MountedVanguard => "Most captures by Cavalry. Your cavalry moves up to 3."
         case BlackPowderVolley => "Most captures by Cannons. Your cannons may attack twice a turn."
         case NavalSupremacy => "Most captures by Frigates. Your frigates may be revived at once, at the normal cost."
+        case CabinetNoir => "Most hostage Ambassadors held, at least 1 (the Embassy module's Court). Ransom: give back any captive to its owner for " + Court.ransom + " resource cards of your choice from the bank."
     }
 }
