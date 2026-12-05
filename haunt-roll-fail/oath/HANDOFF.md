@@ -35,7 +35,7 @@ first-edition notes are only in git history; don't mix the editions.
 ## State
 
 **The first game is playable** (2026-12-05) with the core rules, the card powers, battle plans and negotiation, the card art
-and an Easy bot, at `/play/oath`, on the main menu (`HRF.menuMetas`) since 2026-12-05. What is played and what isn't, and the readings, are in `RULES.md` ("As played here").
+and an Easy bot, at `/play/oath`. It was on the main menu (`HRF.menuMetas`) briefly on 2026-12-05 and is hidden again for now; its main-menu tile (`topMenu` in `hrf.scala`) is ready for when it is listed. What is played and what isn't, and the readings, are in `RULES.md` ("As played here").
 
 - Seats are generic **lineages** (`Faction`: Red, Blue, White, Yellow, Black, Brown, Pink; 2 to 6 of them), like `coup`'s
   moons; the role is game state (everyone is an Exile in the first game, so it is only shown).

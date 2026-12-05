@@ -34,7 +34,7 @@ object HRF {
 
     // Images are kept in Cache Storage under this name and never refetched, so bump it whenever an image
     // changes in place (same file name), or browsers keep showing the old one
-    val imageDataVersion = "as-of-2026-12-04-pincer-structure-outlines"
+    val imageDataVersion = "as-of-2026-12-05-cyclades-legendary-art"
 
     def now() = new scalajs.js.Date()
 
@@ -186,7 +186,8 @@ object HRF {
 
     val rootMetas = $[MetaGame](root.Meta, root.MetaAdset, root.MetaMirror)
 
-    val menuMetas = $[MetaGame](root.Meta, nort.Meta, pincer.Meta, tactics.Meta, cyclades.Meta, oath.Meta, cycladesle.Meta)
+    // the main page lists them alphabetically by label (2026-12-05, asked for); Oath's tile is ready in topMenu but hidden for now
+    val menuMetas = $[MetaGame](root.Meta, nort.Meta, pincer.Meta, tactics.Meta, cyclades.Meta, arcs.Meta, cycladesle.Meta)
 
     val html = dom.window.location.origin + "/play/"
     val script = dom.document.getElementById("script").asInstanceOf[dom.html.Script].src
@@ -423,6 +424,18 @@ object HRFR {
         "home-ares" -> "/hrf/webp2/cyclades/images/god/head-ares.webp",
         "home-zeus" -> "/hrf/webp2/cyclades/images/god/head-zeus.webp",
         "home-athena" -> "/hrf/webp2/cyclades/images/god/head-athena.webp",
+        "home-arcane" -> "/hrf/webp2/oath/images/suit/arcane.webp",
+        "home-discord" -> "/hrf/webp2/oath/images/suit/discord.webp",
+        "home-hearth" -> "/hrf/webp2/oath/images/suit/hearth.webp",
+        "home-order" -> "/hrf/webp2/oath/images/suit/order.webp",
+        "home-arcs-anarchist" -> "/hrf/webp2/arcs/images/home/anarchist.webp",
+        "home-arcs-warrior" -> "/hrf/webp2/arcs/images/home/warrior.webp",
+        "home-arcs-agitator" -> "/hrf/webp2/arcs/images/home/agitator.webp",
+        "home-arcs-noble" -> "/hrf/webp2/arcs/images/home/noble.webp",
+        "home-arcs-steward" -> "/hrf/webp2/arcs/images/home/steward.webp",
+        "home-arcs-admiral" -> "/hrf/webp2/arcs/images/home/admiral.webp",
+        "home-arcs-believer" -> "/hrf/webp2/arcs/images/home/believer.webp",
+        "home-arcs-partisan" -> "/hrf/webp2/arcs/images/home/partisan.webp",
         "home-le-zeus" -> "/hrf/webp2/cycladesle/images/god/head-zeus.webp",
         "home-le-hera" -> "/hrf/webp2/cycladesle/images/god/head-hera.webp",
         "home-le-poseidon" -> "/hrf/webp2/cycladesle/images/god/head-poseidon.webp",
@@ -744,7 +757,7 @@ class HRFUI(implicit resources : Resources) {
             wrong.$(ZOption(title, Div("There is no page at that address. Pick a game below.", ZBasic.info :+ xstyles.warning))) ++
             $(ZOption(title, Div("Board games to play here online with friends, against bots, or around one device.", ExternalStyle("home-lead")))) ++
             // one Cyclades card, like Root's: it opens Standard or the Legendary Edition (2026-12-04, asked for)
-            HRF.menuMetas.%(_ != cycladesle.Meta)./(m =>
+            HRF.menuMetas.%(_ != cycladesle.Meta).sortBy(_.label.toLowerCase)./(m =>
                 if (m == root.Meta)
                     card(m, $("home-mc", "home-ed", "home-wa", "home-vb"), "Woodland factions fight for the forest", () => { rootLanguage(root.EnglishLanguage) ; rootMenu() })
                 else if (m == pincer.Meta)
@@ -753,6 +766,10 @@ class HRFUI(implicit resources : Resources) {
                     card(m, $("home-us", "home-wehrmacht", "home-british", "home-soviet"), "Squads and armor fight for ground, munitions and fuel", () => new HRFMetaUI(this, m, 0)(resources).withMeta())
                 else if (m == cyclades.Meta)
                     card(m, $("home-poseidon", "home-ares", "home-zeus", "home-athena"), "Greek cities bid for the gods' favor: the original game or the Legendary Edition", () => cycladesMenu())
+                else if (m == arcs.Meta)
+                    card(m, $("home-arcs-anarchist", "home-arcs-warrior", "home-arcs-agitator", "home-arcs-noble"), "Leaders vie for power across the Reach through cards, ambitions and war: the base game or the campaign", () => arcsMenu())
+                else if (m == oath.Meta)
+                    card(m, $("home-arcane", "home-discord", "home-hearth", "home-order"), "Exiles scheme, campaign and rewrite the Oath that rules the land", () => new HRFMetaUI(this, m, 0)(resources).withMeta())
                 else
                     card(m, $("home-wolf", "home-stag", "home-bear", "home-raven"), "Viking clans explore, build and conquer", () => new HRFMetaUI(this, m, 0)(resources).withMeta())
             ) ++
@@ -793,6 +810,18 @@ class HRFUI(implicit resources : Resources) {
         action.asker.zask($(
             edition(cyclades.Meta, $("home-poseidon", "home-ares", "home-zeus", "home-athena"), "Standard", "The original game: bid for the gods' favor, first to two Metropolises"),
             edition(cycladesle.Meta, $("home-le-zeus", "home-le-hera", "home-le-poseidon", "home-le-ares"), "Legendary Edition", "Heroes, Hera and Creatures, first to three Metropolises; teams and 2 players"),
+            ZBasic(" ", "Back", () => topMenu())))
+    }
+
+    // Arcs' card opens the base game or the Blighted Reach campaign, as Cyclades' does its editions (2026-12-05, asked for)
+    def arcsMenu() {
+        val head = "Arcs".hh(xstyles.larger110)(ExternalStyle(arcs.Meta.titleFont.|("")))
+        def emblems(l : $[String]) : Elem = Div(l./(i => Image(i, $(ExternalStyle("home-emblem")), |("")) : Elem).merge, ExternalStyle("home-emblems"))
+        def edition(m : MetaGame, art : $[String], name : String, about : String) =
+            ZBasic(head, Div(emblems(art) ~ Div(name.spn(xstyles.larger110)(ExternalStyle(m.titleFont.|(""))), ExternalStyle("home-name")) ~ Div(about, ExternalStyle("home-about")), ExternalStyle("home-in")), () => new HRFMetaUI(this, m, 0)(resources).withMeta(), ZBasic.choice.but(xstyles.thumargin) :+ ExternalStyle("home-card"))
+        action.asker.zask($(
+            edition(arcs.Meta, $("home-arcs-anarchist", "home-arcs-warrior", "home-arcs-agitator", "home-arcs-noble"), "Base Game", "A single game of the Reach: leaders, the Court, ambitions and war"),
+            edition(arcs.MetaBR, $("home-arcs-steward", "home-arcs-admiral", "home-arcs-believer", "home-arcs-partisan"), "Campaign", "The Blighted Reach: each player follows a Fate through the Empire's fall"),
             ZBasic(" ", "Back", () => topMenu())))
     }
 
