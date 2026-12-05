@@ -551,7 +551,7 @@ object CommonExpansion extends Expansion {
                 r --> r.supply
             }
 
-            if (f.hasLore(GuildLoyaltyLL).not)
+            if (f.hasLore(GuildLoyaltyLL).not && f.hasLore(GuildLoyalty).not && effect.has(GuildRevanchism).not)
                 f.loyal.of[GuildCard].%!(_.effect.is[LoyalGuild]).foreach { c =>
                     if (c.suit == r) {
                         f.loyal --> c --> game.discourt
@@ -634,6 +634,10 @@ object CommonExpansion extends Expansion {
 
             then
 
+        // the card may have left in the meantime (Guild Struggle gives guild cards away)
+        case DiscardPreludeGuildCardAction(f, c, then) if f.loyal.has(c).not =>
+            then
+
         case DiscardPreludeGuildCardAction(f, c, then) =>
             f.loyal --> c --> game.discourt
 
@@ -688,6 +692,9 @@ object CommonExpansion extends Expansion {
             var jaray = chosen./~(j => j.flagship./(_.system).%(_.gate).%(_ => ControlArray(j).any)./~(g => systems.%(_.cluster == g.cluster).%!(_.gate)./~(s => s.$.cities./(_ -> s)))).diff(loyal).diff(free).diff(array)
             var taxed = f.taxed.cities
 
+            if (Commonwealth.member(f))
+                free = (free ++ Commonwealth.privileged./~(s => Free.at(s).cities./(_ -> s))).distinct
+
             if (f.hasLore(ImperialAuthority))
                 free ++= systems.%(Empire.rules)./~(s => f.rivals.appended(Free)./~(e => e.at(s).cities./(_ -> s)))
 
@@ -727,11 +734,16 @@ object CommonExpansion extends Expansion {
 
             def res(s : System) = game.resources(s).distinct.%(game.available).some./(l => ("for", l./(r => (r, Image(r.name, styles.token))).intersperse("or")))
 
+            if (Monopolies.closed) {
+                loyal = loyal.%>!(Monopolies.untaxable(f, _))
+                free = free.%>!(Monopolies.untaxable(f, _))
+            }
+
             Ask(f).group("Tax".hl, effect./("with" -> _), x)
-                .each(loyal) { case (c, s) => TaxAction(f, x, effect, s, |(c), true,  then).as(c, game.showFigure(c), "in", s, res(s)).!(taxed.has(c), "taxed") }
-                .each(rival) { case (c, s) => TaxAction(f, x, effect, s, |(c), false, then).as("Rival", c, game.showFigure(c), "in", s, res(s), c.faction.as[Faction].?(_.pool(Agent)).$("and capture")).!(taxed.has(c), "taxed").!(f.regent && c.faction.regent && Empire.at(s).any, "truce") }
+                .each(loyal) { case (c, s) => TaxAction(f, x, effect, s, |(c), true,  then).as(c, game.showFigure(c), "in", s, res(s)).!(taxed.has(c) && Monopolies.retax(f, true).not, "taxed") }
+                .each(rival) { case (c, s) => TaxAction(f, x, effect, s, |(c), false, then).as("Rival", c, game.showFigure(c), "in", s, res(s), c.faction.as[Faction].?(_.pool(Agent)).$("and capture")).!(taxed.has(c) && Monopolies.retax(f, false).not, "taxed").!(f.regent && c.faction.regent && Empire.at(s).any, "truce") }
                 .each(smugg) { case (c, s) => TaxAction(f, x, effect, s, |(c), true,  then).as("Rival", c, game.showFigure(c), "in", s, res(s)                                                         ).!(taxed.has(c), "taxed").!(f.regent && c.faction.regent && Empire.at(s).any, "truce") }
-                .each(free ) { case (c, s) => TaxAction(f, x, effect, s, |(c), true,  then).as(c, game.showFigure(c), "in", s, res(s)).!(taxed.has(c), "taxed") }
+                .each(free ) { case (c, s) => TaxAction(f, x, effect, s, |(c), true,  then).as(c, game.showFigure(c), "in", s, res(s)).!(taxed.has(c) && Monopolies.retax(f, false).not, "taxed") }
                 .each(array) { case (c, s) => TaxAction(f, x, effect, s, |(c), true,  then).as(c, game.showFigure(c), "in", s, res(s), "with", ControlArray(f)).!(taxed.has(c), "taxed") }
                 .each(jaray) { case (c, s) => TaxAction(f, x, effect, s, |(c), true,  then).as(c, game.showFigure(c), "in", s, res(s), "with", ControlArray(chosen.get)).!(taxed.has(c), "taxed") }
                 .each(slots) { s =>           TaxAction(f, x, effect, s, None, true,  then).as("Empty Slot".hh, game.showFigure(Figure(f, City, 0), 2), "in", s, res(s)).!(f.taxed.slots.count(s) >= game.freeSlots(s), "taxed") }
@@ -815,7 +827,7 @@ object CommonExpansion extends Expansion {
             val officers = f.officers
             val chosen = f.abilities.has(JudgesChosen).?(f.rivals.%(_.fates.has(Judge)).only)
 
-            var present = systems.%(s => f.present(s) || officers && Empire.present(s) || chosen.?(j => j.at(s).shiplikes.any))
+            var present = systems.%(s => f.present(s) || officers && Empire.present(s) || chosen.?(j => j.at(s).shiplikes.any) || (Commonwealth.member(f) && Commonwealth.privileged.has(s)))
 
             val slots = present.%(s => game.freeSlots(s) > 0)
 
@@ -865,10 +877,17 @@ object CommonExpansion extends Expansion {
             cities ++= gateCities
             starports ++= gateStarports
 
+            // Prospectors (Magnate II): cities on any planet whose Monopoly you don't have
+            if (f.hasGuild(Prospectors))
+                cities = (cities ++ systems.%!(_.gate).%(game.freeSlots(_) > 0).%(s => game.resources(s).exists(r => Monopolies.holder(r).has(f).not))).distinct
+
             var yards = present./~(s => f.at(s).starports./(_ -> s))
 
             if (campaign)
                 yards ++= systems./~(s => Free.at(s).starports./(_ -> s).some.%(_ => f.rules(s)).|($))
+
+            if (Commonwealth.member(f))
+                yards = (yards ++ Commonwealth.privileged./~(s => Free.at(s).starports./(_ -> s))).distinct
 
             if (f.hasLore(EmpathsBond) && game.declared.contains(Empath))
                 yards = systems./~(s => s.$.starports./(_ -> s))
@@ -1013,7 +1032,7 @@ object CommonExpansion extends Expansion {
             val u = f.reserve --> Ship.of(f)
 
             if (f.rivals.exists(_.rules(s)) || campaign.&&(f.regent.not && Empire.rules(s)) || Reach.starportsDamaged)
-                if (f.hasLore(HiddenHarbors).not)
+                if (f.hasLore(HiddenHarbors).not && (b.faction == Free && Commonwealth.member(f)).not)
                     f.damaged :+= u
 
             u --> s
@@ -1050,7 +1069,7 @@ object CommonExpansion extends Expansion {
             val loyal = systems.%(f.present)
             val allied = chosen./~(j => systems.%(j.present))
             val imperial = f.regent.??(officers.?(systems.%(Empire.present))|((loyal ++ allied).distinct))
-            val free = campaign.??(systems.%(f.rules))
+            val free = campaign.??((systems.%(f.rules) ++ Commonwealth.member(f).??(Commonwealth.privileged)).distinct)
             val blights = campaign.??((f.hasLore(BlightFury) || f.hasLore(BlightSociety)).??(free))
             val upgrades = campaign.??(f.flagship.any.??(Flagship.scheme(f)).%(_.$.damaged.any)) ++ chosen./~(j => j.flagship.any.??(Flagship.scheme(j)).%(_.$.damaged.any))
 
@@ -1080,6 +1099,7 @@ object CommonExpansion extends Expansion {
                     InfluenceAction(f, x, m.index, effect, then).as(m.$.intersperse("|"))
                         .!(m.none)
                         .!(m.has(ImperialCouncilDecided))
+                        .!(m.index == 0 && Spymasters.jammed, "Comms Jamming")
                         .!(game.feudal.get(m.index).?(i => f.isLordIn(i).not && f.isVassalIn(i).not), "feudal court")
                 }
                 .skipIf(skip)(then)
@@ -1112,13 +1132,15 @@ object CommonExpansion extends Expansion {
         case CaptureAgentsCourtCardAction(f, lane, then) =>
             Influence(lane).foreach { u =>
                 if (u.faction != f) {
-                    if (game.feudal.get(lane).?(i => f.isLordIn(i) && u.faction.as[Faction].?(_.isVassalIn(i)))) {
+                    if (game.feudal.get(lane).?(i => f.isLordIn(i) && u.faction.as[Faction].?(_.isVassalIn(i))) || Titles.returns(f, u, lane)) {
                         u --> u.faction.reserve
 
                         f.log("returned", u)
                     }
                     else {
                         u --> f.captives
+
+                        Navy.captive(f, u)
 
                         f.log("captured", u)
                     }
@@ -1169,9 +1191,10 @@ object CommonExpansion extends Expansion {
         case SecureMainAction(f, x, effect, skip, cancel, then) =>
             Ask(f).group("Secure".hl, effect./("with" -> _), x)
                 .each(game.market)(m => SecureAction(f, x, m.index, effect, then).as(m.$.intersperse("|"))
-                    .!(Influence(m.index).$.use(l => l.%(_.faction == f).num <= f.rivals./(e => l.%(_.faction == e).num).max))
+                    .!(Influence(m.index).$.use(l => l.%(_.faction == f).num <= f.rivals./(e => l.%(_.faction == e).num).max && Commonwealth.spiritTie(f, l).not))
                     .!(f.hasTrait(Paranoid) && m.$.starting.exists(_.is[GuildCard]) && Influence(m.index).%(_.faction == f).num <= 1, "Paranoid")
                     .!(m.$.none, "empty")
+                    .!(m.index == 0 && Spymasters.jammed, "Comms Jamming")
                     .!(game.feudal.get(m.index).?(i => f.isLordIn(i).not && f.isVassalIn(i).not), "feudal court")
                 )
                 .skipIf(skip)(then)
@@ -1194,7 +1217,14 @@ object CommonExpansion extends Expansion {
             if (f.abilities.has(Conspiracies))
                 f.used :+= Conspiracies
 
-            val after : ForcedAction = CaptureAgentsCourtCardAction(f, n, ReplenishMarketAction(then))
+            if (f.objective.has(CollectTheGalaxysKnowledge))
+                f.advance(2 * l.of[Lore].num, $("securing", "Lore".hh))
+
+            // Council Insiders (Steward II) and Librarians (Caretaker II) act after the Court is refilled
+            val insiders = (f.hasGuild(CouncilInsiders) && n != 0 && l.of[GuildCard].any).?(CouncilInsidersAction(f, then)).|(then)
+            val librarians = f.hasGuild(Librarians).?(LibrariansAction(f, n, insiders)).|(insiders)
+
+            val after : ForcedAction = CaptureAgentsCourtCardAction(f, n, ReplenishMarketAction(librarians))
 
             val next = l.foldLeft(after)((q, c) => GainCourtCardAction(f, c, n, c == l.first, q))
 
@@ -1270,6 +1300,8 @@ object CommonExpansion extends Expansion {
 
             game.chapter += 1
             game.round = 0
+
+            Council.chapterStarts()
 
             game.current = factions.starting
 
@@ -1401,7 +1433,7 @@ object CommonExpansion extends Expansion {
                 val faithful = d.suit.in(Zeal, Wisdom)
 
                 val ambitions = d.strength @@ {
-                    case _ if faithful && game.doctrine.any => game.ambitions.%(a => game.doctrineMarkers.get(a).has(d.suit) || a == Edenguard)
+                    case _ if faithful && game.doctrine.any => game.ambitions.%(a => game.doctrineMarkers.get(a).has(d.suit) || a == Edenguard || Ideals.open(a))
                     case x if x == 7 || faithful || game.mandate => game.ambitions
                     case n if game.edenlord => game.ambitions.%(a => (a.strength == n && a != Edenguard) || (a == Edenguard && n == 3)) ++ Reach.anyNumber.%(game.ambitions.has).%(_.strength != n)
                     case n => game.ambitions.%(_.strength == n) ++ Reach.anyNumber.%(game.ambitions.has).%(_.strength != n)
@@ -1409,7 +1441,7 @@ object CommonExpansion extends Expansion {
 
                 val next = PrePreludeActionAction(f, d.suit, d.pips)
 
-                DeclareAmbitionMainAction(f, None, ambitions, game.ambitionable.last, true, faithful && f.hasGuild(FaithfulDisciples), $(SkipAction(next)), next)
+                DeclareAmbitionMainAction(f, None, Ideals.allowed(ambitions, faithful), game.ambitionable.last, true, faithful && f.hasGuild(FaithfulDisciples), $(SkipAction(next)), next)
             }
 
         case DeclareAmbitionMainAction(f, effect, ambitions, marker, zero, faithful, extra, then) =>
@@ -1440,6 +1472,8 @@ object CommonExpansion extends Expansion {
 
         case DeclareAmbitionAction(f, a, marker, zero, faithful, then) =>
             f.log("declared", a, "ambition")
+
+            Ideals.place(f, a)
 
             Reach.onDeclare(f, a)
 
@@ -1482,12 +1516,30 @@ object CommonExpansion extends Expansion {
             if (f.hasGuild(Farseers) && used.has(Farseers).not)
                 ask = ask.each(f.rivals)(e => FarseersMainAction(f, e, AmbitionDeclaredAction(f, a, used :+ Farseers, then)).as(e)(Farseers))
 
+            if (f.abilities.has(FounderOfTheCommonwealth) && game.commonwealth.none && used.has(FounderOfTheCommonwealth).not)
+                ask = ask.add(CommonwealthMarkerAction(f, a, AmbitionDeclaredAction(f, a, used :+ FounderOfTheCommonwealth, then)).as("Place the", "Commonwealth".hh, "marker on", a)(FounderOfTheCommonwealth))
+
+            Partisans.heroic(f).foreach { r =>
+                if (used.has(PeoplesHero).not)
+                    ask = ask.add(PeoplesHeroAction(f, r, AmbitionDeclaredAction(f, a, used :+ PeoplesHero, then)).as("Clear", r, "outrage")(PeoplesHero))
+            }
+
+            if (used.has(GuildmastersHook).not && f.loyal.of[GuildCard].exists(_.effect.as[Guildmasters].exists(_.a == a)))
+                ask = ask.add(GuildmastersAction(f, a, $, AmbitionDeclaredAction(f, a, used :+ GuildmastersHook, then)).as("Steal a", "Guild card".hh)("Guildmasters".hh))
+
             if (f.hasGuild(ParadeFleets) && used.has(ParadeFleets).not)
                 ask = ask.add(ParadeFleetsMainAction(f, AmbitionDeclaredAction(f, a, used :+ ParadeFleets, then)).as("Place Ships".hh)(ParadeFleets)/*.!(f.pool(Ship).not, "no ships")*/)
 
             if (f.hasGuild(MerchantLeague) && used.has(MerchantLeague).not)
                 ask = ask.add(MerchantLeagueMainAction(f, AmbitionDeclaredAction(f, a, used :+ MerchantLeague, then)).as("Merchant League".hh)(MerchantLeague))
 
+            if (f.hasGuild(StoneSpeakers) && used.has(StoneSpeakers).not && game.updated)
+                ask = ask.add((then match {
+                    // declared refilling the court with Conspiracies: the card goes to the court before the crises
+                    case RefillToConspireAction(p1, p2, p3, out) => RefillToConspireAction(p1, p2, p3, StoneSpeakersRollAction(f, AmbitionDeclaredAction(f, a, used :+ StoneSpeakers, out)))
+                    case _ => StoneSpeakersRollAction(f, AmbitionDeclaredAction(f, a, used :+ StoneSpeakers, then))
+                }).as("Roll the event die".hh)(StoneSpeakers))
+            else
             if (f.hasGuild(StoneSpeakers) && used.has(StoneSpeakers).not && game.current.has(f))
                 ask = ask.add(StoneSpeakersMainAction(f, AmbitionDeclaredAction(f, a, used :+ StoneSpeakers, then)).as("Take Golems".hh, "(ends turn)")(StoneSpeakers).!(current.has(f).not, "not player's turn"))
 
@@ -1502,21 +1554,21 @@ object CommonExpansion extends Expansion {
                 .withGroup(f.elem ~ " follows " ~ game.lead.get.zeroed(factions.first.zeroed))
                 .withThens {
                     case d : MandateCard => $(
-                        MandateFollowAction(f, d, leading).as("Pivot".styled(leading).styled(xstyles.bold), "with", d, "as", leading, "with all its actions"),
-                        CopyAction(f, d, leading).as("Copy".styled(leading).styled(xstyles.bold), "with", d),
+                        MandateFollowAction(f, d, leading).as("Pivot".styled(leading).styled(xstyles.bold), "with", d, "as", leading, "with all its actions").!(Machines.mustSurpass(f), "must surpass"),
+                        CopyAction(f, d, leading).as("Copy".styled(leading).styled(xstyles.bold), "with", d).!(Machines.mustSurpass(f), "must surpass"),
                     )
                     case d : ActionCard => $(
                         SurpassAction(f, d, leading).as("Surpass".styled(leading).styled(xstyles.bold), "with", d).!(game.supplicants.exists(_ != f), "Supplicants").!(game.mandate.not && d.suit.sub.has(leading).not, "wrong suit").!(game.mandate.not && d.strength < game.lead.get.strength && factions.first.zeroed.not, "low strength"),
-                        CopyAction(f, d, leading).as("Copy".styled(leading).styled(xstyles.bold), "with", d),
+                        CopyAction(f, d, leading).as("Copy".styled(leading).styled(xstyles.bold), "with", d).!(Machines.mustSurpass(f), "must surpass"),
                     ) ++ d.suit @@ {
                         case Faithful => $(Zeal, Wisdom)./(suit =>
-                            PivotAction(f, d, suit).as("Pivot".styled(suit).styled(xstyles.bold), "with", d, "as", suit).!(suit == leading, "same suit").!(game.doctrine.exists(_ != suit) && f.hasArtifact(LastTestament).not, "doctrine"),
+                            PivotAction(f, d, suit).as("Pivot".styled(suit).styled(xstyles.bold), "with", d, "as", suit).!(suit == leading, "same suit").!(game.doctrine.exists(_ != suit) && f.hasArtifact(LastTestament).not, "doctrine").!(Machines.mustSurpass(f), "must surpass"),
                         )
                         case _ =>
-                            $(PivotAction(f, d, d.suit).as("Pivot".styled(d.suit).styled(xstyles.bold), "with", d).!(d.suit == leading, "same suit"))
+                            $(PivotAction(f, d, d.suit).as("Pivot".styled(d.suit).styled(xstyles.bold), "with", d).!(d.suit == leading, "same suit").!(Machines.mustSurpass(f), "must surpass"))
                     }
                     case d : EventCard => $(
-                        MirrorAction(f, d, leading).as((factions.but(f).%(_.mirror).none && game.decided.none).?("Mirror").|("Zero").styled(leading).styled(xstyles.bold), "with", d),
+                        MirrorAction(f, d, leading).as((factions.but(f).%(_.mirror).none && game.decided.none).?("Mirror").|("Zero").styled(leading).styled(xstyles.bold), "with", d).!(Spymasters.jammed, "Comms Jamming").!(Machines.mustSurpass(f), "must surpass"),
                     )
                 }
                 .withExtras(NoHand)
@@ -1611,7 +1663,7 @@ object CommonExpansion extends Expansion {
                         .!(f.canUseGuildActions.not, "guild overseers")
                 )
 
-                if (f.abilities.has(PartisanSeizing)) {
+                if (f.abilities.has(PartisanSeizing) || game.laws.has(PartisanSeizingLaw)) {
                     Ask(f).group(f, "can seize initiative")
                         .each(Resources.all)(r => PartisanSeizeAction(f, r, then).as("Seize outraging", ResourceToken(r, 0).elem).!(f.outraged.has(r)))
                         .when(ls.any)(ls.get)
@@ -1904,7 +1956,7 @@ object CommonExpansion extends Expansion {
 
                 systems.%(r => f.rules(r)).some.foreach { l =>
                     $(RogueAdmirals).foreach { c =>
-                        if (f.canPrelude(c))
+                        if (f.canPrelude(c) && game.updated.not)
                             + ImperialShipsInSystemMainAction(f, l, discardEffect(c)).as("Place", 3.hlb, Ship.sof(Empire), "in a controlled system")(c).!(Empire.pool(Ship).not, "no ships")
                     }
                 }
@@ -2309,6 +2361,8 @@ object CommonExpansion extends Expansion {
         case ContinueRoundsAction =>
             game.decided = None
 
+            game.eventSymbol = None
+
             if (factions.exists(_.hand.any))
                 MultiAsk(factions./(f =>
                     Ask(f)
@@ -2352,6 +2406,30 @@ object CommonExpansion extends Expansion {
 
                 if (f.objective.has(PlantBanners))
                     f.advance(systems.%(_.$.hasA(Banner)).num, $("for each banner"))
+
+                if (f.objective.has(ExpandTheEmpire)) {
+                    if (f.primus)
+                        f.advance(systems.%(Empire.rules)./(_.cluster).distinct.num, $("for clusters with Imperial systems"))
+
+                    f.advance(ImperialTrust.$.num, $("for resources in the", ImperialTrust))
+                }
+
+                if (f.objective.has(ExpandTheNavysHoldings) && f.regent)
+                    f.advance(systems.%!(_.gate).%(Empire.rules).num, $("for planets controlled by the Empire"))
+
+                if (f.objective.has(CornerTheMarket))
+                    f.advance(Monopolies.held(f).num, $("for", "Monopolies".hh))
+
+                if (f.objective.has(CollectTheGalaxysKnowledge))
+                    f.advance(f.rivals.count(e => e.lores.num < f.lores.num), $("for Rivals with fewer", "Lore".hh))
+
+                if (f.objective.has(ConnectWithTheGuilds)) {
+                    f.advance(Guilds.suits(f).num, $("for suits of", "Guild cards".hh))
+                    f.advance(f.rivals.count(e => e.loyal.of[GuildCard].num < f.loyal.of[GuildCard].num), $("for Rivals with fewer", "Guild cards".hh))
+                }
+
+                if (f.objective.has(DistributePowerFairly))
+                    f.advance(systems.%!(Empire.rules)./(s => Free.at(s).cities.num).sum, $("for", "Free".styled(Free), "cities not controlled by the Empire"))
 
                 if (f.objective.has(GrowYourHoard)) {
                     if (f.hasLore(PirateHoard)) {
@@ -2398,7 +2476,9 @@ object CommonExpansion extends Expansion {
 
             val writMarker = game.writ.any.?(game.markers.minBy(m => m.high + m.low))
 
-            game.ambitions.%(a => game.scoringOnly.forall(_.has(a))).foreach { ambition =>
+            game.commonwealthWon = false
+
+            game.ambitions.%(a => game.scoringOnly.forall(_.has(a))).foreach { ambition => if (Commonwealth.score(ambition)) {} else {
                 val writ = game.declared.contains(ambition).not && game.scoringOnly.none && writMarker.any
                 val markers = writ.?($(writMarker.get)).|(game.declared.get(ambition).|($))
 
@@ -2446,13 +2526,28 @@ object CommonExpansion extends Expansion {
                     val low = markers./(_.low).sum
                     val lowest = markers./(game.third).sum
 
-                    val max = records.values.max
-                    var ff = records.keys.%(f => records(f) == max).$
-                    var ss = records.keys.%(f => records(f) == records.values.$.but(max).maxOr(0)).$
-                    val tt = records.keys.%(f => records(f) == records.values.$.but(max).%(_ < records.values.$.but(max).maxOr(0)).maxOr(0)).$
+                    // Freestate Ambitions: the resources on the ambition box compete as a player would (None)
+                    val recs : Map[|[Faction], Int] = records.map { case (f, v) => (|(f) : |[Faction]) -> v } ++ Radicals.phantom(ambition)./(v => (None : |[Faction]) -> v)
 
-                    val first = (ff.num == 1).?(ff).|($)
-                    var second = (ff.num == 1).?(ss.single.$).|(ff)
+                    val max = recs.values.max
+                    val ffo = recs.keys.%(f => recs(f) == max).$
+                    val sso = recs.keys.%(f => recs(f) == recs.values.$.but(max).maxOr(0)).$
+                    val tto = recs.keys.%(f => recs(f) == recs.values.$.but(max).%(_ < recs.values.$.but(max).maxOr(0)).maxOr(0)).$
+
+                    var ff = ffo.flatten
+                    var ss = sso.flatten
+                    val tt = tto.flatten
+
+                    var first = (ffo.num == 1).?(ff).|($)
+                    var second = (ffo.num == 1).?(sso.single.$.flatten).|(ff)
+
+                    // the new kit's Judge's Chosen: tied for first, the Chosen takes first and the other tied Rivals second
+                    val chosenTie = game.updated && ff.num > 1 && ff.exists(_.abilities.has(JudgesChosen))
+
+                    if (chosenTie) {
+                        first = ff.%(_.abilities.has(JudgesChosen)).take(1)
+                        second = ff.diff(first)
+                    }
 
                     // Parade-Masters: the winner discards it to score second place too
                     first.foreach { f =>
@@ -2470,7 +2565,7 @@ object CommonExpansion extends Expansion {
                     }
 
                     // Five players: ties go down a place, as ties for first take second
-                    val third = game.five.??((ff.num == 1).?((ss.num == 1).?(tt.single.$).|(ss)).|(ss.single.$))
+                    val third = game.five.??((ffo.num == 1).?((sso.num == 1).?(tto.single.$.flatten).|(ss)).|(sso.single.$.flatten))
 
                     first.foreach { f =>
                         game.winners += ambition -> f
@@ -2498,7 +2593,7 @@ object CommonExpansion extends Expansion {
                         if (ambition == Warlord && f.hasLore(OathOfPeace))
                             p = 0
 
-                        if (ambition == Tyrant && Reach.inCourt(TaxRiots))
+                        if (ambition == Tyrant && Radicals.taxRiots)
                             p = -p
 
                         f.power += p
@@ -2519,6 +2614,11 @@ object CommonExpansion extends Expansion {
 
                         if (f.objective.has(ConsolidateImperialPower) && f.primus)
                             f.advance(p, $("winning ambition"))
+
+                        if (game.updated && f.objective.has(ProveYourself) && f.regent)
+                            f.advance(systems.%(Empire.rules)./(_.cluster).distinct.num, $("winning ambition as a", "Regent".hh))
+
+                        Ideals.won(f, ambition, p)
 
                         if (f.objective.has(SpreadTheGoodWord))
                             f.advance(BelieverCourtDeck.$.of[BelieverCourtCard].starting./(_.card.pips).|(10), $("winning ambition"))
@@ -2593,8 +2693,10 @@ object CommonExpansion extends Expansion {
                         if (ambition == Warlord && f.hasLore(OathOfPeace))
                             p = 0
 
-                        if (ambition == Tyrant && Reach.inCourt(TaxRiots))
+                        if (ambition == Tyrant && Radicals.taxRiots)
                             p = -p
+
+                        p += Council.celebration(f, first, writ.not.??((f.boardPooled < 2).??(2) + (f.boardPooled < 1).??(3)))
 
                         f.power += p
 
@@ -2623,7 +2725,7 @@ object CommonExpansion extends Expansion {
                         if (ambition == Warlord && f.hasLore(OathOfPeace))
                             p = 0
 
-                        if (ambition == Tyrant && Reach.inCourt(TaxRiots))
+                        if (ambition == Tyrant && Radicals.taxRiots)
                             p = -p
 
                         f.power += p
@@ -2661,7 +2763,7 @@ object CommonExpansion extends Expansion {
 
                     }
 
-                    if (second.num > 1) {
+                    if (second.num > 1 || chosenTie) {
                         factions.foreach { f =>
                             if (f.objective.has(BalanceTheReach))
                                 f.advance(1, $("balancing the reach"))
@@ -2669,7 +2771,10 @@ object CommonExpansion extends Expansion {
                     }
 
                 }
-            }
+            }}
+
+            if (game.scoringOnly.none)
+                game.commonwealth = None
 
             if (game.scoringOnly.any) {
                 val only = game.scoringOnly.get
@@ -2860,6 +2965,8 @@ object CommonExpansion extends Expansion {
                     }
                 }
             }
+
+            Council.scored()
 
             game.winners = Map()
 

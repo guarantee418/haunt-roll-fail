@@ -79,7 +79,11 @@ object HegemonExpansion extends FateExpansion(Hegemon) {
         case FateInitAction(f, `fate`, 2, then) =>
             f.objective = |(PlantBanners)
 
-            f.progress = 14
+            f.progress = game.updated.?(game.factions.num @@ {
+                case 2 => 18
+                case 3 => 16
+                case _ => 14
+            }).|(14)
 
             f.log("objective was set to", f.progress.hlb)
 

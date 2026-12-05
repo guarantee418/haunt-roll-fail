@@ -66,7 +66,7 @@ abstract class Fate(val name : String, val id : String, val act : Int) extends R
     def img = Image(id, styles.fateCard)
     def elem = (id == "no-fate").?(name.hh.styled(styles.title).spn(styles.notDoneYet)).|(name.styled(styles.titleW))
 
-    val expansion : FateExpansion = null
+    def expansion : FateExpansion = null
 }
 
 
@@ -105,6 +105,15 @@ object Fates {
     )
 
     val ready : $[Fate] = act1 ++ act2 ++ act3
+
+    // the new campaign kit's Fates, dealt only with the updated campaign cards
+    val kit1 = $[Fate](Councilor, Radical)
+    val kit2 = $[Fate](Socialite, Boss, Spymaster)
+    val kit3 = $[Fate](Herald, Machine)
+
+    def forAct(act : Int)(implicit game : Game) : $[Fate] = Map(1 -> act1, 2 -> act2, 3 -> act3)(act) ++ game.updated.??(Map(1 -> kit1, 2 -> kit2, 3 -> kit3)(act)).%(f => f != Socialite || factions.num > 2)
+
+    def all(implicit game : Game) : $[Fate] = ready ++ game.updated.??(kit1 ++ kit2 ++ kit3)
 }
 
 
@@ -303,6 +312,7 @@ case class CollectResourceAction(self : Faction, e : Faction, r : ResourceLike, 
 case class CollectTrophyAction(self : Faction, e : Faction, u : Figure, then : ForcedAction) extends ForcedAction
 case class CollectCaptiveAction(self : Faction, e : Faction, u : Figure, then : ForcedAction) extends ForcedAction
 case class CollectFavorAction(self : Faction, e : Faction, then : ForcedAction) extends ForcedAction
+case class UpdatedEscalationAction(self : Faction, l : $[Faction], then : ForcedAction) extends ForcedAction
 case class CollectExpelAction(self : Faction, e : Faction, then : ForcedAction) extends ForcedAction
 
 case class PeaceBonusAction(self : Faction, priority : String, then : ForcedAction) extends ForcedAction
@@ -315,6 +325,7 @@ case class DistributeWeaponsAction(self : Faction, l : $[Faction], then : Forced
 case class FateInitAction(f : Faction, fate : Fate, act : Int, then : ForcedAction) extends ForcedAction
 case class FateSetupInitAction(f : Faction, fate : Fate, act : Int, then : ForcedAction) extends ForcedAction
 case object IntermissionAction extends ForcedAction
+case object ActOneOverAction extends ForcedAction
 case class FateFailAction(f : Faction, fate : Fate, act : Int, then : ForcedAction) extends ForcedAction
 case class FateDoneAction(f : Faction, fate : Fate, act : Int, then : ForcedAction) extends ForcedAction
 case class FateSetupFailAction(f : Faction, fate : Fate, act : Int, then : ForcedAction) extends ForcedAction
@@ -876,6 +887,9 @@ object BlightExpansion extends Expansion {
 
             log("Initial policy was", game.edicts)
 
+            if (game.updated)
+                game.edicts = (GuildEnvoysConvene +: game.edicts).sortBy(_.priority)
+
             game.sidedeck --> ImperialCouncilInSession --> game.council
 
             ShuffleCourtDiscardAction(ReplenishMarketAction(AddLoreToCourtAction))
@@ -904,7 +918,7 @@ object BlightExpansion extends Expansion {
         case DealFatesAction(then) =>
             game.act += 1
 
-            ShuffleUntil[Fate](Map(1 -> Fates.act1, 2 -> Fates.act2, 3 -> Fates.act3)(game.act), _.grouped(2).forall(_.first.in(Fates.ready)), FatesShuffledAction(_, then))
+            ShuffleUntil[Fate](Fates.forAct(game.act), _.grouped(2).forall(_.first.in(Fates.all)), FatesShuffledAction(_, then))
 
         case FatesShuffledAction(l, then) =>
             factions.zp(l.take(factions.num * 2).grouped(2).$).foreach { (f, fates) =>
@@ -982,20 +996,15 @@ object BlightExpansion extends Expansion {
 
                 implicit val convert = (x : Fate) => x.img
 
+                // every player sees the report and their fate, and any of them starts the next act
+                // (it was "under development" outside test builds until 2026-12-05)
+                val next = "Act " + game.act.times("I").join("")
+
                 MultiAsk(factions./(f =>
-                    YYSelectObjectsAction(f, f.fates)
-                        .withGroup("Choose Fate")
-                        .withRule(_ => false)
-                        .withExtras(
-                            Info("Thank you for playing.".&.hl ~ " " ~ ("Act " + game.act.times("I").join("") + " is currently under development.").&.hl),
-                            OnClickInfo(report)("Intermission Report".hl.styled(styles.title)),
-                            // DeadlockAction(f, NoMessage,
-                            //     ArcsBlightedReachGameOverAction(hrf.HRF.version, game.seating, game.options, factions.maxBy(_.power), false, 3, factions./(f => f -> f.power).to(ListMap), factions./(f => f -> f.past).to(ListMap))
-                            // ),
-                            NewActSetupAction.as("Get on with it!".hlb)(" ").!(MetaBR.development.not),
-                            HiddenOkAction,
-                        )
-                        .ask
+                    Ask(f).group(f, "plays", f.fates.only, "in", next.hl)
+                        .add(Info(f.fates.only.img))
+                        .add(OnClickInfo(report)("Intermission Report".hl.styled(styles.title)))
+                        .add(NewActSetupAction.as(("Begin " + next).hlb)(" "))
                 ))
             }
 
@@ -1370,6 +1379,8 @@ object BlightExpansion extends Expansion {
             EventProcessAction(f, edict, cluster, symbol)
 
         case EventProcessAction(_, edict, cluster, symbol) =>
+            game.eventSymbol = edict.?(symbol)
+
             if (edict)
                 ResolveEdictsAction(ContinueRoundsAction)
             else
@@ -1500,7 +1511,7 @@ object BlightExpansion extends Expansion {
             Then(factions.foldLeft(CourtCrisesAction(cluster, symbol, then) : ForcedAction)((q, f) => FateCrisesFactionAction(f, cluster, symbol, $, q)))
 
         case FateCrisesFactionAction(f, cluster, symbol, done, then) =>
-            val l = f.lores.$.of[FateCrisis] ++ f.loyal.$./~(_.as[GuildCard]./~(_.effect.as[FateCrisis]))
+            val l = f.lores.$.of[FateCrisis] ++ f.loyal.$./~(_.as[GuildCard]./~(_.effect.as[FateCrisis])) ++ (game.updated && f.hasGuild(RogueAdmirals)).$(RogueAdmiralsCrisis) ++ (game.laws.has(MonopoliesRule) && factions.starting.has(f)).$(MonopoliesCrisis)
 
             if (l.diff(done).any)
                 Ask(f).group("Resolve", "Crisis".styled(Blights)(styles.title))
@@ -1511,7 +1522,8 @@ object BlightExpansion extends Expansion {
         case CourtCrisesAction(cluster, symbol, then) =>
             log("Court Crises".styled(Blights)(styles.title), "", System(cluster, symbol))
 
-            CourtCrisesContinueAction(cluster, symbol, 1, 0, then)
+            // a vox attached to the Imperial Council (the Radical's) has its crisis too
+            CourtCrisesContinueAction(cluster, symbol, game.council.$.of[VoxCard].any.?(0).|(1), 0, then)
 
         case CourtCrisesContinueAction(cluster, symbol, lane, skip, then) if game.market.has(Market(lane)).not =>
             Then(then)
@@ -1597,7 +1609,7 @@ object BlightExpansion extends Expansion {
         case ResolveEdictAction(priority, then) if $(PolicyOfPeace, PolicyOfEscalation, PolicyOfWar).exists(_.priority == priority) =>
             val primus = factions.%(_.primus).single
 
-            val policies = $(PolicyOfPeace, PolicyOfEscalation, PolicyOfWar)
+            val policies = Policies.all
 
             if (primus.any) {
                 val f = primus.get
@@ -1610,13 +1622,13 @@ object BlightExpansion extends Expansion {
                         if (p.priority == priority)
                             EnforcePolicyAction(f, priority, then).as("Enforce", p).!(p == PolicyOfWar && f.hasLore(OathOfPeace))
                         else
-                            SwitchPolicyAction(f, priority, p.priority, then).as("Switch to", p).!(p == PolicyOfWar && f.hasLore(OathOfPeace)))("~~~")
+                            SwitchPolicyAction(f, priority, p.priority, then).as("Switch to", p).!(p == PolicyOfWar && f.hasLore(OathOfPeace)).!(Council.agreed, "Policy Agreement"))("~~~")
             }
             else
                 ResolveNextEdictAction(priority, then)
 
         case SwitchPolicyAction(f, priority, neu, then) =>
-            val policies = $(PolicyOfPeace, PolicyOfEscalation, PolicyOfWar)
+            val policies = Policies.all
 
             game.edicts :-= policies.%(_.priority == priority).only
             game.edicts :+= policies.%(_.priority == neu).only
@@ -1625,26 +1637,50 @@ object BlightExpansion extends Expansion {
 
             f.log("switched to", policies.%(_.priority == neu).only)
 
+            Policies.consolidate(f)
+
             ResolveNextEdictAction(neu, then)
 
         case EnforcePolicyAction(f, priority, then) if priority == PolicyOfPeace.priority =>
             f.log("enforced", PolicyOfPeace)
 
-            CollectDemandAction(f, $(Relic, Psionic), factions.%(_.regent), PeaceBonusAction(f, priority, then))
+            Policies.consolidate(f)
+
+            game.demandPaid = $
+
+            CollectDemandAction(f, game.updated.?($(Relic, Psionic, Weapon)).|($(Relic, Psionic)), factions.%(_.regent) ++ Policies.outlaws($(Relic, Psionic)), PeaceBonusAction(f, priority, then))
 
         case EnforcePolicyAction(f, priority, then) if priority == PolicyOfEscalation.priority =>
             f.log("enforced", PolicyOfEscalation)
 
-            CollectDemandAction(f, $(Material, Fuel, Weapon), factions.%(_.regent), EscalationBonusAction(f, priority, then))
+            Policies.consolidate(f)
+
+            game.demandPaid = $
+
+            CollectDemandAction(f, $(Material, Fuel, Weapon), factions.%(_.regent) ++ Policies.outlaws($(Material, Fuel, Weapon)), EscalationBonusAction(f, priority, then))
 
         case EnforcePolicyAction(f, priority, then) if priority == PolicyOfWar.priority =>
             f.log("enforced", PolicyOfWar)
 
-            CollectTrophyDemandAction(f, factions.%(_.regent).but(f), WarBonusAction(f, priority, then))
+            Policies.consolidate(f)
+
+            CollectTrophyDemandAction(f, factions.%(_.regent).but(f) ++ Policies.outlaws($), WarBonusAction(f, priority, then))
+
+        case PeaceBonusAction(f, priority, then) if game.updated && game.authority.not =>
+            Council.imperialAction(PolicyOfPeace)
+            Radicals.imperialAction(PolicyOfPeace)
+
+            game.demandPaid.%>(r => r == Psionic || r == Relic).lefts.distinct.%(_.regent).foreach { e =>
+                e.power += 2
+
+                e.log("gained", 2.power, "with", PolicyOfPeace)
+            }
+
+            ResolveNextEdictAction(priority, then)
 
         case PeaceBonusAction(f, priority, then) =>
             factions.%(_.regent).foreach { e =>
-                val bonus = (e.pooled(City) < 2).??(2) + (e.pooled(City) < 1).??(3)
+                val bonus = ((e.pooled(City) < 2).??(2) + (e.pooled(City) < 1).??(3)) * game.authority.?(2).|(1)
 
                 if (bonus > 0) {
                     e.power += bonus
@@ -1655,6 +1691,27 @@ object BlightExpansion extends Expansion {
 
             ResolveNextEdictAction(priority, then)
 
+        case EscalationBonusAction(f, priority, then) if game.updated && game.authority.not =>
+            Council.imperialAction(PolicyOfEscalation)
+            Radicals.imperialAction(PolicyOfEscalation)
+
+            UpdatedEscalationAction(f, game.demandPaid.lefts.distinct.%(_.regent), ResolveNextEdictAction(priority, then))
+
+        case UpdatedEscalationAction(f, Nil, then) =>
+            Then(then)
+
+        case UpdatedEscalationAction(f, l, then) =>
+            val e = l.first
+            val next = UpdatedEscalationAction(f, l.drop(1), then)
+
+            val ss = systems.%(s => e.at(s).starports.any)
+
+            if (ss.any && Empire.reserve.$.ships.any)
+                Ask(f).group("Place a fresh", Ship.of(Empire), "at a starport of", e, "with", PolicyOfEscalation)
+                    .each(ss)(s => EmpireShipsAction(f, $(s), next).as(s))
+            else
+                Then(next)
+
         case EscalationBonusAction(f, priority, then) =>
             val l1 = systems.%(s => Empire.at(s).ships.fresh.any)
             val l2 = systems.%(s => f.at(s).starports.any)
@@ -1663,9 +1720,11 @@ object BlightExpansion extends Expansion {
 
             val next = ResolveNextEdictAction(priority, then)
 
+            val n = game.authority.?(4).|(2)
+
             if (l.any && Empire.reserve.$.ships.any)
-                Ask(f).group("Place", 2.hlb, Ship.sof(Empire), "with", PolicyOfEscalation)
-                    .each(l)(s => EmpireShipsAction(f, $(s, s), next).as(s))
+                Ask(f).group("Place", n.hlb, Ship.sof(Empire), "with", PolicyOfEscalation)
+                    .each(l)(s => EmpireShipsAction(f, n.times(s), next).as(s))
             else {
                 if (Empire.reserve.$.ships.any)
                     Empire.log("had no more ships in supply")
@@ -1675,6 +1734,15 @@ object BlightExpansion extends Expansion {
 
                 Then(next)
             }
+
+        case WarBonusAction(f, priority, then) if game.authority =>
+            AuthorityWarAction(f, factions.%(_.regent), ResolveNextEdictAction(priority, then))
+
+        case WarBonusAction(f, priority, then) if game.updated =>
+            Council.imperialAction(PolicyOfWar)
+            Radicals.imperialAction(PolicyOfWar)
+
+            Then(DistributeWeaponsAction(f, factions.%(_.regent), ResolveNextEdictAction(priority, then)))
 
         case WarBonusAction(f, priority, then) =>
             val next = ResolveNextEdictAction(priority, then)
@@ -1701,7 +1769,8 @@ object BlightExpansion extends Expansion {
 
                     e.log("obtained", ResourceLock(ResourceToken(Weapon, 0), None), "with", PolicyOfWar)
                 }
-                else {
+                else
+                if (ImperialTrust.%(_.is(Weapon)).any) {
                     ImperialTrust.%(_.is(Weapon)).first --> Supply(Weapon)
 
                     e.gain(Weapon)
@@ -1720,6 +1789,9 @@ object BlightExpansion extends Expansion {
 
                 f.log("placed", l.comma, "in", s)
 
+                if (l.any && game.updated)
+                    Navy.placed(l.num)
+                else
                 if (l.any) {
                     factions.%(_.objective.has(ProveYourself)).foreach { f =>
                         if (game.declared.keys.exists(a => game.declared(a).any && f.ambitionValue(a) > f.rivals./(_.ambitionValue(a)).max))
@@ -1746,6 +1818,9 @@ object BlightExpansion extends Expansion {
                     if (e == f)
                         $(next.as("Forgive", e)(e))
                     else
+                    if (game.updated)
+                        Titles.unpaid(f, e, next)
+                    else
                     if (e.pool(Agent))
                         $(CollectFavorAction(f, e, next).as("Collect", "Favor".styled(e), "from", e)(e))
                     else
@@ -1771,6 +1846,9 @@ object BlightExpansion extends Expansion {
                     if (e == f)
                         $(next.as("Forgive", e)(e))
                     else
+                    if (game.updated)
+                        Titles.unpaid(f, e, next)
+                    else
                     if (e.pool(Agent))
                         $(CollectFavorAction(f, e, next).as("Collect", "Favor".styled(e), "from", e)(e))
                     else
@@ -1779,6 +1857,8 @@ object BlightExpansion extends Expansion {
                 .needOk
 
         case CollectResourceAction(f, e, r, k, then) =>
+            r.as[ResourceToken].foreach { t => game.demandPaid :+= (e -> t.resource) }
+
             r --> ImperialTrust
 
             f.log("collected", r -> k, "from", e)
@@ -2106,7 +2186,13 @@ object BlightExpansion extends Expansion {
 
             game.current = None
 
-            factions.reverse.foldLeft(IntermissionClearCourtAction : ForcedAction)((q, f) => FateResolveAction(f, q))
+            factions.reverse.foldLeft(options.has(Act1Only).?(ActOneOverAction).|(IntermissionClearCourtAction) : ForcedAction)((q, f) => FateResolveAction(f, q))
+
+        // Act I Only: the game ends after the first act's fates are resolved, the most Power winning, ties to the earliest in turn order
+        case ActOneOverAction =>
+            val winner = factions.%(_.power == factions./(_.power).max).starting.get
+
+            Milestone(ArcsBlightedReachGameOverAction(hrf.HRF.version, game.seating, game.options, winner, false, game.chapter, factions./(f => f -> f.power).to(ListMap), factions./(f => f -> f.past).to(ListMap)))
 
         case FateResolveAction(f, then) =>
             val fate = f.fates.only
@@ -2159,7 +2245,7 @@ object BlightExpansion extends Expansion {
                         u --> u.faction.reserve
                     }
 
-                    log("Returned agents from", m.first)
+                    log("Returned agents from", m.$.starting.|(m.index.hlb))
                 }
 
                 val l = m.$.notOf[ImperialCard]

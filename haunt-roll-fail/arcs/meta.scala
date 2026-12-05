@@ -205,12 +205,22 @@ case object TheVoid extends ReachFeatureOption { val valueOn = "The Void".hh }
 
 trait CampaignOption extends GameOption
 
-trait CampaignModeOption extends CampaignOption with ImportantOption {
+trait CampaignModeOption extends CampaignOption with ImportantOption with OneOfGroup {
     val group = "Campaign Mode".hh
     override def blocked(all : $[BaseOption]) = all.of[LeadersAndLoreOption]./($(_))
 }
 
-case object NoFate extends CampaignModeOption with ToggleOption {
+// The whole campaign: three acts, an Intermission after the first two, as the rulebook plays it
+case object FullCampaign extends CampaignModeOption {
+    val valueOn = "Full Campaign".hlb
+
+    override val explain = $(
+        ("Three acts, with an " ~ "Intermission".styled(styles.title)(styles.intermission) ~ " after the first two.").& ~ " " ~
+        ("A player who completed their fate may keep it or take a new one; a player who failed draws two new fates.").&
+    )
+}
+
+case object NoFate extends CampaignModeOption {
     val valueOn = "No Fate".hlb
 
     override val explain = $(
@@ -218,8 +228,36 @@ case object NoFate extends CampaignModeOption with ToggleOption {
     )
 }
 
-case object Act1Only extends CampaignModeOption with ToggleOption {
+case object Act1Only extends CampaignModeOption {
     val valueOn = "Act I Only".hlb
+
+    override val explain = $(
+        ("The first act alone, scored at its end.").&
+    )
+}
+
+
+// The "New Campaign" kit's updated core cards (2026): new titles, Imperial Council, Govern the Imperial Reach and
+// Guild Envoys Convene edicts, and starting Vox cards. Games with neither option play the original cards.
+trait CampaignCardsOption extends CampaignOption with ImportantOption with OneOfGroup {
+    val group = "Campaign Cards".hh
+    override def blocked(all : $[BaseOption]) = all.of[LeadersAndLoreOption]./($(_))
+}
+
+case object UpdatedCampaignCards extends CampaignCardsOption {
+    val valueOn = "Updated".hlb
+
+    override val explain = $(
+        ("The updated core cards of the " ~ "New Campaign".hh ~ " kit: " ~ "Regent Probate".hh ~ " and " ~ "Senior Regent".hh ~ " titles, the new " ~ "Imperial Council".hh ~ ", " ~ "Govern the Imperial Reach".hh ~ " and " ~ "Guild Envoys Convene".hh ~ " edicts, and new starting " ~ "Vox".hh ~ " cards.").&
+    )
+}
+
+case object OriginalCampaignCards extends CampaignCardsOption {
+    val valueOn = "Original".hlb
+
+    override val explain = $(
+        ("The cards of the first printing.").&
+    )
 }
 
 
@@ -393,28 +431,27 @@ object MetaBR extends CommonMeta {
     def development = hrf.HRF.version.startsWith("test")
 
     override val name = "arcs-br"
-    override val label = "Arcs: The Blighted Reach " + development.?("(No Fate Mode)").|("(Act I Only)")
+    override val label = "Arcs: The Blighted Reach"
     override val path = Meta.path
 
-    override val hiddenOptions = development.not.$(Act1Only)
-
-    override def mandatoryFor(n : Int, l : $[F]) = development.not.$(Act1Only)
-
+    // FullCampaign, Act1Only (once the only mode outside test builds) or NoFate
     override lazy val options =
-        development.$(NoFate) ++
+        $(FullCampaign, Act1Only, NoFate) ++
+        $(UpdatedCampaignCards, OriginalCampaignCards) ++
         development.$(SetupActTwo) ++
         $(RandomPlayerOrder, RandomizePlanetResources) ++
-        development.$(DebugInterface) ++
-        hiddenOptions
+        development.$(DebugInterface)
+
+    override def defaultsFor(n : Int, l : $[F]) = $(FullCampaign, UpdatedCampaignCards, RandomPlayerOrder)
 
     override val quickOptions = Map(
-        NoFate -> development.??(1),
-        Act1Only -> development.not.??(1),
+        FullCampaign -> 1,
+        UpdatedCampaignCards -> 1,
         RandomPlayerOrder -> 1,
     )
 
     override def validateFactionSeatingOptions(factions : $[Faction], options : $[O]) = None ||
-        (options.of[CampaignModeOption].none && development).?(ErrorResult("Select a campaign option")) ||
+        options.of[CampaignModeOption].none.?(ErrorResult("Select a campaign mode")) ||
         (factions.num > 4).?(ErrorResult("Max four factions in the campaign")) |
         validateFactionCombination(factions)
 
@@ -736,6 +773,7 @@ trait CommonMeta extends MetaGame {
         ImageAsset("administration-5") ::
         ImageAsset("administration-6") ::
         ImageAsset("administration-7") ::
+        ImageAsset("administration-8") ::
         ImageAsset("aggression-1") ::
         ImageAsset("aggression-2") ::
         ImageAsset("aggression-3") ::
@@ -743,6 +781,7 @@ trait CommonMeta extends MetaGame {
         ImageAsset("aggression-5") ::
         ImageAsset("aggression-6") ::
         ImageAsset("aggression-7") ::
+        ImageAsset("aggression-8") ::
         ImageAsset("construction-1") ::
         ImageAsset("construction-2") ::
         ImageAsset("construction-3") ::
@@ -750,6 +789,7 @@ trait CommonMeta extends MetaGame {
         ImageAsset("construction-5") ::
         ImageAsset("construction-6") ::
         ImageAsset("construction-7") ::
+        ImageAsset("construction-8") ::
         ImageAsset("mobilization-1") ::
         ImageAsset("mobilization-2") ::
         ImageAsset("mobilization-3") ::
@@ -757,6 +797,7 @@ trait CommonMeta extends MetaGame {
         ImageAsset("mobilization-5") ::
         ImageAsset("mobilization-6") ::
         ImageAsset("mobilization-7") ::
+        ImageAsset("mobilization-8") ::
 
         ImageAsset("administration-number-1") ::
         ImageAsset("administration-number-2") ::
@@ -934,6 +975,11 @@ trait CommonMeta extends MetaGame {
         ImageAsset("cc13") ::
         ImageAsset("cc14") ::
         ImageAsset("cc15") ::
+        ImageAsset("ucc01") ::
+        ImageAsset("ucc02") ::
+        ImageAsset("ucc03") ::
+        ImageAsset("ucc04") ::
+        ImageAsset("ucc05") ::
     $) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "setup")(
         ImageAsset("setup-2p-01") ::
@@ -1014,13 +1060,28 @@ trait CommonMeta extends MetaGame {
         ImageAsset("lore29") ::
         ImageAsset("lore30") ::
     $) ::
-    ConditionalAssetsList((factions : $[F], options : $[O]) => true, "empire")(
+    // the updated campaign cards keep the original ids, so their pictures replace the original ones
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(UpdatedCampaignCards).not, "empire")(
         ImageAsset("aid01a") ::
         ImageAsset("aid01b") ::
-        ImageAsset("aid02") ::
         ImageAsset("aid03") ::
         ImageAsset("aid04") ::
         ImageAsset("aid05") ::
+    $) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(UpdatedCampaignCards), "empire")(
+        ImageAsset("aid01a", "uaid01a") ::
+        ImageAsset("aid01b", "uaid01b") ::
+        ImageAsset("aid03", "uaid03") ::
+        ImageAsset("aid04", "uaid04") ::
+        ImageAsset("aid05", "uaid05") ::
+        ImageAsset("uaid00") ::
+        ImageAsset("title-regent") ::
+        ImageAsset("title-outlaw") ::
+        ImageAsset("title-probate") ::
+        ImageAsset("title-senior") ::
+    $) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => true, "empire")(
+        ImageAsset("aid02") ::
         ImageAsset("aid06a") ::
         ImageAsset("aid06b") ::
         ImageAsset("aid07a") ::
@@ -1043,6 +1104,13 @@ trait CommonMeta extends MetaGame {
     $) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "fate")(
         ImageAsset("no-fate") ::
+        ImageAsset("fate-co") ::
+        ImageAsset("fate-ra") ::
+        ImageAsset("fate-so") ::
+        ImageAsset("fate-sp") ::
+        ImageAsset("fate-bo") ::
+        ImageAsset("fate-he") ::
+        ImageAsset("fate-ma") ::
         ImageAsset("fate01") ::
         ImageAsset("fate02") ::
         ImageAsset("fate03") ::
@@ -1624,6 +1692,16 @@ trait CommonMeta extends MetaGame {
         ImageAsset("bunker") ::
         ImageAsset("bunker-damaged") ::
         ImageAsset("bunker-empty", "banner-empty") :: // TODO ALIGN RESOLUTION
+        ImageAsset("cadre-material") ::
+        ImageAsset("cadre-material-damaged") ::
+        ImageAsset("cadre-fuel") ::
+        ImageAsset("cadre-fuel-damaged") ::
+        ImageAsset("cadre-weapon") ::
+        ImageAsset("cadre-weapon-damaged") ::
+        ImageAsset("cadre-relic") ::
+        ImageAsset("cadre-relic-damaged") ::
+        ImageAsset("cadre-psionic") ::
+        ImageAsset("cadre-psionic-damaged") ::
 
         ImageAsset("pilgrim") ::
         ImageAsset("rumor") ::
@@ -1723,6 +1801,156 @@ trait CommonMeta extends MetaGame {
         ImageAsset("free-starport-damaged") ::
         ImageAsset("free-starport-alt") ::
         ImageAsset("free-starport-alt-damaged") ::
+    $) ::
+    // the new kit's Councilor
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(UpdatedCampaignCards), "co")(
+        ImageAsset("co01a") ::
+        ImageAsset("co01b") ::
+        ImageAsset("co02a") ::
+        ImageAsset("co02b") ::
+        ImageAsset("co03") ::
+        ImageAsset("co04") ::
+        ImageAsset("co05") ::
+        ImageAsset("co06") ::
+        ImageAsset("co07a") ::
+        ImageAsset("co07b") ::
+        ImageAsset("co08a") ::
+        ImageAsset("co08b") ::
+        ImageAsset("co09") ::
+        ImageAsset("co10") ::
+        ImageAsset("co11") ::
+        ImageAsset("co12") ::
+        ImageAsset("co13") ::
+        ImageAsset("co14") ::
+        ImageAsset("co15") ::
+        ImageAsset("co16") ::
+        ImageAsset("co17a") ::
+        ImageAsset("co17b") ::
+        ImageAsset("co18a") ::
+        ImageAsset("co18b") ::
+        ImageAsset("co19a") ::
+        ImageAsset("co19b") ::
+    $) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(UpdatedCampaignCards), "ra")(
+        ImageAsset("ra01a") ::
+        ImageAsset("ra01b") ::
+        ImageAsset("ra02") ::
+        ImageAsset("ra03") ::
+        ImageAsset("ra04") ::
+        ImageAsset("ra05") ::
+        ImageAsset("ra06") ::
+        ImageAsset("ra07") ::
+        ImageAsset("ra08") ::
+        ImageAsset("ra09") ::
+        ImageAsset("ra10") ::
+        ImageAsset("ra11a") ::
+        ImageAsset("ra11b") ::
+        ImageAsset("ra12") ::
+        ImageAsset("ra13") ::
+        ImageAsset("ra14") ::
+        ImageAsset("ra15") ::
+        ImageAsset("ra16") ::
+        ImageAsset("ra17") ::
+        ImageAsset("ra18a") ::
+        ImageAsset("ra18b") ::
+        ImageAsset("ra19") ::
+        ImageAsset("ra20") ::
+        ImageAsset("ra21") ::
+        ImageAsset("ra22") ::
+    $) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(UpdatedCampaignCards), "bo")(
+        ImageAsset("bo01a") ::
+        ImageAsset("bo01b") ::
+        ImageAsset("bo02") ::
+        ImageAsset("bo03") ::
+        ImageAsset("bo04") ::
+        ImageAsset("bo05") ::
+        ImageAsset("bo06") ::
+        ImageAsset("bo07") ::
+        ImageAsset("bo08") ::
+        ImageAsset("bo09a") ::
+        ImageAsset("bo09b") ::
+        ImageAsset("bo10") ::
+    $) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(UpdatedCampaignCards), "sp")(
+        ImageAsset("sp01a") ::
+        ImageAsset("sp01b") ::
+        ImageAsset("sp02") ::
+        ImageAsset("sp03") ::
+        ImageAsset("sp04") ::
+        ImageAsset("sp05") ::
+        ImageAsset("sp06") ::
+        ImageAsset("sp07") ::
+        ImageAsset("sp08") ::
+        ImageAsset("sp09a") ::
+        ImageAsset("sp09b") ::
+        ImageAsset("sp10") ::
+        ImageAsset("sp11") ::
+    $) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(UpdatedCampaignCards), "so")(
+        ImageAsset("so01a") ::
+        ImageAsset("so01b") ::
+        ImageAsset("so02") ::
+        ImageAsset("so03") ::
+        ImageAsset("so04") ::
+        ImageAsset("so05") ::
+        ImageAsset("so06") ::
+        ImageAsset("so07") ::
+        ImageAsset("so08") ::
+        ImageAsset("so09") ::
+        ImageAsset("so10") ::
+        ImageAsset("so11a") ::
+        ImageAsset("so11b") ::
+        ImageAsset("so12") ::
+        ImageAsset("so13") ::
+    $) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(UpdatedCampaignCards), "he")(
+        ImageAsset("he01a") ::
+        ImageAsset("he01b") ::
+        ImageAsset("he02") ::
+        ImageAsset("he03") ::
+        ImageAsset("he04") ::
+        ImageAsset("he05") ::
+        ImageAsset("he06") ::
+        ImageAsset("he07") ::
+        ImageAsset("he08") ::
+        ImageAsset("he09") ::
+        ImageAsset("he10") ::
+        ImageAsset("he11") ::
+        ImageAsset("he12") ::
+        ImageAsset("he13") ::
+    $) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(UpdatedCampaignCards), "ma")(
+        ImageAsset("ma01a") ::
+        ImageAsset("ma01b") ::
+        ImageAsset("ma02") ::
+        ImageAsset("ma03") ::
+    $) ::
+    // the new kit's Fate tweaks keep their cards' ids; last, so they replace the original pictures (hrf.scala's sources)
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(UpdatedCampaignCards), "fate-updated")(
+        ImageAsset("f01-01a") ::
+        ImageAsset("f01-01b") ::
+        ImageAsset("f01-13") ::
+        ImageAsset("f03-12a") ::
+        ImageAsset("f03-12b") ::
+        ImageAsset("f03-19") ::
+        ImageAsset("f05-04") ::
+        ImageAsset("f07-01a") ::
+        ImageAsset("f07-01b") ::
+        ImageAsset("f07-03") ::
+        ImageAsset("f07-06") ::
+        ImageAsset("f07-07") ::
+        ImageAsset("f08-03") ::
+        ImageAsset("f09-02") ::
+        ImageAsset("f10-01a") ::
+        ImageAsset("f10-01b") ::
+        ImageAsset("f10-12") ::
+        ImageAsset("f12-08a") ::
+        ImageAsset("f12-08b") ::
+        ImageAsset("f12-11") ::
+        ImageAsset("f14-03") ::
+        ImageAsset("f15-10") ::
+        ImageAsset("f24-04") ::
     $) ::
     $
 

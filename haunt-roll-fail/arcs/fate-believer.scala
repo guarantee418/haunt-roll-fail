@@ -35,6 +35,54 @@ case object PlotToKidnap extends VoxEffect("Plot to Kidnap")
 case object FaithfulCards extends Law("f08-13", "Faithful Cards")
 case object PluralisticFaith extends Law("f08-14", "Pluralistic Faith")
 
+case object DevelopTheIdeals extends Objective("f08-20b", "Develop the Ideals of your Faith")
+case object SetDoctrine extends Edict("f08-21", "Set Doctrine", "90")
+case object SetLayDoctrine extends Edict("f08-27", "Set Lay Doctrine", "90")
+case object DoctrinalFaith extends Law("f08-23", "Doctrinal Faith")
+case object RepressedFaith extends Law("f08-28", "Repressed Faith")
+case object GuideTheFlock extends Objective("f08-29b", "Guide the Flock")
+case object DominantFaith extends Law("f08-30", "Dominant Faith")
+case object BreakingTheFaith extends Law("f08-31", "Breaking the Faith")
+
+case class SetDoctrineAction(self : Faction, suit : Suit, then : ForcedAction) extends ForcedAction
+case class BreakFaithMainAction(self : Faction, then : ForcedAction) extends ForcedAction
+case class BreakFaithAction(self : Faction, a : Ambition, then : ForcedAction) extends ForcedAction
+
+
+object Ideals {
+    def faithful(f : Faction)(implicit game : Game) = f.displayed.exists(_.suit.in(Zeal, Wisdom))
+
+    def laws(implicit game : Game) = game.laws.exists(_.in(DoctrinalFaith, RepressedFaith, DominantFaith))
+
+    // the ambitions a Faithful card may declare under the Believer's laws: the Doctrine's Ideal, or none where an Ideal may still be placed
+    def open(a : Ambition)(implicit game : Game) = laws && game.doctrineMarkers.get(a).none && game.laws.has(RepressedFaith).not
+
+    // Dominant Faith: a non-Faithful card can't declare an ambition with an Ideal
+    def allowed(ambitions : $[Ambition], faithful : Boolean)(implicit game : Game) =
+        (game.laws.has(DominantFaith) && faithful.not).?(ambitions.%(a => game.doctrineMarkers.get(a).none)).|(ambitions)
+
+    def place(f : Faction, a : Ambition)(implicit game : Game) {
+        if (laws && game.laws.has(RepressedFaith).not && faithful(f) && game.doctrineMarkers.get(a).none && game.idealsScrapped.not && game.doctrineMarkers.size < 5)
+            game.doctrine.foreach { d =>
+                game.doctrineMarkers += a -> d
+
+                f.log("placed an", "Ideal".hh, "of", d, "on", a)
+            }
+    }
+
+    def won(f : Faction, a : Ambition, p : Int)(implicit game : Game) {
+        if (f.objective.has(DevelopTheIdeals) && game.doctrineMarkers.contains(a) && p > 0)
+            f.advance(p, $("winning an ambition with an", "Ideal".hh))
+    }
+
+    def broken(f : Faction, cities : $[Figure], then : ForcedAction)(implicit game : Game) : ForcedAction =
+        if (game.laws.has(BreakingTheFaith) && cities./(_.faction).of[Faction].exists(b => b != f && b.fates.has(Believer)))
+            BreakFaithMainAction(f, then)
+        else
+            then
+}
+
+
 case class BelieverCourtCard(card : ActionCard) extends CourtCard {
     val name = card.name
     val id = card.id
@@ -63,6 +111,8 @@ object BelieverExpansion extends FateExpansion(Believer) {
         VoxCard("f08-17", PlotToKidnap),
         GuildCard("f08-18", TheProdigalOne),
         GuildCard("f08-19", SecretOrder),
+        GuildCard("f08-25", TheProphet),
+        GuildCard("f08-26", SecretOrder),
     )
 
     val cards = $(
@@ -118,7 +168,7 @@ object BelieverExpansion extends FateExpansion(Believer) {
                 .each(game.market) { m =>
                     TeachAction(f, x, m.index, then).as(m.$)
                         .!(m.first.is[GuildCard].not, "not a guild card")
-                        .!(m.first.as[GuildCard].get.suit.use(suit => systems.exists(s => game.resources(s).has(suit) && f.at(s).cities.any)).not, "no matching city")
+                        .!(m.first.as[GuildCard].get.suit.use(suit => systems.exists(s => game.resources(s).has(suit) && (f.at(s).cities.any || (game.updated && f.rules(s) && s.$.cities.any)))).not, "no matching city")
                         .!(m.num > 1, "already attached")
                 }
                 .cancel
@@ -129,7 +179,7 @@ object BelieverExpansion extends FateExpansion(Believer) {
 
             BelieverCourtDeck.first --> Market(n)
 
-            game.deck.%(_.suit != Event).starting.foreach { d =>
+            game.deck.%(_.suit != Event).%(d => game.updated.not || d.suit != Faithful).starting.foreach { d =>
                 d --> BelieverScrap
 
                 f.log("scrapped", d)
@@ -254,6 +304,177 @@ object BelieverExpansion extends FateExpansion(Believer) {
 
             then
 
+
+        case FateInitAction(f, `fate`, 2, then) =>
+            f.objective = |(DevelopTheIdeals)
+
+            f.progress = game.factions.num @@ {
+                case 2 => 20
+                case 3 => 18
+                case _ => 16
+            }
+
+            f.log("objective was set to", f.progress.hlb)
+
+            game.edicts :+= SetDoctrine
+
+            f.log("added", SetDoctrine, "to the edicts")
+
+            game.doctrine = |((factions.first == f).?(Zeal).|(Wisdom))
+
+            f.log("set the", Doctrine, "to", game.doctrine.get)
+
+            game.laws :-= PluralisticFaith
+
+            game.laws :+= DoctrinalFaith
+
+            f.log("set", game.laws.last)
+
+            Then(then)
+
+        case ResolveEdictAction(priority, then) if priority == SetDoctrine.priority && game.edicts.has(SetDoctrine) && game.doctrine.any =>
+            val next = ResolveNextEdictAction(priority, then)
+
+            val holders = factions.%(e => e.hasGuild(TheYoungLight) || e.hasGuild(TheProphet))
+
+            holders.single./ { e =>
+                Ask(e).group(SetDoctrine)
+                    .each($[Suit](Zeal, Wisdom).but(game.doctrine.get))(d => SetDoctrineAction(e, d, next).as("Change the", Doctrine, "to", d))
+                    .skip(next) : Continue
+            }.|(next)
+
+        case ResolveEdictAction(priority, then) if priority == SetLayDoctrine.priority && game.edicts.has(SetLayDoctrine) && game.doctrine.any =>
+            val next = ResolveNextEdictAction(priority, then)
+
+            val revealed = factions./(e => e -> e.hand.%(_.suit == Faithful)./(_.strength).maxOr(0)).%>(_ > 0)
+
+            revealed.foreach { case (e, n) => e.log("revealed a", Faithful, "card", n.hlb) }
+
+            if (revealed.none)
+                log("No one revealed a", Faithful, "card")
+
+            val top = revealed.rights.maxOr(0)
+
+            revealed.%>(_ == top).lefts.single./ { e =>
+                Ask(e).group(SetLayDoctrine)
+                    .each($[Suit](Zeal, Wisdom).but(game.doctrine.get))(d => SetDoctrineAction(e, d, next).as("Change the", Doctrine, "to", d))
+                    .skip(next) : Continue
+            }.|(next)
+
+        case SetDoctrineAction(f, d, then) =>
+            game.doctrine = |(d)
+
+            f.log("changed the", Doctrine, "to", d)
+
+            then
+
+        case FateFailAction(f, `fate`, 2, then) =>
+            log("Ideals".hh, ":", game.doctrineMarkers.$./{ case (a, d) => a.elem ~ " " ~ d.elem }.intersperse(Comma))
+
+            game.idealsScrapped = true
+
+            FateDeck(fate).%(_.as[GuildCard]./(_.effect).has(TheProphet)) --> CourtScrap
+
+            FateDeck(fate).%(c => c.id == "f08-26").foreach { c =>
+                FateDeck(fate) --> c --> game.court
+
+                f.log("added", c, "to the court deck")
+            }
+
+            game.edicts :-= SetDoctrine
+            game.edicts :+= SetLayDoctrine
+
+            f.log("added", SetLayDoctrine, "to the edicts")
+
+            game.laws :-= DoctrinalFaith
+            game.laws :+= RepressedFaith
+
+            f.log("set", game.laws.last)
+
+            ShuffleCourtDeckAction(then)
+
+        case FateDoneAction(f, `fate`, 2, then) =>
+            log("Ideals".hh, ":", game.doctrineMarkers.$./{ case (a, d) => a.elem ~ " " ~ d.elem }.intersperse(Comma))
+
+            if (f.hasGuild(TheYoungLight)) {
+                f.loyal.of[GuildCard].%(_.effect == TheYoungLight).foreach { c =>
+                    f.loyal --> c --> CourtScrap
+
+                    f.log("scrapped", c)
+                }
+
+                FateDeck(fate).%(_.as[GuildCard]./(_.effect).has(TheProphet)) --> f.loyal
+
+                f.log("took", f.loyal.last)
+            }
+            else
+                FateDeck(fate).%(_.as[GuildCard]./(_.effect).has(TheProphet)) --> CourtScrap
+
+            FateDeck(fate).%(c => c.id == "f08-26") --> CourtScrap
+
+            Then(then)
+
+        // BELIEVER III
+        case FateInitAction(f, `fate`, 3, then) =>
+            f.objective = |(GuideTheFlock)
+
+            f.progress = 0
+
+            game.laws :+= DominantFaith
+
+            f.log("set", game.laws.last)
+
+            game.laws :+= BreakingTheFaith
+
+            f.log("set", game.laws.last)
+
+            if (game.doctrine.any) {
+                val zeal = game.doctrineMarkers.values.$.count(Zeal)
+                val wisdom = game.doctrineMarkers.values.$.count(Wisdom)
+
+                game.doctrine = |((zeal > wisdom).?(Zeal).|(Wisdom))
+
+                f.log("set the", Doctrine, "to", game.doctrine.get)
+            }
+
+            Then(then)
+
+        case CheckGrandAmbitionsAction(f, then) if f.fates.has(fate) && f.objective.has(GuideTheFlock) =>
+            val n = game.declared.$./{ case (a, l) => game.doctrineMarkers.contains(a).??(l.num) }.sum
+
+            if (n >= 2) {
+                f.grand += 1
+
+                f.log("fulfilled a grand ambition with two ambition markers on", "Ideals".hh)
+            }
+
+            if (n >= 3) {
+                f.grand += 1
+
+                f.log("fulfilled a grand ambition with three ambition markers on", "Ideals".hh)
+            }
+
+            Then(then)
+
+        case BreakFaithMainAction(f, then) =>
+            val l = game.doctrineMarkers.keys.$.%!(game.declared.contains)
+
+            Ask(f).group(BreakingTheFaith)
+                .each(l)(a => BreakFaithAction(f, a, then).as("Remove the", "Ideal".hh, "from", a))
+                .skip(then)
+
+        case BreakFaithAction(f, a, then) =>
+            game.doctrineMarkers -= a
+
+            f.log("removed the", "Ideal".hh, "from", a)
+
+            then
+
+        case FateFailAction(f, `fate`, 3, then) =>
+            Then(then)
+
+        case FateDoneAction(f, `fate`, 3, then) =>
+            Then(then)
 
         // ...
         case _ => UnknownContinue

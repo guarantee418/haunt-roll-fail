@@ -3966,7 +3966,8 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
 
         val assets = meta.assets./~(_.get)
 
-        val sources = assets./(a => a.name -> ("webp2/" + meta.path + "/images/" + a.copy(ext = "webp").src)).toMap
+        // where two assets share a name (a card's updated art), the one this game's options call for wins
+        val sources = (assets ++ meta.assets.%(_.condition(seating, options))./~(_.get))./(a => a.name -> ("webp2/" + meta.path + "/images/" + a.copy(ext = "webp").src)).toMap
         val wanted = meta.assets.%(a => meta.deferrable(a).not || a.condition(seating, options))./~(_.get)./(_.name).toSet
         val immediate = assets.%(_.lzy == Laziness.Immediate)./(a => a.name -> sources(a.name))
         val preload = HRF.embedded.?(assets./(a => a.name -> a.name)).|(immediate.%((name, _) => wanted(name)))

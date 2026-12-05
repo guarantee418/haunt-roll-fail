@@ -181,7 +181,7 @@ object Reach {
 
     // Vox cards that let anyone declare an ambition with any card number
     def anyNumber(implicit game : Game) : $[Ambition] =
-        inCourt(WarPropaganda).$(Warlord) ++ inCourt(PeaceTalks).$(Empath) ++ inCourt(KeepersJubilee).$(Keeper)
+        inCourt(WarPropaganda).$(Warlord) ++ inCourt(PeaceTalks).$(Empath) ++ inCourt(KeepersJubilee).$(Keeper) ++ Bosses.anyNumber.diff(inCourt(WarPropaganda).$(Warlord))
 
     def lowestMarker(f : Faction, a : Ambition)(implicit game : Game) : Boolean =
         inCourt(SweepingProtests) ||
@@ -189,7 +189,7 @@ object Reach {
         (a == Empath && f.rivals.exists(_.hasArtifact(SoulWaters))) ||
         (a.in(Warlord, Tyrant) && f.rivals.exists(_.hasArtifact(GlassDiadem)))
 
-    def starportsDamaged(implicit game : Game) = inCourt(StarportStrikes)
+    def starportsDamaged(implicit game : Game) = Radicals.starportStrikes
 
     def seizeOptions(f : Faction)(implicit game : Game) : $[(Effect, |[GuildCard])] = {
         if (game.seized.any || f.used.has(SeizeHook))
@@ -206,7 +206,8 @@ object Reach {
     def onSeize(f : Faction)(implicit game : Game) : Boolean =
         $(MaterialSpeculator, FuelSpeculator, CourtSergeant, Brainwasher, VoiceOfTriumph).exists(can(f, _)) ||
         f.hasArtifact(VoidKey) ||
-        (f.hasTrait(Calculating) && f.loyal.of[GuildCard].%!(f.secured.has).any)
+        (f.hasTrait(Calculating) && f.loyal.of[GuildCard].%!(f.secured.has).any) ||
+        Spymasters.canExpose(f)
 
     def seized(f : Faction, then : ForcedAction)(implicit game : Game) : ForcedAction =
         onSeize(f).?(ReachSeizedAction(f, then)).|(then)
@@ -270,6 +271,12 @@ object Reach {
                     + ShipsInSystemMainAction(f, l, discard(c)).as("Place", 3.hlb, Ship.sof(f), "in a controlled system")(c).!(f.pool(Ship).not, "no ships")
             }
         }
+
+        // SPIES: infiltrate once in Prelude
+        Spymasters.prelude(f, then)
+
+        // NECTAR DEALER
+        Socialites.prelude(f, then)
 
         // CORRUPT POLITICS: spend a resource to secure a Guild card of matching suit
         if (game.politics.has(CorruptPolitics) && f.used.has(CorruptHook).not)
@@ -452,6 +459,8 @@ object ReachCourtExpansion extends Expansion {
             }
 
             Vaults.seized(f, ReachSeizedAction(f, then))
+
+            Spymasters.seized(f, ReachSeizedAction(f, then))
 
             ask(f).done(then)
 
@@ -726,7 +735,7 @@ object ReachCourtExpansion extends Expansion {
                 .skip(UseEffectAction(f, PillagerHook, PostTaxAction(f, s, c, loyal, ClearEffectAction(f, PillagerHook, then))))
 
         // TAX RIOTS
-        case TaxAction(f, x, effect, s, c, loyal, then) if loyal && effect.has(TaxRiots).not && Reach.inCourt(TaxRiots) && c.exists(u => u.faction == f && u.piece == City) =>
+        case TaxAction(f, x, effect, s, c, loyal, then) if loyal && effect.has(TaxRiots).not && Radicals.taxRiots && c.exists(u => u.faction == f && u.piece == City) =>
             if (f.pool(Agent)) {
                 f.reserve --> Agent --> f.captives
 

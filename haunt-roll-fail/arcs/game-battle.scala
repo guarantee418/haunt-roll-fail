@@ -66,7 +66,7 @@ object BattleExpansion extends Expansion {
             val forces = systems.%(s => f.at(s).ships.any)
 
             Ask(f).group(f, "battles", x, effect./("with" -> _), "in")
-                .some(forces)(s => f.rivals.%(_.present(s)).some./(l => BattleSystemAction(f, x, effect, s, $($), l, then).as(s, "|", l)))
+                .some(forces)(s => (f.rivals.%(_.present(s)) ++ Vaults.defending(s).any.$(Free)).some./(l => BattleSystemAction(f, x, effect, s, $($), l, then).as(s, "|", l)))
                 .group(" ")
                 .skipIf(skip)(then)
                 .cancelIf(cancel)
@@ -377,7 +377,7 @@ object BattleExpansion extends Expansion {
             val u = allies.has(Empire).$(ImperialBattle) ++ f.rivals.%(_.fates.has(Judge)).exists(allies.has).$(ChosenBattle) ++ used
 
             AssignHitsAction(f, s, e, f, attackers, sd + ic, 0, 0, None, used,
-                AssignHitsAction(f, s, f, e, e.at(s) ++ campaign.??((e.regent && allies.has(Empire).not).??(Empire.at(s).ships)), hs, bb, rd, None, u,
+                AssignHitsAction(f, s, f, e, e.at(s) ++ campaign.??((e.regent && allies.has(Empire).not).??(Empire.at(s).ships)) ++ Vaults.joining(e, s), hs, bb, rd, None, u,
                     HarmAction(f, e, s,
                         BattleRaidAction(f, s, e, rd, u,
                             PostBattleAction(f, s, e, used, then)))))
@@ -520,7 +520,7 @@ object BattleExpansion extends Expansion {
                 case Flagship => -1
                 case City | Starport => 3
                 case Banner => 4
-                case Bunker => 5
+                case Bunker | Cadre => 5
                 case _ => 0
             }, u.faction.is[Faction], u.index)
 
@@ -588,6 +588,12 @@ object BattleExpansion extends Expansion {
                 if (u.faction == f)
                     u --> default
                 else
+                if (u.piece == Cadre)
+                    u --> default
+                else
+                if (u.faction == Free && game.vaults)
+                    u --> default
+                else
                 if (f == Free)
                     u --> default
                 else
@@ -610,8 +616,11 @@ object BattleExpansion extends Expansion {
                 else
                 if (f.as[Faction].get.hasLore(OathOfPeace) && u.faction != Blights)
                     u --> default
-                else
+                else {
                     u --> f.as[Faction].get.trophies
+
+                    Navy.trophy(f.as[Faction].get, u)
+                }
             }
 
             if (self.hasLore(BlightSociety) && l.blights.any)
@@ -664,13 +673,16 @@ object BattleExpansion extends Expansion {
                             rr = $
                     }
 
+                    // Guild Revanchism: a Regent destroying Free cities where a Cadre is keeps its guild cards
+                    val revanchism = game.laws.has(GuildRevanchism) && f.regent && u.faction == Free && Free.at(s).exists(_.piece == Cadre)
+
                     rr.distinct.foreach { r =>
-                        next = OutrageAction(f, r, None, next)
+                        next = OutrageAction(f, r, revanchism.?(GuildRevanchism), next)
                     }
                 }
             }
 
-            destroyed.bunkers.foreach { _ =>
+            destroyed.%(_.piece == Bunker).foreach { _ =>
                 f.as[Faction].foreach { f =>
                     e.as[Faction].foreach { e =>
                         next = ScrapCaptiveMainAction(f, e, next)
@@ -679,6 +691,10 @@ object BattleExpansion extends Expansion {
             }
 
             destroyed.cities./(_.faction).distinct.of[Faction].foreach(_.recalculateSlots())
+
+            f.as[Faction].foreach { f =>
+                next = Ideals.broken(f, destroyed.cities, next)
+            }
 
             CheckCourtScrapAction(next)
 
@@ -726,6 +742,7 @@ object BattleExpansion extends Expansion {
                 .each(game.market.%(m => Influence(m.index).exists(_.faction == e))) { m =>
                     RansackAction(f, m.index, then).as(m.$)
                         .!(game.feudal.get(m.index).?(_ == s.cluster), "feudal court")
+                        .!(Titles.noRansack(f, m.index), "Imperial Council")
                 }
                 .needOk
                 .bailout(then.as("No cards in court with", Agent.sof(e)))
