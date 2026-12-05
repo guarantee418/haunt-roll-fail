@@ -322,7 +322,7 @@ object SpymasterExpansion extends FateExpansion(Spymaster) {
             ResolveCrisesAction(cluster, symbol, EndRoundAction)
 
         // FINDER
-        case AmbitionDeclaredAction(f, a, used, then) if used.has(FinderHook).not && Reach.can(f, Finder) && game.court.$.of[GuildCard].any =>
+        case AmbitionDeclaredAction(f, a, used, then) if used.has(FinderHook).not && Reach.can(f, Finder) && game.court.$.of[GuildCard].any && (then match { case RefillToConspireAction(_, GuildCard(_, Finder), _, _) => false ; case _ => true }) =>
             val next = AmbitionDeclaredAction(f, a, used :+ FinderHook, then)
 
             Ask(f).group(Finder)
