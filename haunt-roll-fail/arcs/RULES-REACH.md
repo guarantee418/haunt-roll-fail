@@ -27,7 +27,7 @@ The shared code calls them from:
 
 ## Fifth player
 
-- Pink is the fifth player.
+- Pink is the fifth player, and plays only in five-player games.
 - The five-player setup cards are available.
 - The five-player ambition markers have a third place, and ties go down a place.
 - Each player has a Mandate card. It has 1 pip and strength 0. Leading with it picks its suit and lets you declare any
@@ -72,6 +72,8 @@ These are the cases where the cards leave room for interpretation.
   - Vaults don't yet join a player's defending pieces in battle; the card says they can be the defender.
 
 ### Art
+
+- The map shows the Psionic Storm, The Void's covered systems, a marker on each Lost Vault and The Current.
 
 - Lightbringer's Faithful cards use the kit's FL1 to FL6 art.
 - The campaign keeps its own Faithful cards.
