@@ -57,6 +57,8 @@ Compile / unmanagedSourceDirectories += baseDirectory.value / "tactics"
 Compile / unmanagedSourceDirectories += baseDirectory.value / "cyclades"
 Compile / unmanagedSourceDirectories += baseDirectory.value / "cycladesle"
 
+Compile / unmanagedSourceDirectories += baseDirectory.value / "oath"
+
 libraryDependencies += "com.lihaoyi" %%% "fastparse" % "3.0.2"
 
 libraryDependencies += "com.lihaoyi" %%% "pprint" % "0.7.0"
