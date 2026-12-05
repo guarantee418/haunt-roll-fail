@@ -267,9 +267,11 @@ object CaretakerExpansion extends FateExpansion(Caretaker) {
 
             f.log("set", game.laws.last)
 
-            ScrappedActionCards --> EventCard(4) --> game.deck
+            if (ScrappedActionCards.$.has(EventCard(4))) {
+                ScrappedActionCards --> EventCard(4) --> game.deck
 
-            log("An extra", "Event".hh, "card was shuffled into the action deck")
+                log("An extra", "Event".hh, "card was shuffled into the action deck")
+            }
 
             GolemsOf.awaken()
 
