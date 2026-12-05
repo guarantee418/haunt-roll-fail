@@ -214,11 +214,43 @@ Empire, players, world deck.
   checked against rule 4.5 when built.
 - The Clockwork Servant (solo) and Queen of Shadows (co-op): later.
 
+## As played here (first version, 2026-12-05)
+
+The first game (rule 3) is played with the core rules; everything a card's power does is left out for now.
+
+**Played**: the setup of rule 3 from data (`setup.scala`: `Atlas`, `FirstGame`, `World`); Wake (Usurper flip and win,
+Visionary win, Take Wealth, the River power), Act, Rest; Search (world deck or your region's discard pile, stopping at a
+Vision, Visions Drawn), playing to your site (Homeland and Mob discards), to your advisers faceup or facedown, revealing a
+Vision, the Conspiracy; Travel with the region costs, Coast, Island, Mountain and the Pass; Campaign (conquest and raid, the
+real dice, skulls, sacrifices, doublers, the defending force, the Oathkeeper title's defense dice, killing half, conquest
+placement and bandits, raid spoils: relics, banners by their right ribbon, facedown advisers and relics lost, half the favor
+burned, the pawn moved); Muster, Trade (both ways), Forge, Recover (rolling more), Challenge (both banners by their left
+ribbon); the minor actions: facedown advisers played or discarded, relics revealed, warbands moved between your site and
+board, the Mob's and Wandering Flame's actions; the Oathkeeper of Supremacy after every action; the Usurper Limiter; War
+Exhaustion after round 8.
+
+**Not yet**: the powers of denizens, relics, edifices and sites other than the travel powers and Homelands (no costs in the
+card database to pay them with: the text is shown); battle plans; Negotiate and consent (the Pass is never consented to);
+restriction icons (tree, person, chain); legacies (kept, dormant); the Empire, Citizens, Foundations and the Chronicle Phase.
+
+**Readings** (where the rules leave room or the data is missing):
+
+- **Search cost** by Visions Drawn: 2, 2, 3, 3, 4, 4 for 0 to 5 drawn (the track's numbers aren't in these sources).
+- **Supply refresh**: 6 with 9 or more warbands in your warband bank, 5 with 4 to 8, 4 with 3 or fewer, plus 1 for each Supply
+  left unspent, 7 at most (read off the player board picture in the TTS mod).
+- **Edifices** at Homelands sit at the site like a denizen (they fill a space and have a suit) and are never discarded.
+- **Visions**: "the most sites" and "the most relics" mean more than each other player; the Oathkeeper keeps the title on a
+  tie (5.7), and when several tie without the holder, the first of them in seat order takes it (the holder's choice).
+- **Losses**: a defeated conquest defender loses its warbands from the targeted sites with the most first. The Wandering
+  Flame's challenge places its secrets on the sites with the fewest favor and secrets, the first in slot order on a tie.
+- **Burned favor and secrets** leave the game's counts (the shared bank isn't limited).
+- **Sunken Isles** (capacity 0) can't be played to or conquested.
+
 ## Status
 
 | Part | State |
 |---|---|
 | Rules | read (official online rules, 2026-12-04); summarized here |
 | Cards | done as data: `cards.json` (462 core cards and the 60-card Denizen Deck add-on, with text), `CARDS.md` |
-| Art | located: card images in the card database; boards and pieces in TTS mod 3352571392 |
-| Code | not started: no `.scala` files; `oath/` isn't in `common.sbt` |
+| Art | located, not used yet: card images in the card database; boards and pieces in TTS mod 3352571392 |
+| Code | the first game playable with the core rules (2026-12-05), text UI, Easy bot; card powers not yet (above) |

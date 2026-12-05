@@ -179,6 +179,7 @@ object HRF {
         tactics.Meta -> tactics.UI,
         cyclades.Meta -> cyclades.UI,
         cycladesle.Meta -> cycladesle.UI,
+        oath.Meta -> oath.UI,
     )
 
     val metas = metaUIs.lefts
