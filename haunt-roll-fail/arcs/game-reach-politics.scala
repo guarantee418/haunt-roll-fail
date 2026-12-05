@@ -30,6 +30,9 @@ case object VoidHook extends Effect
 case class ReachSetupAction(then : ForcedAction) extends ForcedAction
 case class ReachPoliticsDrawnAction(random : ReachPoliticsOption, then : ForcedAction) extends RandomAction[ReachPoliticsOption]
 case class ReachFeatureDrawnAction(random : ReachFeatureOption, then : ForcedAction) extends RandomAction[ReachFeatureOption]
+// a Politics or Feature card picked at setup: a forced step, as the runner takes a RandomAction only from a Random draw
+case class ReachPoliticsSetAction(p : ReachPoliticsOption, then : ForcedAction) extends ForcedAction
+case class ReachFeatureSetAction(p : ReachFeatureOption, then : ForcedAction) extends ForcedAction
 case class PoliticsCourtAction(shuffled : $[CourtCard], then : ForcedAction) extends ShuffledAction[CourtCard]
 case class ScrapAgentsAction(then : ForcedAction) extends ForcedAction
 case class CurrentSideAction(random : Boolean, then : ForcedAction) extends RandomAction[Boolean]
@@ -132,18 +135,21 @@ object PoliticsExpansion extends Expansion {
             Random[ReachPoliticsOption](Politics.all, ReachPoliticsDrawnAction(_, ReachSetupAction(then)))
 
         case ReachSetupAction(then) if game.politics.none && options.of[ReachPoliticsOption].%(o => o != RandomReachPolitics && o != NoReachPolitics).any =>
-            Then(ReachPoliticsDrawnAction(options.of[ReachPoliticsOption].%(o => o != RandomReachPolitics && o != NoReachPolitics).first, ReachSetupAction(then)))
+            Then(ReachPoliticsSetAction(options.of[ReachPoliticsOption].%(o => o != RandomReachPolitics && o != NoReachPolitics).first, ReachSetupAction(then)))
 
         case ReachSetupAction(then) if game.feature.none && options.has(RandomReachFeature) =>
             Random[ReachFeatureOption](Politics.features, ReachFeatureDrawnAction(_, ReachSetupAction(then)))
 
         case ReachSetupAction(then) if game.feature.none && options.of[ReachFeatureOption].%(o => o != RandomReachFeature && o != NoReachFeature).any =>
-            Then(ReachFeatureDrawnAction(options.of[ReachFeatureOption].%(o => o != RandomReachFeature && o != NoReachFeature).first, ReachSetupAction(then)))
+            Then(ReachFeatureSetAction(options.of[ReachFeatureOption].%(o => o != RandomReachFeature && o != NoReachFeature).first, ReachSetupAction(then)))
 
         case ReachSetupAction(then) =>
             then
 
         case ReachPoliticsDrawnAction(p, then) =>
+            ReachPoliticsSetAction(p, then)
+
+        case ReachPoliticsSetAction(p, then) =>
             game.politics = |(p)
 
             log("Reach Politics".hh, "was", p.valueOn)
@@ -185,6 +191,9 @@ object PoliticsExpansion extends Expansion {
             ShuffleCourtDeckAction(then)
 
         case ReachFeatureDrawnAction(p, then) =>
+            ReachFeatureSetAction(p, then)
+
+        case ReachFeatureSetAction(p, then) =>
             game.feature = |(p)
 
             log("Reach Feature".hh, "was", p.valueOn)
