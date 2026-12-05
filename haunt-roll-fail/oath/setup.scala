@@ -84,7 +84,8 @@ case class World(
     dealt : $[(Faction, $[Card])],           // the denizens each seat keeps one of
     legacies : $[(Faction, $[Card])],        // the legacies each seat keeps one of
     banks : $[(Suit, Int)],
-    first : Faction
+    first : Faction,
+    dispossessed : $[Card] = $                // denizens out of play that powers draw from
 )
 
 object World {
@@ -113,7 +114,16 @@ object World {
 
         val leg = players.zipWithIndex./{ case (f, i) => f -> legacies.drop(i * FirstGame.legacies).take(FirstGame.legacies) }
 
-        World(setups, top ++ middle ++ rest, relicDeck, discards, dealt, leg, banks, first)
+        // the Dispossessed starts with two denizens of each suit, from those the World didn't pick
+        val picked = (top ++ middle ++ rest ++ denizens).toSet
+        var counts = Map[Suit, Int]()
+        val dispossessed = Cards.denizens.%!(picked.contains).%{ c =>
+            val s = c.suit.get
+            val n = counts.getOrElse(s, 0)
+            if (n < 2) { counts += s -> (n + 1) ; true } else false
+        }
+
+        World(setups, top ++ middle ++ rest, relicDeck, discards, dealt, leg, banks, first, dispossessed)
     }
 
     // the denizens left after the discard piles and the deal: the first stack (with 2 Visions), the second (with 3), the rest

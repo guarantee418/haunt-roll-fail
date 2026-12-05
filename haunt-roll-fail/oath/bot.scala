@@ -77,8 +77,8 @@ class GameEvaluation(val game : Game, val self : Faction) {
                 true |=> 0 -> "act"
 
             // search
-            case SearchAction(_, world, cost) =>
-                true |=> (220 - cost * 40 + world.??(30) - (self.advisers.num >= 3 && full(self.pawn)).??(150)) -> "search"
+            case SearchAction(_, src, cost, via) =>
+                true |=> (220 - cost * 40 + (src <= 1).??(30) - (self.advisers.num >= 3 && full(self.pawn)).??(150) - via.any.??(10)) -> "search"
             case KeepCardAction(_, c) =>
                 true |=> cardValue(c) -> "keep"
             case PlaySiteAction(_, c, d) =>
@@ -93,7 +93,7 @@ class GameEvaluation(val game : Game, val self : Faction) {
                 true |=> -200 -> "discard"
 
             // travel
-            case TravelAction(_, s, cost) =>
+            case TravelAction(_, s, cost, via) =>
                 val gain = takeable(s).??(260) + (emptyDenizens(s).any && self.favor > 0 && self.board < 4).??(80) + (relicsAt.getOrElse(s, $[Card]()).any && siteData(s).recover <= 4).??(60)
                 true |=> (gain - cost * 60 - 40 + random(20)) -> "travel"
 
@@ -112,20 +112,20 @@ class GameEvaluation(val game : Game, val self : Faction) {
                 true |=> (travelCost(e.pawn, s) * 20 + random(20)) -> "exile"
 
             // muster, trade, forge, recover, challenge
-            case MusterAction(_, d, n) =>
-                true |=> ((self.board < 6).?(260 + n * 60).|(40)) -> "muster"
-            case TradeFavorAction(_, d, n) =>
-                true |=> ((self.favor < 3).?(180 + n * 50).|(20)) -> "trade for favor"
-            case TradeSecretsAction(_, d, n) =>
-                true |=> ((self.secrets < 1).?(80 + n * 40).|(-50)) -> "trade for secrets"
+            case MusterAction(_, d, n, cost) =>
+                true |=> ((self.board < 6).?(260 + n * 60 - cost * 20).|(40)) -> "muster"
+            case TradeFavorAction(_, d, n, cost) =>
+                true |=> ((self.favor < 3).?(180 + n * 50 - cost * 20).|(20)) -> "trade for favor"
+            case TradeSecretsAction(_, d, n, cost) =>
+                true |=> ((self.secrets < 1).?(80 + n * 40 - cost * 20).|(-50)) -> "trade for secrets"
             case ForgeAction(_) =>
                 true |=> 220 -> "forge"
-            case RecoverAction(_) =>
-                val d = siteData(self.pawn).recover
+            case RecoverAction(_, deck) =>
+                val d = deck.?(5).|(siteData(self.pawn).recover)
                 true |=> ((d <= 3).?(260).|((d <= 4).?(160).|(-50))) -> "recover"
             case RecoverTakeAction(_, r) =>
                 true |=> (500 + r.info.defense * 10) -> "recover take"
-            case RecoverMoreAction(_, dice) =>
+            case RecoverMoreAction(_, _, dice) =>
                 true |=> ((siteData(self.pawn).recover - Dice.shields(dice) <= 2).?(100).|(-100)) -> "recover more"
             case RecoverStopAction(_) =>
                 true |=> 0 -> "recover stop"
@@ -152,6 +152,43 @@ class GameEvaluation(val game : Game, val self : Faction) {
 
             case EndActAction(_) =>
                 true |=> 0 -> "end turn"
+
+            // card powers: used now and then, choices at random
+            case UsePowerAction(_, c, _) =>
+                true |=> (Powers.isWake(c) || Powers.isRest(c)).?(200 + random(100)).|(40 + random(120)) -> "power"
+            case PowerStepAction(_, c, _, x, _) =>
+                true |=> (100 + random(100) - steps * 25) -> "power step"
+            case PowerDoneAction(_, _, _) =>
+                true |=> 50 -> "power done"
+            case RestDoneAction(_) =>
+                true |=> 0 -> "rest"
+
+            // battle plans: the bot uses those that cost nothing, and paid ones in a close fight
+            case UsePlanAction(_, c, p, _) =>
+                true |=> (p.info.cost.isEmpty.?(250).|(120) + random(50)) -> "battle plan"
+            case PlansDoneAction(_, _, _) =>
+                true |=> 100 -> "plans done"
+
+            case FreeCampaignAction(_, _) =>
+                true |=> 100 -> "free campaign"
+            case SkipFreeCampaignAction(_, _) =>
+                true |=> 0 -> "skip free campaign"
+
+            // negotiation: it gives nothing away and asks for nothing
+            case NegotiateMenuAction(_) | NegotiatePickAction(_, _) =>
+                true |=> -500 -> "negotiate"
+            case NegotiateGiveAction(_, _, _, _) | NegotiateRequestAction(_, _, _, _) =>
+                true |=> -300 -> "negotiate"
+            case NegotiateDoneAction(_, _, _) =>
+                true |=> -1000 -> "negotiate done"
+            case NegotiateAnswerAction(_, _, _, yes, _) =>
+                true |=> yes.?(-100).|(100) -> "answer"
+            case BlackmailAnswerAction(_, _, _, _, pay, _) =>
+                true |=> (pay && self.favor >= 6).?(100).|(0) -> "blackmail"
+            case RevelationBurnAction(_, _, n, _, _) =>
+                true |=> ((n == 1 && self.secrets == 0).?(100).|(-n * 20)) -> "revelation"
+            case GatheringMoveAction(_, _, go, _, _) =>
+                true |=> go.?(-50).|(0) -> "gathering"
 
             case _ =>
         }

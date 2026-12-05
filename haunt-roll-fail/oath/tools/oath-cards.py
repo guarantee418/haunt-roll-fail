@@ -47,18 +47,38 @@ def opt(v, f=lit):
     return "None" if v is None else "Some(" + f(v) + ")"
 
 
+def camel(name):
+    w = re.sub(r"[^A-Za-z0-9 ]", "", name.replace("-", " ")).split()
+    return w[0].lower() + "".join(x[0].upper() + x[1:].lower() for x in w[1:])
+
+
 def main():
     cards = json.load(open(os.path.join(HERE, "..", "cards.json")))
+    costs = {}
+    for line in open(os.path.join(HERE, "..", "card-costs.tsv")):
+        if line.startswith("#") or not line.strip():
+            continue
+        f = line.rstrip("\n").split("\t")
+        costs[f[0]] = (f[1].replace("-", ""), f[2])
     out = []
+    names = []
+    seen = set()
     for c in cards:
         if c.get("addon") or c["kind"] not in KINDS:
             continue
         m = c.get("meta") or {}
-        out.append("        CardInfo(%s, %s, %s, %s, %s, %s, %s, %s, %d, %d, %d, %s, %s)" % (
+        cost, restriction = costs.get(c["id"], ("", ""))
+        if c["kind"] in ("Denizen", "Relic", "Edifice"):
+            n = camel(c["name"])
+            if n in seen:
+                n += "2"
+            seen.add(n)
+            names.append("    val %s = Card(%s)" % (n, lit(c["id"])))
+        out.append("        CardInfo(%s, %s, %s, %s, %s, %s, %s, %s, %d, %d, %d, %s, %s, %s, %s)" % (
             lit(c["id"]), lit(c["name"]), KINDS[c["kind"]], opt(c.get("suit"), lambda s: s), opt(c.get("action")),
             "true" if c.get("battlePlan") else "false", opt(c.get("side")), opt(c.get("flipSide")),
             m.get("cardcapacity", 0), m.get("defense", 0), m.get("relicSlots", 0), opt(m.get("homeland"), lambda s: s),
-            lit(clean(c["text"]))))
+            lit(clean(c["text"])), lit(cost), lit(restriction)))
     src = """package oath
 //
 //
@@ -76,7 +96,12 @@ object CardData {
 %s
     )
 }
-""" % ",\n".join(out)
+
+// the denizens, relics and edifices by name, for the card powers (powers.scala)
+object C {
+%s
+}
+""" % (",\n".join(out), "\n".join(names))
     open(os.path.join(HERE, "..", "cards.scala"), "w").write(src)
     print(len(out), "cards")
 

@@ -1,0 +1,304 @@
+# id	cost (F favor, f burn favor, S secret, s burn secret, - none)	restriction (site, adviser, locked: an adviser that is locked)	name
+OATH-001	-		Wrestlers
+OATH-002	-		Battle Honors
+OATH-003	-		Bear Traps
+OATH-004	-		Longbows
+OATH-005-NF	-	site	Keep
+OATH-006	-		Pressgangs
+OATH-007	-	site	Garrison
+OATH-008	-		Scouts
+OATH-009-NF	Ss	site	Alchemist
+OATH-010-NF	-	site	Martial Culture
+OATH-011	F		Errand Boy
+OATH-012	F		Mercenaries
+OATH-013-NF	FFF	site	Tinker's Fair
+OATH-014	-		Rain Boots
+OATH-015	-	locked	A Small Favor
+OATH-016	Sf		Second Wind
+OATH-017	F	adviser	Sleight of Hand
+OATH-018	-	site	Key to the City
+OATH-019	S		Scryer
+OATH-020-NF	Ff		Disgraced Captain
+OATH-021	-	adviser	Naysayers
+OATH-022-NF	-		Book Burning
+OATH-023	Ss		Ancient Binding
+OATH-024	-		Horse Archers
+OATH-025	-		Warning Signals
+OATH-026	FF		Elders
+OATH-027	-	site	The Gathering
+OATH-028	-	locked	Faithful Friend
+OATH-029	F		Tents
+OATH-030	-	site	Great Herd
+OATH-031	S		Fire Talkers
+OATH-032-NF	FF		Magician's Code
+OATH-033	S		Spirit Snare
+OATH-034	F	site	Wizard School
+OATH-035	-		Dazzle
+OATH-036	-	adviser	Acting Troupe
+OATH-037	S		Taming Charm
+OATH-038-NF	S		Inquisitor
+OATH-039	S		Wolves
+OATH-040	-	adviser	Animal Playmates
+OATH-041	-	adviser	True Names
+OATH-042	-	site	The Old Oak
+OATH-043	F		Forest Paths
+OATH-044-NF	-	locked	Long-Lost Heir
+OATH-045	F		Rangers
+OATH-046	S	site	Roving Terror
+OATH-047	F	site	Wayside Inn
+OATH-048	F		Extra Provisions
+OATH-049-NF	Ss		Memory of Home
+OATH-050	-	site	Welcoming Party
+OATH-051	-		Traveling Doctor
+OATH-052	F		Storyteller
+OATH-053	F	site	Armed Mob
+OATH-054	-		Tavern Songs
+OATH-055	-	adviser	Secret Signal
+OATH-056	-		Augury
+OATH-057	S		Rusting Ray
+OATH-058-NF	S		Quick Exit
+OATH-059	S		Billowing Fog
+OATH-060	S		Kindred Warriors
+OATH-061	S		Terror Spells
+OATH-062	S		Blood Pact
+OATH-063	-		Revelation
+OATH-064	-	site	Observatory
+OATH-065	Ss		Plague Engines
+OATH-066	-	adviser	Gleaming Armor
+OATH-067-NF	-		Bewitch
+OATH-068	S		Jinx
+OATH-069	FS	adviser	Tutor
+OATH-070	FF		Dream Thief
+OATH-071	s		Cracking Ground
+OATH-072	-	locked	Sealing Ward
+OATH-073	-	locked	Initiation Rite
+OATH-074-NF	-	locked	Vow of Silence
+OATH-075-NF	-	site	Forgotten Vault
+OATH-076	-	site	Map Library
+OATH-077	S		Witch's Bargain
+OATH-078	S	adviser	Master of Disguise
+OATH-079	-		Charlatan
+OATH-080	F	locked	Assassin
+OATH-081	-		Downtrodden
+OATH-082	-		Blackmail
+OATH-083	Sf		Cracked Sage
+OATH-084	-		Dissent
+OATH-085	-	locked	False Prophet
+OATH-086-NF	-	locked	Vow of Division
+OATH-087	F		Zealots
+OATH-088-NF	-	locked	Royal Ambitions
+OATH-089-NF	-		Salt the Earth
+OATH-090	-	adviser	Beast Tamer
+OATH-091-NF	-		Riots
+OATH-092	-	locked	Silver Tongue
+OATH-093	FF	site	Gambling Hall
+OATH-095-NF	FS	adviser	Relic Thief
+OATH-096	s	adviser	Enchantress
+OATH-097	-	locked	Insomnia
+OATH-098	-	adviser	Sneak Attack
+OATH-099-NF	-	adviser	Gossip
+OATH-100-NF	-	site	Bandit Chief
+OATH-101	-	adviser	Chaos Cult
+OATH-102-NF	-		Defame
+OATH-103	-		Code of Honor
+OATH-104	-		Outriders
+OATH-105	F		Messenger
+OATH-106	F		Field Promotion
+OATH-107	F	adviser	Palanquin
+OATH-108	F		Shield Wall
+OATH-109	-		Military Parade
+OATH-111	-	locked	Tyrant
+OATH-112	-	site	Forced Labor
+OATH-113	-	site	Secret Police
+OATH-114	FF		Specialist
+OATH-115	F	site	Captains
+OATH-116	F		Siege Engines
+OATH-117	-		Royal Tax
+OATH-118	-	site	Toll Roads
+OATH-119	-	site	Curfew
+OATH-120	-		Knights Errant
+OATH-121	-	locked	Vow of Obedience
+OATH-122	-		Hunting Party
+OATH-123	-	locked	Council Seat
+OATH-124	F		Encirclement
+OATH-125	F		Peace Envoy
+OATH-126	-		Relic Hunter
+OATH-127	-		Homesteaders
+OATH-128	-		Crop Rotation
+OATH-129-NF	-	site	A Round of Ale
+OATH-130	F		Land Warden
+OATH-131	S	adviser	Charming Friend
+OATH-132	-	site	Village Constable
+OATH-133	-	locked	Family Heirloom
+OATH-134	FF		News from Afar
+OATH-135	S		Levelers
+OATH-136	-		Fabled Feast
+OATH-137	FF		The Great Levy
+OATH-138	FFF	site	Hearts and Minds
+OATH-139-NF	-		Relic Breaker
+OATH-140	-	adviser	Book Binders
+OATH-141-NF	FF	site	Ballot Box
+OATH-142	-	adviser	Saddle Makers
+OATH-143	-	adviser	Herald
+OATH-144	-	site	Rowdy Pub
+OATH-145	-	locked	Vow of Peace
+OATH-146-NF	-		Deed Writer
+OATH-147	-		Salad Days
+OATH-148	-	locked	Marriage
+OATH-149	-	site	Hospital
+OATH-150	-		Awaited Return
+OATH-151	F	site	Convoys
+OATH-152	-	locked	Vow of Kinship
+OATH-153	-		Wild Mounts
+OATH-154	-		Lancers
+OATH-155	S		Mountain Giant
+OATH-156	-		Rival Khan
+OATH-157	-	adviser	Lost Tongue
+OATH-158	-		Special Envoy
+OATH-159	-	site	Resettle
+OATH-160	SS	site	Oracle
+OATH-161	-	adviser	Pilgrimage
+OATH-162	-	site	Spell Breaker
+OATH-163	-		Mounted Patrol
+OATH-164	-		Great Crusade
+OATH-165	-	adviser	Ancient Bloodline
+OATH-166-NF	-	locked	Ancient Pact
+OATH-167	-		Storm Caller
+OATH-168-NF	-	adviser	Family Wagon
+OATH-169	-	site	Way Station
+OATH-170	-	adviser	Twin Brother
+OATH-171	-	adviser	Hospitality
+OATH-172	F		A Fast Steed
+OATH-173-NF	S		Relic Worship
+OATH-175	S		Nature Worship
+OATH-176	-	adviser	Birdsong
+OATH-177	-	adviser	Small Friends
+OATH-178	-	site	Grasping Vines
+OATH-179	-		Threatening Roar
+OATH-180	S		Fae Merchant
+OATH-181	S		Second Chance
+OATH-182	S	adviser	Pied Piper
+OATH-183	S	site	Mushrooms
+OATH-184	-	adviser	Insect Swarm
+OATH-185-NF	-	locked	Vow of Union
+OATH-186-NF	S	site	Giant Python
+OATH-187	F		War Tortoise
+OATH-188	-		New Growth
+OATH-189	-		Wild Cry
+OATH-190	-		Animal Host
+OATH-191	S		Memory of Nature
+OATH-192	-	site	Marsh Spirit
+OATH-193	-	locked	Vow of Poverty
+OATH-194-NF	-	site	Forest Council
+OATH-195	-	site	Walled Garden
+OATH-196	-	locked	Vow of Beastkin
+OATH-197-NF	S		Bracken
+OATH-198	S		Wild Allies
+OATH-E01a-NF	-	locked	Hall of Debate
+OATH-E01b-NF	-	locked	Hall of Mockery
+OATH-E02a-NF	-	locked	Great Market
+OATH-E02b-NF	-	locked	Bandit Market
+OATH-E03a-NF	-	locked	Grand Canal
+OATH-E03b-NF	-	locked	Lost Lagoon
+OATH-E04a-NF	-	locked	Stone Baths
+OATH-E04b-NF	-	locked	Ruined Baths
+OATH-E05a-NF	-	locked	Amber Doors
+OATH-E05b-NF	-	locked	Lost Doors
+OATH-E06a-NF	-	locked	Great Forge
+OATH-E06b-NF	-	locked	Broken Forge
+OATH-E07a-NF	-	locked	Wild Pastures
+OATH-E07b-NF	-	locked	Blasted Pastures
+OATH-E08a-NF	-	locked	Sacred Ground
+OATH-E08b-NF	-	locked	Desecrated Ground
+OATH-E09a-NF	S	locked	Giant's Path
+OATH-E09b-NF	FSS	locked	Giant's Rampage
+OATH-E10a-NF	F	locked	Temple of Ancestors
+OATH-E10b-NF	-	locked	Ruined Temple
+OATH-E11a-NF	S	locked	Great Spire
+OATH-E11b-NF	-	locked	Fallen Spire
+OATH-E12a-NF	FSSs	locked	Great Clock
+OATH-E12b-NF	-	locked	Broken Clock
+OATH-E13a-NF	F	locked	Underground Library
+OATH-E13b-NF	S	locked	Drowned Library
+OATH-E14a-NF	S	locked	Stone Portal
+OATH-E14b-NF	S	locked	Shattered Portal
+OATH-E15a-NF	-	locked	Marble Fountains
+OATH-E15b-NF	S	locked	Murky Fountain
+OATH-E16a-NF	-	locked	Hall of Ministers
+OATH-E16b-NF	-	locked	Hall of Bandits
+OATH-E17a-NF	-	locked	Relic Patrols
+OATH-E17b-NF	-	locked	Bandit Patrols
+OATH-E18a-NF	-	locked	Tome Guardians
+OATH-E18b-NF	-	locked	Lost Guardians
+OATH-E19a-NF	-	locked	The Tribunal
+OATH-E19b-NF	-	locked	Bandit Tribunal
+OATH-E20a-NF	-	locked	Towering Rampart
+OATH-E20b-NF	-	locked	Cracked Rampart
+OATH-E21a-NF	-	locked	Festival District
+OATH-E21b-NF	Ff	locked	Squalid District
+OATH-E22a-NF	-	locked	Proving Grounds
+OATH-E22b-NF	-	locked	Empty Grounds
+OATH-E23a-NF	-	locked	Spiral Castle
+OATH-E23b-NF	-	locked	Spiral Dungeons
+OATH-E24a-NF	-	locked	Boiling Lake
+OATH-E24b-NF	-	locked	Still Boiling Lake
+OATH-E25a-NF	-	locked	Hidden Passages
+OATH-E25b-NF	-	locked	Sinking Passages
+OATH-E26a-NF	-	locked	Hallowed Spring
+OATH-E26b-NF	-	locked	Hiding Place
+OATH-E27a-NF	-	locked	School of Vines
+OATH-E27b-NF	-	locked	Ruined School
+OATH-E28a-NF	-	locked	Oaken Fortress
+OATH-E28b-NF	-	locked	Rotting Fortress
+OATH-E29a-NF	-	locked	Forbidden Forest
+OATH-E29b-NF	-	locked	Bandit Forest
+OATH-E30a-NF	SS	locked	Forest Horn
+OATH-E30b-NF	-	locked	Broken Horn
+OATH-GrandScepter-NF	fff		The Grand Scepter
+OATH-R01-NF	-		Sticky Fire
+OATH-R02-NF	-		Cursed Cauldron
+OATH-R03-NF	S		Brass Horse
+OATH-R04-NF	-		Truthful Harp
+OATH-R05-NF	-		Grand Mask
+OATH-R06-NF	-		Horned Mask
+OATH-R07-NF	-		Cup of Plenty
+OATH-R08-NF	S		Whistle
+OATH-R09-NF	Sff		Dowsing Sticks
+OATH-R10-NF	-		Cracked Horn
+OATH-R11-NF	-		Bandit Crown
+OATH-R12-NF	-		Ring of Devotion
+OATH-R13-NF	Ss		Skeleton Key
+OATH-R14-NF	-		Oracular Pig
+OATH-R15-NF	-		Circlet of Command
+OATH-R16-NF	S		Ivory Eye
+OATH-R17-NF	S		Shifting Map
+OATH-R18-NF	-		Obsidian Cage
+OATH-R19-NF	Sss		Book of Records
+OATH-R20-NF	-		Dragonskin Drum
+OATH-R21-NF	Sf		Crystal Vial
+OATH-R22-NF	-		Ancient Writ
+OATH-R23-NF	-		Painted Trumpet
+OATH-R24-NF	S		Bone Dice
+OATH-R25-NF	S		Brass Army
+OATH-R26-NF	S		Imperial Seal
+OATH-R27-NF	ff		Fearsome Shield
+OATH-R28-NF	S		Singing Mask
+OATH-R29-NF	-		Lost Tapestry
+OATH-R30-NF	-		Bandit Standard
+OATH-R31-NF	-		Silver Charm
+OATH-R32-NF	S		Amber Flame
+OATH-R33-NF	S		Wine of Welcome
+OATH-R34-NF	S		Whispering Stone
+OATH-R35-NF	ff		Black Sword
+OATH-R36-NF	fff		Barbed Net
+OATH-R37-NF	S		Bag of Siegeworks
+OATH-R38-NF	-		Secret Testament
+OATH-R39-NF	-		Magic Carpet
+OATH-R40-NF	-		Yew Staff
+OATH-R41-NF	S		Spiteful Mirror
+OATH-R42-NF	S		Weeping Banner
+OATH-R43-NF	-		Sigil of the Eye
+OATH-R44-NF	-		Sigil of the Heart
+OATH-R45-NF	-		Magic Waterskin
+OATH-R46-NF	fff		Demon Tail
+OATH-R47-NF	SS		Clay Rattle
