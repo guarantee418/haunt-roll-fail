@@ -319,24 +319,24 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         val badge = (f == game.current).?("Turn".styled(styles.badge)).|((game.highlightFaction.has(f)).?("Choosing".styled(styles.badge)).|(Empty))
 
         val title = Div(Span(name).styled(f) ~ badge, styles.name, styles.title) ~
-            game.teams.?(Div("Team with ".txt ~ game.mates(f)./(_.elem).comma.merge ~ " (" ~ game.teamMetros(f).hl ~ ("/" + game.goal + " Metropolises)").txt)(styles.small)).|(Empty)
+            game.teams.?(Div("Shares GP with ".txt ~ game.mates(f)./(_.elem).comma.merge)(styles.small) ~ Div("Team ".txt ~ game.teamMetros(f).hl ~ ("/" + game.goal + " Metropolises").txt)(styles.small)).|(Empty)
 
         val p = game.states(f)
 
-        val gold = Div(Span(p.gold.hlb ~ game.teams.?(" GP shared").|(" GP"), styles.stat) ~ Span(Image("card:priestess", styles.piece) ~ " " ~ p.priestesses.hlb, styles.stat) ~ Span(Image("card:philosopher", styles.piece) ~ " " ~ p.philosophers.hlb, styles.stat))
+        val gold = Div(Span(p.gold.hlb ~ " GP", styles.stat) ~ Span(Image("card:priestess", styles.piece) ~ " " ~ p.priestesses.hlb, styles.stat) ~ Span(Image("card:philosopher", styles.piece) ~ " " ~ p.philosophers.hlb, styles.stat))
 
         val pieces = Div(
             Span(Image("piece:fleet-" + f.id, styles.piece) ~ " " ~ game.fleetsOn(f).hlb ~ "/8", styles.stat) ~
             Span(Image("piece:troop-" + f.id, styles.piece) ~ " " ~ game.troopsOn(f).hlb ~ "/8", styles.stat) ~
-            Span(Image("piece:mercenary", styles.piece) ~ " " ~ game.lands(f)./(game.mercsAt).sum.hlb, styles.stat) ~
-            Span(("Lands " ~ game.lands(f).num.hlb), styles.stat)
+            Span(Image("piece:mercenary", styles.piece) ~ " " ~ game.lands(f)./(game.mercsAt).sum.hlb, styles.stat)
         )(styles.row)
 
         val heroes = p.heroes.any.?(Div(p.heroes./(h => Span(OnClick(h, Image("herofig:" + h.id, styles.piece, xlo.pointer)) ~ " " ~ h.elem, styles.stat)).merge)(styles.row)).|(Empty)
 
         val built = Div(
             Building.all./(b => Span(Image("building:" + b.id, styles.buildingIcon) ~ game.basicCount(f, b).hlb, styles.stat)).merge ~
-            Span(Image("building:metropolis", styles.buildingIcon) ~ game.metropolisesOf(f).hlb ~ ("/" + game.goal).txt, styles.stat)
+            Span(Image("building:metropolis", styles.buildingIcon) ~ game.metropolisesOf(f).hlb ~ ("/" + game.goal).txt, styles.stat) ~
+            Span(("Lands " ~ game.lands(f).num.hlb), styles.stat)
         )(styles.row)
 
         val income = Div("Revenue ".txt ~ game.revenue(f).hl ~ " GP" ~ game.eliminated.has(f).?(" — no land left".txt).|(Empty))(styles.small)
@@ -360,11 +360,11 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         val hidden = game.hidden.any.?(Div(("Face down: ".txt ~ game.hidden./(_.elem).comma))(styles.small)).|(Empty)
 
         val track = Div(game.track.zipWithIndex./{ case (c, i) =>
-            Span(c./(c => OnClick(c, Image("creature:" + c.id, styles.trackCard, xlo.pointer)) : Elem).|(Span(" — ".txt)) ~ Div(Creature.prices(i).hl ~ " GP")(styles.small), styles.inline)
+            Span(c./(c => OnClick(c, Image("creature:" + c.id, styles.trackCard, xlo.pointer)) : Elem).|(Span(" — ".txt)) ~ Div(Creature.prices(i).hl ~ " GP")(styles.small), styles.trackSlot)
         }.merge)
 
         val heroes = Div(game.heroTrack./{ h =>
-            Span(h./(h => OnClick(h, Image("hero:" + h.id, styles.trackCard, xlo.pointer)) : Elem).|(Span(" — ".txt)) ~ Div(h./(_.elem).|("—".txt))(styles.small), styles.inline)
+            Span(h./(h => OnClick(h, Image("hero:" + h.id, styles.trackCard, xlo.pointer)) : Elem).|(Span(" — ".txt)) ~ Div(h./(_.elem).|("—".txt))(styles.small), styles.trackSlot)
         }.merge)
 
         val dice = game.battle.any.?(Div("Dice ".txt ~ game.lastRoll./(_.hl).comma)).|(Empty)
