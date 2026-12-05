@@ -1,11 +1,9 @@
 # Cyclades: Legendary Edition — the rules as played here
 
 Cyclades: Legendary Edition (Bruno Cathala and Ludovic Maublanc, The Crowdfunding Agency / Matagot, 2023), for **3 to 5 players,
-each on their own**. The rulebook is the English one (15 pages); it isn't in the repository. This file lists the rules as the site
+each on their own**, or **teams of two** (4 or 6 colours; 2 players play a 4-colour team game). The rulebook is the English one (15 pages); it isn't in the repository. This file lists the rules as the site
 plays them, and every choice made where the rulebook leaves room (marked **Reading**). The base game is a separate module
 (`cyclades/`), with its own rules.
-
-Not here: team play (2, 4 and 6 players in teams) and the 2-player game.
 
 ## Setup
 
@@ -81,3 +79,25 @@ Harpy, Griffin, Giant, Dryad, Cyclops, Charon, the Graeae, Pegasus, Satyr, Sphin
 the Kraken, Polyphemus, Medusa and the Minotaur stay on the board as miniatures (see Maintenance). The texts are in
 `game.scala`. **Reading:** the Minotaur is placed and moves only on its owner's land. **Reading:** a Hero Charon brings in doesn't
 count as freshly recruited.
+
+## Team play and 2 players
+
+The **Team play** option, for 4 or 6 colours (6 colours always play in teams). **2 players** play a 4-colour team game, each
+playing both colours of one team; online, each colour has its own link, so one person opens both.
+
+- **Teams:** the colours sit apart, as the rulebook seats them: with 4, the 1st and 3rd colours against the 2nd and 4th; with
+  6, 1st and 4th, 2nd and 5th, 3rd and 6th (the setup screen shows the teams).
+- **6 colours:** the 10-tile board; all five god tiles are face up every cycle. The sixth colour, Purple, uses Blue's pieces
+  recoloured (the Tabletopia room has five colours).
+- **Gold:** teammates share one purse of 10 GP to start; income and payments go to and from it.
+- **Offerings:** teammates can't bid for the same god, and a player's bid can't use the GP its teammate has already
+  committed. **Reading:** a teammate's Priestesses still only take 1 GP each off its own payment.
+- **Moves:** a player never attacks its teammate. Fleets may move through the teammate's sea areas and Troops through the
+  teammate's land areas (not one with Medusa), paying 1 GP for each area passed through on top of the move; a chain of
+  Fleets for a Land Move may use the teammate's Fleets. **Reading:** a move can't end in a teammate's area.
+- **Creatures:** the Griffin, Dryad, Satyr and Giant only target opponents.
+- **Metropolises:** a team with one basic building of each type between its two players builds a Metropolis (the player
+  whose action completed the set places it on its land); the four buildings removed are the player's own first, then the
+  teammate's.
+- **End:** a team wins with 3 Metropolises between its players at the end of a cycle (4 with the **4 Metropolises** option);
+  ties go to the most GP.

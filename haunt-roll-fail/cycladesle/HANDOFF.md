@@ -1,7 +1,7 @@
 # Cyclades: Legendary Edition — handoff
 
 A separate game module (`cycladesle`, "Cyclades: Legendary Edition") beside the base game (`cyclades`), added 2026-12-04. Both
-are on the main menu. Free-for-all, 3 to 5 players; team play and 2 players aren't here. The rules as played, with every
+are on the main menu. 3 to 5 players each on their own, or teams of two (4 or 6 colours, and the 2-player game), added the same day. The rules as played, with every
 reading: `RULES.md`.
 
 ## Files
@@ -32,14 +32,15 @@ sources and `cycladesle/` (`base.scala` without its `arcs` line), as in `pincer/
 
     sbt "runMain cycladesle.Check"
     CYCLADESLE_GAMES=80 CYCLADESLE_RANDOM=1.0 SBT_OPTS="-Xmx6g -Xss8m" sbt "runMain cycladesle.Host"
-    sbt "runMain cycladesle.LogDump 4"
+    sbt "runMain cycladesle.LogDump 4"            # add `teams` for a team game
+    CYCLADESLE_TEAMS=1 ... sbt "runMain cycladesle.Host"   # team games of 4 or 6, half to 4 Metropolises
 
 On 2026-12-04: 40 games of Easy bots (40% random) and 80 fully random games of 3 to 5 players all ended with a winner
 (200 to 1,000 steps), every action written and parsed back; 150 random games reached every action, Odysseus', Helen's, Hector's
-and Penthesilea's sacrifices included.
+and Penthesilea's sacrifices included. Team play: 70 team games (4 and 6 colours) and 150 more counted for coverage all ended
+with a winning team; moves through teammates' seas and lands and team Metropolises all came up.
 
 ## Next
 
-- Team play (2, 4, 6 players) and the 2-player rules.
 - A Tutorial like the base game's.
 - The Easy bot builds Metropolises but plans little; it doesn't use Heroes' sacrifices on purpose beyond the obvious ones.

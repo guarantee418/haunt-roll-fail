@@ -28,7 +28,11 @@ object Host extends hrf.host.BaseHost {
     def factions = Faction.all
     def subjects = factions
 
-    def batch = $(() => new G(factions.take(3 + scala.util.Random.nextInt(3)), $))
+    // CYCLADESLE_TEAMS=1: team games of 4 or 6 colours, half of them to 4 Metropolises
+    val teams = sys.env.get("CYCLADESLE_TEAMS").any
+
+    def batch = teams.?($(() => new G(factions.take(scala.util.Random.nextBoolean().?(4).|(6)), (if (scala.util.Random.nextBoolean()) $[Meta.O](TeamsOption, FourMetropolisesOption) else $[Meta.O](TeamsOption))))).|(
+        $(() => new G(factions.take(3 + scala.util.Random.nextInt(3)), $)))
 
     def factionName(f : F) = f.name
     def nameWinner(f : F) = f.name
@@ -59,11 +63,11 @@ object Check {
     }
 }
 
-// `sbt "runMain cycladesle.LogDump <players>"` plays one bot game and prints its log as text (JVM only)
+// `sbt "runMain cycladesle.LogDump <players> [teams]"` plays one bot game and prints its log as text (JVM only)
 object LogDump {
     def main(args : Array[String]) {
         val n = args.lift(0)./(_.toInt).|(3)
-        val game = new Game(Faction.all.take(n), $)
+        val game = new Game(Faction.all.take(n), (if (args.lift(1) == Some("teams")) $[Meta.O](TeamsOption) else $[Meta.O]()))
         var continue : Continue = StartContinue
         var a : Action = StartAction(gaming.version)
         var i = 0

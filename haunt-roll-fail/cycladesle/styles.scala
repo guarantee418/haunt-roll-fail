@@ -22,6 +22,7 @@ package object elem {
         Blue --> color("#5a9cff")
         Black --> color("#c8c8d0")
         Green --> color("#46c25a")
+        Purple --> color("#a874e8")
 
         object god extends CustomStyle(color("#f0d58a"), font.weight("bold"))
         object building extends CustomStyle(color("#bfe3f0"))
@@ -86,5 +87,6 @@ package object elem {
         Blue --> outline.color("#5a9cff")
         Black --> outline.color("#c8c8d0")
         Green --> outline.color("#46c25a")
+        Purple --> outline.color("#a874e8")
     }
 }

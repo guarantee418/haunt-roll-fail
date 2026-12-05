@@ -27,14 +27,14 @@ object Meta extends MetaGame { mmm =>
 
     val minPlayers = 3
 
-    val options = $[O]()
+    val options = $[O](TeamsOption, FourMetropolisesOption)
 
     val quickMin = 3
     val quickMax = 5
 
     override val about = $[Elem](
         "Cyclades: Legendary Edition".hlb ~ " by Bruno Cathala and Ludovic Maublanc, illustrated by Miguel Coimbra, published by The Crowdfunding Agency and Matagot (2023).",
-        "Free-for-all, 3 to 5 players; team play isn't here yet. The art is from the Tabletopia room of the Legendary Edition.",
+        "3 to 5 players each on their own, or teams of two: 4 colours (also the 2-player game, each player playing a team) or 6. The art is from the Tabletopia room of the Legendary Edition; Purple's pieces are Blue's, recoloured.",
     )
 
     override def howToPlayLinks = $[(Elem, String)](
@@ -45,10 +45,11 @@ object Meta extends MetaGame { mmm =>
         ("The rules".txt, $[Elem](
             "The rules are the Legendary Edition's rulebook's: this site keeps to them for you, offering only the moves they allow. Where they leave room, the choices made here are in the game's RULES notes.",
             "Each cycle: collect your income, make offerings to the gods (Apollo is free), keep your Creature miniatures for a Priestess each, then act with your god. The first to 3 Metropolises at the end of a cycle wins; ties go to the most GP.",
+            "Team play".hh ~ " (an option in Local Game and Play Online): 4 or 6 colours in teams of two, the 1st and 3rd colours against the 2nd and 4th (with 6: 1st and 4th, 2nd and 5th, 3rd and 6th). Teammates share their GP (10 to start), can't attack each other, may move through each other's areas paying for each area, and build a Metropolis as soon as the team has all four kinds of building. For " ~ "2 players".hh ~ ", pick 4 colours and Team play: each player plays both colours of a team.",
         )),
         ("Starting a game".txt, $[Elem](
             "Quick Game".hh ~ " starts at once against Easy bots.",
-            "Local Game".hh ~ " lets you pick 3 to 5 players and make each one a person or a bot; people take turns on this device.",
+            "Local Game".hh ~ " lets you pick 3 to 6 colours and make each one a person or a bot; people take turns on this device.",
             "Play Online".hh ~ " makes a game with a link for each player, so everyone plays from their own device, whenever they like.",
         )),
         ("Making your moves".txt, $[Elem](
@@ -76,10 +77,15 @@ object Meta extends MetaGame { mmm =>
 
     def validateFactionCombination(factions : $[Faction]) = None ||
         (factions.num < 3).?(ErrorResult("Select at least three players")) ||
-        (factions.num > 5).?(ErrorResult("Max five players")) |
+        (factions.num > 6).?(ErrorResult("Max six colours")) |
         InfoResult("Cyclades: Legendary Edition")
 
-    def validateFactionSeatingOptions(factions : $[Faction], options : $[O]) = InfoResult("Cyclades: Legendary Edition")
+    def validateFactionSeatingOptions(factions : $[Faction], options : $[O]) = None ||
+        (factions.num == 6 && options.has(TeamsOption).not).?(ErrorResult("Six colours play in teams: turn on Team play")) ||
+        (options.has(TeamsOption) && factions.num != 4 && factions.num != 6).?(ErrorResult("Team play is for 4 or 6 colours")) ||
+        (options.has(FourMetropolisesOption) && options.has(TeamsOption).not).?(ErrorResult("4 Metropolises is for team play")) ||
+        options.has(TeamsOption).?(InfoResult("Teams: " + factions.take(factions.num / 2).zip(factions.drop(factions.num / 2))./{ case (a, b) => a.name + " and " + b.name }.mkString(", "))) |
+        InfoResult("Cyclades: Legendary Edition")
 
     def factionName(f : Faction) = f.name
     def factionElem(f : Faction) = f.name.styled(f)
