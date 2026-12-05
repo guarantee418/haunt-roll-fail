@@ -204,9 +204,12 @@ Empire, players, world deck.
   next one (a "Continue Chronicle" from a finished game's state?), and who plays which lineage,
   is a design question for the owner before the Chronicle Phase is built.
 - **The first game's Atlas box.** The first-game setup takes "the Recent Sites side of the Atlas
-  box", set up by the Welcome to New Foundations booklet, which these sources don't have: which
-  eight sites, which Homelands with their edifices. Find the booklet (the TTS mod's starting layout
-  may show it).
+  box", set up by the Welcome to New Foundations booklet, which these sources don't have. The TTS
+  mod's "create the world" setup (its Atlas Box script) shuffles all 24 sites into the Atlas box,
+  gives each of the six Homelands a random edifice of its suit, makes the Dispossessed from two
+  denizens of each suit, and deals the first eight sites to the map: so the first game is **eight
+  random sites**. Going by that until the booklet says otherwise. The sites' relic slots, Homeland
+  suits and Enduring come from the same mod (`cards.json`, `meta`), as the card database lacks them.
 - **Setup and Foundation cards' exact text** are in `cards.json` (kind `Setup`) and should be
   checked against rule 4.5 when built.
 - The Clockwork Servant (solo) and Queen of Shadows (co-op): later.

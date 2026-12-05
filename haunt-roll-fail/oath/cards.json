@@ -1669,7 +1669,8 @@
   "action": "Travel",
   "meta": {
    "cardcapacity": 2,
-   "defense": 2
+   "defense": 2,
+   "relicSlots": 1
   },
   "text": "**Island.** This site has the Coast power (see below). Traveling to it costs 2 Supply more than its normal Travel cost unless you're traveling from a Coast or Island. \n**Coast.** Traveling from here to a Coast or Island costs only 1 Supply and ignores other Travel modifiers _(Mountain, Pass, etc.)_.",
   "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Fair%20Isle%20(NF).webp"
@@ -1681,7 +1682,8 @@
   "action": "Travel",
   "meta": {
    "cardcapacity": 0,
-   "defense": 2
+   "defense": 2,
+   "relicSlots": 3
   },
   "text": "**Island.** This site has the Coast power (see below). Traveling to it costs 2 Supply more than its normal Travel cost unless you're traveling from a Coast or Island. _Also, the Sunken Isles site has no capacity, so it cannot usually be targeted in a Campaign._ \n**Coast.** Traveling from here to a Coast or Island costs only 1 Supply and ignores other Travel modifiers _(Mountain, Pass, etc.)_.",
   "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Sunken%20Isles%20(NF).webp"
@@ -1693,7 +1695,8 @@
   "action": "Travel",
   "meta": {
    "cardcapacity": 2,
-   "defense": 1
+   "defense": 1,
+   "relicSlots": 0
   },
   "text": "**River.** **Wake**: You may place your pawn at another River. _This is not a Travel action._ \n**Coast.** Traveling from here to a Coast or Island costs only 1 Supply and ignores other Travel modifiers _(Mountain, Pass, etc.)_.",
   "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Tidal%20Marshes%20(NF).webp"
@@ -1705,7 +1708,8 @@
   "action": "Travel",
   "meta": {
    "cardcapacity": 1,
-   "defense": 2
+   "defense": 2,
+   "relicSlots": 2
   },
   "text": "**Mountain.** Traveling to this site costs one more Supply than its normal Travel cost. _Do not add this Supply cost if this site also has the Coast power and you're traveling to it from a Coast._",
   "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Broken%20Peaks%20(NF).webp"
@@ -1717,7 +1721,9 @@
   "action": "Search",
   "meta": {
    "cardcapacity": 3,
-   "defense": 1
+   "defense": 1,
+   "relicSlots": 0,
+   "homeland": "Arcane"
   },
   "text": "**Arcane Homeland.** When playing an Arcane card to this site, you may discard a card from the site first _(even an Arcane card)_.",
   "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Standing%20Stones%20(NF).webp"
@@ -1729,7 +1735,8 @@
   "action": "Travel",
   "meta": {
    "cardcapacity": 2,
-   "defense": 2
+   "defense": 2,
+   "relicSlots": 1
   },
   "text": "**Mountain.** Traveling to this site costs one more Supply than its normal Travel cost. _Do not add this Supply cost if this site also has the Coast power and you're traveling to it from a Coast._",
   "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Hidden%20Place%20(NF).webp"
@@ -1740,7 +1747,8 @@
   "kind": "Site",
   "meta": {
    "cardcapacity": 1,
-   "defense": 1
+   "defense": 1,
+   "relicSlots": 2
   },
   "text": "**Plains.** This site has no power.",
   "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Solitary%20Pillar%20(NF).webp"
@@ -1751,7 +1759,9 @@
   "kind": "Site",
   "meta": {
    "cardcapacity": 3,
-   "defense": 2
+   "defense": 2,
+   "relicSlots": 0,
+   "enduring": true
   },
   "text": "**Enduring.** Cards at this site are not discarded in the Chronicle Phase during the Shape Empire step. \n**River.** **Wake**: You may place your pawn at another River. _This is not a Travel action._",
   "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Ancient%20City%20(NF).webp"
@@ -1763,7 +1773,9 @@
   "action": "Search",
   "meta": {
    "cardcapacity": 3,
-   "defense": 1
+   "defense": 1,
+   "relicSlots": 0,
+   "homeland": "Order"
   },
   "text": "**Order Homeland.** When playing an Order card to this site, you may discard a card from the site first _(even an Order card)_.",
   "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Painted%20Towers%20(NF).webp"
@@ -1775,7 +1787,8 @@
   "action": "Travel",
   "meta": {
    "cardcapacity": 1,
-   "defense": 1
+   "defense": 1,
+   "relicSlots": 2
   },
   "text": "**Coast.** Traveling from here to a Coast or Island costs only 1 Supply and ignores other Travel modifiers _(Mountain, Pass, etc.)_.",
   "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Desolate%20Shore%20(NF).webp"
@@ -1787,7 +1800,9 @@
   "action": "Search",
   "meta": {
    "cardcapacity": 3,
-   "defense": 1
+   "defense": 1,
+   "relicSlots": 0,
+   "homeland": "Beast"
   },
   "text": "**Beast Homeland.** When playing a Beast card to this site, you may discard a card from the site first _(even a Beast card)_.",
   "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Deep%20Woods%20(NF).webp"
@@ -1799,7 +1814,8 @@
   "action": "Travel",
   "meta": {
    "cardcapacity": 1,
-   "defense": 2
+   "defense": 2,
+   "relicSlots": 1
   },
   "text": "**Pass.** If your pawn is outside this region, you **cannot** travel to other sites in this region or target other sites in this region in campaigns, unless you have the consent of the Pass's ruler. _You can ignore this power if you rule the Pass. The bandits never consent._",
   "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Narrow%20Pass%20(NF).webp"
@@ -1811,7 +1827,8 @@
   "action": "Travel",
   "meta": {
    "cardcapacity": 1,
-   "defense": 1
+   "defense": 1,
+   "relicSlots": 2
   },
   "text": "**Mountain.** Traveling to this site costs one more Supply than its normal Travel cost. _Do not add this Supply cost if this site also has the Coast power and you're traveling to it from a Coast._",
   "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Mines%20(NF).webp"
@@ -1822,7 +1839,8 @@
   "kind": "Site",
   "meta": {
    "cardcapacity": 2,
-   "defense": 0
+   "defense": 0,
+   "relicSlots": 1
   },
   "text": "**Plains.** This site has no power.",
   "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Salt%20Flats%20(NF).webp"
@@ -1834,7 +1852,9 @@
   "action": "Search",
   "meta": {
    "cardcapacity": 3,
-   "defense": 0
+   "defense": 0,
+   "relicSlots": 0,
+   "homeland": "Nomad"
   },
   "text": "**Nomad Homeland.** When playing a Nomad card to this site, you may discard a card from the site first _(even a Nomad card)_.",
   "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Steppe%20(NF).webp"
@@ -1846,7 +1866,9 @@
   "action": "Search",
   "meta": {
    "cardcapacity": 3,
-   "defense": 1
+   "defense": 1,
+   "relicSlots": 0,
+   "homeland": "Hearth"
   },
   "text": "**Hearth Homeland.** When playing a Hearth card to this site, you may discard a card from the site first _(even a Hearth card)_.",
   "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Golden%20Valley%20(NF).webp"
@@ -1857,7 +1879,8 @@
   "kind": "Site",
   "meta": {
    "cardcapacity": 2,
-   "defense": 1
+   "defense": 1,
+   "relicSlots": 0
   },
   "text": "**River.** **Wake**: You may place your pawn at another River. _This is not a Travel action._",
   "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Riverbank%20(NF).webp"
@@ -1869,7 +1892,8 @@
   "action": "Travel",
   "meta": {
    "cardcapacity": 2,
-   "defense": 1
+   "defense": 1,
+   "relicSlots": 1
   },
   "text": "**Mountain.** Traveling to this site costs one more Supply than its normal Travel cost. _Do not add this Supply cost if this site also has the Coast power and you're traveling to it from a Coast._ \n**River.** **Wake**: You may place your pawn at another River. _This is not a Travel action._",
   "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Headwaters%20(NF).webp"
@@ -1880,7 +1904,8 @@
   "kind": "Site",
   "meta": {
    "cardcapacity": 1,
-   "defense": 1
+   "defense": 1,
+   "relicSlots": 2
   },
   "text": "**Plains.** This site has no power.",
   "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Buried%20Giant%20(NF).webp"
@@ -1892,7 +1917,9 @@
   "action": "Search",
   "meta": {
    "cardcapacity": 3,
-   "defense": 1
+   "defense": 1,
+   "relicSlots": 0,
+   "homeland": "Discord"
   },
   "text": "**Discord Homeland.** When playing a Discord card to this site, you may discard a card from the site first _(even a Discord card)_.",
   "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Great%20Slum%20(NF).webp"
@@ -1904,7 +1931,8 @@
   "action": "Travel",
   "meta": {
    "cardcapacity": 2,
-   "defense": 1
+   "defense": 1,
+   "relicSlots": 0
   },
   "text": "**Coast.** Traveling from here to a Coast or Island costs only 1 Supply and ignores other Travel modifiers _(Mountain, Pass, etc.)_.",
   "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Green%20Shore%20(NF).webp"
@@ -1915,7 +1943,8 @@
   "kind": "Site",
   "meta": {
    "cardcapacity": 1,
-   "defense": 1
+   "defense": 1,
+   "relicSlots": 1
   },
   "text": "**Plains.** This site has no power.",
   "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Dunes%20(NF).webp"
@@ -1927,7 +1956,8 @@
   "action": "Travel",
   "meta": {
    "cardcapacity": 1,
-   "defense": 2
+   "defense": 2,
+   "relicSlots": 0
   },
   "text": "**Coast.** Traveling from here to a Coast or Island costs only 1 Supply and ignores other Travel modifiers _(Mountain, Pass, etc.)_.",
   "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Rocky%20Coast%20(NF).webp"
@@ -1938,7 +1968,8 @@
   "kind": "Site",
   "meta": {
    "cardcapacity": 1,
-   "defense": 2
+   "defense": 2,
+   "relicSlots": 2
   },
   "text": "**Plains.** This site has no power.",
   "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Shrouded%20Woods%20(NF).webp"

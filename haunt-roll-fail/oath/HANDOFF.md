@@ -48,14 +48,17 @@ first-edition notes are only in git history; don't mix the editions.
 
 ## What is missing (needed before building)
 
-1. **The campaign's shape on this site** (owner's call, see `RULES.md`, Open questions): New
-   Foundations is a campaign game. The Atlas box, world deck, Dispossessed, legacies, starting
-   advisers, Reliquary, lineage points and eras all carry over. A single first game can be built
-   first, but the data model should leave room for a game to start from a finished game's
-   Chronicle.
-2. **The first game's sites**: the Welcome to New Foundations booklet sets up the Atlas box (which
-   eight sites are Recent, which Homelands, the edifices with them, the starting Dispossessed: two
-   of each suit). Look for it (backer updates' Dropbox folders, the TTS mod's start layout).
+1. **The campaign's shape on this site.** Decided 2026-12-04 (the owner left it to this session):
+   build the **first game** (rule 3, no Empire) as a complete game on its own first. Carrying a
+   finished game into the next (the Atlas box, world deck, Dispossessed, legacies, starting
+   advisers, Reliquary, lineage points, eras) comes later, so keep everything a game starts from
+   (sites and their cards, the decks, each seat's legacies and advisers, the Foundations' sides)
+   in one setup state the game is created from, never hard-coded: a later "continue the Chronicle"
+   then only has to build that state from a finished game.
+2. **The first game's sites**: answered from the TTS mod's Atlas Box script (see `RULES.md`, Open
+   questions): all 24 shuffled, a random edifice of its suit with each Homeland, the first eight on
+   the map. The Welcome to New Foundations booklet itself hasn't been seen; check it if it turns up
+   (the backer updates link Dropbox folders and a "Learn to Play" PDF).
 3. **Map geometry** for drawing: site slot positions on the TTS map image.
 4. Clockwork Servant (solo) and Queen of Shadows (co-op) rules and cards, if wanted later (rules in
    the same rules library; cards tagged Clockwork in the card database).

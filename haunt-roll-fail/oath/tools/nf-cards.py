@@ -19,6 +19,18 @@ KINDS = ["Site", "Relic", "Edifice", "Legacy", "Setup", "Vision", "Banner", "Oat
 ACTIONS = ["Search", "Travel", "Campaign", "Muster", "Trade", "Forge", "Recover", "Challenge"]
 HERE = os.path.dirname(os.path.abspath(__file__))
 
+# Not in the card database: each site's relic slots, Homeland suit and Enduring, from the site scripts of the
+# community TTS mod "Oath: New Foundations" (Workshop 3352571392; "RelicSlots=", "<Suit>Homeland=", "Enduring=").
+SITE_EXTRA = {
+    "Shrouded Woods": (2, None), "Great Slum": (0, "Discord"), "Painted Towers": (0, "Order"), "Rocky Coast": (0, None),
+    "Narrow Pass": (1, None), "Golden Valley": (0, "Hearth"), "Green Shore": (0, None), "Tidal Marshes": (0, None),
+    "Headwaters": (1, None), "Fair Isle": (1, None), "Salt Flats": (1, None), "Solitary Pillar": (2, None),
+    "Hidden Place": (1, None), "Steppe": (0, "Nomad"), "Buried Giant": (2, None), "Riverbank": (0, None),
+    "Broken Peaks": (2, None), "Desolate Shore": (2, None), "Standing Stones": (0, "Arcane"), "Dunes": (1, None),
+    "Deep Woods": (0, "Beast"), "Sunken Isles": (3, None), "Mines": (2, None), "Ancient City": (0, None),
+}
+ENDURING = {"Ancient City"}
+
 
 def kind(card):
     for k in KINDS:
@@ -53,6 +65,10 @@ def main(arg=None):
             "text": c.get("text", ""),
             "image": c.get("image"),
         }
+        if entry["kind"] == "Site":
+            slots, homeland = SITE_EXTRA[entry["name"]]
+            entry["meta"] = dict(entry.get("meta") or {}, relicSlots=slots, **({"homeland": homeland} if homeland else {}),
+                                 **({"enduring": True} if entry["name"] in ENDURING else {}))
         if c.get("product") == "denizen-deck":
             entry["addon"] = True
         cards.append({k: v for k, v in entry.items() if v not in (None, False, "")})
@@ -82,7 +98,11 @@ def main(arg=None):
             lines += [f"## Edifices ({len(group)}, intact / ruined)", "", ", ".join(names) + ".", ""]
             continue
         if k == "Site":
-            names = [f"{c['name']} ({(c.get('meta') or {}).get('cardcapacity', '?')} cards, {(c.get('meta') or {}).get('defense', '?')} defense)" for c in group]
+            def site(c):
+                m = c["meta"]
+                extra = ([m["homeland"] + " Homeland"] if "homeland" in m else []) + (["Enduring"] if m.get("enduring") else [])
+                return f"{c['name']} ({m['cardcapacity']} cards, {m['defense']} defense, {m['relicSlots']} relic slots" + "".join(", " + e for e in extra) + ")"
+            names = [site(c) for c in group]
         else:
             names = [c["name"] for c in group]
         title = {"Legacy": "Legacies", "Setup": "Setup cards", "Chronicle": "Chronicle cards"}.get(k, k + "s")
