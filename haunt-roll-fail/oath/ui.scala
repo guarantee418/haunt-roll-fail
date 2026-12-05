@@ -34,6 +34,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     val worldPane = newPane("world", Content, styles.world)
     val overlayPane = newOuterPane("overlay", Content)
 
+    def factionElem(f : Faction) = f.name.styled(f)
+
     def count(n : Int, what : String) = n.hl ~ " " ~ what
 
     def cardLink(c : Card) : Elem = c.elem.onClick.param(c)
