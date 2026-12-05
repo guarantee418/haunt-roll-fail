@@ -22,7 +22,7 @@ import pincer.elem._
 // Leader, a Lore or places their colony, whichever they haven't yet. Rated in ranked games, as the owner asked.
 
 case object LeadersAndLoreOption extends GameOption with ToggleOption {
-    val group = "Fan content".txt
+    val group = "Embassy module (fan content)".txt
     def valueOn = "Leaders and Lore".hl
     override val explain = $[Elem](
         "Fan module (not the designer's). Each player drafts one historical Leader, with a different start and a lasting ability, and one Lore card, a lasting edge.".txt,
@@ -30,9 +30,19 @@ case object LeadersAndLoreOption extends GameOption with ToggleOption {
     )
 }
 
+// THE EMBASSY MODULE (court.scala; 2026-12-04): every new game gets the hidden EmbassyRework, and its Leaders a con each and five of them a
+// court perk (only with the Court), Peace of Westphalia an Intrigue from the court for each peace; without the Court, Champlain and Peace of
+// Westphalia, which only work at court, are left out of the draft. Older games keep the Leaders and Lore as they were.
+case object EmbassyRework extends GameOption with ToggleOption {
+    val group = "Embassy module (fan content)".txt
+    def valueOn = "Leaders with cons and court perks".txt
+}
+
 sealed abstract class Leader(val name : String, val image : String, val who : String, val start : String, val title : String, val text : String) extends Record with Elementary {
     def elem = name.styled(styles.leader)
     def full : Elem = name.hlb ~ " " ~ ("(" + who + ")").spn(styles.small) ~ Break ~ "Start: ".hh ~ start.txt ~ Break ~ (title + ". ").hh ~ text.txt
+    def con = LeadersAndLore.cons(this)
+    def perk = LeadersAndLore.perks.get(this)
 }
 
 case object Champlain extends Leader("Samuel de Champlain", "champlain", "founded Quebec, 1608", "1 more Lumber.", "Founder", "A Colony costs 1 Stone less (2 Lumber, Stone, Iron, Wheat).")
@@ -61,6 +71,28 @@ case object Lloyds extends Lore("Lloyd's Coffee House", "lloyds", "Edward Lloyd'
 object LeadersAndLore {
     val leaders = $[Leader](Champlain, DeRuyter, Vauban, Colbert, Rupert, Gustavus, Wade, Hay)
     val lores = $[Lore](Flintlock, Wisselbank, Westphalia, SeedDrill, Coehoorn, Turnpike, Chronometer, Lloyds)
+
+    // the Embassy module's rework (leaders-art.py reads these for the "-embassy" cards): each Leader's con, and five Leaders' court perk
+    val cons = Map[Leader, (String, String)](
+        Champlain -> ("Far from Versailles", "Each Secure costs 1 more card of the card's resource."),
+        DeRuyter -> ("A Republic's admiral", "A Cavalry costs 1 more Mustang."),
+        Vauban -> ("Methodical", "Your Cavalry can't move and then attack."),
+        Colbert -> ("Mercantilist", "Your bank trades cost 1 card more (never above 5:1)."),
+        Rupert -> ("Pursues too far", "Your Cavalry make no Counter-Actions."),
+        Gustavus -> ("Champion of the cause", "You may accept peace but never offer it."),
+        Wade -> ("Roads for the enemy", "Other players' land units use your road networks as their own."),
+        Hay -> ("A gentleman's war", "You can declare only a Gentleman's War, never a Boar's War."),
+    )
+
+    val perks = Map[Leader, (String, String)](
+        Champlain -> ("Voyageurs", "Each Colony you found puts a free Ambassador on a court card."),
+        Colbert -> ("Royal favour", "Secure a Charter with any one card."),
+        Rupert -> ("Hudson's Bay governor", "Founding a Trading Company puts a free Ambassador on a court card."),
+        Gustavus -> ("French subsidies", "Each enemy Ambassador you take hostage gives you 1 Iron."),
+        Hay -> ("Courtesy", "When you make peace with a player, both of you get back your hostage Ambassadors."),
+    )
+
+    val westphaliaCourt = "Each time you make peace, take one Intrigue from the court row free; it takes effect at once."
 }
 
 // the draft: one more Leader and Lore than players, face up
@@ -68,8 +100,8 @@ case class ShuffleLeadersAction(then : ForcedAction) extends ForcedAction
 case class ShuffledLeadersAction(shuffled : $[Leader], then : ForcedAction) extends ShuffledAction[Leader]
 case class ShuffledLoresAction(shuffled : $[Lore], then : ForcedAction) extends ShuffledAction[Lore]
 
-case class LeaderInfoAction(self : Faction, leader : Leader) extends BaseInfo(Break ~ "Leaders")(Image("leader:" + leader.image, styles.lnlCard)) with ViewObject[Leader] with OnClickInfo { def obj = leader ; def param = leader }
-case class LoreInfoAction(self : Faction, lore : Lore) extends BaseInfo(Break ~ "Lore")(Image("lore:" + lore.image, styles.lnlCard)) with ViewObject[Lore] with OnClickInfo { def obj = lore ; def param = lore }
+case class LeaderInfoAction(self : Faction, leader : Leader) extends BaseInfo(Break ~ "Leaders")((g : Game) => Image("leader:" + g.leaderImage(leader), styles.lnlCard)) with ViewObject[Leader] with OnClickInfo { def obj = leader ; def param = leader }
+case class LoreInfoAction(self : Faction, lore : Lore) extends BaseInfo(Break ~ "Lore")((g : Game) => Image("lore:" + g.loreImage(lore), styles.lnlCard)) with ViewObject[Lore] with OnClickInfo { def obj = lore ; def param = lore }
 
 case class TakeLeaderAction(self : Faction, leader : Leader, n : Int) extends BaseAction("Draft: take a Leader, a Lore, or place your Colony")("Take", leader, ("(" + leader.title + ")").spn(styles.small))
 case class TakeLoreAction(self : Faction, lore : Lore, n : Int) extends BaseAction("Draft: take a Leader, a Lore, or place your Colony")("Take", lore)

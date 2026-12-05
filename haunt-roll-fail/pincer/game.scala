@@ -114,6 +114,8 @@ case object Musketeer extends Kind("Musketeer", 7, true)
 case object Cavalry extends Kind("Cavalry", 6, true)
 case object Cannon extends Kind("Cannon", 5, true)
 case object Frigate extends Kind("Frigate", 5, false)
+// the Court (court.scala): never on the map, so not in Kind.all
+case object Ambassador extends Kind("Ambassador", 6, false)
 
 object Kind {
     val all = $[Kind](Musketeer, Cavalry, Cannon, Frigate)
@@ -156,6 +158,7 @@ object Costs {
         case Cavalry => $($(Wheat), $(Wheat), $(Mustang))
         case Cannon => $($(Iron), $(Iron), $(Iron), $(Iron))
         case Frigate => $($(Iron), $(Iron), $(Lumber), $(Lumber))
+        case Ambassador => $($(Wheat, Fish), $(Wheat, Fish))
     }
 
     def revive(k : Kind) : $[$[Resource]] = k match {
@@ -163,6 +166,7 @@ object Costs {
         case Cavalry => $($(Mustang))
         case Cannon => $($(Iron), $(Iron))
         case Frigate => $($(Iron), $(Lumber))
+        case Ambassador => $()
     }
 
     def build(b : Build) : $[$[Resource]] = b.cost./($(_))
@@ -213,6 +217,9 @@ case object RoyalMusket extends Badge("Royal Musket Badge", "royal-musket", Musk
 case object MountedVanguard extends Badge("Mounted Vanguard", "mounted-vanguard", Cavalry)
 case object BlackPowderVolley extends Badge("Black Powder Volley", "black-powder-volley", Cannon)
 case object NavalSupremacy extends Badge("Naval Supremacy", "naval-supremacy", Frigate)
+
+// the Court's seal (court.scala): the most hostages held; in Seal.all only in games with the Court (Game.allSeals)
+case object CabinetNoir extends Seal("Cabinet Noir", "cabinet-noir")
 
 object Seal {
     val societies = $[Society](FoundersOath, MaritimeExchange, StonewallSociety, CrossroadsGuild)
@@ -465,7 +472,124 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     var chronoUsed = Set[Figure]()
     var lloydsOwed = $[Faction]()
 
+    // THE EMBASSY MODULE (court.scala): the court row, the ambassadors on each card, the Charters secured, and what was used this turn
+    def court = options.has(CourtOption)
+    def embassyRework = options.has(EmbassyRework)
+    // a Leader's con and court perk (new games, leaders.scala); the court perks only with the Court
+    def con(f : Faction, l : Leader) = embassyRework && hasLeader(f, l)
+    def perk(f : Faction, l : Leader) = court && embassyRework && hasLeader(f, l)
+    def courtSize = setup.num + 1
+    var courtDeck = $[CourtCard]()
+    var courtRow = $[CourtCard]()
+    var courtDiscard = $[CourtCard]()
+    var envoys = Map[CourtCard, $[Figure]]()
+    var charterOwners = Map[CourtCard, Faction]()
+    var embargoed : |[Company] = None
+    // (annexer, owner, colony): a colony gives hostages once a war
+    var hostageTaken = $[(Faction, Faction, Hex)]()
+    var marqueUsed = false
+    var intelUsed = false
+    var proprietaryUsed = false
+    var customsUsed = Set[Faction]()
+    var prizeOwed = $[(Faction, Faction)]()
+
+    def allSeals : $[Seal] = Seal.all ++ court.$(CabinetNoir)
+    def envoysOn(c : CourtCard) : $[Figure] = envoys.getOrElse(c, $)
+    def allEnvoys : $[Figure] = envoys.values.$.flatten
+    def placeEnvoy(f : Faction, c : CourtCard) { envoys += c -> (envoysOn(c) :+ supply(f, Ambassador).head) }
+    def removeEnvoy(u : Figure) { envoys = envoys.map { case (c, l) => c -> l.but(u) } }
+    def charterOwner(c : CourtCard) : |[Faction] = charterOwners.get(c)
+    // a Charter works while one of its owner's ambassadors staffs it
+    def holds(f : Faction, c : CourtCard) = court && charterOwners.get(c).has(f) && envoysOn(c).exists(_.faction == f) && factions.has(f)
+    def chartersOf(f : Faction) : $[CourtCard] = Court.all.%(c => charterOwners.get(c).has(f))
+
+    def takeHostage(f : Faction, u : Figure) {
+        removeEnvoy(u)
+        f.captured :+= (Ambassador, u)
+        log(f, "took", u, "hostage")
+        // Gustavus Adolphus's French subsidies
+        if (perk(f, Gustavus)) {
+            gain(f, Iron)
+            log(f, "took", Iron, "with", Gustavus)
+        }
+    }
+
+    def hostages(f : Faction) = f.captured.count(_._2.kind == Ambassador)
+
+    def courtCardElem(c : CourtCard, note : Elem) : Elem =
+        (c.full ~ Break ~ envoysOn(c).groupBy(_.faction).toList.sortBy(x => setup.indexOf(x._1))./{ case (e, l) => (Icons.piece("ambassador", e) ~ l.num.hlb ~ " " ~ e.elem).spn(xlo.nowrap) : Elem }.join(" ") ~ note).div(styles.courtCard)(c.charter.not.?(styles.courtIntrigue).|(styles.halfmargin))
+
+    // a majority, as in Arcs: more ambassadors on the card than every other player
+    def majority(f : Faction, c : CourtCard) = {
+        val l = envoysOn(c)
+        val mine = l.count(_.faction == f)
+        mine > 0 && l.%(_.faction != f).groupBy(_.faction).values.forall(_.num < mine)
+    }
+
+    def secureCost(f : Faction, c : CourtCard) : $[$[Resource]] =
+        if (c.charter && perk(f, Colbert)) $(Resource.all)
+        else $($(c.cost)) ++ con(f, Champlain).$($(c.cost))
+
+    def secureChoices(f : Faction) : $[UserAction] = court.??(courtRow.%(majority(f, _))./~(c => Costs.ways(f.hand, secureCost(f, c))./(p => SecureAction(f, c, p))))
+
+    def passengers(v : Figure) : $[Figure] = embarked.toList.filter(_._2 == v).map(_._1).sortBy(u => (Kind.all.indexOf(u.kind), u.index))
+    def capacity(v : Figure) = holds(v.faction, VictuallingBoard).?(2).|(1)
+
+    def within(a : Hex, n : Int) : $[Hex] = Board.hexes.%(b => b != a && Board.distance(a, b) <= n)
+
+    // every hex with a piece of the player's: units, colonies, ports, forts, roads and bridges
+    def pieceHexes(f : Faction) : $[Hex] = (units(f)./(at) ++ colonyOf(f) ++ ports.toList.filter(_._2.owner == f).map(_._1) ++ forts.toList.filter(_._2.owner == f).map(_._1) ++
+        allLinks(f)./~ { case (a, b) => $(a, b) } ++ bridges.%(_.owner == f)./(_.water)).distinct
+
+    def pressGangTargets(f : Faction) : $[Figure] = supply(f, Frigate).any.??{
+        val near = pieceHexes(f)./~(h => h +: within(h, 3)).toSet
+        factions.but(f)./~(units).%(v => v.kind == Frigate && near.contains(at(v)))
+    }
+
+    def emptyLand(h : Hex) = on(h).none && colonies.contains(h).not && forts.contains(h).not
+
+    def fieldsNear(f : Faction) : $[Hex] = ownColonies(f)./~(Board.neighbors).distinct.%(h => Board.terrain(h) == Field && emptyLand(h))
+
+    def hillsNear(f : Faction) : $[Hex] = ownColonies(f)./~(within(_, 3)).distinct.%(h => Board.terrain(h) == Hills && emptyLand(h))
+
+    // a colony with no unit there: Proprietary Charter and Land Grant
+    def remoteColonySites(f : Faction, n : Int) : $[Hex] = (colonyOf(f).num < Pieces.colonies).??(ownColonies(f)./~(within(_, n)).distinct.%{ h =>
+        colonies.contains(h).not && Board.edge(h).not && Board.terrain(h).land && Board.terrain(h) != Mountain && touchesRoad(h).not && on(h).none &&
+        colonies.keys.forall(c => Board.landDistance(c, h, 2).none)
+    })
+
+    def exchange(f : Faction, e : Faction, then : ForcedAction) : Continue = {
+        val give = f.captured.map(_._2).%(_.faction == e)
+        val take = e.captured.map(_._2).%(_.faction == f)
+        if (give.none || take.none)
+            then
+        else
+            Ask(f).add(give./~(a => take./(b => ExchangeSwapAction(f, e, a, b, then)))).add(ExchangeDoneAction(f, then))
+    }
+
+    def endWar(a : Faction, b : Faction) {
+        wars.%(_.between(a, b)).foreach { w => w.declarer.warCards += 1 }
+        wars = wars.%(_.between(a, b).not)
+        gentleman = gentleman.%!{ case (x, y) => (x == a && y == b) || (x == b && y == a) }
+    }
+
+    // Peace of Westphalia with the Court (new games): an Intrigue from the row for each peace
+    def westphalia(l : $[Faction], then : ForcedAction) : ForcedAction = (court && embassyRework).?(WestphaliaAskAction(l.%(hasLore(_, Westphalia)), then) : ForcedAction).|(then)
+
+    // the Embargo: no rival trades for the resource of the company it is placed on
+    def embargoedFor(f : Faction, r : Resource) = charterOwner(Embargo).exists(g => g != f && holds(g, Embargo) && embargoed.exists(c => c.resource == r && seals.get(c).has(g)))
+
+    // the Charters used from the main menu
+    def courtMain(f : Faction) : $[UserAction] = court.??(
+        (holds(f, LettersOfMarque) && marqueUsed.not).??(ports.toList.%{ case (h, p) => p.owner != f && blockaded(h).has(f) && factions.has(p.owner) && p.owner.hand.any }.map(_._2.owner).distinct./(e => MarqueAction(f, e))) ++
+        (holds(f, Intelligencers) && intelUsed.not).??(factions.but(f).%(_.hand.any)./(e => IntelAction(f, e))) ++
+        (holds(f, Embargo) && embargoed.forall(c => seals.get(c).has(f).not)).??(Seal.companies.%(c => seals.get(c).has(f))./(c => EmbargoPlaceAction(f, c)))
+    )
+
     def hasLeader(f : Faction, l : Leader) = states.get(f).exists(_.leader.has(l))
+    // the cards with the Embassy module's cons and perks
+    def leaderImage(l : Leader) = embassyRework.?(l.image + "-embassy").|(l.image)
+    def loreImage(l : Lore) = (embassyRework && l == Westphalia).?(l.image + "-embassy").|(l.image)
     def hasLore(f : Faction, l : Lore) = states.get(f).exists(_.lore.has(l))
 
     // what a building, a unit or a revive costs this player
@@ -489,17 +613,26 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             val cost = buildCost(f, b)
             val afford = Costs.ways(f.hand, cost).any
             BuildKindAction(f, b, cost./(_.head)).!(afford.not || buildChoices(f, b).none, afford.not.?("not enough resources").|("nowhere to build"))
-        }.cancel
+        }.when(court)(SecureMenuAction(f).!(secureChoices(f).none, "no court card with your majority, or not enough resources")).cancel
 
     // the Recruit menu: a button per unit with its cost, then (RecruitKindAction) the spots to recruit it in
+    // the Hessian Subsidy Treaty: Musketeers with any two matching cards
+    def recruitWays(f : Faction, k : Kind) : $[$[Resource]] = (Costs.ways(f.hand, recruitCost(f, k)) ++
+        (k == Musketeer && holds(f, HessianSubsidy)).??(Resource.all.%(r => f.hand.count(_.resource == r) >= 2)./(r => $(r, r)))).distinct
+
+    def recruitKinds = Kind.all ++ court.$(Ambassador)
+
     def recruitChoices(f : Faction, k : Kind) : $[UserAction] =
-        supply(f, k).any.??(recruitSites(f, k).flatMap(h => Costs.ways(f.hand, recruitCost(f, k)).map(p => RecruitAction(f, k, h, p))))
+        if (k == Ambassador)
+            supply(f, k).any.??(courtRow.flatMap(c => recruitWays(f, k).map(p => EnvoyAction(f, c, p))))
+        else
+            supply(f, k).any.??(recruitSites(f, k).flatMap(h => recruitWays(f, k).map(p => RecruitAction(f, k, h, p))))
 
     def recruitMenu(f : Faction) : Continue =
-        Ask(f).each(Kind.all) { k =>
+        Ask(f).each(recruitKinds) { k =>
             val cost = recruitCost(f, k)
-            val afford = Costs.ways(f.hand, cost).any
-            RecruitKindAction(f, k, cost).!(supply(f, k).none || afford.not || recruitSites(f, k).none,
+            val afford = recruitWays(f, k).any
+            RecruitKindAction(f, k, cost).!(supply(f, k).none || afford.not || (k == Ambassador).?(courtRow.none).|(recruitSites(f, k).none),
                 supply(f, k).none.?("none left").|(afford.not.?("not enough resources").|("nowhere to recruit")))
         }.cancel
 
@@ -512,6 +645,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     def recruitCost(f : Faction, k : Kind) : $[$[Resource]] = k match {
         case Cavalry if hasLeader(f, Rupert) => $($(Wheat), $(Mustang))
+        // de Ruyter's con, a Republic's admiral
+        case Cavalry if con(f, DeRuyter) => Costs.recruit(Cavalry) :+ $(Mustang)
         case Cannon if hasLeader(f, Gustavus) => $($(Iron), $(Iron), $(Iron))
         case _ => Costs.recruit(k)
     }
@@ -528,9 +663,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def landOn(h : Hex) : |[Figure] = on(h).%(u => u.land && embarked.contains(u).not).starting
     def units(f : Faction) : $[Figure] = pos.keys.$.%(_.faction == f).sortBy(u => (Kind.all.indexOf(u.kind), u.index))
     def isInjured(u : Figure) = injured.contains(u)
-    def passenger(v : Figure) : |[Figure] = embarked.toList.find(_._2 == v).map(_._1)
+    def passenger(v : Figure) : |[Figure] = passengers(v).starting
 
-    def supply(f : Faction, k : Kind) : $[Figure] = 1.to(k.count).$./(Figure(f, k, _)).%(u => pos.contains(u).not && factions./~(_.captured.map(_._2)).has(u).not)
+    def supply(f : Faction, k : Kind) : $[Figure] = 1.to(k.count).$./(Figure(f, k, _)).%(u => pos.contains(u).not && setup./~(_.captured.map(_._2)).has(u).not && (k != Ambassador || allEnvoys.has(u).not))
 
     def colonyOf(f : Faction) : $[Hex] = colonies.toList.filter(_._2 == f).map(_._1).sortBy(x => (x.r, x.c))
 
@@ -555,7 +690,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     def hasSeal(f : Faction, s : Seal) = seals.get(s).has(f)
 
-    def sealsOf(f : Faction) = Seal.all.%(s => seals.get(s).has(f))
+    def sealsOf(f : Faction) = allSeals.%(s => seals.get(s).has(f))
 
     // ROADS: a road or bridge is cut off while another player has a land unit at each of its ends
 
@@ -622,7 +757,11 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     def portBonus(f : Faction) = ports.toList.count { case (h, p) => p.owner == f && annexed(p.colony).not && (blockaded(h).none || hasSeal(f, MaritimeExchange)) }
 
-    def rate(f : Faction) = max(1, 5 - networks(f) - portBonus(f) - hasLore(f, Wisselbank).??(1))
+    def rate(f : Faction) = {
+        val r = max(1, 5 - networks(f) - portBonus(f) - hasLore(f, Wisselbank).??(1))
+        // Colbert's con, Mercantilist: one card more, never above 5
+        con(f, Colbert).?(min(5, r + 1)).|(r)
+    }
 
     // TRADE
 
@@ -648,12 +787,14 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             Board.neighbors(x).%(h => Board.terrain(h) == Water)
         else
             (Board.neighbors(x) ++ bridges./~(b => (b.a == x).?(b.b) ++ (b.b == x).?(b.a)) ++
-                (colonies.get(x).has(u.faction) && annexed(x).not).??(joined(u.faction, x))).distinct
+                (colonies.get(x).has(u.faction) && annexed(x).not).??(joined(u.faction, x)) ++
+                // George Wade's con, Roads for the enemy: other players' land units use his road networks as their own
+                colonies.get(x).%(w => w != u.faction && con(w, Wade) && annexed(x).not)./~(w => joined(w, x))).distinct
 
     // other players' figures in a hex
     def others(f : Faction, h : Hex) = on(h).%(_.faction != f)
 
-    def boatFor(u : Figure, h : Hex) : |[Figure] = on(h).%(v => v.faction == u.faction && v.kind == Frigate && passenger(v).none && isInjured(v).not).starting
+    def boatFor(u : Figure, h : Hex) : |[Figure] = on(h).%(v => v.faction == u.faction && v.kind == Frigate && passengers(v).num < capacity(v) && isInjured(v).not).starting
 
     // whether a step into h is allowed (capturing, annexing or embarking), the other players' units it captures being all of only's, if given
     def canEnter(u : Figure, h : Hex, only : |[Faction]) : Boolean = {
@@ -770,7 +911,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         val a = attacks.getOrElse(u, 0)
         acted.contains(u).not && fresh.contains(u).not && embarked.contains(u).not && healthyEnough(u) && (
             (m == 0 && a == 0) ||
-            (u.kind == Cavalry && a == 0 && m < range(u)) ||
+            (u.kind == Cavalry && a == 0 && m < range(u) && (m == 0 || con(u.faction, Vauban).not)) ||
             (u.kind == Cannon && a == 1 && m == 0 && hasSeal(u.faction, BlackPowderVolley))
         )
     }
@@ -780,11 +921,15 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def revivable(u : Figure) = isInjured(u) && fresh.contains(u).not && acted.contains(u).not && started(u).not && (injured(u) < turn || (u.kind == Frigate && hasSeal(u.faction, NavalSupremacy)))
 
     def reviveCost(u : Figure) : $[$[Resource]] = {
-        val c = (u.kind == Cannon && hasLeader(u.faction, Gustavus)).?($($(Iron))).|(Costs.revive(u.kind))
+        val c0 = (u.kind == Cannon && hasLeader(u.faction, Gustavus)).?($($(Iron))).|(Costs.revive(u.kind))
+        // the Board of Ordnance: one card less
+        val c = (u.kind == Cannon && holds(u.faction, BoardOfOrdnance)).?(c0.drop(1)).|(c0)
         hasSeal(u.faction, CrossroadsGuild).?(c./(_ => Resource.all)).|(c)
     }
 
     def unitActions(f : Faction, u : Figure, counter : |[Counter]) : $[UserAction] = counter match {
+        // Prince Rupert's con, Pursues too far: his cavalry make no Counter-Actions
+        case Some(c) if u.kind == Cavalry && con(f, Rupert) => $
         case Some(c) =>
             val m = (started(u).not || moved.getOrElse(u, 0) > 0).??(stepTargets(u, |(c.active))./(h => StepAction(f, u, h, counter)))
             val a = (started(u).not && embarked.contains(u).not && healthyEnough(u)).??(targets(u, |(c.active))./(v => AttackAction(f, u, v, counter)) ++ fortTargets(u, |(c.active))./(h => AttackFortAction(f, u, h, counter)))
@@ -808,7 +953,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def touchesRoad(h : Hex) = roads.exists(r => r.a == h || r.b == h) || bridges.exists(b => b.a == h || b.b == h)
 
     // a colony is founded where the player's land unit stands, with no road on the hex's edges, 3 hexes from any colony over land
-    def colonySites(f : Faction) : $[Hex] = (colonyOf(f).num < Pieces.colonies).??(units(f).%(_.land).%(u => embarked.contains(u).not)./(at).distinct.%{ h =>
+    def colonySites(f : Faction) : $[Hex] = (unitColonySites(f) ++ (holds(f, ProprietaryCharter) && proprietaryUsed.not).??(remoteColonySites(f, 8))).distinct
+
+    def unitColonySites(f : Faction) : $[Hex] = (colonyOf(f).num < Pieces.colonies).??(units(f).%(_.land).%(u => embarked.contains(u).not)./(at).distinct.%{ h =>
         colonies.contains(h).not && Board.edge(h).not && Board.terrain(h).land && touchesRoad(h).not &&
         colonies.keys.forall(c => Board.landDistance(c, h, 2).none)
     })
@@ -829,7 +976,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             f.hand :+= r
     }
 
-    def roadEnds(f : Faction) = (ownColonies(f) ++ allLinks(f).flatMap { case (a, b) => $(a, b) }).distinct
+    def roadEnds(f : Faction) = (ownColonies(f) ++ allLinks(f).flatMap { case (a, b) => $(a, b) } ++
+        // the Royal Engineers: from a hex where the player's land unit stands
+        holds(f, RoyalEngineers).??(units(f).%(u => u.land && embarked.contains(u).not)./(at).%(h => Board.terrain(h).land))).distinct
 
     // a road joins two neighboring land hexes, continuing the player's path from its colony
     def roadSites(f : Faction) : $[(Hex, Hex)] = (roads.count(_.owner == f) < Pieces.roads).??{
@@ -866,7 +1015,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 case Cannon => forts.get(h).exists(_.owner == f)
                 case _ => false
             }
-        }
+        } ++ (k == Cavalry && holds(f, RemountDepots)).??(hillsNear(f))
     }
 
     // COMPANIES
@@ -928,7 +1077,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             Jests.note(this, "captured", v.faction, f, v.kind.name)
         if (v.kind == Frigate && hasLore(v.faction, Lloyds) && factions.has(v.faction))
             lloydsOwed :+= v.faction
-        (v +: passenger(v).$).foreach { x =>
+        if (v.kind == Frigate && holds(f, PrizeCourt) && factions.has(v.faction))
+            prizeOwed :+= (f, v.faction)
+        (v +: passengers(v)).foreach { x =>
             pos -= x
             injured -= x
             embarked -= x
@@ -939,7 +1090,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     def moveFigure(u : Figure, h : Hex) {
         pos += u -> h
-        passenger(u).foreach(p => pos += p -> h)
+        passengers(u).foreach(p => pos += p -> h)
     }
 
     def removeFigure(u : Figure) {
@@ -1002,6 +1153,28 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             if (networks(h) == 0 && allLinks(h).any) {
                 val culprits = allLinks(h)./~{ case (a, b) => cutBy(a, b, h) } ++ colonyOf(h)./~(annexer)
                 culprits.distinct.single.foreach(e => claim(CrossroadsGuild, e, "took it from " + h.name + " by cutting off all of its road networks"))
+            }
+        }
+
+        // the Court: a Charter with none of its owner's ambassadors goes back into the row; the Cabinet Noir for the most hostages
+        if (court) {
+            charterOwners.toList.foreach { case (c, f) =>
+                if (envoysOn(c).exists(_.faction == f).not) {
+                    charterOwners -= c
+                    courtRow :+= c
+                    log(c, "went back into the court")
+                }
+            }
+
+            val counts = factions./(f => f -> hostages(f))
+            val best = counts.map(_._2).maxOr(0)
+            val held = seals.get(CabinetNoir)./~(h => counts.find(_._1 == h).map(_._2)).|(0)
+            if (best > 0 && best > held)
+                claim(CabinetNoir, counts.filter(_._2 == best).head._1, seals.get(CabinetNoir)./(h => "took it from " + h.name + " with ").|("claimed it with ") + "the most hostages held (" + best + ")")
+            if (best == 0 && seals.contains(CabinetNoir)) {
+                log(seals(CabinetNoir), "lost", CabinetNoir, "with no hostages left")
+                seals -= CabinetNoir
+                sealHow -= CabinetNoir
             }
         }
 
@@ -1085,19 +1258,21 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 ShuffleDecksAction(Resource.all)
 
             case ShuffleDecksAction(Nil) =>
-                if (leadersAndLore)
-                    ShuffleLeadersAction(SetupPlaceAction(0))
+                val next = leadersAndLore.?(ShuffleLeadersAction(SetupPlaceAction(0)) : ForcedAction).|(SetupPlaceAction(0))
+                if (court)
+                    ShuffleCourtAction(next)
                 else
-                    SetupPlaceAction(0)
+                    next
 
             // LEADERS AND LORE: one more of each than players, face up
+            // without the Court (new games), Champlain and Peace of Westphalia, which only work at court, are left out
             case ShuffleLeadersAction(then) =>
-                Shuffle[Leader](LeadersAndLore.leaders, ShuffledLeadersAction(_, then))
+                Shuffle[Leader](LeadersAndLore.leaders.%(l => l != Champlain || court || embassyRework.not), ShuffledLeadersAction(_, then))
 
             case ShuffledLeadersAction(l, then) =>
                 leaderRow = l.take(setup.num + 1)
                 log("Leaders:", leaderRow./(_.elem).comma)
-                Shuffle[Lore](LeadersAndLore.lores, ShuffledLoresAction(_, then))
+                Shuffle[Lore](LeadersAndLore.lores.%(l => l != Westphalia || court || embassyRework.not), ShuffledLoresAction(_, then))
 
             case ShuffledLoresAction(l, then) =>
                 loreRow = l.take(setup.num + 1)
@@ -1231,6 +1406,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 flintUsed = false
                 embarkedNow = Set()
                 chronoUsed = Set()
+                marqueUsed = false
+                intelUsed = false
+                proprietaryUsed = false
+                customsUsed -= f
 
                 log(DoubleLine)
                 log("Turn", ("#" + turn).hl, f)
@@ -1327,6 +1506,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     .add(TradeMenuAction(f).!!!(this))
                     .add(CompanyMenuAction(f).!!!(this))
                     .add(DiplomacyMenuAction(f).!!!(this))
+                    .group(court.?("The Court").|(" "))
+                    .add(courtMain(f))
                     .add(EndTurnAction(f))
 
                 if (colonyOf(f).any && colonyOf(f).forall(annexed))
@@ -1336,7 +1517,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             case EndTurnAction(f) =>
                 log(f, "ended the turn")
-                NextTurnAction(f)
+                if (court)
+                    CourtRefillAction(NextTurnAction(f))
+                else
+                    NextTurnAction(f)
 
             case NextTurnAction(f) =>
                 if (factions.has(f))
@@ -1382,14 +1566,26 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 if (counter.none)
                     pendingCounters = (pendingCounters ++ captives./(_.faction)).distinct.%(factions.has)
 
+                var next : ForcedAction = ContinueUnitAction(f, u, counter)
+
+                // the Court: the first annexation of a rival's colony in a war takes hostage its ambassadors on one row card
+                colonies.get(h).%(o => court && u.land && o != f && isAtWar(f, o) && hostageTaken.has((f, o, h)).not).foreach { o =>
+                    hostageTaken :+= (f, o, h)
+                    next = HostageAskAction(f, o, next)
+                }
+
+                // the Admiralty Prize Court: a card from a captured frigate's owner
+                prizeOwed.foreach { case (x, e) => next = StealAction(x, e, 1, PrizeCourt, next) }
+                prizeOwed = $
+
                 // Lloyd's Coffee House: two cards for a captured frigate
                 if (lloydsOwed.any) {
                     val l = lloydsOwed
                     lloydsOwed = $
-                    BankCardsAction(l./~(e => $(e, e)), Lloyds, ContinueUnitAction(f, u, counter))
+                    BankCardsAction(l./~(e => $(e, e)), Lloyds, next)
                 }
                 else
-                    ContinueUnitAction(f, u, counter)
+                    next
 
             case ContinueUnitAction(f, u, counter) =>
                 val l = counter match {
@@ -1629,11 +1825,20 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 Ask(f).add(buildChoices(f, b)).back(BuildBackAction(f)).cancel
 
             case BuildColonyAction(f, h, p) =>
+                // the Proprietary Charter: a colony with no unit there
+                if (unitColonySites(f).has(h).not) {
+                    proprietaryUsed = true
+                    log(f, "used", ProprietaryCharter)
+                }
                 pay(f, p)
                 colonies += h -> f
                 f.coloniesFounded += 1
                 log(f, "founded a Colony in", h, "for", p.intersperse(","))
-                MainAction(f)
+                // Champlain's Voyageurs
+                if (perk(f, Champlain))
+                    FreeEnvoyAskAction(f, Champlain, MainAction(f))
+                else
+                    MainAction(f)
 
             case BuildRoadAction(f, a, b, p) =>
                 pay(f, p)
@@ -1700,7 +1905,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             // TRADE
             case TradeMenuAction(f) =>
-                Ask(f).each(Resource.all.%(r => tradeSource(f, r).any || bankHas(r)))(r => TradeForAction(f, r).!(f.hand.num < rate(f))).cancel
+                Ask(f).each(Resource.all.%(r => tradeSource(f, r).any || bankHas(r)))(r => TradeForAction(f, r).!(f.hand.num < rate(f)).!(embargoedFor(f, r), "under " + Embargo.name)).cancel
 
             case TradeForAction(f, r) =>
                 tradePay(f, r, $)
@@ -1729,6 +1934,12 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                         }
                         else
                             log(f, "traded", Icons.paid(paid), "but the bank had no", r)
+                        // the Customs House: once a round, a card of the same resource for its holder
+                        factions.but(f).%(g => holds(g, CustomsHouse) && customsUsed.contains(g).not).foreach { g =>
+                            customsUsed += g
+                            gain(g, r)
+                            log(g, "took", r, "with", CustomsHouse)
+                        }
                 }
                 MainAction(f)
 
@@ -1749,7 +1960,11 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 if (n < 5)
                     log("Fewer cards with", Colbert)
                 claim(c, f, "founded it with " + n + " " + c.resource.name + " cards")
-                MainAction(f)
+                // Prince Rupert's Hudson's Bay governor
+                if (perk(f, Rupert))
+                    FreeEnvoyAskAction(f, Rupert, MainAction(f))
+                else
+                    MainAction(f)
 
             case BuyoutAction(f, c, n) =>
                 val e = seals(c)
@@ -1776,8 +1991,12 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             case DiplomacyMenuAction(f) =>
                 val others = factions.but(f)
                 Ask(f)
-                    .add(others.%(e => isAtWar(f, e).not && f.warCards > 0).flatMap(e => $(DeclareWarAction(f, e, false), DeclareWarAction(f, e, true))))
-                    .each(others.%(e => isAtWar(f, e) && peaceOffered.has(e).not && declared.has(e).not))(e => PeaceTermsAction(f, e, Terms($, $, $, $), Terms($, $, $, $), "Offer peace to " ~ e.elem))
+                    // Lord Charles Hay's con, A gentleman's war: never a Boar's War
+                    .add(others.%(e => isAtWar(f, e).not && f.warCards > 0).flatMap(e => $(DeclareWarAction(f, e, false)) ++ con(f, Hay).not.$(DeclareWarAction(f, e, true))))
+                    // Gustavus Adolphus's con, Champion of the cause: he accepts peace but never offers it
+                    .each(others.%(e => isAtWar(f, e) && peaceOffered.has(e).not && declared.has(e).not && con(f, Gustavus).not))(e => PeaceTermsAction(f, e, Terms($, $, $, $), Terms($, $, $, $), "Offer peace to " ~ e.elem))
+                    // the Cabinet Noir's ransom
+                    .each(hasSeal(f, CabinetNoir).??(f.captured.map(_._2).%(u => factions.has(u.faction))))(u => RansomAction(f, u))
                     .cancel
 
             case DeclareWarAction(f, e, boar) =>
@@ -1832,16 +2051,16 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 e.captured = e.captured.filter(x => ransom.has(x._2).not)
                 (release ++ ransom).foreach(u => log(u, "was returned"))
 
-                wars.%(_.between(e, f)).foreach { w => w.declarer.warCards += 1 }
-                wars = wars.%(_.between(e, f).not)
-                gentleman = gentleman.%!{ case (a, b) => (a == e && b == f) || (a == f && b == e) }
+                endWar(e, f)
 
-                val then = (release.any && ransom.any).?(MainAction(f) : ForcedAction).|(PlaceReturnedAction(release ++ ransom, MainAction(f)))
+                val then0 = (release.any && ransom.any).?(MainAction(f) : ForcedAction).|(PlaceReturnedAction(release ++ ransom, MainAction(f)))
+                // the Court: hostages once a war again, Hay's Courtesy, and with the Embassy module's rework, Westphalia's Intrigue
+                val then = court.?(PeaceHostagesAction(e, f, westphalia($(e, f), then0)) : ForcedAction).|(then0)
 
-                // Peace of Westphalia: a card from the bank for making peace
+                // Peace of Westphalia: a card from the bank for making peace (before the Embassy module's rework)
                 $(e, f).%(hasLore(_, Westphalia)) match {
-                    case Nil => then
-                    case l => BankCardsAction(l, Westphalia, then)
+                    case l if l.any && embassyRework.not => BankCardsAction(l, Westphalia, then)
+                    case _ => then
                 }
 
             case BankCardsAction(Nil, _, then) =>
@@ -1892,6 +2111,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 ports = ports.filter(_._2.owner != f)
                 forts = forts.filter(_._2.owner != f)
                 wars = wars.%(w => w.declarer != f && w.target != f)
+                // the Court: its ambassadors leave the court and its Charters go back into the row
+                allEnvoys.%(_.faction == f).foreach(removeEnvoy)
+                chartersOf(f).foreach { c => charterOwners -= c ; courtRow :+= c }
                 sealsOf(f).foreach { s =>
                     seals -= s
                     sealHow -= s
@@ -1940,6 +2162,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 w.foreach(f => log(f, "won with", sealsOf(f).num.hl, "Royal Seals"))
                 GameOver(w, "Game Over" ~ Break ~ w./(_.elem).join(Break) ~ Break ~ "won", $(GameOverWonAction(null, w, Victory.message(w)(this))))
 
+            case a : CourtAction =>
+                CourtRules.perform(a, soft)(this)
+
             case a : SelfPerform =>
                 a.perform(soft)(this)
         }
@@ -1979,7 +2204,7 @@ object Victory {
         val who = and(winners)
         val one = winners.num == 1
 
-        val pictures = winners./~(f => game.sealsOf(f)./(s => Image("seal:" + s.image, styles.winnerSeal) : Elem) ++ game.states(f).leader.$./(l => Image("leader:" + l.image, styles.winnerLeader) : Elem))
+        val pictures = winners./~(f => game.sealsOf(f)./(s => Image("seal:" + s.image, styles.winnerSeal) : Elem) ++ game.states(f).leader.$./(l => Image("leader:" + game.leaderImage(l), styles.winnerLeader) : Elem))
 
         val line = who ~ one.?(" carries the day! By royal charter, the Crown names them ").|(" carry the day! By royal charter, the Crown names them ") ~
             one.?("Governor-General of the New World".hl).|("Governors-General of the New World".hl)
