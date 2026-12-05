@@ -348,7 +348,7 @@ Its Discord section (2026-11-27, asked for): the `cyclades` role and category wi
 <name>`, `Announce.cyclades`), the Roast Me heckler the Satyr (`Heckler.satyr`, the Satyr card's art), avatars by `tools/webhook-avatars.py`.
 
 Oath: New Foundations (Cole Wehrle; Leder Games / Buried Giant Studios; the owner asked for New Foundations on 2026-12-04) is in
-`haunt-roll-fail/oath/` (meta `oath`, URL `/play/oath`, on the main menu since 2026-12-05: `HRF.menuMetas`): the first game of a Chronicle
+`haunt-roll-fail/oath/` (meta `oath`, URL `/play/oath`, off the main menu for now: listed on 2026-12-05, then taken out of `HRF.menuMetas` the same day, the owner's ask; its tile in `topMenu` is ready, with four suit emblems cut from the cards by `oath/tools/home-emblems.py`, `webp2/oath/images/suit/`): the first game of a Chronicle
 (rule 3: no Empire, everyone an Exile) is playable since 2026-12-05 with the core rules (Search, Travel, Campaign with the real
 dice, Muster, Trade, Forge, Recover, Challenge, the minor actions, the Oathkeeper of Supremacy, Usurper and Vision wins, War
 Exhaustion), the card powers (`oath/powers.scala`; their costs and restrictions read off the card art, `oath/card-costs.tsv`),
@@ -360,7 +360,7 @@ lineages (`Faction`, seven colors, 2 to 6 players). What a game starts from is d
 `oath/tools/oath-cards.py`. `oath/RULES.md` has the rules summary, what is played and the readings, `oath/HANDOFF.md` the state,
 files, testing (`oath.Host`, `oath.LogDump`) and what is next. Don't commit the rules text (this repository is public).
 
-Arcs (Leder Games; `haunt-roll-fail/arcs/`, meta `arcs`, unlisted, and still missing much of its art) has Beyond the Reach as
+Arcs (Leder Games; `haunt-roll-fail/arcs/`, meta `arcs`, on the main menu since 2026-12-05, its tile showing four leaders' portraits and opening a choice of the Base Game (`arcs.Meta`) or the Campaign (`arcs.MetaBR`, four fates' portraits; `arcsMenu` in `hrf.scala`, like Cyclades'), the portraits cut by `arcs/tools/home-leaders.py` into `webp2/arcs/images/home/`, and still missing much of its art) has Beyond the Reach as
 official content (2026-12-05, asked for from the kits' Dropbox folder; art cut by `arcs/tools/lvfl-art.py` into
 `webp2/arcs/images/`): a fifth player (Pink, the five-player setup cards, Mandate cards, markers with a third place), the
 second Court deck (`ReachCourtDeck`, `game-reach-court.scala`), leaders 17 to 26 (`ReachLeaders` adds them to the Leaders and
@@ -468,6 +468,7 @@ cd haunt-roll-fail && sbt fullOptJS
   Your Active Games is a folder too, "Your Active Games (n)" with "Your turn (n)" beside it, open until the player folds it
   (remembered in the browser, `Folds` key `online.active-folded`), and My Online Games' "Start a new online game" buttons are one
   folder, "Start a New Online Game (n)", with each game inside, folded until opened (`online.new-open`; both 2026-11-28, asked for).
+- The main page (`/play`) lists the games alphabetically by label (`topMenu` sorts `HRF.menuMetas`; 2026-12-05, asked for).
 - The main page (`/play`) has "My Online Games" and "My Account" above About (`topMenu` in `hrf.scala`; asked for on 2026-11-22),
   each its own page, `/play/my-games` and `/play/account` (served like a meta's page, `data-meta` naming them, and shown by a Root
   `HRFMetaUI` with `siteWide` set, whose Back loads `/play`). My Online Games is Play Online's list for every game (`onlineGame` with
