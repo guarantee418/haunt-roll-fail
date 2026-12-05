@@ -23,7 +23,10 @@ object Host extends hrf.host.BaseHost {
     // CYCLADESLE_RANDOM=0.3 makes that share of the choices at random, to reach every rule
     val random = sys.env.get("CYCLADESLE_RANDOM")./(_.toDouble).|(0.0)
 
-    def askBot(g : G, f : F, actions : $[UserAction]) = (math.random() < random).?(new BotRandom(f) : EvalBot).|(new BotXX(f)).ask(actions, 0)(g)
+    // CYCLADESLE_NORMAL=1: Red (and its teammate) play the Normal bot, the others Easy, to compare them
+    val normal = sys.env.get("CYCLADESLE_NORMAL").any
+
+    def askBot(g : G, f : F, actions : $[UserAction]) = (math.random() < random).?(new BotRandom(f) : EvalBot).|((normal && g.ally(Red, f)).?(new BotNormal(f) : EvalBot).|(new BotXX(f))).ask(actions, 0)(g)
 
     def factions = Faction.all
     def subjects = factions
@@ -32,7 +35,7 @@ object Host extends hrf.host.BaseHost {
     val teams = sys.env.get("CYCLADESLE_TEAMS").any
 
     def batch = teams.?($(() => new G(factions.take(scala.util.Random.nextBoolean().?(4).|(6)), (if (scala.util.Random.nextBoolean()) $[Meta.O](TeamsOption, FourMetropolisesOption) else $[Meta.O](TeamsOption))))).|(
-        $(() => new G(factions.take(3 + scala.util.Random.nextInt(3)), $)))
+        $(() => new G(factions.take(sys.env.get("CYCLADESLE_PLAYERS")./(_.toInt).|(3 + scala.util.Random.nextInt(3))), $)))
 
     def factionName(f : F) = f.name
     def nameWinner(f : F) = f.name

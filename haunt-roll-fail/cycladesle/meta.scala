@@ -48,7 +48,7 @@ object Meta extends MetaGame { mmm =>
             "Team play".hh ~ " (an option in Local Game and Play Online): 4 or 6 colours in teams of two, the 1st and 3rd colours against the 2nd and 4th (with 6: 1st and 4th, 2nd and 5th, 3rd and 6th). Teammates share their GP (10 to start), can't attack each other, may move through each other's areas paying for each area, and build a Metropolis as soon as the team has all four kinds of building. For " ~ "2 players".hh ~ ", pick 4 colours and Team play: each player plays both colours of a team.",
         )),
         ("Starting a game".txt, $[Elem](
-            "Quick Game".hh ~ " starts at once against Easy bots.",
+            "Quick Game".hh ~ " starts at once against Normal bots (Easy bots are in Local Game and Play Online).",
             "Local Game".hh ~ " lets you pick 3 to 6 colours and make each one a person or a bot; people take turns on this device.",
             "Play Online".hh ~ " makes a game with a link for each player, so everyone plays from their own device, whenever they like.",
         )),
@@ -104,11 +104,14 @@ object Meta extends MetaGame { mmm =>
 
     def createGame(factions : $[Faction], options : $[O]) = new Game(factions, options)
 
-    def getBots(f : Faction) = $("Easy")
+    def getBots(f : Faction) = $("Normal", "Easy")
 
-    def getBot(f : Faction, b : String) = new BotXX(f)
+    def getBot(f : Faction, b : String) = b match {
+        case "Easy" => new BotXX(f)
+        case _ => new BotNormal(f)
+    }
 
-    def defaultBot(f : Faction) = "Easy"
+    def defaultBot(f : Faction) = "Normal"
 
     def writeFaction(f : Faction) = f.short
     def parseFaction(s : String) : |[Faction] = factions.%(_.short == s).single
