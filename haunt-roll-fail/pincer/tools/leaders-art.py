@@ -6,7 +6,9 @@
 #
 #   python3 leaders-art.py <folder of the downloaded pictures>
 #
-# Run it again after changing a Leader's or a Lore's text.
+# Run it again after changing a Leader's or a Lore's text. It also makes the Embassy module's cards (<image>-embassy.webp, 2026-12-04):
+# each Leader with its con and court perk (LeadersAndLore.cons and perks), and Peace of Westphalia with its court text; a picture
+# not in the folder is taken from the card already made.
 
 import os, re, sys, random
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
@@ -53,6 +55,16 @@ def cards():
     lores = re.findall(r'case object \w+ extends Lore\(' + ', '.join([q] * 4) + r'\)', s)
     un = lambda t: t.replace('\\"', '"')
     return [tuple(map(un, l)) for l in leaders], [tuple(map(un, l)) for l in lores]
+
+
+def embassy():
+    s = open(os.path.join(HERE, '..', 'leaders.scala'), encoding='utf-8').read()
+    q = r'"((?:[^"\\]|\\.)*)"'
+    block = lambda name: s[s.index('val ' + name + ' = Map'):].split('\n    )')[0]
+    pairs = lambda name: {k: (a, b) for k, a, b in re.findall(r'(\w+) -> \(' + q + ', ' + q + r'\)', block(name))}
+    west = re.search(r'val westphaliaCourt = ' + q, s).group(1)
+    ids = dict(re.findall(r'case object (\w+) extends Leader\(' + q, s))
+    return {ids[k]: v for k, v in pairs('cons').items()}, {ids[k]: v for k, v in pairs('perks').items()}, west
 
 
 def parchment():
@@ -129,6 +141,9 @@ def card(kind, title, subtitle, sections, src, out):
     box = (44, 128, W - 44, 370)
     if src and os.path.exists(src):
         im.paste(picture(src, box), box[:2])
+    elif src and os.path.exists(src.replace('|', '')):
+        # the picture of the card already made
+        im.paste(Image.open(src.replace('|', '')).convert('RGB').crop(box), box[:2])
     else:
         d.rectangle(box, fill=(200, 180, 140))
     d.rectangle(box, outline=(40, 26, 14), width=3)
@@ -145,7 +160,7 @@ def card(kind, title, subtitle, sections, src, out):
 
     # the rules text
     parts = [(t, 'arno-pro-smbd-caption.woff') for t in sections]
-    blocks, size = fit_text(d, parts, W - 90, H - 40 - y, range(25, 12, -1))
+    blocks, size = fit_text(d, parts, W - 90, H - 40 - y, range(25, 10, -1))
     for ls, f in blocks:
         for line in ls:
             d.text((W // 2, y), line, font=f, fill=INK, anchor='ma')
@@ -161,11 +176,29 @@ def main():
     pics = sys.argv[1] if len(sys.argv) > 1 else '.'
     leaders, lores = cards()
     for name, image, who, start, title, text in leaders:
+        if not os.path.exists(os.path.join(pics, image + '.jpg')):
+            continue
         card('LEADER', name, who[0].upper() + who[1:], ['Start: ' + start, title + '. ' + text],
             os.path.join(pics, image + '.jpg'), os.path.join(OUT, 'leader', image + '.webp'))
     for name, image, history, text in lores:
+        if not os.path.exists(os.path.join(pics, image + '.jpg')):
+            continue
         card('LORE', name, history[0].upper() + history[1:], [text],
             os.path.join(pics, image + '.jpg'), os.path.join(OUT, 'lore', image + '.webp'))
+    cons, perks, west = embassy()
+    for name, image, who, start, title, text in leaders:
+        con = cons[name]
+        parts = ['Start: ' + start, title + '. ' + text, 'But: ' + con[0] + '. ' + con[1]]
+        if name in perks:
+            parts.append('At court: ' + perks[name][0] + '. ' + perks[name][1])
+        pic = os.path.join(pics, image + '.jpg')
+        card('LEADER', name, who[0].upper() + who[1:], parts,
+            pic if os.path.exists(pic) else '|' + os.path.join(OUT, 'leader', image + '.webp'), os.path.join(OUT, 'leader', image + '-embassy.webp'))
+    for name, image, history, text in lores:
+        if image == 'westphalia':
+            pic = os.path.join(pics, image + '.jpg')
+            card('LORE', name, history[0].upper() + history[1:], [west],
+                pic if os.path.exists(pic) else '|' + os.path.join(OUT, 'lore', image + '.webp'), os.path.join(OUT, 'lore', image + '-embassy.webp'))
 
 
 if __name__ == '__main__':

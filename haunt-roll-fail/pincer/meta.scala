@@ -27,7 +27,7 @@ object Meta extends MetaGame { mmm =>
 
     val minPlayers = 2
 
-    val options = $[O]() ++ RankingOption.all ++ $(LeadersAndLoreOption) ++ hiddenOptions
+    val options = $[O]() ++ RankingOption.all ++ $(LeadersAndLoreOption, CourtOption) ++ hiddenOptions
 
     // ranked or unranked, offered only online (online.scala); games made before it have neither
     override def defaultsFor(n : Int, l : $[F]) = $(RankedGame)
@@ -50,10 +50,10 @@ object Meta extends MetaGame { mmm =>
     override def jests(g : G) = Jests.report(g, f => turnSeat(g, f))
 
     // the Tutorial's practice game (tutorial.scala)
-    override def hiddenOptions = $[O](SealsByPlayers, TutorialOption)
+    override def hiddenOptions = $[O](SealsByPlayers, EmbassyRework, TutorialOption)
 
     // every new game needs 7, 6 or 5 seals by player count (2026-12-02); older ones keep 8
-    override def mandatoryFor(n : Int, l : $[F]) = $[O](SealsByPlayers)
+    override def mandatoryFor(n : Int, l : $[F]) = $[O](SealsByPlayers, EmbassyRework)
 
     // The main menu's "Tutorial" (tutorial.scala; 2026-11-27): lessons on the rules as played here and on the site, then a practice game
     // as Red against the Green Easy bot with a tip for every choice
@@ -164,7 +164,7 @@ object Meta extends MetaGame { mmm =>
     $) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "piece", "piece:", "webp")(
         Faction.all./~(f =>
-            $("colony", "fort", "port", "musketeer", "cavalry", "cannon", "frigate")./(n => ImageAsset(n + "-" + f.id)) ++
+            $("colony", "fort", "port", "musketeer", "cavalry", "cannon", "frigate", "ambassador")./(n => ImageAsset(n + "-" + f.id)) ++
             $("musketeer", "cavalry", "cannon", "frigate")./(n => ImageAsset(n + "-" + f.id + "-damaged")) ++
             $("road", "bridge")./~(n => $("e", "ne", "se")./(d => ImageAsset(n + "-" + f.id + "-" + d)))
         )
@@ -173,13 +173,16 @@ object Meta extends MetaGame { mmm =>
         (Resource.all./(_.image) ++ Maneuver.all./(_.image) :+ "card-back" :+ "reference")./(ImageAsset(_))
     ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "seal", "seal:", "webp")(
-        Seal.all./(_.image)./(ImageAsset(_))
+        (Seal.all :+ CabinetNoir)./(_.image)./(ImageAsset(_))
     ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(LeadersAndLoreOption), "leader", "leader:", "webp")(
-        LeadersAndLore.leaders./(_.image)./(ImageAsset(_))
+        LeadersAndLore.leaders./~(l => $(l.image, l.image + "-embassy"))./(ImageAsset(_))
     ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(LeadersAndLoreOption), "lore", "lore:", "webp")(
-        LeadersAndLore.lores./(_.image)./(ImageAsset(_))
+        (LeadersAndLore.lores./(_.image) :+ "westphalia-embassy")./(ImageAsset(_))
+    ) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(CourtOption), "court", "court:", "webp")(
+        Court.all./(_.image)./(ImageAsset(_))
     ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "die", "die:", "webp")(
         Resource.all./(_.id)./(ImageAsset(_))

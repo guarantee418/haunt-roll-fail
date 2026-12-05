@@ -174,6 +174,20 @@ class GameEvaluation(val game : Game, val self : Faction) {
             case FortifyAction(_, _, _, _, _) => true |=> 400 -> "fortify"
             case TakeHitAction(_, _, _, _, _) => true |=> 0 -> "take hit"
             case CounterPassAction(_, _) => true |=> 110 -> "pass"
+            // the Embassy module's Court: send ambassadors where a majority is near, secure what is won, use the Intrigues
+            case EnvoyAction(_, c, p) =>
+                val mine = envoysOn(c).count(_.faction == self)
+                val best = envoysOn(c).%(_.faction != self).groupBy(_.faction).values./(_.num).maxOption.|(0)
+                (spoils(p).not && mine <= best && best - mine < 3) |=> (420 + c.charter.??(40)) -> "court"
+                true |=> -100 -> "enough at court"
+            case FreeEnvoyAction(_, c, _, _) => true |=> (300 + c.charter.??(50)) -> "free envoy"
+            case SecureAction(_, c, p) => spoils(p).not |=> (880 + c.charter.??(40)) -> "secure"
+            case HostagePickAction(_, e, c, _) => true |=> (200 + envoysOn(c).count(_.faction == e) * 50) -> "hostages"
+            case RansomAction(_, u) => (u.kind != Ambassador) |=> 400 -> "ransom"
+            case RansomCardAction(_, r, _) => true |=> (100 + needs.count(_ == r) * 30) -> "card"
+            case IntrigueSkipAction(_, _, _) => true |=> 50 -> "skip"
+            case ExchangeDoneAction(_, _) => true |=> 100 -> "done"
+            case MusterDoneAction(_, _) => true |=> 50 -> "done"
             case EndTurnAction(_) => true |=> 110 -> "end turn"
             case _ =>
         }
