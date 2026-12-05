@@ -1,0 +1,4198 @@
+[
+ {
+  "id": "OATH-009-NF",
+  "name": "Alchemist",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "text": "**Action**: Gain `symbol:favor` `symbol:favor` `symbol:favor` `symbol:favor` from any favor bank or banks.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Alchemist%20(NF).webp"
+ },
+ {
+  "id": "OATH-031",
+  "name": "Fire Talkers",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "battlePlan": true,
+  "text": "±3 `symbol:dicer` if you hold the Darkest Secret.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Fire%20Talkers.webp"
+ },
+ {
+  "id": "OATH-032-NF",
+  "name": "Magician's Code",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "action": "Recover",
+  "text": "If you're challenging the Darkest Secret, gain `symbol:secret` `symbol:secret` and place them on the banner along with any other `symbol:secret` you're placing _(even none)_.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Magician's%20Code%20(NF).webp"
+ },
+ {
+  "id": "OATH-033",
+  "name": "Spirit Snare",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "text": "**Action**: Take `symbol:favor` from any one favor bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Spirit%20Snare.webp"
+ },
+ {
+  "id": "OATH-034",
+  "name": "Wizard School",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "text": "**Action**: Gain `symbol:secret`, then end your Act Phase.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Wizard%20School.webp"
+ },
+ {
+  "id": "OATH-035",
+  "name": "Dazzle",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "text": "**When Played**, discard all `symbol:suit-hearth` and `symbol:suit-order` cards at sites in your region.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Dazzle.webp"
+ },
+ {
+  "id": "OATH-036",
+  "name": "Acting Troupe",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "action": "Trade",
+  "text": "Act as if the Acting Troupe is a `symbol:suit-beast` or `symbol:suit-order` card instead.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Acting%20Troupe.webp"
+ },
+ {
+  "id": "OATH-037",
+  "name": "Taming Charm",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "text": "**Action**: Discard a `symbol:suit-beast` or `symbol:suit-nomad` card at your site to gain `symbol:favor` `symbol:favor` from the matching favor bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Taming%20Charm.webp"
+ },
+ {
+  "id": "OATH-038-NF",
+  "name": "Inquisitor",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "text": "**Action**: Guess the name of a facedown Vision _(even the Conspiracy)_ held by a player whose pawn is at your site. If you are correct, discard it.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Inquisitor%20(NF).webp"
+ },
+ {
+  "id": "OATH-055",
+  "name": "Secret Signal",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "action": "Trade",
+  "text": "If you gain only one `symbol:favor`, gain one more `symbol:favor`.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Secret%20Signal.webp"
+ },
+ {
+  "id": "OATH-056",
+  "name": "Augury",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "action": "Search",
+  "text": "Draw one more card. _(Stop after a Vision as normal.)_",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Augury.webp"
+ },
+ {
+  "id": "OATH-057",
+  "name": "Rusting Ray",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "battlePlan": true,
+  "text": "If you hold the Darkest Secret, **ignore** all your enemy's rolls of hollow swords `symbol:swordh`.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Rusting%20Ray.webp"
+ },
+ {
+  "id": "OATH-058-NF",
+  "name": "Quick Exit",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "text": "**Action**: Place an enemy pawn at your site onto any other site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Quick%20Exit%20(NF).webp"
+ },
+ {
+  "id": "OATH-059",
+  "name": "Billowing Fog",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "battlePlan": true,
+  "text": "If you're defeated, kill no warbands in your force. **Ignore** powers that kill all of your force.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Billowing%20Fog.webp"
+ },
+ {
+  "id": "OATH-060",
+  "name": "Kindred Warriors",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "battlePlan": true,
+  "text": "Ignore all skulls `symbol:skull` you roll. ±X `symbol:dicer` up to the number of other suits you rule.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Kindred%20Warriors.webp"
+ },
+ {
+  "id": "OATH-061",
+  "name": "Terror Spells",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "text": "**Action**: Kill any two warbands in your region _(at sites or on boards, even yours)_ if you hold the Darkest Secret.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Terror%20Spells.webp"
+ },
+ {
+  "id": "OATH-062",
+  "name": "Blood Pact",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "text": "**Action**: Sacrifice an even number of warbands on your board. For every two you sacrifice, gain `symbol:secret`.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Blood%20Pact.webp"
+ },
+ {
+  "id": "OATH-063",
+  "name": "Revelation",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "text": "**When Played**, each player, following turn order, may burn any number of `symbol:favor` to gain an equal number of `symbol:secret`.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Revelation.webp"
+ },
+ {
+  "id": "OATH-064",
+  "name": "Observatory",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "action": "Search",
+  "text": "While your pawn is here, you may draw from any one discard pile.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Observatory.webp"
+ },
+ {
+  "id": "OATH-065",
+  "name": "Plague Engines",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "text": "**Action**: Each player _(even you)_ places one `symbol:favor` per site they rule into the `symbol:suit-arcane` bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Plague%20Engines.webp"
+ },
+ {
+  "id": "OATH-066",
+  "name": "Gleaming Armor",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "action": "Campaign",
+  "text": "Your enemy's battle plans have an added cost of `symbol:secret`.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Gleaming%20Armor.webp"
+ },
+ {
+  "id": "OATH-067-NF",
+  "name": "Bewitch",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "text": "**When Played**, if you're an Exile and have the most `symbol:secret` _(even on cards)_, you may take a random relic from the Reliquary and become a Citizen. _Follow the steps in the rules and end your Act Phase._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Bewitch%20(NF).webp"
+ },
+ {
+  "id": "OATH-068",
+  "name": "Jinx",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "text": "If you rule Jinx, after you roll `symbol:dicer` or `symbol:diceb` for any reason, you may use this power to reroll all those dice once. _(This is not a battle plan!)_",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Jinx.webp"
+ },
+ {
+  "id": "OATH-069",
+  "name": "Tutor",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "text": "**Action**: Gain `symbol:secret`",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Tutor.webp"
+ },
+ {
+  "id": "OATH-070",
+  "name": "Dream Thief",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "text": "**Action**: Swap any two facedown advisers.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Dream%20Thief.webp"
+ },
+ {
+  "id": "OATH-071",
+  "name": "Cracking Ground",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "battlePlan": true,
+  "text": "± `symbol:dicer` per site targeted.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Cracking%20Ground.webp"
+ },
+ {
+  "id": "OATH-072",
+  "name": "Sealing Ward",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "action": "Campaign",
+  "text": "Your relics add one more `symbol:diceb` when targeted.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Sealing%20Ward.webp"
+ },
+ {
+  "id": "OATH-073",
+  "name": "Initiation Rite",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "action": "Muster",
+  "text": "To muster, you **must** place `symbol:secret` instead of `symbol:favor`.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Initiation%20Rite.webp"
+ },
+ {
+  "id": "OATH-074-NF",
+  "name": "Vow of Silence",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "text": "You **cannot** challenge the Darkest Secret. Whenever an enemy burns `symbol:secretb`, you take those secrets.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Vow%20of%20Silence%20(NF).webp"
+ },
+ {
+  "id": "OATH-075-NF",
+  "name": "Forgotten Vault",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "action": "Campaign",
+  "text": "Enemies of Forgotten Vault's ruler **cannot** target relics held by its ruler. If ruled by Empire, all Imperials have this power.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Forgotten%20Vault%20(NF).webp"
+ },
+ {
+  "id": "OATH-076",
+  "name": "Map Library",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "action": "Trade",
+  "text": "While your pawn is at this site, you may trade with a card at any site in your region.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Map%20Library.webp"
+ },
+ {
+  "id": "OATH-077",
+  "name": "Witch's Bargain",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "text": "**Action**: Give `symbol:secret` to a player whose pawn is at your site to take `symbol:favor` `symbol:favor` from them, or give `symbol:favor` `symbol:favor` for `symbol:secret`, any number of times.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Witch's%20Bargain.webp"
+ },
+ {
+  "id": "OATH-078",
+  "name": "Master of Disguise",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "action": "Trade",
+  "text": "Act as if you had another player's advisers instead. _(You can't use your other advisers.)_",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Master%20of%20Disguise.webp"
+ },
+ {
+  "id": "OATH-011",
+  "name": "Errand Boy",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "action": "Search",
+  "text": "You may draw from a discard pile in a different region instead of yours.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Errand%20Boy.webp"
+ },
+ {
+  "id": "OATH-039",
+  "name": "Wolves",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "text": "**Action**: Kill one warband _(even yours)_ on any one board.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Wolves.webp"
+ },
+ {
+  "id": "OATH-040",
+  "name": "Animal Playmates",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "action": "Muster",
+  "text": "Spend no Supply if you're mustering on a `symbol:suit-beast` card.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Animal%20Playmates.webp"
+ },
+ {
+  "id": "OATH-041",
+  "name": "True Names",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "action": "Campaign",
+  "text": "Your enemy **cannot** use battle plans that match any of your advisers against you.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/True%20Names.webp"
+ },
+ {
+  "id": "OATH-042",
+  "name": "The Old Oak",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "action": "Trade",
+  "text": "If trading with The Old Oak for `symbol:secret`, gain one more `symbol:secret` if you have any `symbol:suit-beast` advisers.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/The%20Old%20Oak.webp"
+ },
+ {
+  "id": "OATH-043",
+  "name": "Forest Paths",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "action": "Travel",
+  "text": "Spend no Supply and ignore the powers of sites if you're traveling to a site with a `symbol:suit-beast` card.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Forest%20Paths.webp"
+ },
+ {
+  "id": "OATH-044-NF",
+  "name": "Long-Lost Heir",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "text": "**When Played**, if you're an Exile, you may become a Citizen. _Follow the steps in the rules and end your Act Phase._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Long-Lost%20Heir%20(NF).webp"
+ },
+ {
+  "id": "OATH-045",
+  "name": "Rangers",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "battlePlan": true,
+  "text": "Ignore all skulls `symbol:skull` you roll. +2 `symbol:dicer` if the defense pool has 4+ `symbol:diceb`.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Rangers.webp"
+ },
+ {
+  "id": "OATH-046",
+  "name": "Roving Terror",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "text": "**Action**: Discard a denizen card at any other site and move this card there.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Roving%20Terror.webp"
+ },
+ {
+  "id": "OATH-175",
+  "name": "Nature Worship",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "battlePlan": true,
+  "text": "± `symbol:dicer` per `symbol:suit-beast` adviser you have.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Nature%20Worship.webp"
+ },
+ {
+  "id": "OATH-176",
+  "name": "Birdsong",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "action": "Trade",
+  "text": "Spend no Supply if you're trading with a `symbol:suit-beast` or `symbol:suit-nomad` card.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Birdsong.webp"
+ },
+ {
+  "id": "OATH-177",
+  "name": "Small Friends",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "action": "Trade",
+  "text": "Act as if your pawn is at any site with a `symbol:suit-beast` card. _(You may use Trade modifiers there.)_",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Small%20Friends.webp"
+ },
+ {
+  "id": "OATH-178",
+  "name": "Grasping Vines",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "action": "Travel",
+  "text": "Enemies traveling from any site ruled by Grasping Vines' ruler **must** kill one warband on their board if able.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Grasping%20Vines.webp"
+ },
+ {
+  "id": "OATH-179",
+  "name": "Threatening Roar",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "text": "**When Played**, discard all `symbol:suit-nomad` and `symbol:suit-beast` cards at sites in your region.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Threatening%20Roar.webp"
+ },
+ {
+  "id": "OATH-180",
+  "name": "Fae Merchant",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "text": "**Action**: Draw a relic and take it. Put any relic you hold except the Grand Scepter on the bottom of the relic deck.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Fae%20Merchant.webp"
+ },
+ {
+  "id": "OATH-181",
+  "name": "Second Chance",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "text": "**Action**: Kill one warband on the board of a player who has an `symbol:suit-order` or `symbol:suit-discord` adviser to gain one warband.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Second%20Chance.webp"
+ },
+ {
+  "id": "OATH-182",
+  "name": "Pied Piper",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "text": "This card ignores the adviser limit. **Action**: Move this card to any other player's advisers. Take `symbol:favor` `symbol:favor` from them.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Pied%20Piper.webp"
+ },
+ {
+  "id": "OATH-183",
+  "name": "Mushrooms",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "action": "Search",
+  "text": "Spend no Supply, but draw only one card _(not three)_ from the bottom of your region's discard pile.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Mushrooms.webp"
+ },
+ {
+  "id": "OATH-184",
+  "name": "Insect Swarm",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "action": "Campaign",
+  "text": "Your enemy's battle plans each have an added cost of `symbol:favorb`.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Insect%20Swarm.webp"
+ },
+ {
+  "id": "OATH-185-NF",
+  "name": "Vow of Union",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "action": "Campaign",
+  "text": "At the start of **any** campaign, you may move any number of warbands from sites you rule in your region to your board or vice versa. You may only have `symbol:suit-beast` advisers—bury other advisers you have or would gain.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Vow%20of%20Union%20(NF).webp"
+ },
+ {
+  "id": "OATH-186-NF",
+  "name": "Giant Python",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "text": "**Action**: If you hold the Darkest Secret, move Giant Python to another site, and you may discard a denizen there first. Other cards at this site **cannot** be used for non-persistent powers or placing `symbol:favor`/`symbol:secret`.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Giant%20Python%20(NF).webp"
+ },
+ {
+  "id": "OATH-187",
+  "name": "War Tortoise",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "battlePlan": true,
+  "text": "**Ignore** all attack or defense added by your enemy's rolls of `symbol:sword` `symbol:sword` `symbol:skull` or `symbol:shield` `symbol:shield`. _(Any `symbol:skull` they roll still kill their warbands.)_",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/War%20Tortoise.webp"
+ },
+ {
+  "id": "OATH-188",
+  "name": "New Growth",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "action": "Search",
+  "text": "You may play `symbol:suit-beast` and `symbol:suit-hearth` cards to any site _(that has space)_.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/New%20Growth.webp"
+ },
+ {
+  "id": "OATH-189",
+  "name": "Wild Cry",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "action": "Search",
+  "text": "If you play a `symbol:suit-beast` card, gain 1 Supply and 2 warbands.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Wild%20Cry.webp"
+ },
+ {
+  "id": "OATH-190",
+  "name": "Animal Host",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "text": "**When Played**, gain warbands equal to the total number of `symbol:suit-beast` cards _(including Animal Host)_ at any sites _(regardless of rule)_.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Animal%20Host.webp"
+ },
+ {
+  "id": "OATH-191",
+  "name": "Memory of Nature",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "text": "**Action**: Move a total of X `symbol:favor` from any favor banks to the `symbol:suit-beast` bank. X is the number of `symbol:suit-beast` cards on the map.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Memory%20of%20Nature.webp"
+ },
+ {
+  "id": "OATH-192",
+  "name": "Marsh Spirit",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "action": "Campaign",
+  "text": "Players who target this site **cannot** use battle plans.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Marsh%20Spirit.webp"
+ },
+ {
+  "id": "OATH-193",
+  "name": "Vow of Poverty",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "text": "You **cannot** gain `symbol:favor` from Trade. **Rest**: If you have no `symbol:favor`, take `symbol:favor` `symbol:favor` from any one favor bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Vow%20of%20Poverty.webp"
+ },
+ {
+  "id": "OATH-194-NF",
+  "name": "Forest Council",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "text": "Enemies of Forest Council's ruler **cannot** place `symbol:favor`/`symbol:secret` on `symbol:suit-beast` cards or use their non-persistent powers.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Forest%20Council%20(NF).webp"
+ },
+ {
+  "id": "OATH-195",
+  "name": "Walled Garden",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "battlePlan": true,
+  "text": "± `symbol:diceb` per `symbol:suit-beast` at any sites if this site is targeted.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Walled%20Garden.webp"
+ },
+ {
+  "id": "OATH-196",
+  "name": "Vow of Beastkin",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "action": "Muster",
+  "text": "You **must** muster on a card that matching any of your advisers, but you gain one more warband.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Vow%20of%20Beastkin.webp"
+ },
+ {
+  "id": "OATH-197-NF",
+  "name": "Bracken",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "action": "Search",
+  "text": "You may put all of the cards you discard on the top or bottom of any one discard pile _(even your region's)_.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Bracken%20(NF).webp"
+ },
+ {
+  "id": "OATH-198",
+  "name": "Wild Allies",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "text": "**Action**: Campaign at any site with a `symbol:suit-beast` card. Act as if your pawn is there. Spend no Supply and add your warbands there to your force.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Wild%20Allies.webp"
+ },
+ {
+  "id": "OATH-012",
+  "name": "Mercenaries",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "battlePlan": true,
+  "text": "±3 `symbol:dicer` If you're defeated while using this power, discard Mercenaries.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Mercenaries.webp"
+ },
+ {
+  "id": "OATH-015",
+  "name": "A Small Favor",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "text": "**When Played**, Gain four warbands.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/A%20Small%20Favor.webp"
+ },
+ {
+  "id": "OATH-016",
+  "name": "Second Wind",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "battlePlan": true,
+  "text": "After you're victorious, you may travel and then may campaign, spending no Supply for either.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Second%20Wind.webp"
+ },
+ {
+  "id": "OATH-017",
+  "name": "Sleight of Hand",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "text": "**Action**: Take `symbol:secret` from a player whose pawn is at your site. You cannot take their last `symbol:secret`.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Sleight%20of%20Hand.webp"
+ },
+ {
+  "id": "OATH-018",
+  "name": "Key to the City",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "text": "**When Played**, if the ruler's pawn is not at this site, kill any warbands at this site, then gain a warband and place it here.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Key%20to%20the%20City.webp"
+ },
+ {
+  "id": "OATH-019",
+  "name": "Scryer",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "text": "**Action**: Peek at any one discard pile.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Scryer.webp"
+ },
+ {
+  "id": "OATH-020-NF",
+  "name": "Disgraced Captain",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "battlePlan": true,
+  "text": "+4 `symbol:dicer` if the defender rules an `symbol:suit-order` card _(even an adviser)_.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Disgraced%20Captain%20(NF).webp"
+ },
+ {
+  "id": "OATH-021",
+  "name": "Naysayers",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "text": "**Rest**: If any Exile is the Oathkeeper or Usurper, take `symbol:favor` from the Chancellor.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Naysayers.webp"
+ },
+ {
+  "id": "OATH-022-NF",
+  "name": "Book Burning",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "battlePlan": true,
+  "text": "If you're victorious in a raid, burn all `symbol:secret` on the defender's board except their last `symbol:secret`.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Book%20Burning%20(NF).webp"
+ },
+ {
+  "id": "OATH-079",
+  "name": "Charlatan",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "text": "**When Played**, burn all `symbol:secret` but one from the Darkest Secret.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Charlatan.webp"
+ },
+ {
+  "id": "OATH-080",
+  "name": "Assassin",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "text": "You can only have two advisers. **Action**: Discard a faceup adviser of a player whose pawn is at your site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Assassin.webp"
+ },
+ {
+  "id": "OATH-081",
+  "name": "Downtrodden",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "action": "Muster",
+  "text": "Gain two more warbands if mustering on a card whose favor bank has the least `symbol:favor` _(not tied)_.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Downtrodden.webp"
+ },
+ {
+  "id": "OATH-082",
+  "name": "Blackmail",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "text": "**When Played**, choose a relic held by a player whose pawn is at your site. You take the relic unless they give you `symbol:favor` `symbol:favor` `symbol:favor`.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Blackmail.webp"
+ },
+ {
+  "id": "OATH-083",
+  "name": "Cracked Sage",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "battlePlan": true,
+  "text": "±4 `symbol:dicer` if your enemy has an `symbol:suit-arcane` adviser.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Cracked%20Sage.webp"
+ },
+ {
+  "id": "OATH-084",
+  "name": "Dissent",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "text": "**When Played**, each player, except the holder of the People's Favor, places one `symbol:favor` on this card for each suit of card they rule.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Dissent.webp"
+ },
+ {
+  "id": "OATH-085",
+  "name": "False Prophet",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "text": "**When Played**, if you're an Exile, gain one warband and put it on any revealed Vision. You now also have it revealed. If it is ever discarded, kill the warband and play or discard the Vision as if you had searched.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/False%20Prophet.webp"
+ },
+ {
+  "id": "OATH-086-NF",
+  "name": "Vow of Division",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "text": "You **cannot** take the Challenge action. Whenever an enemy burns `symbol:favorb`, you take that favor unless it was burned by a raid targeting you.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Vow%20of%20Division%20(NF).webp"
+ },
+ {
+  "id": "OATH-087",
+  "name": "Zealots",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "battlePlan": true,
+  "text": "If the defending force is larger than your force, each warband you sacrifice will add three _(not one)_ to your attack.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Zealots.webp"
+ },
+ {
+  "id": "OATH-088-NF",
+  "name": "Royal Ambitions",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "text": "**When Played**, if you're an Exile and rule the most sites, you may take a random relic from the Reliquary and become a Citizen. _Follow the steps in the rules and end your Act Phase._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Royal%20Ambitions%20(NF).webp"
+ },
+ {
+  "id": "OATH-089-NF",
+  "name": "Salt the Earth",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "battlePlan": true,
+  "text": "If you're victorious in a conquest, bury all denizens at one site you targeted.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Salt%20the%20Earth%20(NF).webp"
+ },
+ {
+  "id": "OATH-090",
+  "name": "Beast Tamer",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "action": "Campaign",
+  "text": "Enemies cannot use `symbol:suit-beast` or `symbol:suit-nomad` battle plans against you.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Beast%20Tamer.webp"
+ },
+ {
+  "id": "OATH-091-NF",
+  "name": "Riots",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "text": "**When Played**, discard all denizens at sites in this region. Burn the same number of `symbol:favor` from the People's Favor.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Riots%20(NF).webp"
+ },
+ {
+  "id": "OATH-092",
+  "name": "Silver Tongue",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "text": "You can only have two advisers. **Rest**: Take `symbol:favor` from a favor bank matching a card at your site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Silver%20Tongue.webp"
+ },
+ {
+  "id": "OATH-093",
+  "name": "Gambling Hall",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "text": "**Action**: Roll 4 `symbol:diceb` and take X `symbol:favor` equal to the total `symbol:shield` result from any one favor bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Gambling%20Hall.webp"
+ },
+ {
+  "id": "OATH-095-NF",
+  "name": "Relic Thief",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "text": "**Action**: Choose a faceup relic held by a player whose pawn is at your site. Roll `symbol:diceb` equal to its defense (min 1). If you roll no `symbol:shield`, take it.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Relic%20Thief%20(NF).webp"
+ },
+ {
+  "id": "OATH-096",
+  "name": "Enchantress",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "text": "**Action**: Swap this card with any faceup adviser.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Enchantress.webp"
+ },
+ {
+  "id": "OATH-097",
+  "name": "Insomnia",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "text": "You can only have two advisers. **Rest**: Gain `symbol:secret`.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Insomnia.webp"
+ },
+ {
+  "id": "OATH-098",
+  "name": "Sneak Attack",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "action": "Campaign",
+  "text": "After another player's campaign, you may campaign, spending no Supply, if you declare them as the defender.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Sneak%20Attack.webp"
+ },
+ {
+  "id": "OATH-099-NF",
+  "name": "Gossip",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "action": "Search",
+  "text": "After an enemy plays an adviser facedown _(including a Vision)_, gain `symbol:favor` from the `symbol:suit-discord` bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Gossip%20(NF).webp"
+ },
+ {
+  "id": "OATH-100-NF",
+  "name": "Bandit Chief",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "text": "**When Played**, kill one warband at each site not ruled by the bandits.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Bandit%20Chief%20(NF).webp"
+ },
+ {
+  "id": "OATH-101",
+  "name": "Chaos Cult",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "text": "After another player takes the Oathkeeper title, you take `symbol:favor` from them.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Chaos%20Cult.webp"
+ },
+ {
+  "id": "OATH-102-NF",
+  "name": "Defame",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "action": "Trade",
+  "text": "After trading with a `symbol:suit-discord` card, burn `symbol:favorb` from any player board.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Defame%20(NF).webp"
+ },
+ {
+  "id": "OATH-013-NF",
+  "name": "Tinker's Fair",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "text": "**Action**: Draw a relic from the relic deck.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Tinker's%20Fair%20(NF).webp"
+ },
+ {
+  "id": "OATH-047",
+  "name": "Wayside Inn",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "text": "**Action**: Gain 2 Supply.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Wayside%20Inn.webp"
+ },
+ {
+  "id": "OATH-048",
+  "name": "Extra Provisions",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "battlePlan": true,
+  "text": "+2 `symbol:diceb`",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Extra%20Provisions.webp"
+ },
+ {
+  "id": "OATH-049-NF",
+  "name": "Memory of Home",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "text": "**Action**: Move all `symbol:favor` from any one favor bank to the `symbol:suit-hearth` bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Memory%20of%20Home%20(NF).webp"
+ },
+ {
+  "id": "OATH-050",
+  "name": "Welcoming Party",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "action": "Search",
+  "text": "If you play a denizen card that was not a facedown adviser, gain `symbol:favor` from the `symbol:suit-hearth` bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Welcoming%20Party.webp"
+ },
+ {
+  "id": "OATH-051",
+  "name": "Traveling Doctor",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "battlePlan": true,
+  "text": "If you're defeated, kill no warbands in your force and discard Traveling Doctor. **Ignore** powers that kill all of your force.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Traveling%20Doctor.webp"
+ },
+ {
+  "id": "OATH-052",
+  "name": "Storyteller",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "text": "**Action**: Place `symbol:secret` from the shared bank on the Darkest Secret.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Storyteller.webp"
+ },
+ {
+  "id": "OATH-053",
+  "name": "Armed Mob",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "text": "**Action**: Discard a faceup adviser from a player who holds the Darkest Secret but not the People's Favor.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Armed%20Mob.webp"
+ },
+ {
+  "id": "OATH-054",
+  "name": "Tavern Songs",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "text": "**Action**: Peek at the top three cards of your region's discard pile.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Tavern%20Songs.webp"
+ },
+ {
+  "id": "OATH-127",
+  "name": "Homesteaders",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "text": "**Action**: Move one of your faceup advisers to your site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Homesteaders.webp"
+ },
+ {
+  "id": "OATH-128",
+  "name": "Crop Rotation",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "action": "Search",
+  "text": "If playing to a site, you may discard a denizen there first.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Crop%20Rotation.webp"
+ },
+ {
+  "id": "OATH-129-NF",
+  "name": "A Round of Ale",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "text": "**When Played**, return all `symbol:favor` and `symbol:secret`, and flip your `symbol:secret`, as in the Rest Phase.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/A%20Round%20of%20Ale%20(NF).webp"
+ },
+ {
+  "id": "OATH-130",
+  "name": "Land Warden",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "action": "Search",
+  "text": "You may play two cards you draw _(instead of one)_ if you play at least one card to a site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Land%20Warden.webp"
+ },
+ {
+  "id": "OATH-131",
+  "name": "Charming Friend",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "text": "**Action**: Take `symbol:favor` from a player whose pawn is at your site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Charming%20Friend.webp"
+ },
+ {
+  "id": "OATH-132",
+  "name": "Village Constable",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "battlePlan": true,
+  "text": "±2 `symbol:dicer` unless your enemy has the People's Favor.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Village%20Constable.webp"
+ },
+ {
+  "id": "OATH-133",
+  "name": "Family Heirloom",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "text": "**When Played**, draw a relic. Take it or put it on the bottom of the relic deck.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Family%20Heirloom.webp"
+ },
+ {
+  "id": "OATH-134",
+  "name": "News from Afar",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "action": "Search",
+  "text": "Spend no Supply.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/News%20from%20Afar.webp"
+ },
+ {
+  "id": "OATH-135",
+  "name": "Levelers",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "text": "**Action**: Move `symbol:favor` `symbol:favor` from the favor bank from the most `symbol:favor` to that with the least `symbol:favor`. You decide ties.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Levelers.webp"
+ },
+ {
+  "id": "OATH-136",
+  "name": "Fabled Feast",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "text": "**When Played**, take X `symbol:favor` equal to the number of `symbol:suit-hearth` cards you rule _(including Fabled Feast)_ from any one favor bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Fabled%20Feast.webp"
+ },
+ {
+  "id": "OATH-137",
+  "name": "The Great Levy",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "battlePlan": true,
+  "text": "±3 `symbol:dicer` and **ignore** all skulls `symbol:skull` you roll, unless your enemy has the People's Favor.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/The%20Great%20Levy.webp"
+ },
+ {
+  "id": "OATH-138",
+  "name": "Hearts and Minds",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "battlePlan": true,
+  "text": "As defender, you're victorious now. At end, discard Hearts and Minds unless you hold the People's Favor.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Hearts%20and%20Minds.webp"
+ },
+ {
+  "id": "OATH-139-NF",
+  "name": "Relic Breaker",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "text": "**Action**: Bury a relic you hold to gain `symbol:secret`.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Relic%20Breaker%20(NF).webp"
+ },
+ {
+  "id": "OATH-140",
+  "name": "Book Binders",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "action": "Search",
+  "text": "After another player plays a Vision faceup, you gain `symbol:favor` `symbol:favor` from any one favor bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Book%20Binders.webp"
+ },
+ {
+  "id": "OATH-141-NF",
+  "name": "Ballot Box",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "text": "**Action**: If you have an adviser matching a card at this site, replace all warbands on this site with your warbands. Remove any that can't be replaced.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Ballot%20Box%20(NF).webp"
+ },
+ {
+  "id": "OATH-142",
+  "name": "Saddle Makers",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "action": "Search",
+  "text": "After another player plays a `symbol:suit-nomad` or `symbol:suit-order` card, you gain `symbol:favor` `symbol:favor` from the matching favor bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Saddle%20Makers.webp"
+ },
+ {
+  "id": "OATH-143",
+  "name": "Herald",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "action": "Campaign",
+  "text": "After another player campaigns against a player _(not bandits)_, you gain `symbol:favor` from any favor bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Herald.webp"
+ },
+ {
+  "id": "OATH-144",
+  "name": "Rowdy Pub",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "action": "Muster",
+  "text": "Gain one more warband if mustering from Rowdy Pub.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Rowdy%20Pub.webp"
+ },
+ {
+  "id": "OATH-145",
+  "name": "Vow of Peace",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "action": "Campaign",
+  "text": "You **cannot** campaign. Attackers **cannot** sacrifice warbands to increase their attack against you.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Vow%20of%20Peace.webp"
+ },
+ {
+  "id": "OATH-146-NF",
+  "name": "Deed Writer",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "text": "**When Negotiating**: You may give, receive, and swap sites. Old ruler moves warbands from site to their board, and new ruler moves warbands to site from their board.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Deed%20Writer%20(NF).webp"
+ },
+ {
+  "id": "OATH-147",
+  "name": "Salad Days",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "text": "**When Played**, gain `symbol:favor` `symbol:favor` `symbol:favor`- one each from three different favor banks.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Salad%20Days.webp"
+ },
+ {
+  "id": "OATH-148",
+  "name": "Marriage",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "text": "Marriage counts as two `symbol:suit-hearth` advisers, but only counts as one toward your adviser limit.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Marriage.webp"
+ },
+ {
+  "id": "OATH-149",
+  "name": "Hospital",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "battlePlan": true,
+  "text": "If any of your warbands would be killed, place them on Hospital's site instead if you still rule it.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Hospital.webp"
+ },
+ {
+  "id": "OATH-150",
+  "name": "Awaited Return",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "action": "Trade",
+  "text": "Spend no Supply if you sacrifice one warband from your board.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Awaited%20Return.webp"
+ },
+ {
+  "id": "OATH-014",
+  "name": "Rain Boots",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "battlePlan": true,
+  "text": "Ignore all your enemy's rolls of single shields `symbol:shield`. At end, discard Rain Boots.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Rain%20Boots.webp"
+ },
+ {
+  "id": "OATH-023",
+  "name": "Ancient Binding",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "text": "**Action**: Each player burns all their `symbol:secret` except their last. _(The only `symbol:secret` you keep is the one here.)_",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Ancient%20Binding.webp"
+ },
+ {
+  "id": "OATH-024",
+  "name": "Horse Archers",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "battlePlan": true,
+  "text": "±3 `symbol:dicer` At end, discard Horse Archers.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Horse%20Archers.webp"
+ },
+ {
+  "id": "OATH-025",
+  "name": "Warning Signals",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "battlePlan": true,
+  "text": "Move any warbands to and from your board and any sites you rule _(except the last warband from a site)_. At end, discard Warning Signals.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Warning%20Signals.webp"
+ },
+ {
+  "id": "OATH-026",
+  "name": "Elders",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "text": "**Action**: Gain `symbol:favor`.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Elders.webp"
+ },
+ {
+  "id": "OATH-027",
+  "name": "The Gathering",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "text": "**When Played**, any players in turn order may put their pawn on this site. Then, players with pawns here may negotiate binding exchanges of `symbol:favor`, `symbol:secret`, relics, and advisers.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/The%20Gathering.webp"
+ },
+ {
+  "id": "OATH-028",
+  "name": "Faithful Friend",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "text": "**When Played**, gain 4 Supply.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Faithful%20Friend.webp"
+ },
+ {
+  "id": "OATH-029",
+  "name": "Tents",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "action": "Travel",
+  "text": "Spend no Supply if you're traveling to a site in your region.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Tents.webp"
+ },
+ {
+  "id": "OATH-030",
+  "name": "Great Herd",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "text": "**When Played**, you may swap Great Herd with a `symbol:suit-nomad` card at any site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Great%20Herd.webp"
+ },
+ {
+  "id": "OATH-151",
+  "name": "Convoys",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "text": "**Action**: Take another region's discard pile and put it on top of your region's discard pile _(even if empty)_.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Convoys.webp"
+ },
+ {
+  "id": "OATH-152",
+  "name": "Vow of Kinship",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "text": "Move all of your `symbol:favor` to the `symbol:suit-nomad` bank. Any `symbol:favor` you gain or take is put in the `symbol:suit-nomad` bank. You can use `symbol:favor` in the `symbol:suit-nomad` bank as if it is on your board.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Vow%20of%20Kinship.webp"
+ },
+ {
+  "id": "OATH-153",
+  "name": "Wild Mounts",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "battlePlan": true,
+  "text": "If you would discard any number of `symbol:suit-nomad` battle plans, you may instead discard any one `symbol:suit-beast` you rule.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Wild%20Mounts.webp"
+ },
+ {
+  "id": "OATH-154",
+  "name": "Lancers",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "battlePlan": true,
+  "text": "Double your total attack roll. At end, discard Lancers.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Lancers.webp"
+ },
+ {
+  "id": "OATH-155",
+  "name": "Mountain Giant",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "battlePlan": true,
+  "text": "±1 `symbol:dicer` or ±3. At end, discard.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Mountain%20Giant.webp"
+ },
+ {
+  "id": "OATH-156",
+  "name": "Rival Khan",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "battlePlan": true,
+  "text": "±4 `symbol:dicer` if your enemy has a `symbol:suit-nomad` adviser. At end, discard Rival Khan.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Rival%20Khan.webp"
+ },
+ {
+  "id": "OATH-157",
+  "name": "Lost Tongue",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "text": "Other players **cannot** target or take your relics or banners in any way unless they rule a `symbol:suit-nomad` card.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Lost%20Tongue.webp"
+ },
+ {
+  "id": "OATH-158",
+  "name": "Special Envoy",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "action": "Travel",
+  "text": "Spend no Supply. After traveling, end your Act Phase.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Special%20Envoy.webp"
+ },
+ {
+  "id": "OATH-159",
+  "name": "Resettle",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "text": "**Action**: Move a faceup `symbol:suit-nomad` card from any player's advisers to any site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Resettle.webp"
+ },
+ {
+  "id": "OATH-160",
+  "name": "Oracle",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "text": "**Action**: Draw the Vision closest to the top of the world deck. Play or discard it as if you searched.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Oracle.webp"
+ },
+ {
+  "id": "OATH-161",
+  "name": "Pilgrimage",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "text": "**When Played**, move all denizens at your site to the Dispossessed. Shuffle and draw denizens from the Dispossessed equal to the number you moved. Peek at them and put them on your region's discard pile.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Pilgrimage.webp"
+ },
+ {
+  "id": "OATH-162",
+  "name": "Spell Breaker",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "text": "Enemies of Spell Breaker's ruler **cannot** use powers that cost any `symbol:secret` or `symbol:secretb`.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Spell%20Breaker.webp"
+ },
+ {
+  "id": "OATH-163",
+  "name": "Mounted Patrol",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "battlePlan": true,
+  "text": "The attacker rolls only half the `symbol:dicer` in their attack pool, rounded down. At end, discard Mounted Patrol.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Mounted%20Patrol.webp"
+ },
+ {
+  "id": "OATH-164",
+  "name": "Great Crusade",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "battlePlan": true,
+  "text": "± `symbol:dicer` per `symbol:suit-nomad` card you rule. At end, discard Great Crusade.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Great%20Crusade.webp"
+ },
+ {
+  "id": "OATH-165",
+  "name": "Ancient Bloodline",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "text": "Your enemies act as if denizens and relics at sites you rule are **locked**.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Ancient%20Bloodline.webp"
+ },
+ {
+  "id": "OATH-166-NF",
+  "name": "Ancient Pact",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "text": "**When Played**, if you're an Exile and hold the Darkest Secret, you may take a random relic from the Reliquary and become a Citizen. _Follow the steps in the rules and end your Act Phase._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Ancient%20Pact%20(NF).webp"
+ },
+ {
+  "id": "OATH-167",
+  "name": "Storm Caller",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "battlePlan": true,
+  "text": "+2 `symbol:diceb` At end, discard Storm Caller.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Storm%20Caller.webp"
+ },
+ {
+  "id": "OATH-168-NF",
+  "name": "Family Wagon",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "text": "You have no adviser limit but may only have `symbol:suit-nomad` advisers—bury other advisers you have or would gain.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Family%20Wagon%20(NF).webp"
+ },
+ {
+  "id": "OATH-169",
+  "name": "Way Station",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "action": "Travel",
+  "text": "Spend no Supply if you're traveling to this site and either rule Way Station or choose to give `symbol:favor` to its ruler. _(Give it to Chancellor if Empire, burn it if bandits.)_",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Way%20Station.webp"
+ },
+ {
+  "id": "OATH-170",
+  "name": "Twin Brother",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "text": "**When Played**, you may swap this card with a faceup `symbol:suit-nomad` adviser of another player.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Twin%20Brother.webp"
+ },
+ {
+  "id": "OATH-171",
+  "name": "Hospitality",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "action": "Travel",
+  "text": "After traveling, gain `symbol:favor` from one favor bank that matches both a card at your site and one of your advisers.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Hospitality.webp"
+ },
+ {
+  "id": "OATH-172",
+  "name": "A Fast Steed",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "action": "Travel",
+  "text": "Spend no Supply if you have three or fewer warbands on your board.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/A%20Fast%20Steed.webp"
+ },
+ {
+  "id": "OATH-173-NF",
+  "name": "Relic Worship",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "action": "Recover",
+  "text": "After recovering a relic, gain 2 Supply.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Relic%20Worship%20(NF).webp"
+ },
+ {
+  "id": "OATH-001",
+  "name": "Wrestlers",
+  "kind": "Denizen",
+  "suit": "Order",
+  "battlePlan": true,
+  "text": "+ `symbol:diceb` if you sacrifice one warband in your force.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Wrestlers.webp"
+ },
+ {
+  "id": "OATH-002",
+  "name": "Battle Honors",
+  "kind": "Denizen",
+  "suit": "Order",
+  "battlePlan": true,
+  "text": "If you're victorious, gain `symbol:favor` `symbol:favor` from the `symbol:suit-order` bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Battle%20Honors.webp"
+ },
+ {
+  "id": "OATH-003",
+  "name": "Bear Traps",
+  "kind": "Denizen",
+  "suit": "Order",
+  "battlePlan": true,
+  "text": "- `symbol:dicer` Kill one warband on the attacker's board.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Bear%20Traps.webp"
+ },
+ {
+  "id": "OATH-004",
+  "name": "Longbows",
+  "kind": "Denizen",
+  "suit": "Order",
+  "battlePlan": true,
+  "text": "± `symbol:dicer`",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Longbows.webp"
+ },
+ {
+  "id": "OATH-005-NF",
+  "name": "Keep",
+  "kind": "Denizen",
+  "suit": "Order",
+  "battlePlan": true,
+  "text": "If defeated in a raid, after the attacker takes what they targeted, place your pawn at this site and end the action. _Do not burn favor, move pawn, etc._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Keep%20(NF).webp"
+ },
+ {
+  "id": "OATH-006",
+  "name": "Pressgangs",
+  "kind": "Denizen",
+  "suit": "Order",
+  "action": "Muster",
+  "text": "You can muster on cards that have `symbol:favor` or `symbol:secret` on them.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Pressgangs.webp"
+ },
+ {
+  "id": "OATH-007",
+  "name": "Garrison",
+  "kind": "Denizen",
+  "suit": "Order",
+  "text": "**When Played**, gain one warband per site you rule, and put one warband from your board on each site you rule.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Garrison.webp"
+ },
+ {
+  "id": "OATH-008",
+  "name": "Scouts",
+  "kind": "Denizen",
+  "suit": "Order",
+  "battlePlan": true,
+  "text": "Gain 1 Supply.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Scouts.webp"
+ },
+ {
+  "id": "OATH-010-NF",
+  "name": "Martial Culture",
+  "kind": "Denizen",
+  "suit": "Order",
+  "battlePlan": true,
+  "text": "If you're an Exile and defeat another Exile, you may become a Citizen. _Follow the steps in the rules and end your Act Phase._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Martial%20Culture%20(NF).webp"
+ },
+ {
+  "id": "OATH-103",
+  "name": "Code of Honor",
+  "kind": "Denizen",
+  "suit": "Order",
+  "battlePlan": true,
+  "text": "±2 `symbol:dicer` but you **cannot** use other battle plans.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Code%20of%20Honor.webp"
+ },
+ {
+  "id": "OATH-104",
+  "name": "Outriders",
+  "kind": "Denizen",
+  "suit": "Order",
+  "battlePlan": true,
+  "text": "Ignore all skulls `symbol:skull` you roll.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Outriders.webp"
+ },
+ {
+  "id": "OATH-105",
+  "name": "Messenger",
+  "kind": "Denizen",
+  "suit": "Order",
+  "text": "**Action**: Move any warbands to and from your board and any sites you rule _(except the last warband from a site)_.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Messenger.webp"
+ },
+ {
+  "id": "OATH-106",
+  "name": "Field Promotion",
+  "kind": "Denizen",
+  "suit": "Order",
+  "battlePlan": true,
+  "text": "If you're victorious, gain three warbands.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Field%20Promotion.webp"
+ },
+ {
+  "id": "OATH-107",
+  "name": "Palanquin",
+  "kind": "Denizen",
+  "suit": "Order",
+  "text": "**Action**: Choose a player whose pawn is at your site. Put your pawn on a site that they can travel to. Make them travel to that site, spending no Supply.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Palanquin.webp"
+ },
+ {
+  "id": "OATH-108",
+  "name": "Shield Wall",
+  "kind": "Denizen",
+  "suit": "Order",
+  "battlePlan": true,
+  "text": "+2 `symbol:diceb` If you're defeated, **kill** all of your force.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Shield%20Wall.webp"
+ },
+ {
+  "id": "OATH-109",
+  "name": "Military Parade",
+  "kind": "Denizen",
+  "suit": "Order",
+  "battlePlan": true,
+  "text": "If you're victorious, gain `symbol:favor` from the favor banks matching each adviser of your enemy _(including Imperial Allies)_.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Military%20Parade.webp"
+ },
+ {
+  "id": "OATH-111",
+  "name": "Tyrant",
+  "kind": "Denizen",
+  "suit": "Order",
+  "action": "Travel",
+  "text": "You **must** kill a warband _(even your own)_ at the site you travel to, if able.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Tyrant.webp"
+ },
+ {
+  "id": "OATH-112",
+  "name": "Forced Labor",
+  "kind": "Denizen",
+  "suit": "Order",
+  "action": "Search",
+  "text": "Enemies **cannot** search if their pawn is at any site ruled by Forced Labor's ruler unless they give `symbol:favor` to its ruler. _(Give it to Chancellor if Empire, burn it if bandits.)_",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Forced%20Labor.webp"
+ },
+ {
+  "id": "OATH-113",
+  "name": "Secret Police",
+  "kind": "Denizen",
+  "suit": "Order",
+  "text": "Enemies **cannot** play Visions faceup while their pawn is at any site ruled by Secret Police's ruler.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Secret%20Police.webp"
+ },
+ {
+  "id": "OATH-114",
+  "name": "Specialist",
+  "kind": "Denizen",
+  "suit": "Order",
+  "battlePlan": true,
+  "text": "The defender **cannot** use battle plans.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Specialist.webp"
+ },
+ {
+  "id": "OATH-115",
+  "name": "Captains",
+  "kind": "Denizen",
+  "suit": "Order",
+  "text": "**Action**: Campaign at any site you rule. Act as if your pawn is there. Spend no Supply and add your warbands there to your force.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Captains.webp"
+ },
+ {
+  "id": "OATH-116",
+  "name": "Siege Engines",
+  "kind": "Denizen",
+  "suit": "Order",
+  "text": "**Action**: Kill two warbands _(even yours)_ at any one site in your region.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Siege%20Engines.webp"
+ },
+ {
+  "id": "OATH-117",
+  "name": "Royal Tax",
+  "kind": "Denizen",
+  "suit": "Order",
+  "text": "**When Played**: take `symbol:favor` `symbol:favor` from each player whose pawn is at a site you rule in your pawn's region.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Royal%20Tax.webp"
+ },
+ {
+  "id": "OATH-118",
+  "name": "Toll Roads",
+  "kind": "Denizen",
+  "suit": "Order",
+  "action": "Travel",
+  "text": "Enemies **cannot** travel to sites ruled by Toll Roads' ruler unless they give `symbol:favor` to its ruler. _(Give it to Chancellor if Empire, burn it if bandits.)_",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Toll%20Roads.webp"
+ },
+ {
+  "id": "OATH-119",
+  "name": "Curfew",
+  "kind": "Denizen",
+  "suit": "Order",
+  "action": "Trade",
+  "text": "Enemies **cannot** trade with cards ruled by Curfew's ruler unless they give `symbol:favor` to its ruler. _(Give it to Chancellor if Empire, burn it if bandits.)_",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Curfew.webp"
+ },
+ {
+  "id": "OATH-120",
+  "name": "Knights Errant",
+  "kind": "Denizen",
+  "suit": "Order",
+  "action": "Muster",
+  "text": "After mustering, you may campaign, spending no Supply.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Knights%20Errant.webp"
+ },
+ {
+  "id": "OATH-121",
+  "name": "Vow of Obedience",
+  "kind": "Denizen",
+  "suit": "Order",
+  "text": "You **cannot** play Visions faceup. **Rest**: Take `symbol:favor` from any one favor bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Vow%20of%20Obedience.webp"
+ },
+ {
+  "id": "OATH-122",
+  "name": "Hunting Party",
+  "kind": "Denizen",
+  "suit": "Order",
+  "action": "Search",
+  "text": "After searching the world deck, you may campaign, spending no Supply.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Hunting%20Party.webp"
+ },
+ {
+  "id": "OATH-123",
+  "name": "Council Seat",
+  "kind": "Denizen",
+  "suit": "Order",
+  "text": "If you're a Citizen, you **cannot** be exiled, even by yourself.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Council%20Seat.webp"
+ },
+ {
+  "id": "OATH-124",
+  "name": "Encirclement",
+  "kind": "Denizen",
+  "suit": "Order",
+  "battlePlan": true,
+  "text": "±2 `symbol:dicer` if your force is larger than your enemy's.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Encirclement.webp"
+ },
+ {
+  "id": "OATH-125",
+  "name": "Peace Envoy",
+  "kind": "Denizen",
+  "suit": "Order",
+  "battlePlan": true,
+  "text": "You **cannot** use other battle plans. If your enemy's pawn is at your site, give them one `symbol:favor` per `symbol:diceb` in the pool. You're victorious now. **Ignore** killing warbands.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Peace%20Envoy.webp"
+ },
+ {
+  "id": "OATH-126",
+  "name": "Relic Hunter",
+  "kind": "Denizen",
+  "suit": "Order",
+  "battlePlan": true,
+  "text": "You may target facedown relics at targeted sites, adding 1 `symbol:diceb` per relic. You may put any relics you take on the bottom of the relic deck.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Relic%20Hunter.webp"
+ },
+ {
+  "id": "OATH-S01-NF",
+  "name": "Fair Isle",
+  "kind": "Site",
+  "action": "Travel",
+  "meta": {
+   "cardcapacity": 2,
+   "defense": 2
+  },
+  "text": "**Island.** This site has the Coast power (see below). Traveling to it costs 2 Supply more than its normal Travel cost unless you're traveling from a Coast or Island. \n**Coast.** Traveling from here to a Coast or Island costs only 1 Supply and ignores other Travel modifiers _(Mountain, Pass, etc.)_.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Fair%20Isle%20(NF).webp"
+ },
+ {
+  "id": "OATH-S02-NF",
+  "name": "Sunken Isles",
+  "kind": "Site",
+  "action": "Travel",
+  "meta": {
+   "cardcapacity": 0,
+   "defense": 2
+  },
+  "text": "**Island.** This site has the Coast power (see below). Traveling to it costs 2 Supply more than its normal Travel cost unless you're traveling from a Coast or Island. _Also, the Sunken Isles site has no capacity, so it cannot usually be targeted in a Campaign._ \n**Coast.** Traveling from here to a Coast or Island costs only 1 Supply and ignores other Travel modifiers _(Mountain, Pass, etc.)_.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Sunken%20Isles%20(NF).webp"
+ },
+ {
+  "id": "OATH-S03-NF",
+  "name": "Tidal Marshes",
+  "kind": "Site",
+  "action": "Travel",
+  "meta": {
+   "cardcapacity": 2,
+   "defense": 1
+  },
+  "text": "**River.** **Wake**: You may place your pawn at another River. _This is not a Travel action._ \n**Coast.** Traveling from here to a Coast or Island costs only 1 Supply and ignores other Travel modifiers _(Mountain, Pass, etc.)_.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Tidal%20Marshes%20(NF).webp"
+ },
+ {
+  "id": "OATH-S04-NF",
+  "name": "Broken Peaks",
+  "kind": "Site",
+  "action": "Travel",
+  "meta": {
+   "cardcapacity": 1,
+   "defense": 2
+  },
+  "text": "**Mountain.** Traveling to this site costs one more Supply than its normal Travel cost. _Do not add this Supply cost if this site also has the Coast power and you're traveling to it from a Coast._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Broken%20Peaks%20(NF).webp"
+ },
+ {
+  "id": "OATH-S05-NF",
+  "name": "Standing Stones",
+  "kind": "Site",
+  "action": "Search",
+  "meta": {
+   "cardcapacity": 3,
+   "defense": 1
+  },
+  "text": "**Arcane Homeland.** When playing an Arcane card to this site, you may discard a card from the site first _(even an Arcane card)_.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Standing%20Stones%20(NF).webp"
+ },
+ {
+  "id": "OATH-S06-NF",
+  "name": "Hidden Place",
+  "kind": "Site",
+  "action": "Travel",
+  "meta": {
+   "cardcapacity": 2,
+   "defense": 2
+  },
+  "text": "**Mountain.** Traveling to this site costs one more Supply than its normal Travel cost. _Do not add this Supply cost if this site also has the Coast power and you're traveling to it from a Coast._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Hidden%20Place%20(NF).webp"
+ },
+ {
+  "id": "OATH-S07-NF",
+  "name": "Solitary Pillar",
+  "kind": "Site",
+  "meta": {
+   "cardcapacity": 1,
+   "defense": 1
+  },
+  "text": "**Plains.** This site has no power.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Solitary%20Pillar%20(NF).webp"
+ },
+ {
+  "id": "OATH-S08-NF",
+  "name": "Ancient City",
+  "kind": "Site",
+  "meta": {
+   "cardcapacity": 3,
+   "defense": 2
+  },
+  "text": "**Enduring.** Cards at this site are not discarded in the Chronicle Phase during the Shape Empire step. \n**River.** **Wake**: You may place your pawn at another River. _This is not a Travel action._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Ancient%20City%20(NF).webp"
+ },
+ {
+  "id": "OATH-S09-NF",
+  "name": "Painted Towers",
+  "kind": "Site",
+  "action": "Search",
+  "meta": {
+   "cardcapacity": 3,
+   "defense": 1
+  },
+  "text": "**Order Homeland.** When playing an Order card to this site, you may discard a card from the site first _(even an Order card)_.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Painted%20Towers%20(NF).webp"
+ },
+ {
+  "id": "OATH-S10-NF",
+  "name": "Desolate Shore",
+  "kind": "Site",
+  "action": "Travel",
+  "meta": {
+   "cardcapacity": 1,
+   "defense": 1
+  },
+  "text": "**Coast.** Traveling from here to a Coast or Island costs only 1 Supply and ignores other Travel modifiers _(Mountain, Pass, etc.)_.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Desolate%20Shore%20(NF).webp"
+ },
+ {
+  "id": "OATH-S11-NF",
+  "name": "Deep Woods",
+  "kind": "Site",
+  "action": "Search",
+  "meta": {
+   "cardcapacity": 3,
+   "defense": 1
+  },
+  "text": "**Beast Homeland.** When playing a Beast card to this site, you may discard a card from the site first _(even a Beast card)_.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Deep%20Woods%20(NF).webp"
+ },
+ {
+  "id": "OATH-S12-NF",
+  "name": "Narrow Pass",
+  "kind": "Site",
+  "action": "Travel",
+  "meta": {
+   "cardcapacity": 1,
+   "defense": 2
+  },
+  "text": "**Pass.** If your pawn is outside this region, you **cannot** travel to other sites in this region or target other sites in this region in campaigns, unless you have the consent of the Pass's ruler. _You can ignore this power if you rule the Pass. The bandits never consent._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Narrow%20Pass%20(NF).webp"
+ },
+ {
+  "id": "OATH-S13-NF",
+  "name": "Mines",
+  "kind": "Site",
+  "action": "Travel",
+  "meta": {
+   "cardcapacity": 1,
+   "defense": 1
+  },
+  "text": "**Mountain.** Traveling to this site costs one more Supply than its normal Travel cost. _Do not add this Supply cost if this site also has the Coast power and you're traveling to it from a Coast._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Mines%20(NF).webp"
+ },
+ {
+  "id": "OATH-S14-NF",
+  "name": "Salt Flats",
+  "kind": "Site",
+  "meta": {
+   "cardcapacity": 2,
+   "defense": 0
+  },
+  "text": "**Plains.** This site has no power.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Salt%20Flats%20(NF).webp"
+ },
+ {
+  "id": "OATH-S15-NF",
+  "name": "Steppe",
+  "kind": "Site",
+  "action": "Search",
+  "meta": {
+   "cardcapacity": 3,
+   "defense": 0
+  },
+  "text": "**Nomad Homeland.** When playing a Nomad card to this site, you may discard a card from the site first _(even a Nomad card)_.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Steppe%20(NF).webp"
+ },
+ {
+  "id": "OATH-S16-NF",
+  "name": "Golden Valley",
+  "kind": "Site",
+  "action": "Search",
+  "meta": {
+   "cardcapacity": 3,
+   "defense": 1
+  },
+  "text": "**Hearth Homeland.** When playing a Hearth card to this site, you may discard a card from the site first _(even a Hearth card)_.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Golden%20Valley%20(NF).webp"
+ },
+ {
+  "id": "OATH-S17-NF",
+  "name": "Riverbank",
+  "kind": "Site",
+  "meta": {
+   "cardcapacity": 2,
+   "defense": 1
+  },
+  "text": "**River.** **Wake**: You may place your pawn at another River. _This is not a Travel action._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Riverbank%20(NF).webp"
+ },
+ {
+  "id": "OATH-S18-NF",
+  "name": "Headwaters",
+  "kind": "Site",
+  "action": "Travel",
+  "meta": {
+   "cardcapacity": 2,
+   "defense": 1
+  },
+  "text": "**Mountain.** Traveling to this site costs one more Supply than its normal Travel cost. _Do not add this Supply cost if this site also has the Coast power and you're traveling to it from a Coast._ \n**River.** **Wake**: You may place your pawn at another River. _This is not a Travel action._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Headwaters%20(NF).webp"
+ },
+ {
+  "id": "OATH-S19-NF",
+  "name": "Buried Giant",
+  "kind": "Site",
+  "meta": {
+   "cardcapacity": 1,
+   "defense": 1
+  },
+  "text": "**Plains.** This site has no power.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Buried%20Giant%20(NF).webp"
+ },
+ {
+  "id": "OATH-S20-NF",
+  "name": "Great Slum",
+  "kind": "Site",
+  "action": "Search",
+  "meta": {
+   "cardcapacity": 3,
+   "defense": 1
+  },
+  "text": "**Discord Homeland.** When playing a Discord card to this site, you may discard a card from the site first _(even a Discord card)_.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Great%20Slum%20(NF).webp"
+ },
+ {
+  "id": "OATH-S21-NF",
+  "name": "Green Shore",
+  "kind": "Site",
+  "action": "Travel",
+  "meta": {
+   "cardcapacity": 2,
+   "defense": 1
+  },
+  "text": "**Coast.** Traveling from here to a Coast or Island costs only 1 Supply and ignores other Travel modifiers _(Mountain, Pass, etc.)_.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Green%20Shore%20(NF).webp"
+ },
+ {
+  "id": "OATH-S22-NF",
+  "name": "Dunes",
+  "kind": "Site",
+  "meta": {
+   "cardcapacity": 1,
+   "defense": 1
+  },
+  "text": "**Plains.** This site has no power.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Dunes%20(NF).webp"
+ },
+ {
+  "id": "OATH-S23-NF",
+  "name": "Rocky Coast",
+  "kind": "Site",
+  "action": "Travel",
+  "meta": {
+   "cardcapacity": 1,
+   "defense": 2
+  },
+  "text": "**Coast.** Traveling from here to a Coast or Island costs only 1 Supply and ignores other Travel modifiers _(Mountain, Pass, etc.)_.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Rocky%20Coast%20(NF).webp"
+ },
+ {
+  "id": "OATH-S24-NF",
+  "name": "Shrouded Woods",
+  "kind": "Site",
+  "meta": {
+   "cardcapacity": 1,
+   "defense": 2
+  },
+  "text": "**Plains.** This site has no power.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Shrouded%20Woods%20(NF).webp"
+ },
+ {
+  "id": "OATH-GrandScepter-NF",
+  "name": "The Grand Scepter",
+  "kind": "Relic",
+  "battlePlan": true,
+  "meta": {
+   "defense": 3
+  },
+  "text": "If you are an Imperial and victorious against a Citizen, you may exile them. **Action**: You may become a Citizen if an Exile. **When Negotiating**: You may offer Citizenship.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/The%20Grand%20Scepter%20(NF).webp"
+ },
+ {
+  "id": "OATH-R01-NF",
+  "name": "Sticky Fire",
+  "kind": "Relic",
+  "battlePlan": true,
+  "meta": {
+   "defense": 3
+  },
+  "text": "If you're victorious, you may kill all the warbands in your enemy's force. If you do, you **must** give them `symbol:favor` if able.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Sticky%20Fire%20(NF).webp"
+ },
+ {
+  "id": "OATH-R02-NF",
+  "name": "Cursed Cauldron",
+  "kind": "Relic",
+  "battlePlan": true,
+  "meta": {
+   "defense": 2
+  },
+  "text": "If you're victorious, gain 1 warband per enemy warband killed in this campaign.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Cursed%20Cauldron%20(NF).webp"
+ },
+ {
+  "id": "OATH-R03-NF",
+  "name": "Brass Horse",
+  "kind": "Relic",
+  "meta": {
+   "defense": 2
+  },
+  "text": "**Action**: Reveal the top card of your region's discard pile. Place your pawn at a site with a matching card. If you cannot, place it at any site. Flip the revealed card down.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Brass%20Horse%20(NF).webp"
+ },
+ {
+  "id": "OATH-R04-NF",
+  "name": "Truthful Harp",
+  "kind": "Relic",
+  "action": "Search",
+  "meta": {
+   "defense": 0
+  },
+  "text": "You may draw 2 more cards. If you do, you **must** show every card you draw and the card you keep to everyone.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Truthful%20Harp%20(NF).webp"
+ },
+ {
+  "id": "OATH-R05-NF",
+  "name": "Grand Mask",
+  "kind": "Relic",
+  "meta": {
+   "defense": 1
+  },
+  "text": "If you're an Exile, during your turn you rule denizens except battle plans at Imperial sites, and Imperials do not.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Grand%20Mask%20(NF).webp"
+ },
+ {
+  "id": "OATH-R06-NF",
+  "name": "Horned Mask",
+  "kind": "Relic",
+  "meta": {
+   "defense": 2
+  },
+  "text": "**Wake**: You may take a denizen, but not an edifice, from your site as a facedown adviser. _(Once per turn, like all Wake powers.)_",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Horned%20Mask%20(NF).webp"
+ },
+ {
+  "id": "OATH-R07-NF",
+  "name": "Cup of Plenty",
+  "kind": "Relic",
+  "action": "Trade",
+  "meta": {
+   "defense": 1
+  },
+  "text": "Spend no Supply if you're trading with a card that **does not** match any of your advisers.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Cup%20of%20Plenty%20(NF).webp"
+ },
+ {
+  "id": "OATH-R08-NF",
+  "name": "Whistle",
+  "kind": "Relic",
+  "meta": {
+   "defense": 1
+  },
+  "text": "**Action**: Take a pawn from another site, place it at your site, and give them the `symbol:secret` here.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Whistle%20(NF).webp"
+ },
+ {
+  "id": "OATH-R09-NF",
+  "name": "Dowsing Sticks",
+  "kind": "Relic",
+  "meta": {
+   "defense": 1
+  },
+  "text": "**Action**: Draw a relic from the relic deck and take it. _(You may keep it facedown.)_",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Dowsing%20Sticks%20(NF).webp"
+ },
+ {
+  "id": "OATH-R10-NF",
+  "name": "Cracked Horn",
+  "kind": "Relic",
+  "action": "Search",
+  "meta": {
+   "defense": 1
+  },
+  "text": "You may put all the cards you discard on the bottom of the world deck.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Cracked%20Horn%20(NF).webp"
+ },
+ {
+  "id": "OATH-R11-NF",
+  "name": "Bandit Crown",
+  "kind": "Relic",
+  "meta": {
+   "defense": 3
+  },
+  "text": "You may use denizens at sites ruled by bandits as if you ruled them. _You may use these battle plans against bandits._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Bandit%20Crown%20(NF).webp"
+ },
+ {
+  "id": "OATH-R12-NF",
+  "name": "Ring of Devotion",
+  "kind": "Relic",
+  "action": "Search",
+  "meta": {
+   "defense": 1
+  },
+  "text": "You may discard cards to your region's discard pile instead of the next region out.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Ring%20of%20Devotion%20(NF).webp"
+ },
+ {
+  "id": "OATH-R13-NF",
+  "name": "Skeleton Key",
+  "kind": "Relic",
+  "meta": {
+   "defense": 2
+  },
+  "text": "**Action**: If your pawn is at a Hinterland site, take a relic from your site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Skeleton%20Key%20(NF).webp"
+ },
+ {
+  "id": "OATH-R14-NF",
+  "name": "Oracular Pig",
+  "kind": "Relic",
+  "meta": {
+   "defense": 2
+  },
+  "text": "**Action**: Peek at the top 3 cards of the world deck.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Oracular%20Pig%20(NF).webp"
+ },
+ {
+  "id": "OATH-R15-NF",
+  "name": "Circlet of Command",
+  "kind": "Relic",
+  "action": "Campaign",
+  "meta": {
+   "defense": 0
+  },
+  "text": "Players **cannot** target your banners or your other relics.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Circlet%20of%20Command%20(NF).webp"
+ },
+ {
+  "id": "OATH-R16-NF",
+  "name": "Ivory Eye",
+  "kind": "Relic",
+  "meta": {
+   "defense": 2
+  },
+  "text": "**Action**: Peek at any facedown adviser. _(This includes Visions.)_",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Ivory%20Eye%20(NF).webp"
+ },
+ {
+  "id": "OATH-R17-NF",
+  "name": "Shifting Map",
+  "kind": "Relic",
+  "meta": {
+   "defense": 1
+  },
+  "text": "**Action**: Gain 1 Supply.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Shifting%20Map%20(NF).webp"
+ },
+ {
+  "id": "OATH-R18-NF",
+  "name": "Obsidian Cage",
+  "kind": "Relic",
+  "battlePlan": true,
+  "meta": {
+   "defense": 3
+  },
+  "text": "If you're victorious, move all unkilled warbands in your enemy's force to Obsidian Cage. **Action**: Move any number of warbands from Obsidian Cage to any board of the same color.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Obsidian%20Cage%20(NF).webp"
+ },
+ {
+  "id": "OATH-R19-NF",
+  "name": "Book of Records",
+  "kind": "Relic",
+  "meta": {
+   "defense": 1
+  },
+  "text": "**Action**: Take `symbol:favor` `symbol:favor` or `symbol:secret` `symbol:secret` from a banner held by a player whose pawn is at your site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Book%20of%20Records%20(NF).webp"
+ },
+ {
+  "id": "OATH-R20-NF",
+  "name": "Dragonskin Drum",
+  "kind": "Relic",
+  "action": "Travel",
+  "meta": {
+   "defense": 2
+  },
+  "text": "After traveling, gain one warband.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Dragonskin%20Drum%20(NF).webp"
+ },
+ {
+  "id": "OATH-R21-NF",
+  "name": "Crystal Vial",
+  "kind": "Relic",
+  "meta": {
+   "defense": 1
+  },
+  "text": "**Action**: Bury an adviser of yours or a denizen at your site. _(Bury ignores the locked restriction.)_",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Crystal%20Vial%20(NF).webp"
+ },
+ {
+  "id": "OATH-R22-NF",
+  "name": "Ancient Writ",
+  "kind": "Relic",
+  "meta": {
+   "defense": 1
+  },
+  "text": "**Action**: Bury this to draw 3 legacy cards, keep 1 facedown, and discard the other 2.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Ancient%20Writ%20(NF).webp"
+ },
+ {
+  "id": "OATH-R23-NF",
+  "name": "Painted Trumpet",
+  "kind": "Relic",
+  "action": "Search",
+  "meta": {
+   "defense": 1
+  },
+  "text": "Instead of drawing from one discard pile, you may draw the top card from **each** discard pile. This draw amount cannot be modified.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Painted%20Trumpet%20(NF).webp"
+ },
+ {
+  "id": "OATH-R24-NF",
+  "name": "Bone Dice",
+  "kind": "Relic",
+  "meta": {
+   "defense": 1
+  },
+  "text": "**Action**: Roll `symbol:dicer` `symbol:dicer`. Gain 1 Supply for each `symbol:sword` rolled, then bury this relic if you rolled any `symbol:skull`.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Bone%20Dice%20(NF).webp"
+ },
+ {
+  "id": "OATH-R25-NF",
+  "name": "Brass Army",
+  "kind": "Relic",
+  "battlePlan": true,
+  "meta": {
+   "defense": 3
+  },
+  "text": "±4 `symbol:dicer` Whenever your pawn moves _(travel or place)_, bury this or flip a secret you have facedown.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Brass%20Army%20(NF).webp"
+ },
+ {
+  "id": "OATH-R26-NF",
+  "name": "Imperial Seal",
+  "kind": "Relic",
+  "meta": {
+   "defense": 2
+  },
+  "text": "**Action**: If no Imperial pawns are at your site, move **any** number of Imperial warbands from your site to any Imperial site or Imperial player board.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Imperial%20Seal%20(NF).webp"
+ },
+ {
+  "id": "OATH-R27-NF",
+  "name": "Fearsome Shield",
+  "kind": "Relic",
+  "battlePlan": true,
+  "meta": {
+   "defense": 1
+  },
+  "text": "+2 `symbol:diceb`",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Fearsome%20Shield%20(NF).webp"
+ },
+ {
+  "id": "OATH-R28-NF",
+  "name": "Singing Mask",
+  "kind": "Relic",
+  "meta": {
+   "defense": 1
+  },
+  "text": "**Action**: Choose a denizen at your site. Move up to `symbol:favor` `symbol:favor` between the matching favor bank and the People's Favor.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Singing%20Mask%20(NF).webp"
+ },
+ {
+  "id": "OATH-R29-NF",
+  "name": "Lost Tapestry",
+  "kind": "Relic",
+  "meta": {
+   "defense": 1
+  },
+  "text": "Facedown Visions do not count against your adviser limit.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Lost%20Tapestry%20(NF).webp"
+ },
+ {
+  "id": "OATH-R30-NF",
+  "name": "Bandit Standard",
+  "kind": "Relic",
+  "battlePlan": true,
+  "meta": {
+   "defense": 3
+  },
+  "text": "+ `symbol:dicer` for each bandit in your region. This cannot be used while targeting sites ruled by bandits.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Bandit%20Standard%20(NF).webp"
+ },
+ {
+  "id": "OATH-R31-NF",
+  "name": "Silver Charm",
+  "kind": "Relic",
+  "action": "Recover",
+  "meta": {
+   "defense": 1
+  },
+  "text": "Each time you spend Supply to roll `symbol:diceb`, you may also reroll any number of previous `symbol:diceb` at the same time.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Silver%20Charm%20(NF).webp"
+ },
+ {
+  "id": "OATH-R32-NF",
+  "name": "Amber Flame",
+  "kind": "Relic",
+  "meta": {
+   "defense": 2
+  },
+  "text": "**Action**: Burn `symbol:favorb` or `symbol:secretb` from a banner held by a player whose pawn is at your site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Amber%20Flame%20(NF).webp"
+ },
+ {
+  "id": "OATH-R33-NF",
+  "name": "Wine of Welcome",
+  "kind": "Relic",
+  "action": "Search",
+  "meta": {
+   "defense": 1
+  },
+  "text": "Draw from the bottom of the world deck instead of the top.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Wine%20of%20Welcome%20(NF).webp"
+ },
+ {
+  "id": "OATH-R34-NF",
+  "name": "Whispering Stone",
+  "kind": "Relic",
+  "meta": {
+   "defense": 2
+  },
+  "text": "**Action**: Negotiate with any one player in private, even if their pawn is not at your site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Whispering%20Stone%20(NF).webp"
+ },
+ {
+  "id": "OATH-R35-NF",
+  "name": "Black Sword",
+  "kind": "Relic",
+  "battlePlan": true,
+  "meta": {
+   "defense": 2
+  },
+  "text": "+5 `symbol:dicer`",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Black%20Sword%20(NF).webp"
+ },
+ {
+  "id": "OATH-R36-NF",
+  "name": "Barbed Net",
+  "kind": "Relic",
+  "meta": {
+   "defense": 1
+  },
+  "text": "**Action**: Take a relic from your site. _(You may keep it facedown.)_",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Barbed%20Net%20(NF).webp"
+ },
+ {
+  "id": "OATH-R37-NF",
+  "name": "Bag of Siegeworks",
+  "kind": "Relic",
+  "battlePlan": true,
+  "meta": {
+   "defense": 2
+  },
+  "text": "If you're targeting sites, ignore `symbol:diceb` rolls with a single `symbol:shield`.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Bag%20of%20Siegeworks%20(NF).webp"
+ },
+ {
+  "id": "OATH-R38-NF",
+  "name": "Secret Testament",
+  "kind": "Relic",
+  "action": "Recover",
+  "meta": {
+   "defense": 2
+  },
+  "text": "When an enemy takes a banner from you, take all `symbol:favor` or `symbol:secret` on the banner.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Secret%20Testament%20(NF).webp"
+ },
+ {
+  "id": "OATH-R39-NF",
+  "name": "Magic Carpet",
+  "kind": "Relic",
+  "meta": {
+   "defense": 1
+  },
+  "text": "**Action**: Place your pawn at any site. Then, discard Magic Carpet or give it to a player at a different site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Magic%20Carpet%20(NF).webp"
+ },
+ {
+  "id": "OATH-R40-NF",
+  "name": "Yew Staff",
+  "kind": "Relic",
+  "meta": {
+   "defense": 2
+  },
+  "text": "When using card powers, you may act as if you hold the Darkest Secret.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Yew%20Staff%20(NF).webp"
+ },
+ {
+  "id": "OATH-R41-NF",
+  "name": "Spiteful Mirror",
+  "kind": "Relic",
+  "meta": {
+   "defense": 1
+  },
+  "text": "This turn, you may act as if any cards you use to trade or muster are `symbol:suit-discord` cards.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Spiteful%20Mirror%20(NF).webp"
+ },
+ {
+  "id": "OATH-R42-NF",
+  "name": "Weeping Banner",
+  "kind": "Relic",
+  "battlePlan": true,
+  "meta": {
+   "defense": 2
+  },
+  "text": "The attacker must resolve another `symbol:skull` for each `symbol:skull` rolled.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Weeping%20Banner%20(NF).webp"
+ },
+ {
+  "id": "OATH-R43-NF",
+  "name": "Sigil of the Eye",
+  "kind": "Relic",
+  "action": "Recover",
+  "meta": {
+   "defense": 1
+  },
+  "text": "You may challenge the Darkest Secret from any site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Sigil%20of%20the%20Eye%20(NF).webp"
+ },
+ {
+  "id": "OATH-R44-NF",
+  "name": "Sigil of the Heart",
+  "kind": "Relic",
+  "action": "Recover",
+  "meta": {
+   "defense": 1
+  },
+  "text": "You may challenge the People's Favor from any site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Sigil%20of%20the%20Heart%20(NF).webp"
+ },
+ {
+  "id": "OATH-R45-NF",
+  "name": "Magic Waterskin",
+  "kind": "Relic",
+  "meta": {
+   "defense": 1
+  },
+  "text": "**Action**: Bury this relic to gain 4 Supply.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Magic%20Waterskin%20(NF).webp"
+ },
+ {
+  "id": "OATH-R46-NF",
+  "name": "Demon Tail",
+  "kind": "Relic",
+  "meta": {
+   "defense": 1
+  },
+  "text": "**Action**: Gain 2 Supply.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Demon%20Tail%20(NF).webp"
+ },
+ {
+  "id": "OATH-R47-NF",
+  "name": "Clay Rattle",
+  "kind": "Relic",
+  "meta": {
+   "defense": 2
+  },
+  "text": "**Action**: Shuffle the world deck or any region's discard pile.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Clay%20Rattle%20(NF).webp"
+ },
+ {
+  "id": "OATH-E11a-NF",
+  "name": "Great Spire",
+  "kind": "Edifice",
+  "suit": "Arcane",
+  "side": "intact",
+  "flipSide": "OATH-E11b-NF",
+  "text": "**Action**: Add 3 random cards from the Dispossessed to this region's discard pile, then add the bottom 3 denizens from that pile to the Dispossessed.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Great%20Spire%20(NF).webp"
+ },
+ {
+  "id": "OATH-E11b-NF",
+  "name": "Fallen Spire",
+  "kind": "Edifice",
+  "suit": "Arcane",
+  "side": "ruined",
+  "flipSide": "OATH-E11a-NF",
+  "text": "**Setup (End) / When Explored**: Swap denizens in this region's discard pile with the same number of random cards from the Dispossessed. Then, shuffle these cards with any Visions in this pile.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Fallen%20Spire%20(NF).webp"
+ },
+ {
+  "id": "OATH-E12a-NF",
+  "name": "Great Clock",
+  "kind": "Edifice",
+  "suit": "Arcane",
+  "side": "intact",
+  "flipSide": "OATH-E12b-NF",
+  "text": "**Action**: Advance the round marker once, if possible. _Do not roll `symbol:dicep`. This cannot end the game._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Great%20Clock%20(NF).webp"
+ },
+ {
+  "id": "OATH-E12b-NF",
+  "name": "Broken Clock",
+  "kind": "Edifice",
+  "suit": "Arcane",
+  "side": "ruined",
+  "flipSide": "OATH-E12a-NF",
+  "text": "**Setup (End) / When Explored**: Advance the round marker once, if possible. _Do not roll `symbol:dicep`. This cannot end the game._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Broken%20Clock%20(NF).webp"
+ },
+ {
+  "id": "OATH-E13a-NF",
+  "name": "Underground Library",
+  "kind": "Edifice",
+  "suit": "Arcane",
+  "side": "intact",
+  "flipSide": "OATH-E13b-NF",
+  "text": "**Action**: Peek at all relics in this region, then swap one with a relic you have, placing it facedown.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Underground%20Library%20(NF).webp"
+ },
+ {
+  "id": "OATH-E13b-NF",
+  "name": "Drowned Library",
+  "kind": "Edifice",
+  "suit": "Arcane",
+  "action": "Recover",
+  "side": "ruined",
+  "flipSide": "OATH-E13a-NF",
+  "text": "If your pawn is at this site, you may recover the top card of the relic deck instead. Its recover difficulty is 5.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Drowned%20Library%20(NF).webp"
+ },
+ {
+  "id": "OATH-E14a-NF",
+  "name": "Stone Portal",
+  "kind": "Edifice",
+  "suit": "Arcane",
+  "side": "intact",
+  "flipSide": "OATH-E14b-NF",
+  "text": "**Action**: If your pawn is at this site, place your pawn on another site. If your pawn is not at this site, place your pawn at this site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Stone%20Portal%20(NF).webp"
+ },
+ {
+  "id": "OATH-E14b-NF",
+  "name": "Shattered Portal",
+  "kind": "Edifice",
+  "suit": "Arcane",
+  "side": "ruined",
+  "flipSide": "OATH-E14a-NF",
+  "text": "**Action**: If your pawn is at this site, roll `symbol:dicep` and place your pawn that many sites Hinterward. The bottom Hinterland site wraps to the top Cradle site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Shattered%20Portal%20(NF).webp"
+ },
+ {
+  "id": "OATH-E15a-NF",
+  "name": "Marble Fountains",
+  "kind": "Edifice",
+  "suit": "Arcane",
+  "side": "intact",
+  "flipSide": "OATH-E15b-NF",
+  "text": "**Wake**: If your pawn is at this site, refresh your Supply marker to the leftmost space.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Marble%20Fountains%20(NF).webp"
+ },
+ {
+  "id": "OATH-E15b-NF",
+  "name": "Murky Fountain",
+  "kind": "Edifice",
+  "suit": "Arcane",
+  "side": "ruined",
+  "flipSide": "OATH-E15a-NF",
+  "text": "**Action**: If your pawn is at this site, roll 2 `symbol:diceb` and gain Supply equal to the total `symbol:shield` rolled. If you roll none, end your Act Phase.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Murky%20Fountain%20(NF).webp"
+ },
+ {
+  "id": "OATH-E26a-NF",
+  "name": "Hallowed Spring",
+  "kind": "Edifice",
+  "suit": "Beast",
+  "action": "Trade",
+  "side": "intact",
+  "flipSide": "OATH-E26b-NF",
+  "text": "When trading at this site for `symbol:secret`, you **must** place both `symbol:favor` on the card you are trading with _(instead of burning one)_.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Hallowed%20Spring%20(NF).webp"
+ },
+ {
+  "id": "OATH-E26b-NF",
+  "name": "Hiding Place",
+  "kind": "Edifice",
+  "suit": "Beast",
+  "side": "ruined",
+  "flipSide": "OATH-E26a-NF",
+  "text": "**Chronicle (Throne)**: This site's ruler may secretly keep a relic they have facedown. They start the next game with it.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Hiding%20Place%20(NF).webp"
+ },
+ {
+  "id": "OATH-E27a-NF",
+  "name": "School of Vines",
+  "kind": "Edifice",
+  "suit": "Beast",
+  "action": "Recover",
+  "side": "intact",
+  "flipSide": "OATH-E27b-NF",
+  "text": "You may challenge a banner held by an enemy even if your pawn is not at their pawn's site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/School%20of%20Vines%20(NF).webp"
+ },
+ {
+  "id": "OATH-E27b-NF",
+  "name": "Ruined School",
+  "kind": "Edifice",
+  "suit": "Beast",
+  "side": "ruined",
+  "flipSide": "OATH-E27a-NF",
+  "text": "**Setup (End) / When Explored**: Place `symbol:secret` on each site ruled by the bandits. _Players may take it in Wake._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Ruined%20School%20(NF).webp"
+ },
+ {
+  "id": "OATH-E28a-NF",
+  "name": "Oaken Fortress",
+  "kind": "Edifice",
+  "suit": "Beast",
+  "side": "intact",
+  "flipSide": "OATH-E28b-NF",
+  "text": "While this card's ruler is at this site, they **cannot** be targeted by a challenge or a raid campaign. If ruled by Empire, all Imperials have this power.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Oaken%20Fortress%20(NF).webp"
+ },
+ {
+  "id": "OATH-E28b-NF",
+  "name": "Rotting Fortress",
+  "kind": "Edifice",
+  "suit": "Beast",
+  "side": "ruined",
+  "flipSide": "OATH-E28a-NF",
+  "text": "Players at this site **cannot** be targeted by a challenge or a raid campaign, unless the targeting player has a `symbol:suit-beast` adviser.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Rotting%20Fortress%20(NF).webp"
+ },
+ {
+  "id": "OATH-E29a-NF",
+  "name": "Forbidden Forest",
+  "kind": "Edifice",
+  "suit": "Beast",
+  "side": "intact",
+  "flipSide": "OATH-E29b-NF",
+  "text": "Enemies of this card's ruler **cannot** travel to this site unless they have a `symbol:suit-beast` adviser.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Forbidden%20Forest%20(NF).webp"
+ },
+ {
+  "id": "OATH-E29b-NF",
+  "name": "Bandit Forest",
+  "kind": "Edifice",
+  "suit": "Beast",
+  "side": "ruined",
+  "flipSide": "OATH-E29a-NF",
+  "text": "Imperials **cannot** place `symbol:favor`/`symbol:secret` on denizens ruled by bandits or use their non-persistent powers.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Bandit%20Forest%20(NF).webp"
+ },
+ {
+  "id": "OATH-E30a-NF",
+  "name": "Forest Horn",
+  "kind": "Edifice",
+  "suit": "Beast",
+  "side": "intact",
+  "flipSide": "OATH-E30b-NF",
+  "text": "**Action**: Choose a region. Discard all non-`symbol:suit-beast` denizens at sites in that region.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Forest%20Horn%20(NF).webp"
+ },
+ {
+  "id": "OATH-E30b-NF",
+  "name": "Broken Horn",
+  "kind": "Edifice",
+  "suit": "Beast",
+  "side": "ruined",
+  "flipSide": "OATH-E30a-NF",
+  "text": "**Setup (End) / When Explored**: Bury this region's discard pile.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Broken%20Horn%20(NF).webp"
+ },
+ {
+  "id": "OATH-E21a-NF",
+  "name": "Festival District",
+  "kind": "Edifice",
+  "suit": "Discord",
+  "side": "intact",
+  "flipSide": "OATH-E21b-NF",
+  "text": "**When Negotiating**: Players may give, receive, and swap advisers. _Players must follow their adviser limits._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Festival%20District%20(NF).webp"
+ },
+ {
+  "id": "OATH-E21b-NF",
+  "name": "Squalid District",
+  "kind": "Edifice",
+  "suit": "Discord",
+  "side": "ruined",
+  "flipSide": "OATH-E21a-NF",
+  "text": "**Action**: Discard any number of facedown advisers you have. Draw that many denizens from the bottom of the world deck as facedown advisers.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Squalid%20District%20(NF).webp"
+ },
+ {
+  "id": "OATH-E22a-NF",
+  "name": "Proving Grounds",
+  "kind": "Edifice",
+  "suit": "Discord",
+  "side": "intact",
+  "flipSide": "OATH-E22b-NF",
+  "text": "**Setup / When Explored**: If you place your pawn here, gain three warbands.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Proving%20Grounds%20(NF).webp"
+ },
+ {
+  "id": "OATH-E22b-NF",
+  "name": "Empty Grounds",
+  "kind": "Edifice",
+  "suit": "Discord",
+  "side": "ruined",
+  "flipSide": "OATH-E22a-NF",
+  "text": "**Setup (End) / When Explored**: Discard all other denizens in this region.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Empty%20Grounds%20(NF).webp"
+ },
+ {
+  "id": "OATH-E23a-NF",
+  "name": "Spiral Castle",
+  "kind": "Edifice",
+  "suit": "Discord",
+  "battlePlan": true,
+  "side": "intact",
+  "flipSide": "OATH-E23b-NF",
+  "text": "If you're victorious in a raid, place the defender's pawn on this site, and they lose 2 Supply.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Spiral%20Castle%20(NF).webp"
+ },
+ {
+  "id": "OATH-E23b-NF",
+  "name": "Spiral Dungeons",
+  "kind": "Edifice",
+  "suit": "Discord",
+  "battlePlan": true,
+  "side": "ruined",
+  "flipSide": "OATH-E23a-NF",
+  "text": "If you're victorious, place the attacker's pawn on this site, and they lose 2 Supply. _Bandits will use this._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Spiral%20Dungeons%20(NF).webp"
+ },
+ {
+  "id": "OATH-E24a-NF",
+  "name": "Boiling Lake",
+  "kind": "Edifice",
+  "suit": "Discord",
+  "action": "Travel",
+  "side": "intact",
+  "flipSide": "OATH-E24b-NF",
+  "text": "If you travel to this site and do not rule this card, you **must** kill 2 warbands on your board if able.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Boiling%20Lake%20(NF).webp"
+ },
+ {
+  "id": "OATH-E24b-NF",
+  "name": "Still Boiling Lake",
+  "kind": "Edifice",
+  "suit": "Discord",
+  "side": "ruined",
+  "flipSide": "OATH-E24a-NF",
+  "text": "Cards **cannot** be played to this site. _This card can still be discarded by People's Favor, etc._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Still%20Boiling%20Lake%20(NF).webp"
+ },
+ {
+  "id": "OATH-E25a-NF",
+  "name": "Hidden Passages",
+  "kind": "Edifice",
+  "suit": "Discord",
+  "side": "intact",
+  "flipSide": "OATH-E25b-NF",
+  "text": "**Wake**: If your pawn is at this site and its ruler consents, place your pawn on any site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Hidden%20Passages%20(NF).webp"
+ },
+ {
+  "id": "OATH-E25b-NF",
+  "name": "Sinking Passages",
+  "kind": "Edifice",
+  "suit": "Discord",
+  "side": "ruined",
+  "flipSide": "OATH-E25a-NF",
+  "text": "**Wake**: If your pawn is at this site, you may burn `symbol:favorb` to place your pawn on any site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Sinking%20Passages%20(NF).webp"
+ },
+ {
+  "id": "OATH-E01a-NF",
+  "name": "Hall of Debate",
+  "kind": "Edifice",
+  "suit": "Hearth",
+  "action": "Campaign",
+  "side": "intact",
+  "flipSide": "OATH-E01b-NF",
+  "text": "If this card's ruler holds the People's Favor, their enemies **cannot** target the People's Favor. If ruled by Empire, all Imperials have this power.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Hall%20of%20Debate%20(NF).webp"
+ },
+ {
+  "id": "OATH-E01b-NF",
+  "name": "Hall of Mockery",
+  "kind": "Edifice",
+  "suit": "Hearth",
+  "side": "ruined",
+  "flipSide": "OATH-E01a-NF",
+  "text": "**Setup (End) / When Explored**: Place `symbol:favor` `symbol:favor` `symbol:favor` `symbol:favor` on the People's Favor and move it to the shared bank—players **cannot** start with it. Burn `symbol:favorb` from each favor bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Hall%20of%20Mockery%20(NF).webp"
+ },
+ {
+  "id": "OATH-E02a-NF",
+  "name": "Great Market",
+  "kind": "Edifice",
+  "suit": "Hearth",
+  "side": "intact",
+  "flipSide": "OATH-E02b-NF",
+  "text": "**Setup (End) / When Explored**: Place `symbol:favor` on this site for each denizen _(including this)_ in this region. _Players may take it in Wake._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Great%20Market%20(NF).webp"
+ },
+ {
+  "id": "OATH-E02b-NF",
+  "name": "Bandit Market",
+  "kind": "Edifice",
+  "suit": "Hearth",
+  "side": "ruined",
+  "flipSide": "OATH-E02a-NF",
+  "text": "**Setup (End) / When Explored**: Place `symbol:favor` on each site ruled by the bandits. _(Players may take it in Wake.)_ Burn `symbol:favorb` from each favor bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Bandit%20Market%20(NF).webp"
+ },
+ {
+  "id": "OATH-E03a-NF",
+  "name": "Grand Canal",
+  "kind": "Edifice",
+  "suit": "Hearth",
+  "action": "Travel",
+  "side": "intact",
+  "flipSide": "OATH-E03b-NF",
+  "text": "Act as if this site is a Coast along with its other powers.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Grand%20Canal%20(NF).webp"
+ },
+ {
+  "id": "OATH-E03b-NF",
+  "name": "Lost Lagoon",
+  "kind": "Edifice",
+  "suit": "Hearth",
+  "action": "Travel",
+  "side": "ruined",
+  "flipSide": "OATH-E03a-NF",
+  "text": "Act as if this site is an Island along with its other powers.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Lost%20Lagoon%20(NF).webp"
+ },
+ {
+  "id": "OATH-E04a-NF",
+  "name": "Stone Baths",
+  "kind": "Edifice",
+  "suit": "Hearth",
+  "side": "intact",
+  "flipSide": "OATH-E04b-NF",
+  "text": "**Chronicle (Sun)**: Players with a pawn at this site do not discard their dormant legacies.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Stone%20Baths%20(NF).webp"
+ },
+ {
+  "id": "OATH-E04b-NF",
+  "name": "Ruined Baths",
+  "kind": "Edifice",
+  "suit": "Hearth",
+  "side": "ruined",
+  "flipSide": "OATH-E04a-NF",
+  "text": "**Chronicle (Sun)**: Exiles at this site don't need to meet the goals of their active legacies to keep them active.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Ruined%20Baths%20(NF).webp"
+ },
+ {
+  "id": "OATH-E05a-NF",
+  "name": "Amber Doors",
+  "kind": "Edifice",
+  "suit": "Hearth",
+  "side": "intact",
+  "flipSide": "OATH-E05b-NF",
+  "text": "**Setup / When Explored**: If you place your pawn here, you may discard all of your legacies _(even dormant)_ to draw 2 dormant legacies and activate one.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Amber%20Doors%20(NF).webp"
+ },
+ {
+  "id": "OATH-E05b-NF",
+  "name": "Lost Doors",
+  "kind": "Edifice",
+  "suit": "Hearth",
+  "side": "ruined",
+  "flipSide": "OATH-E05a-NF",
+  "text": "**Setup / When Explored**: If you place your pawn here, draw a dormant legacy, then discard one you hold.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Lost%20Doors%20(NF).webp"
+ },
+ {
+  "id": "OATH-E06a-NF",
+  "name": "Great Forge",
+  "kind": "Edifice",
+  "suit": "Nomad",
+  "side": "intact",
+  "flipSide": "OATH-E06b-NF",
+  "text": "**Setup / When Explored**: If you place your pawn here, draw a relic from the relic deck and take it facedown.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Great%20Forge%20(NF).webp"
+ },
+ {
+  "id": "OATH-E06b-NF",
+  "name": "Broken Forge",
+  "kind": "Edifice",
+  "suit": "Nomad",
+  "side": "ruined",
+  "flipSide": "OATH-E06a-NF",
+  "text": "**Setup / When Explored**: If you place your pawn here, discard all relics at sites in this region.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Broken%20Forge%20(NF).webp"
+ },
+ {
+  "id": "OATH-E07a-NF",
+  "name": "Wild Pastures",
+  "kind": "Edifice",
+  "suit": "Nomad",
+  "side": "intact",
+  "flipSide": "OATH-E07b-NF",
+  "text": "Whenever this card's ruler would discard a `symbol:suit-nomad` card from a power, they may instead pay `symbol:favor` to the `symbol:suit-nomad` bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Wild%20Pastures%20(NF).webp"
+ },
+ {
+  "id": "OATH-E07b-NF",
+  "name": "Blasted Pastures",
+  "kind": "Edifice",
+  "suit": "Nomad",
+  "side": "ruined",
+  "flipSide": "OATH-E07a-NF",
+  "text": "**Chronicle (Start of Throne)**: Bury all `symbol:suit-nomad` cards on the map unless the winner rules this card.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Blasted%20Pastures%20(NF).webp"
+ },
+ {
+  "id": "OATH-E08a-NF",
+  "name": "Sacred Ground",
+  "kind": "Edifice",
+  "suit": "Nomad",
+  "action": "Search",
+  "side": "intact",
+  "flipSide": "OATH-E08b-NF",
+  "text": "Players **cannot** play Visions, except the Conspiracy, faceup unless their pawn is at this site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Sacred%20Ground%20(NF).webp"
+ },
+ {
+  "id": "OATH-E08b-NF",
+  "name": "Desecrated Ground",
+  "kind": "Edifice",
+  "suit": "Nomad",
+  "side": "ruined",
+  "flipSide": "OATH-E08a-NF",
+  "text": "If an Exile reveals a Vision while their pawn is at this site, they do not discard their current revealed Vision. _They can have any number!_",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Desecrated%20Ground%20(NF).webp"
+ },
+ {
+  "id": "OATH-E09a-NF",
+  "name": "Giant's Path",
+  "kind": "Edifice",
+  "suit": "Nomad",
+  "side": "intact",
+  "flipSide": "OATH-E09b-NF",
+  "text": "**Action**: Move this card to another site, then place your pawn there.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Giant's%20Path%20(NF).webp"
+ },
+ {
+  "id": "OATH-E09b-NF",
+  "name": "Giant's Rampage",
+  "kind": "Edifice",
+  "suit": "Nomad",
+  "side": "ruined",
+  "flipSide": "OATH-E09a-NF",
+  "text": "**Action**: Bury a denizen at any site _(even here)_. If you do, move Giant's Rampage to that site and place your pawn there.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Giant's%20Rampage%20(NF).webp"
+ },
+ {
+  "id": "OATH-E10a-NF",
+  "name": "Temple of Ancestors",
+  "kind": "Edifice",
+  "suit": "Nomad",
+  "side": "intact",
+  "flipSide": "OATH-E10b-NF",
+  "text": "**Action**: Draw a card from the bottom of the world deck and play it to your advisers or discard it, as if you searched.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Temple%20of%20Ancestors%20(NF).webp"
+ },
+ {
+  "id": "OATH-E10b-NF",
+  "name": "Ruined Temple",
+  "kind": "Edifice",
+  "suit": "Nomad",
+  "side": "ruined",
+  "flipSide": "OATH-E10a-NF",
+  "text": "**Setup / When Explored**: If you place your pawn here, you may burn `symbol:secretb`. If you do and then win the game, score double the legacy points and take rule of all bandit sites.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Ruined%20Temple%20(NF).webp"
+ },
+ {
+  "id": "OATH-E16a-NF",
+  "name": "Hall of Ministers",
+  "kind": "Edifice",
+  "suit": "Order",
+  "side": "intact",
+  "flipSide": "OATH-E16b-NF",
+  "text": "Enemies of this card's ruler **cannot** discard denizens from sites ruled by this card's ruler. _They can still be buried._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Hall%20of%20Ministers%20(NF).webp"
+ },
+ {
+  "id": "OATH-E16b-NF",
+  "name": "Hall of Bandits",
+  "kind": "Edifice",
+  "suit": "Order",
+  "side": "ruined",
+  "flipSide": "OATH-E16a-NF",
+  "text": "**Chronicle**: Ruined edifices ruled by bandits are not discarded.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Hall%20of%20Bandits%20(NF).webp"
+ },
+ {
+  "id": "OATH-E17a-NF",
+  "name": "Relic Patrols",
+  "kind": "Edifice",
+  "suit": "Order",
+  "action": "Recover",
+  "side": "intact",
+  "flipSide": "OATH-E17b-NF",
+  "text": "Enemies of this card's ruler **cannot** recover relics at sites ruled by this card's ruler.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Relic%20Patrols%20(NF).webp"
+ },
+ {
+  "id": "OATH-E17b-NF",
+  "name": "Bandit Patrols",
+  "kind": "Edifice",
+  "suit": "Order",
+  "action": "Recover",
+  "side": "ruined",
+  "flipSide": "OATH-E17a-NF",
+  "text": "Enemies of this card's ruler **cannot** recover relics at sites ruled by bandits.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Bandit%20Patrols%20(NF).webp"
+ },
+ {
+  "id": "OATH-E18a-NF",
+  "name": "Tome Guardians",
+  "kind": "Edifice",
+  "suit": "Order",
+  "action": "Campaign",
+  "side": "intact",
+  "flipSide": "OATH-E18b-NF",
+  "text": "If this card's ruler holds the Darkest Secret, their enemies **cannot** target the Darkest Secret. If ruled by Empire, all Imperials have this power.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Tome%20Guardians%20(NF).webp"
+ },
+ {
+  "id": "OATH-E18b-NF",
+  "name": "Lost Guardians",
+  "kind": "Edifice",
+  "suit": "Order",
+  "side": "ruined",
+  "flipSide": "OATH-E18a-NF",
+  "text": "**Setup (End) / When Explored**: Place `symbol:secret` `symbol:secret` `symbol:secret` on the Darkest Secret and move it to the shared bank. Players **cannot** start with it.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Lost%20Guardians%20(NF).webp"
+ },
+ {
+  "id": "OATH-E19a-NF",
+  "name": "The Tribunal",
+  "kind": "Edifice",
+  "suit": "Order",
+  "side": "intact",
+  "flipSide": "OATH-E19b-NF",
+  "text": "**When Negotiating**: You may negotiate with players at any sites. Players may make binding promises, even into later games.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/The%20Tribunal%20(NF).webp"
+ },
+ {
+  "id": "OATH-E19b-NF",
+  "name": "Bandit Tribunal",
+  "kind": "Edifice",
+  "suit": "Order",
+  "side": "ruined",
+  "flipSide": "OATH-E19a-NF",
+  "text": "**When Negotiating**: Players at sites ruled by bandits may negotiate with each other.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Bandit%20Tribunal%20(NF).webp"
+ },
+ {
+  "id": "OATH-E20a-NF",
+  "name": "Towering Rampart",
+  "kind": "Edifice",
+  "suit": "Order",
+  "battlePlan": true,
+  "side": "intact",
+  "flipSide": "OATH-E20b-NF",
+  "text": "+2 `symbol:diceb` if your pawn is at this site or this site is targeted.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Towering%20Rampart%20(NF).webp"
+ },
+ {
+  "id": "OATH-E20b-NF",
+  "name": "Cracked Rampart",
+  "kind": "Edifice",
+  "suit": "Order",
+  "battlePlan": true,
+  "side": "ruined",
+  "flipSide": "OATH-E20a-NF",
+  "text": "+1 `symbol:diceb` if this site is targeted.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Cracked%20Rampart%20(NF).webp"
+ },
+ {
+  "id": "OATH-L01-NF",
+  "name": "Iron Hand",
+  "kind": "Legacy",
+  "text": "**If you are an Imperial, discard Iron Hand.** **Setup**: If you were in the previous game, you place one warband on all sites coming from the Atlas until the Empire divider, and players may place their pawn at any site. **Chronicle**: Score your legacies in addition to the winner, and perform Shape Empire and Build Edifice (Throne). Your sites are stored in place of the Empire (Stars).",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Iron%20Hand%20(NF).webp"
+ },
+ {
+  "id": "OATH-L02-NF",
+  "name": "Chronicler",
+  "kind": "Legacy",
+  "text": "**Chronicle (Sun)**: After Resolve Legacies, you may declare that all players score their legacies now. _Each legacy may only be scored once per game._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Chronicler%20(NF).webp"
+ },
+ {
+  "id": "OATH-L03-NF",
+  "name": "Steadfast",
+  "kind": "Legacy",
+  "text": "**Chronicle**: Your **other** legacies **cannot** become dormant—they always stay active.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Steadfast%20(NF).webp"
+ },
+ {
+  "id": "OATH-L04-NF",
+  "name": "Peacemaker",
+  "kind": "Legacy",
+  "text": "**Action**: Return a banner you hold to the shared bank. _Do not adjust its `symbol:favor`/`symbol:secret`._ If you do, remove all warbands except the last _(including bandits)_ from each site and player board, even yours.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Peacemaker%20(NF).webp"
+ },
+ {
+  "id": "OATH-L05-NF",
+  "name": "The Needle",
+  "kind": "Legacy",
+  "text": "After you take a banner in any way, you may flip it to its other side.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/The%20Needle%20(NF).webp"
+ },
+ {
+  "id": "OATH-L06-NF",
+  "name": "Circle of Swords",
+  "kind": "Legacy",
+  "text": "**Setup**: You gain eight starting warbands _(instead of three)_. If you're Imperial and other Imperials would gain fewer than three, you gain less.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Circle%20of%20Swords%20(NF).webp"
+ },
+ {
+  "id": "OATH-L07-NF",
+  "name": "Great Architect",
+  "kind": "Legacy",
+  "text": "**If you are an Imperial:** **Chronicle (Throne)**: You perform Build Edifice and may replace a denizen with an available edifice of any suit. _It doesn't have to match!_ Do this even if the Iron Hand is in play.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Great%20Architect%20(NF).webp"
+ },
+ {
+  "id": "OATH-L08-NF",
+  "name": "Ancestral Lands",
+  "kind": "Legacy",
+  "text": "**If you are an Imperial:** **Travel**: Traveling to the Cradle costs you only 1 Supply.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Ancestral%20Lands%20(NF).webp"
+ },
+ {
+  "id": "OATH-L09-NF",
+  "name": "Scepter Bearer",
+  "kind": "Legacy",
+  "text": "**If you are an Imperial:** **Setup**: You start with the Grand Scepter _(instead of the Chancellor)_.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Scepter%20Bearer%20(NF).webp"
+ },
+ {
+  "id": "OATH-L10-NF",
+  "name": "Royal Line",
+  "kind": "Legacy",
+  "text": "**If you are a Citizen:** At the end of the game, you may choose which Imperial meets the Successor goal. _Ignore the printed goals. You may choose no one._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Royal%20Line%20(NF).webp"
+ },
+ {
+  "id": "OATH-L11-NF",
+  "name": "Keeper of Order",
+  "kind": "Legacy",
+  "text": "**If you are an Imperial:** **Battle Plan**: If your enemy is an Imperial, ±2 `symbol:dicer` and you ignore all `symbol:skull` you roll when attacking.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Keeper%20of%20Order%20(NF).webp"
+ },
+ {
+  "id": "OATH-L12-NF",
+  "name": "Golden Key",
+  "kind": "Legacy",
+  "text": "**If you are an Imperial:** You may always peek at the Reliquary. **Action**: Burn `symbol:secretb` `symbol:favorb` to take a relic from the Reliquary.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Golden%20Key%20(NF).webp"
+ },
+ {
+  "id": "OATH-L13-NF",
+  "name": "World Crafter",
+  "kind": "Legacy",
+  "text": "**Setup**: For the Imperial Maps foundation, you fill site slots, using any mix of Recent and Forgotten Sites _(after resolving the Rival legacy)_. For the Wide Horizons foundation, when anyone explores, you fill the slot with a Recent or Forgotten Site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/World%20Crafter%20(NF).webp"
+ },
+ {
+  "id": "OATH-L14-NF",
+  "name": "Matchmaker",
+  "kind": "Legacy",
+  "text": "Whenever players draw legacies from the deck and choose one to keep, you draw and choose for them instead. _The Amber Doors edifice does not trigger this._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Matchmaker%20(NF).webp"
+ },
+ {
+  "id": "OATH-L15-NF",
+  "name": "Revolutionary",
+  "kind": "Legacy",
+  "text": "**Chronicle (Throne)**: After Build Edifice, you may discard any number of denizens at Imperial sites.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Revolutionary%20(NF).webp"
+ },
+ {
+  "id": "OATH-L16-NF",
+  "name": "Populist",
+  "kind": "Legacy",
+  "text": "**Setup**: When setting up the favor banks, you may choose to divide the favor among the banks evenly. If you do, take any remainder. _For example, dividing 19 favor among the banks leaves you one favor._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Populist%20(NF).webp"
+ },
+ {
+  "id": "OATH-L17-NF",
+  "name": "Rival",
+  "kind": "Legacy",
+  "text": "**Chronicle (Throne)**: In Shape Empire, you may prevent any number of denizens from being discarded. **Setup**: If you are an Exile, before resolving foundations, fill the three Cradlemost empty site slots using the Empire setup rules, but place one warband of yours on each _(not an Imperial warband)_. You may place your pawn on these sites.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Rival%20(NF).webp"
+ },
+ {
+  "id": "OATH-L18-NF",
+  "name": "The Standard Bearer",
+  "kind": "Legacy",
+  "text": "**Setup**: After placing your pawn, you may take a banner from the shared bank and place two more `symbol:favor`/`symbol:secret` on it from the shared bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/The%20Standard%20Bearer%20(NF).webp"
+ },
+ {
+  "id": "OATH-L19-NF",
+  "name": "The Ear",
+  "kind": "Legacy",
+  "text": "**Action**: You may peek at the relics at **any** site. _You may peek at them later at any time._ **Chronicle (Throne)**: In Scatter Relics, you examine the relics and choose which sites they go to.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/The%20Ear%20(NF).webp"
+ },
+ {
+  "id": "OATH-L20-NF",
+  "name": "Heirloom",
+  "kind": "Legacy",
+  "text": "**Chronicle (Throne)**: Before Scatter Relics, secretly choose one of your relics to keep facedown. You will start the next game with it.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Heirloom%20(NF).webp"
+ },
+ {
+  "id": "OATH-L21-NF",
+  "name": "High Priest",
+  "kind": "Legacy",
+  "text": "**Action**: If you have the Darkest Secret, you may move any number of `symbol:secret` from the Darkest Secret to your player board. **When Negotiating**: You may give `symbol:secret`.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/High%20Priest%20(NF).webp"
+ },
+ {
+  "id": "OATH-L22-NF",
+  "name": "Seer",
+  "kind": "Legacy",
+  "text": "**Setup**: When building the world deck, peek at the Visions and secretly place them in any positions.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Seer%20(NF).webp"
+ },
+ {
+  "id": "OATH-L23-NF",
+  "name": "Arbiter",
+  "kind": "Legacy",
+  "text": "**End of Round**: Before the end die is rolled, you may choose to modify the roll by −1 to +3.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Arbiter%20(NF).webp"
+ },
+ {
+  "id": "OATH-L24-NF",
+  "name": "The Bright Beacon",
+  "kind": "Legacy",
+  "text": "**Chronicle (Beacon)**: If you're resolving the Beacon, you may take any six cards from the Dispossessed _(instead of choosing suits and taking from their matching dividers)_.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/The%20Bright%20Beacon%20(NF).webp"
+ },
+ {
+  "id": "OATH-L25-NF",
+  "name": "Oaths of Loyalty",
+  "kind": "Legacy",
+  "text": "When you would gain a starting adviser, bury it, except for—**Chronicle (World)**: In Gather Denizens, keep up to 3 faceup advisers of yours. They will be your facedown starting advisers in the next game.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Oaths%20of%20Loyalty%20(NF).webp"
+ },
+ {
+  "id": "OATH-L26-NF",
+  "name": "Conspirator",
+  "kind": "Legacy",
+  "text": "**Wake**: On your first turn, secretly write down which round the game will end on and who will win. If you are correct, you win instead. _This even beats a Successor win._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Conspirator%20(NF).webp"
+ },
+ {
+  "id": "OATH-L27-NF",
+  "name": "Light Fingers",
+  "kind": "Legacy",
+  "text": "**Wake**: When you Take Wealth, you may take `symbol:favor`/`symbol:secret` from your site even if enemy pawns are there.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Light%20Fingers%20(NF).webp"
+ },
+ {
+  "id": "OATH-L28-NF",
+  "name": "Secret Society",
+  "kind": "Legacy",
+  "text": "**Setup**: Before building the world deck, you may secretly choose a Vision except the Conspiracy to take as a facedown adviser—advance Visions Drawn and build the world deck from stacks with 2 Visions each.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Secret%20Society%20(NF).webp"
+ },
+ {
+  "id": "OATH-L29-NF",
+  "name": "Ruthless",
+  "kind": "Legacy",
+  "text": "**Action**: Burn `symbol:favorb` `symbol:favorb` to bury a denizen at your site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Ruthless%20(NF).webp"
+ },
+ {
+  "id": "OATH-L30-NF",
+  "name": "Quest to Distant Lands",
+  "kind": "Legacy",
+  "text": "**Setup**: You may choose to not place your pawn. If you do, you may choose one card from the Dispossessed and swap it with a starting adviser or card you drew in Foundation IV. _It is not buried by the Oaths of Loyalty legacy._ **Wake**: On your first turn, you **must** place your pawn at any site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Quest%20to%20Distant%20Lands%20(NF).webp"
+ },
+ {
+  "id": "OATH-L31-NF",
+  "name": "Wealthy",
+  "kind": "Legacy",
+  "text": "Set Foundation II to Movers and Shakers. **Setup**: After placing your pawn, take `symbol:favor` from two players or take `symbol:favor` `symbol:favor` `symbol:favor` from the shared bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Wealthy%20(NF).webp"
+ },
+ {
+  "id": "OATH-L32-NF",
+  "name": "Gatekeeper",
+  "kind": "Legacy",
+  "text": "Set Foundation III to Public Ambitions. **Chronicle (Sun)**: Before players resolve legacies, you may take one active legacy from an enemy if you meet its goal.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Gatekeeper%20(NF).webp"
+ },
+ {
+  "id": "OATH-L33-NF",
+  "name": "Beloved",
+  "kind": "Legacy",
+  "text": "Set Foundation IV to Teeming World. **When Trading**: You may trade with advisers held by other players whose pawns are at your site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Beloved%20(NF).webp"
+ },
+ {
+  "id": "OATH-L34-NF",
+  "name": "The Mouth",
+  "kind": "Legacy",
+  "text": "Set Foundation VI to Festival. **Action**: Burn `symbol:favorb` `symbol:favorb` to activate a dormant legacy if you meet its goal. _You can even activate legacies in the Public Ambitions foundation._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/The%20Mouth%20(NF).webp"
+ },
+ {
+  "id": "OATH-L35-NF",
+  "name": "Reformer",
+  "kind": "Legacy",
+  "text": "Set Foundation V to Grand Council. **Chronicle (Start of Throne)**: If you won, you may move and swap denizens at sites you rule, ignoring the locked restriction.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Reformer%20(NF).webp"
+ },
+ {
+  "id": "OATH-L36-NF",
+  "name": "Pathfinder",
+  "kind": "Legacy",
+  "text": "Set Foundation I to Wide Horizons. **Travel**: You may ignore the Mountain, Island, and Pass powers.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Pathfinder%20(NF).webp"
+ },
+ {
+  "id": "OATH-SETUP01-NF",
+  "name": "Setup - Table",
+  "kind": "Setup",
+  "text": "Place the map on the table.\nPlace the round marker and Visions Drawn markers on the first space of their tracks. Place the end die by the round track if any Imperials are in play.\nCollect dice, favor, secrets, and the Oathkeeper goal and title.\nShuffle the relic deck and place it on the Relic Deck slot.\nSeparate the Visions from the world deck and shuffle its remaining denizens.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Table%20(NF).webp"
+ },
+ {
+  "id": "OATH-SETUP02a-NF",
+  "name": "Setup - Players",
+  "kind": "Setup",
+  "flipSide": "OATH-SETUP02b-NF",
+  "text": "Seat players randomly. Each player chooses a color—the same they just played, if able—then:\nTakes its player board, warbands, and legacies/advisers stored with it.\nPlaces 1 favor, 1 secret, and 3 warbands on their player board. Use purple warbands if Imperial.\nPlaces their Supply marker on its leftmost space.\n**Flip this over for Chancellor.**",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Players%20(NF).webp"
+ },
+ {
+  "id": "OATH-SETUP02b-NF",
+  "name": "Setup - Chancellor",
+  "kind": "Setup",
+  "flipSide": "OATH-SETUP02a-NF",
+  "text": "The Chancellor takes the Chancellor board and purple pieces instead of the pieces of their color.\nThey take the Grand Scepter and choose a relic from the Reliquary to take facedown.\n**If there's no Chancellor,** a random Citizen becomes the Chancellor first. If there are no Citizens to become Chancellor, do not set up the Chancellor.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Chancellor%20(NF).webp"
+ },
+ {
+  "id": "OATH-SETUP03a-NF",
+  "name": "Setup - Empire",
+  "kind": "Setup",
+  "flipSide": "OATH-SETUP03b-NF",
+  "text": "Fill site slots going Hinterward (rulebook page 9) from Recent Sites in the Atlas. **Stop at the Empire divider.**\nEdifices start **intact**.\n**Don't fill empty relic slots!**\nPlace 1 Imperial warband on these sites.\n**If there is no Chancellor,** use the back of this card instead.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Empire%20(NF).webp"
+ },
+ {
+  "id": "OATH-SETUP03b-NF",
+  "name": "Setup - No Empire?",
+  "kind": "Setup",
+  "flipSide": "OATH-SETUP03a-NF",
+  "text": "Set Foundation I to Wide Horizons and V to Mob's Favor.\nFill site slots as described on the other side of this card, but:\nEdifices start **ruined**.\n**Fill** empty relic slots on these sites from relic deck.\nPlace **bandits** on these sites equal to capacity.\nSet the Grand Scepter aside. Discard the Reliquary. Citizens in box become Exiles. Give first player marker randomly. Place Usurper Limiter on round 4.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/No%20Empire%20(NF).webp"
+ },
+ {
+  "id": "OATH-SETUP04a-NF",
+  "name": "Setup - Foundation I: Imperial Maps",
+  "kind": "Setup",
+  "flipSide": "OATH-SETUP04b-NF",
+  "text": "The Chancellor fills the remaining empty site slots going Hinterward.\nThey must fill these slots with Recent Sites or Forgotten Sites from the Atlas, but not both.\n**Bandits** are placed on the site equal to its capacity.\nEdifices start **ruined**.\n**Fill the site's empty relic slots** by drawing relics from the relic deck.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Foundation%20I%20-%20Imperial%20Maps%20(NF).webp"
+ },
+ {
+  "id": "OATH-SETUP04b-NF",
+  "name": "Setup - Foundation I: Wide Horizons",
+  "kind": "Setup",
+  "flipSide": "OATH-SETUP04a-NF",
+  "text": "**Do not fill empty site slots!**\nIn this game, players can spend 1 Supply to **Explore** if their pawn is at the Hintermost site card (rulebook page 9).\nExplore works like a Recover action with a **difficulty of 4**.\nIf you succeed, place a site on the next Hinterward slot, populate it as described on the back of this card, and then place your pawn on the site.\n_Keep this card out as a reminder._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Foundation%20I%20-%20Wide%20Horizons%20(NF).webp"
+ },
+ {
+  "id": "OATH-SETUP05a-NF",
+  "name": "Setup - Foundation II: Powerful Tribes",
+  "kind": "Setup",
+  "flipSide": "OATH-SETUP05b-NF",
+  "text": "Place `symbol:favor` `symbol:favor` `symbol:favor` on each suit's favor bank.\nIf you have five or more players, add an extra `symbol:favor` to each favor bank.\nThen, for each denizen on the map, add an extra `symbol:favor` to the matching favor bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Foundation%20II%20-%20Powerful%20Tribes%20(NF).webp"
+ },
+ {
+  "id": "OATH-SETUP05b-NF",
+  "name": "Setup - Foundation II: Movers and Shakers",
+  "kind": "Setup",
+  "flipSide": "OATH-SETUP05a-NF",
+  "text": "Each player takes 5 more favor `symbol:favor` `symbol:favor` `symbol:favor` `symbol:favor` `symbol:favor` from the shared bank. _Players usually start with 6._\nThen, for each denizen on the map, place `symbol:favor` on the matching favor bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Foundation%20II%20-%20Movers%20and%20Shakers%20(NF).webp"
+ },
+ {
+  "id": "OATH-SETUP06a-NF",
+  "name": "Setup - Foundation III: Quiet Ambitions",
+  "kind": "Setup",
+  "flipSide": "OATH-SETUP06b-NF",
+  "text": "Each player draws 2 legacy cards, keeps one facedown in their play area, and returns the other to the box.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Foundation%20III%20-%20Quiet%20Ambitions%20(NF).webp"
+ },
+ {
+  "id": "OATH-SETUP06b-NF",
+  "name": "Setup - Foundation III: Public Ambitions",
+  "kind": "Setup",
+  "flipSide": "OATH-SETUP06a-NF",
+  "text": "Deal 4 legacy cards to a faceup row near the map.\nEveryone competes to activate these public legacies in the Chronicle Phase. For these, the outgoing Chancellor breaks ties between Imperials alone. Discard public legacies that aren't activated.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Foundation%20III%20-%20Public%20Ambitions%20(NF).webp"
+ },
+ {
+  "id": "OATH-SETUP07a-NF",
+  "name": "Setup - Foundation IV: Ties of Fellowship",
+  "kind": "Setup",
+  "flipSide": "OATH-SETUP07b-NF",
+  "text": "Each player who has no starting advisers draws 3 denizens facedown from the starting denizen stack.\n_You will choose one as an adviser later. Players sometimes carry over advisers from the previous game._\nThen, deal 2 denizens from the starting denizen stack facedown to each discard pile.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Foundation%20IV%20-%20Ties%20of%20Fellowship%20(NF).webp"
+ },
+ {
+  "id": "OATH-SETUP07b-NF",
+  "name": "Setup - Foundation IV: Teeming World",
+  "kind": "Setup",
+  "flipSide": "OATH-SETUP07a-NF",
+  "text": "Each player draws facedown denizens from the starting denizen stack until they have three starting advisers.\nDiscard the rest of the starting denizen stack as evenly as possible, going from Cradle to Provinces to Hinterland. _The world deck will only have Visions!_",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Foundation%20IV%20-%20Teeming%20World%20(NF).webp"
+ },
+ {
+  "id": "OATH-SETUP08a-NF",
+  "name": "Setup - Foundation V: Mob's Favor",
+  "kind": "Setup",
+  "flipSide": "OATH-SETUP08b-NF",
+  "text": "Set the People's Favor on its **Mob** side. Place `symbol:favor` on it from the shared bank.\nIf the Oathkeeper goal is the People's Favor, give the banner to the Chancellor, if any. Otherwise, place it in the shared bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Foundation%20V%20-%20Mob's%20Favor%20(NF).webp"
+ },
+ {
+  "id": "OATH-SETUP08b-NF",
+  "name": "Setup - Foundation V: Grand Council",
+  "kind": "Setup",
+  "flipSide": "OATH-SETUP08a-NF",
+  "text": "Flip the People's Favor to its **Grand Council** side. Place `symbol:favor` on it from the shared bank.\nIf the Oathkeeper goal is the People's Favor, give the banner to the Chancellor, if any. Otherwise, place it in the shared bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Foundation%20V%20-%20Grand%20Council%20(NF).webp"
+ },
+ {
+  "id": "OATH-SETUP09a-NF",
+  "name": "Setup - Foundation VI: Wandering Flame",
+  "kind": "Setup",
+  "flipSide": "OATH-SETUP09b-NF",
+  "text": "Set the Darkest Secret on its **Wandering Flame** side. Place `symbol:secret` on it from the shared bank.\nIf the Oathkeeper goal is the Darkest Secret, give the banner to the Chancellor, if any. Otherwise, place it in the shared bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Foundation%20VI%20-%20Wandering%20Flame%20(NF).webp"
+ },
+ {
+  "id": "OATH-SETUP09b-NF",
+  "name": "Setup - Foundation VI: Festival",
+  "kind": "Setup",
+  "flipSide": "OATH-SETUP09a-NF",
+  "text": "Flip the Darkest Secret to its **Festival side**. Place `symbol:secret` on it from the shared bank. Place the Festival marker nearby.\nIf the Oathkeeper goal is the Darkest Secret, give the banner to the Chancellor, if any. Otherwise, place it in the shared bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Foundation%20VI%20-%20Festival%20(NF).webp"
+ },
+ {
+  "id": "OATH-SETUP10-NF",
+  "name": "Setup - Sites and World Deck",
+  "kind": "Setup",
+  "text": "Place `symbol:favor`/`symbol:secret` on sites as shown in their top-left corner. _Some start with nothing._\nForm the world deck as shown on the World Deck slot.\n**If there are fewer than 25 denizens in total,** shuffle all Visions together with all the denizens to form the world deck.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Sites%20and%20World%20Deck%20(NF).webp"
+ },
+ {
+  "id": "OATH-SETUP11-NF",
+  "name": "Setup - Player Choices",
+  "kind": "Setup",
+  "text": "**In turn order, each player does the following:**\nIf Exile, place your pawn on the Hintermost Imperial site **or** any site ruled by bandits.\nIf Chancellor or Citizen, place your pawn at any Imperial site.\nIf you drew from Ties of Fellowship, choose a facedown adviser and discard the rest.\nYou may reveal relics and advisers, except site-only cards. _This is not playing a card and does not trigger When Played powers._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Player%20Choices%20(NF).webp"
+ },
+ {
+  "id": "OATH-V1-NF",
+  "name": "Conspiracy",
+  "kind": "Vision",
+  "text": "_If drawn from world deck, increase Visions Drawn. **Anyone** can play this faceup._ If this card is discarded in a raid campaign, return it to the box. **When Played**: Take a relic or banner from a player whose pawn is at your site. If you take a banner, adjust its `symbol:favor`/`symbol:secret` as shown by its right ribbon. Return the Conspiracy to the box.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Conspiracy%20(NF).webp"
+ },
+ {
+  "id": "OATH-V2-NF",
+  "name": "Vision of Faith",
+  "kind": "Vision",
+  "text": "_If drawn from world deck, increase Visions Drawn. **Exiles** can play this faceup on their player board._ **Wake**: You win if you hold the **Darkest Secret** and at least three Visions have been drawn from the world deck.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Vision%20of%20Faith%20(NF).webp"
+ },
+ {
+  "id": "OATH-V3-NF",
+  "name": "Vision of Rebellion",
+  "kind": "Vision",
+  "text": "_If drawn from world deck, increase Visions Drawn. **Exiles** can play this faceup on their player board._ **Wake**: You win if you hold the **People's Favor** and at least three Visions have been drawn from the world deck.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Vision%20of%20Rebellion%20(NF).webp"
+ },
+ {
+  "id": "OATH-V4-NF",
+  "name": "Vision of Sanctuary",
+  "kind": "Vision",
+  "text": "_If drawn from world deck, increase Visions Drawn. **Exiles** can play this faceup on their player board._ **Wake**: You win if you hold the **most relics** and at least three Visions have been drawn from the world deck.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Vision%20of%20Sanctuary%20(NF).webp"
+ },
+ {
+  "id": "OATH-V5-NF",
+  "name": "Vision of Conquest",
+  "kind": "Vision",
+  "text": "_If drawn from world deck, increase Visions Drawn. **Exiles** can play this faceup on their player board._ **Wake**: You win if you rule the **most sites** and at least three Visions have been drawn from the world deck.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Vision%20of%20Conquest%20(NF).webp"
+ },
+ {
+  "id": "OATH-B01a-NF",
+  "name": "Banner of the People's Favor - Mob",
+  "kind": "Banner",
+  "action": "Search",
+  "flipSide": "OATH-B01b-NF",
+  "meta": {
+   "defense": 3
+  },
+  "text": "When playing a card to a site, you may discard a denizen there first.\n**Action**: Place `symbol:favor` on the banner.\n**Challenge or Campaign**: Return all `symbol:favor` on the banner to the favor banks, one at a time, each to the bank with the least `symbol:favor`. On a tie, return it to the leftmost tied bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Banner%20of%20the%20People's%20Favor%20-%20Mob%20(NF).webp"
+ },
+ {
+  "id": "OATH-B01b-NF",
+  "name": "Banner of the People's Favor - Grand Council",
+  "kind": "Banner",
+  "action": "Search",
+  "flipSide": "OATH-B01a-NF",
+  "meta": {
+   "defense": 3
+  },
+  "text": "When playing a card, you may play it to any Imperial site on the map, and you may discard a denizen from that site first.\n**Action**: Place `symbol:favor` on the banner.\n**Challenge or Campaign**: Return half the `symbol:favor` on the banner, rounded down, to its previous holder. If the banner was in the shared bank, return those to the favor banks instead. Return the rest to the favor banks, one at a time, each to the bank with the least `symbol:favor`. On a tie, return it to the leftmost tied bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Banner%20of%20the%20People's%20Favor%20-%20Grand%20Council%20(NF).webp"
+ },
+ {
+  "id": "OATH-B02a-NF",
+  "name": "Banner of the Darkest Secret - Wandering Flame",
+  "kind": "Banner",
+  "action": "Recover",
+  "flipSide": "OATH-B02b-NF",
+  "meta": {
+   "defense": 3
+  },
+  "text": "**Action**: Place your pawn at a site with `symbol:secret` on it. _You may do this multiple times per turn._\n**Action**: Place `symbol:secret` on the banner or on your site.\n**Challenge**: Place half the `symbol:secret` on the banner, rounded down, onto sites one at a time, each on the site with the fewest total `symbol:favor` and `symbol:secret`. You decide ties. Return the rest to the banner's previous holder. If the banner was in the shared bank, burn those secrets `symbol:secretb` instead.\n**Campaign**: Burn all `symbol:secretb` on the banner.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Banner%20of%20the%20Darkest%20Secret%20-%20Wandering%20Flame%20(NF).webp"
+ },
+ {
+  "id": "OATH-B02b-NF",
+  "name": "Banner of the Darkest Secret - Festival",
+  "kind": "Banner",
+  "action": "Recover",
+  "flipSide": "OATH-B02a-NF",
+  "meta": {
+   "defense": 3
+  },
+  "text": "**Rest**: You must place the festival marker over the cards at your site. _Enemies cannot place resources on these cards or use their powers, unless they're persistent powers._\n**Action**: Place `symbol:secret` on the banner.\n**Challenge**: Burn one `symbol:secretb` from the banner. Return the rest to the banner's previous holder. If the banner was in the shared bank, burn those `symbol:secretb` instead. Remove the festival marker from the map.\n**Campaign**: Burn half the `symbol:secretb` on the banner, rounded down. Remove the festival marker from the map.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Banner%20of%20the%20Darkest%20Secret%20-%20Festival%20(NF).webp"
+ },
+ {
+  "id": "OATH-263-NF",
+  "name": "Oathkeeper of Devotion",
+  "kind": "Oathkeeper Goal",
+  "text": "Oathkeeper of Devotion holds the Darkest Secret. Successor to the Chancellor holds the Grand Scepter.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Devotion%20Oath%20(NF).webp"
+ },
+ {
+  "id": "OATH-264-NF",
+  "name": "Oathkeeper of Protection",
+  "kind": "Oathkeeper Goal",
+  "text": "Oathkeeper of Protection holds the most relics. Successor to the Chancellor holds the People's Favor.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Protection%20Oath%20(NF).webp"
+ },
+ {
+  "id": "OATH-265-NF",
+  "name": "Oathkeeper of Supremacy",
+  "kind": "Oathkeeper Goal",
+  "text": "Oathkeeper of Supremacy rules the most sites. Successor to the Chancellor holds more relics than each Imperial.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Supremacy%20Oath%20(NF).webp"
+ },
+ {
+  "id": "OATH-266-NF",
+  "name": "Oathkeeper of the People",
+  "kind": "Oathkeeper Goal",
+  "text": "Oathkeeper of the People holds the People's Favor. Successor to the Chancellor holds the Darkest Secret.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/People%20Oath%20(NF).webp"
+ },
+ {
+  "id": "OATH-CHRON01a-NF",
+  "name": "Chronicle - The Sun",
+  "kind": "Chronicle",
+  "flipSide": "OATH-CHRON01b-NF",
+  "text": "**Resolve Legacies.** Reveal facedown relics held by players. Dormant legacies become active if their goal is met. If not, discard them. All Imperials rule Imperial sites for legacy goals. Ties between only Imperials are friendly. All other ties are unfriendly. Active legacies of Exiles become dormant if goal is not met. Players discard down to 3 active legacies. Shuffle discarded legacies into legacy deck.\n`symbol:legacy-favor` Hold People's Favor. `symbol:legacy-secret` Hold Darkest Secret. `symbol:legacy-sites` Rule the most sites. `symbol:legacy-scepter` Hold Grand Scepter. _If none, win._ `symbol:legacy-suit` Rule most cards of suit _(even advisers)_. `symbol:legacy-relic` Hold relic of highest value _(under name)_.\n**Now, flip this card over.**",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/The%20Sun%20(NF).webp"
+ },
+ {
+  "id": "OATH-CHRON01b-NF",
+  "name": "Chronicle - The Sun (Back)",
+  "kind": "Chronicle",
+  "flipSide": "OATH-CHRON01a-NF",
+  "text": "**Crown Chancellor.** The winner becomes the Chancellor and takes the Grand Scepter. **If an Exile won,** their newly dormant legacies become active. Old Imperials, even in the box, become Exiles. Discard the Reliquary. Remove Imperial warbands from map, then mark winner's sites with Imperial warbands. **If a Citizen won,** old Chancellor turns Citizen.\n**Assign Tasks.** `symbol:chancellor` The winner takes the Throne task card. `symbol:legacy-favor` The player with the People's Favor takes the World task card. `symbol:legacy-secret` The player with the Darkest Secret takes the Beacon task card. **If no one holds a banner,** the winner may give its task to anyone. **If a player holds both the Beacon and the World tasks,** they must give away one of them.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/The%20Sun%20-%20Back%20(NF).webp"
+ },
+ {
+  "id": "OATH-CHRON02a-NF",
+  "name": "Chronicle - The Throne",
+  "kind": "Chronicle",
+  "flipSide": "OATH-CHRON02b-NF",
+  "text": "**Offer Citizenship.** You may offer Citizenship to Exiles: Their board flips. Their newly dormant legacies become active. You take rule of their sites.\n**Shape Empire.** You may remove warbands from sites you rule, except your last site. If you rule none, replace the warbands on your site with one of yours. Then, discard all denizens **you don't rule** except intact edifices. _Discarded ruined edifices go to the bottom of the edifice deck in the box._\n**Build Edifice.** Draw the topmost edifice of each suit. You may bury a denizen at a site you rule to replace it with the matching drawn edifice. _Burying ignores the locked restriction and places the card on the bottom of its respective deck._ Reshuffle the edifice deck.\n**Stock Reliquary.** Add all your relic cards to the Reliquary facedown. Discard relics in excess of five.\n**Now, flip this card over.**",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/The%20Throne%20(NF).webp"
+ },
+ {
+  "id": "OATH-CHRON02b-NF",
+  "name": "Chronicle - The Throne (Back)",
+  "kind": "Chronicle",
+  "flipSide": "OATH-CHRON02a-NF",
+  "text": "**Scatter Relics.** Set aside the Grand Scepter and Reliquary. Shuffle together discarded relics and relics held by players. Deal relics from this pile facedown to fill all empty relic slots at sites, going Hinterward. Return remaining relics to the relic deck.\n**Score Lineage Points.** The winner scores 3 points + extra points for their legacies: each legacy scores 1 point per matching card **at sites** they rule. Then, they may give points to other players, spending 2 points for each point given. Finally, record scores, circle the Chancellor's score, and underline each Citizen's score.\n**Swear an Oath.** If a Vision won, set the Oathkeeper goal to match it. Otherwise, choose an Oathkeeper goal that is different from the current one.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/The%20Throne%20-%20Back%20(NF).webp"
+ },
+ {
+  "id": "OATH-CHRON03-NF",
+  "name": "Chronicle - The World",
+  "kind": "Chronicle",
+  "text": "**Separate Visions.** Set aside all 5 Vision cards.\n**Gather Denizens.** Shuffle all denizens from the discard piles and players' advisers into a stack. Return all but 9 denizens from this stack to the world deck. _Don't look at these cards._ Split these 9 denizens into three stacks of 3 denizens each. Flip two of these stacks faceup.\n**Protect and Dispossess.** Choose one faceup denizen stack to protect: Secretly choose 1 denizen as a facedown starting adviser you keep for the next game, and add the other 2 denizens facedown to the world deck. Place the other two stacks, 6 denizens in total, behind the Dispossessed divider in the box.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/The%20World%20(NF).webp"
+ },
+ {
+  "id": "OATH-CHRON04-NF",
+  "name": "Chronicle - The Beacon",
+  "kind": "Chronicle",
+  "text": "**Introduce Newcomers.** Choose 3 different suits. Draw 3 of the first, then 2 of the second, and then 1 of the third from the box. _Don't draw from the Dispossessed or Edifices sections._\n**Welcome a Stranger.** Examine the drawn cards. Keep one as a facedown starting adviser for the next game, and add the other five to the world deck.\n**Shape Foundation.** You may flip one altered foundation to its normal side unless an active legacy is altering it.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/The%20Beacon%20(NF).webp"
+ },
+ {
+  "id": "OATH-CHRON05-NF",
+  "name": "Chronicle - The Stars",
+  "kind": "Chronicle",
+  "text": "**Write in the Stars.** The winner draws and names a constellation on the back of the era scorepad.\n**Archive Rival Sites.** **At each site not ruled by the winner,** remove any pieces and stack cards there on the site. Stack these sites with their cards going Hinterward, and place the Empire divider on top of them. Slide all of this into the Atlas box on the Recent Sites side, on top of the sites already in the Atlas box.\n**Clean Up.** Return all pieces to their banks. Consolidate Empire sites going Cradleward.\n**Play Again or Store.** To store: Stack the Empire going Hinterward and slide it on top of the Empire divider in the Atlas box. Store each player's pieces and cards. _Grand Scepter and Reliquary are stored separately._ Return Visions and the denizen stack from the map to the World Deck section in the box.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/The%20Stars%20(NF).webp"
+ },
+ {
+  "id": "OATH-199",
+  "name": "Golem Legions",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "action": "Muster",
+  "text": "You may muster by placing `symbol:favor` on Golem Legions. _It counts itself as a matching adviser._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Golem%20Legions.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-200",
+  "name": "Council Arbiter",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "text": "**When Negotiating**: You may give, receive, and swap advisers. _You cannot exchange locked advisers. You still follow your adviser limit._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Council%20Arbiter.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-201",
+  "name": "Catacombs",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "action": "Recover",
+  "text": "If this site has an empty relic slot, draw a relic from the relic deck and place it here facedown.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Catacombs.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-202",
+  "name": "Ward of Silence",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "text": "**Action**: Choose a player whose pawn is at your site. Flip X `symbol:secret` on their board facedown.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Ward%20of%20Silence.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-203",
+  "name": "Vow of Wisdom",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "action": "Search",
+  "text": "You **must** gain `symbol:secret` instead of `symbol:favor` when you play to a site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Vow%20of%20Wisdom.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-204",
+  "name": "Arcane Brokers",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "text": "**Action**: Discard a relic you hold to gain `symbol:secret` `symbol:secret`.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Arcane%20Brokers.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-205",
+  "name": "Disciples",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "action": "Search",
+  "text": "If you have the Darkest Secret, spend only 2 Supply if you're searching the world deck.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Disciples.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-206",
+  "name": "Arcane Armor",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "battlePlan": true,
+  "text": "Set X `symbol:diceb` you have collected to their `symbol:shield` `symbol:shield` face instead of rolling them.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Arcane%20Armor.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-207",
+  "name": "Glamor",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "battlePlan": true,
+  "text": "You may also target `symbol:secret` on your enemy's board except their last. Add `symbol:diceb` for each targeted. If you're victorious, take them.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Glamor.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-208",
+  "name": "Wizard's Conclave",
+  "kind": "Denizen",
+  "suit": "Arcane",
+  "text": "**When Played**, the player who rules the most `symbol:suit-arcane` cards takes the Darkest Secret. You decide ties. _Don't remove `symbol:secret` from it._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Wizard's%20Conclave.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-209",
+  "name": "True Oath",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "text": "**When Played**, if you rule at least three other `symbol:suit-beast` cards, you may change the Oathkeeper goal.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/True%20Oath.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-210",
+  "name": "Bog",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "text": "**Action**: Discard a relic you hold to gain `symbol:favor` `symbol:favor` `symbol:favor` from the `symbol:suit-beast` bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Bog.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-211",
+  "name": "Whispering Leaves",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "text": "**Action**: Choose a player whose pawn is at your site. They **must** place `symbol:favor` `symbol:favor` on this card.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Whispering%20Leaves.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-212",
+  "name": "Bed of Roots",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "text": "**Action**: Bury a faceup adviser you have _(even if locked)_ to gain `symbol:secret` `symbol:secret`.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Bed%20of%20Roots.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-213",
+  "name": "Autumn Wind",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "text": "**When Played**, shuffle together all discard piles, then deal these cards to the discard piles as evenly as possible. You decide ties.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Autumn%20Wind.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-214",
+  "name": "Shifting Fog",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "text": "**When Played**, move all favor in each favor bank to the next bank to the right. `symbol:suit-nomad` moves to `symbol:suit-discord`.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Shifting%20Fog.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-215",
+  "name": "Fae Battalion",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "battlePlan": true,
+  "text": "If you have the Darkest Secret, you may count each `symbol:swordh` as a `symbol:sword` instead.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Fae%20Battalion.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-216",
+  "name": "Hunger",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "text": "**Wake**: You **must** bury an adviser held by a player whose pawn is at your site _(even yourself)_, but cannot bury this card.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Hunger.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-217",
+  "name": "Signal Trees",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "battlePlan": true,
+  "text": "Reveal the top three cards of your region's discard pile. ±2 `symbol:dicer` per revealed `symbol:suit-beast`. Discard all of the revealed cards.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Signal%20Trees.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-218",
+  "name": "Forest Warden",
+  "kind": "Denizen",
+  "suit": "Beast",
+  "action": "Search",
+  "text": "If you play a `symbol:suit-beast` card to a site, you may bury a denizen at the site first.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Forest%20Warden.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-219",
+  "name": "Bandit Paymaster",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "text": "**Action**: If your site is ruled by bandits, gain 2 warbands.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Bandit%20Paymaster.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-220",
+  "name": "Reliquary Raid",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "text": "**When Played**, take a random relic from the Reliquary.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Reliquary%20Raid.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-221",
+  "name": "Tracker",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "text": "**Action**: Choose an enemy pawn at your site and end your Act Phase. **Wake**: If you chose a pawn last turn, you may place your pawn at their site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Tracker.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-222",
+  "name": "Banner Breakers",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "battlePlan": true,
+  "text": "+3 `symbol:dicer` if the defender has the Darkest Secret or People's Favor.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Banner%20Breakers.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-223",
+  "name": "Pledge to Discord",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "text": "Your advisers all have the `symbol:suit-discord` suit instead of their printed suit. _Marriage counts as two `symbol:suit-discord`._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Pledge%20to%20Discord.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-224",
+  "name": "Friendly Familiar",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "action": "Trade",
+  "text": "Act as if your pawn is at any site. _You may use Trade modifiers at the site._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Friendly%20Familiar.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-225",
+  "name": "Unstable Summon",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "battlePlan": true,
+  "text": "If you hold the Darkest Secret, burn X `symbol:secret` from it to collect X `symbol:diceb`.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Unstable%20Summon.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-226",
+  "name": "Bandit Prince",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "text": "**When Played**, you may replace all bandits at any sites you choose with warbands from your warband bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Bandit%20Prince.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-227",
+  "name": "Dark Enforcer",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "text": "**Action**: Discard all `symbol:suit-order` and `symbol:suit-hearth` cards from your site.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Dark%20Enforcer.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-228",
+  "name": "Spoiled Supplies",
+  "kind": "Denizen",
+  "suit": "Discord",
+  "text": "**Action**: Enemies with a pawn at your site each lose 1 Supply.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Spoiled%20Supplies.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-229",
+  "name": "Old Songs",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "action": "Trade",
+  "text": "You may trade with denizens that have exactly one `symbol:secret` on them.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Old%20Songs.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-230",
+  "name": "Diplomat",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "action": "Campaign",
+  "text": "Players **cannot** campaign against you unless they rule a `symbol:suit-hearth` card.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Diplomat.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-231",
+  "name": "Village Idiot",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "action": "Muster",
+  "text": "After mustering with this card, gain `symbol:favor` from the `symbol:suit-hearth` bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Village%20Idiot.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-232",
+  "name": "Spinning Bee",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "action": "Search",
+  "text": "You may declare a suit, then draw from your discard pile until you draw that suit. If you don't draw it, discard all drawn cards. You **cannot** use other modifiers.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Spinning%20Bee.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-233",
+  "name": "Firebrand",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "text": "**Action**: Add `symbol:favor` to the People's Favor from any favor bank, or burn `symbol:favorb` from the People's Favor.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Firebrand.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-234",
+  "name": "Watchdog",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "battlePlan": true,
+  "text": "+ `symbol:diceb` if any target is in the Cradle.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Watchdog.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-235",
+  "name": "Favored Son",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "text": "**When Played**, take the People's Favor. If you do, adjust its `symbol:favor` using its left ribbon.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Favored%20Son.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-236",
+  "name": "Town Meeting",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "text": "**When Played**, gain `symbol:favor` from any favor bank for each `symbol:suit-hearth` card you rule. _This includes your advisers, even Town Meeting._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Town%20Meeting.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-237",
+  "name": "League Treaty",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "text": "During the Rest Phase of any player, League Treaty's ruler may move any `symbol:favor` from cards in its region to any one favor bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/League%20Treaty.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-238",
+  "name": "Skilled Merchants",
+  "kind": "Denizen",
+  "suit": "Hearth",
+  "action": "Trade",
+  "text": "You may trade with any denizens in your region.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Skilled%20Merchants.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-239",
+  "name": "Tribute Spoils",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "battlePlan": true,
+  "text": "If you're victorious in a conquest, take `symbol:favor` for each card at targeted sites from the matching favor bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Tribute%20Spoils.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-240",
+  "name": "Search Party",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "text": "**When Played**, peek at the bottom 3 cards of a discard pile and play one as if you searched. _Return the rest._",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Search%20Party.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-241",
+  "name": "Moving Market",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "action": "Trade",
+  "text": "After trading with Moving Market, you may move this card to any site with capacity. If you do, gain `symbol:favor` from the `symbol:suit-nomad` bank.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Moving%20Market.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-242",
+  "name": "Traveling Negotiator",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "text": "**When Negotiating**: You may negotiate with any player.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Traveling%20Negotiator.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-243",
+  "name": "Pledge of Defense",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "battlePlan": true,
+  "text": "+X `symbol:diceb` X equals all `symbol:suit-nomad` cards you rule. At end, discard this card.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Pledge%20of%20Defense.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-244",
+  "name": "The Red Seer",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "text": "**Action**: If you hold the Darkest Secret, change the Oathkeeper goal to anything but Devotion.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/The%20Red%20Seer.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-245",
+  "name": "Royal Stables",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "action": "Travel",
+  "text": "Travel costs one less Supply _(minimum 1)_.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Royal%20Stables.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-246",
+  "name": "Call for Help",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "text": "**When Played**, reveal and discard up to 6 cards from your region's discard pile. Gain 2 warbands for each revealed `symbol:suit-nomad` card.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Call%20for%20Help.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-247",
+  "name": "Vow of Wandering",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "action": "Muster",
+  "text": "Gain two more warbands. You **cannot** place warbands on sites.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Vow%20of%20Wandering.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-248",
+  "name": "Mounted Library",
+  "kind": "Denizen",
+  "suit": "Nomad",
+  "action": "Trade",
+  "text": "If trading on Mounted Library for `symbol:secret`, gain double the `symbol:secret`, then discard Mounted Library.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Mounted%20Library.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-249",
+  "name": "Master at Arms",
+  "kind": "Denizen",
+  "suit": "Order",
+  "battlePlan": true,
+  "text": "You may reroll any number of dice that show hollow swords `symbol:swordh` once.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Master%20at%20Arms.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-250",
+  "name": "Baron",
+  "kind": "Denizen",
+  "suit": "Order",
+  "action": "Search",
+  "text": "You may play to any site you rule, and you may discard a denizen from that site first.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Baron.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-251",
+  "name": "Honor Guard",
+  "kind": "Denizen",
+  "suit": "Order",
+  "text": "**Action**: Choose a player with no `symbol:suit-order` advisers whose pawn is at your site. Bury a faceup adviser they have.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Honor%20Guard.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-252",
+  "name": "City Wall",
+  "kind": "Denizen",
+  "suit": "Order",
+  "text": "While at this site, enemies of City Wall's ruler **cannot** place `symbol:favor`/`symbol:secret` on cards or use non-persistent powers.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/City%20Wall.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-253",
+  "name": "Fearsome General",
+  "kind": "Denizen",
+  "suit": "Order",
+  "battlePlan": true,
+  "text": "Each `symbol:skull` you roll adds two more `symbol:sword` _(4 total)_, even if the `symbol:skull` is ignored _(Outriders, etc)_.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Fearsome%20General.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-254",
+  "name": "Careful Plans",
+  "kind": "Denizen",
+  "suit": "Order",
+  "battlePlan": true,
+  "text": "The defender **must** roll their `symbol:diceb` **before** the attacker rolls their `symbol:dicer`.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Careful%20Plans.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-255",
+  "name": "Garrison Armory",
+  "kind": "Denizen",
+  "suit": "Order",
+  "battlePlan": true,
+  "text": "In a conquest, warbands on targeted sites each add +2 defense _(instead of +1)_.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Garrison%20Armory.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-256",
+  "name": "Battle Axes",
+  "kind": "Denizen",
+  "suit": "Order",
+  "battlePlan": true,
+  "text": "±2 `symbol:dicer` if your enemy rules a `symbol:suit-beast` card.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Battle%20Axes.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-257",
+  "name": "Great Feast",
+  "kind": "Denizen",
+  "suit": "Order",
+  "text": "**Action**: Discard a `symbol:suit-beast` card at your site to gain 3 Supply.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Great%20Feast.webp",
+  "addon": true
+ },
+ {
+  "id": "OATH-258",
+  "name": "Quartermaster",
+  "kind": "Denizen",
+  "suit": "Order",
+  "text": "**Wake**: If you rule this card, gain 1 Supply.",
+  "image": "https://cardcdn.buriedgiant.com/cards/oath/en-US/Quartermaster.webp",
+  "addon": true
+ }
+]

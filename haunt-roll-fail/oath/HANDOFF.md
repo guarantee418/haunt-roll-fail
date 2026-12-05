@@ -1,78 +1,82 @@
 # Oath handoff notes
 
-Notes for the next agent on Oath: Chronicles of Empire and Exile (package `oath`). Read this,
-then `RULES.md` (rules summary, open questions, status), then `CARDS.md` (the card names).
+Notes for the next agent on **Oath with the New Foundations expansion** (package `oath`). Read this,
+then `RULES.md` (rules summary with the official rule numbers, open questions, status), then
+`CARDS.md` (the card list; the data is `cards.json`).
 
-Started 2026-12-04. The owner thought an earlier session had begun Oath, but nothing of it is
-in this repository (no `oath` folder, branch or commit in `guarantee418/haunt-roll-fail` then),
-so that session is the first.
+Started 2026-12-04. The owner thought an earlier session had begun Oath, but nothing of it was in
+this repository (no `oath` folder, branch or commit in `guarantee418/haunt-roll-fail`), so that
+session is the first. Its first pass used the 2021 first edition (Leder's official TTS mod,
+Workshop 1982113586, and RulesPal's summary of the first-edition Law of Oath); the owner then asked
+for **New Foundations**, so everything here was redone from the New Foundations sources below. The
+first-edition notes are only in git history; don't mix the editions.
 
 ## Sources
 
-- **Rules**: RulesPal's summary (https://rulespal.com/oath/rulebook), in `RULES.md`. RulesPal also
-  hosts Leder's two PDFs, the **Law of Oath** (`https://www.rulespal.com/rulebooks/oath.pdf`,
-  3.7 MB, the technical rules) and the **Playbook** (`oath--2.pdf`, 18.6 MB, teaching and
-  walkthroughs); Leder's own 2020 link to the Law returns 404, and ledergames.com refuses scripted
-  requests (HTTP 429). Not read yet. An errata/clarifications PDF (March 2021) exists too.
-- **Components, card names, art, FAQ**: Leder's official Tabletop Simulator mod, "Oath Official
-  Scripted" (Steam Workshop **1982113586**, updated 2021-07-01, ~47k subscribers). Download it
-  without Steam as `tools/tts-cards.py`'s header says (the save is BSON). In it:
-  - card names by bag, made into `CARDS.md` by `tools/tts-cards.py`;
-  - each card's FAQ (Q and A) in its TTS `Description`;
-  - the art at `http://tts.ledergames.com/Oath/<kind>/3_2_0/...`: card sheets `cards.jpg`,
-    `cards2.jpg` ... `cards10.jpg` (5x4), `lands.jpg`, `lands2.jpg`, `lands3.jpg` (2x4, sites),
-    `visions.jpg` and `edificeFront.jpg` (3x2), `relics.jpg` (5x5); `map/map_1..3.jpg`;
-    `players/player_board_<color>_exile.jpg` and `player_board_chancellor.jpg`;
-    `misc/oath_reference_front_1/2.jpg` (the reference cards), `reliquary.jpg`,
-    `oathkeeperFront.jpg`, `peoplesFavorFront.jpg`, `darkestSecretFront.jpg`, the four
-    `oath_token_<goal>.png`; `dice/attack_die.png`, `defense_die.png`; the Clockwork Prince in
-    `bot/` (rules cards, board, tokens, mind map);
-  - a 366 KB Lua script that places and moves components; it refers to cards by TTS id, not by
-    name, so it has no card data table (only the six suit names, for the favor banks).
-
-Leave the downloads out of the repository except for what the site serves (images, cut and
-converted by a `tools/oath-art.py` when there is one), like the other games.
+- **Rules**: https://rules.buriedgiant.com/?product=oathnf, Buried Giant's official rules library
+  ("First Printing, Updated Nov 30, 2026", with errata). The page is an app whose rules are a data
+  literal inside one of its script chunks (`oathnf:{"en-US":{p1:{rules:[...`, nested sections with
+  `name`, `pretext`, `children`); the errata are a separate `oathnf:{"en-US":[...]}` list in the same
+  chunk. It can be read without running the app's code by parsing that literal. Don't commit the
+  rules text (this repository is public); `RULES.md` summarizes it with its rule numbers.
+- **Cards**: https://cards.buriedgiant.com, data at `https://cardcdn.buriedgiant.com/cards.json`
+  (`faq.json`, `errata.json` beside it). `tools/nf-cards.py` makes `cards.json` (here) and
+  `CARDS.md`: the 462 core New Foundations cards and the optional 60-card **Denizen Deck**
+  (`"addon": true`). Card images: each card's `image`, `cardcdn.buriedgiant.com/cards/oath/en-US/<name>.webp`.
+  The first edition's "Base Game Only" cards and the Clockwork Adversaries are left out.
+- **Boards and pieces**: the community TTS mod "Oath: New Foundations" (Workshop **3352571392**,
+  updated 2026-02-14, linked from the publisher's New Foundations backer updates). Its save is BSON
+  (download without Steam as in `nort/HANDOFF.md`: `ISteamRemoteStorage/GetPublishedFileDetails`
+  gives `file_url`). Art on Dropbox: the map, `Foundation-Board.jpg`, `foundation-tiles2.jpg`,
+  `player.jpg`/`player2.jpg` (boards), `Player-Reference.jpg`, `setup.jpg`, `Start.jpg`, `legacy.jpg`,
+  the sites one image each (`OathSite*.jpg`), and the pieces. Only its 24 sites carry names; its
+  other cards are unnamed, so use the card database for card data.
 
 ## State
 
-- No code. `oath/` isn't in `common.sbt`, so `.scala` files can be added here before the game is
-  wired in, as `brass/` is.
+- No code. `oath/` isn't in `common.sbt`, so `.scala` files can be added before the game is wired
+  in, as `brass/` is.
+- Data: `cards.json` (text, suit, action tag, battle plan flag, edifice sides with `flipSide`,
+  sites' `meta.cardcapacity` and `meta.defense`, image URL).
 - Names for when there is code: meta `oath`, URL `/play/oath`, package `oath`, images in
   `webp2/oath/images/`.
-- Architecture, decided before any code: `Faction` should be generic seats (like `coup`'s
-  moons), not Root- or Northgard-style picked factions. Chancellor, Exile and Citizen are roles a
-  seat holds and changes during a game (Citizenship offered and accepted, a Citizen exiled or
-  self-exiled), and the next game's Chancellor is the last winner. Keep the role in `Game` state
-  (`role(seat)`), with the player's color (purple for the Chancellor and Citizens' warbands, the
-  Exile board's color otherwise) separate from the seat.
+- Architecture, decided before any code: `Faction` should be generic seats (like `coup`'s moons),
+  not picked factions. In New Foundations a seat is a **lineage** (a color) and its **role**
+  (Exile, Citizen, Chancellor) changes during and between games; the first game has no Chancellor at
+  all. Keep the role in `Game` state, with the lineage's color separate from the purple Imperial
+  warbands it uses as an Imperial.
 
 ## What is missing (needed before building)
 
-1. **The Law of Oath read**, to answer `RULES.md`'s Open questions (Conspiracy, Campaign dice and
-   force, Supply track, Travel and Search costs, ruling, first-game setup). Ask the owner before
-   downloading the PDFs (`rulespal.com/rulebooks/oath.pdf`).
-2. **Card data**: every card's suit, costs and power, transcribed from the card sheets (the
-   names are in `CARDS.md`; which name sits at which sheet position comes from each TTS card's
-   `CardID`, sheet = id / 100, position = id % 100). 23 sites, 54 starting denizens, 144 Archive
-   denizens, 20 relics and the Grand Scepter, 6 edifices, 5 Visions.
-3. **The map's geometry**: site slot positions on `map_1..3.jpg` (three map pieces), for drawing.
-4. **The Clockwork Prince**: its rules from the bot's two rules cards, if solo play is wanted.
+1. **The campaign's shape on this site** (owner's call, see `RULES.md`, Open questions): New
+   Foundations is a campaign game. The Atlas box, world deck, Dispossessed, legacies, starting
+   advisers, Reliquary, lineage points and eras all carry over. A single first game can be built
+   first, but the data model should leave room for a game to start from a finished game's
+   Chronicle.
+2. **The first game's sites**: the Welcome to New Foundations booklet sets up the Atlas box (which
+   eight sites are Recent, which Homelands, the edifices with them, the starting Dispossessed: two
+   of each suit). Look for it (backer updates' Dropbox folders, the TTS mod's start layout).
+3. **Map geometry** for drawing: site slot positions on the TTS map image.
+4. Clockwork Servant (solo) and Queen of Shadows (co-op) rules and cards, if wanted later (rules in
+   the same rules library; cards tagged Clockwork in the card database).
 
 ## Plan
 
 Follow Cyclades' and Brass's layout (`cyclades/HANDOFF.md`, `brass/HANDOFF.md`):
 
-- `cards.scala`: sites, denizens, relics, edifices, Visions as data, with suits and costs; powers
-  as effects, one card at a time (Northgard's `cards.scala` and `effects.scala` are the model).
-- `board.scala`: the three regions, their site slots, discard piles and favor banks.
-- `game.scala`: seats and roles, Supply, favor and secrets, warbands, the Wake/Act/Rest turn, the
-  six major and the minor actions, Campaign, Citizenship, the four wins.
-- A single stand-alone game first (the Law's first-game setup), the Chronicle later: the next
-  game's setup comes from the last one's end (the winner's Oath, the rebuilt World Deck, the
-  sites), which on this site could be an option to start a game from a finished one.
-- `bot.scala` (Easy, random), `host.scala` (`oath.Host`), `ui.scala`, `meta.scala`,
-  `styles.scala`, `serialize.scala`, `package.scala`, `tools/oath-art.py`.
+- `cards.scala`: generated from `cards.json` (a `tools/` script, as Northgard's tile data is): the
+  sites, denizens, relics, edifices, Visions, legacies, Foundations; powers as effects, a card at a
+  time (Northgard's `cards.scala` and `effects.scala` are the model).
+- `board.scala`: the three regions and eight slots, Hinterward order, discard piles, favor banks.
+- `game.scala`: seats, lineages and roles; Supply, favor, secrets, warbands, bandits; Wake/Act/Rest;
+  the eight major actions (with Explore for Wide Horizons) and the minor ones; Campaign with the
+  real dice faces; the Oathkeeper and Usurper Limiter; the wins with and without the Empire;
+  Citizenship.
+- First the **first game** (3, no Empire), then later-game setup with Foundations, then the
+  Chronicle Phase and carrying a game into the next.
+- `bot.scala` (Easy, random), `host.scala` (`oath.Host`), `ui.scala`, `meta.scala`, `styles.scala`,
+  `serialize.scala`, `package.scala`, `tools/oath-art.py` (card images from the card database,
+  boards from the TTS mod).
 
 Then add `oath` to `common.sbt` and `oath.Meta -> oath.UI` to `HRF.metaUIs` in `hrf.scala`, with
-`Meta.underConstruction = true` (an "under construction" note on the game list and a disclaimer
-on its menu, `hrf.scala`), and only add it to `HRF.menuMetas` once a game can be played through.
+`Meta.underConstruction = true`, and only add it to `HRF.menuMetas` once a game can be played through.

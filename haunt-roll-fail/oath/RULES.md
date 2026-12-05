@@ -1,179 +1,221 @@
-# Oath: Chronicles of Empire and Exile — rules notes
+# Oath: New Foundations — rules notes
 
-Working notes for the HRF adaptation (package `oath`). Cole Wehrle, Leder Games, 2021; 1–6
-players (solo against the Clockwork Prince bot), up to eight rounds.
+Working notes for the HRF adaptation (package `oath`): **Oath with the New Foundations expansion**
+(Cole Wehrle; Leder Games / Buried Giant Studios), the edition the owner asked for on 2026-12-04.
+Not the 2021 first edition: New Foundations changes setup, the turn, the actions, the card pool and
+the Chronicle, and its cards replace the first edition's ("Base Game Only" cards are left out).
 
-Sources so far (2026-12-04):
+## Sources
 
-- **RulesPal's summary** of the official rules (https://rulespal.com/oath/rulebook), which names
-  Leder's two PDFs as its source. Everything under Rules below is from it.
-- **Leder Games' official TTS mod** ("Oath Official Scripted", Steam Workshop 1982113586): the
-  component counts, the card names (`CARDS.md`), the art (card sheets, map, player boards,
-  reference cards, dice faces at `tts.ledergames.com/Oath/.../3_2_0/`), and each card's FAQ in its
-  TTS description.
-- **Not yet read:** the official "Law of Oath" (the technical rules, about 3.7 MB) and the
-  "Playbook" (about 18.6 MB). Leder's own 2020 link to the Law is dead; RulesPal hosts both
-  (`rulespal.com/rulebooks/oath.pdf` and `oath--2.pdf`). Read the Law before building `game.scala`:
-  the summary below leaves out numbers the code needs (see Open questions). There is also an
-  errata/clarifications PDF (March 2021) to find.
+- **The rulebook**: Buried Giant's official online rules, https://rules.buriedgiant.com/?product=oathnf
+  ("First Printing, Updated Nov 30, 2026", with errata). Read on 2026-12-04. Rule numbers below
+  (`7.3.4`) are its numbers; it is the authority, this file only summarizes it. It also has the
+  Clockwork Servant (solo bot) and Queen of Shadows (co-op) rules, left for later.
+- **The cards**: Buried Giant's official card database (https://cards.buriedgiant.com, linked from
+  rule 9), every card's text, suit, action tag, image, and sites' capacity and defense. Made into
+  `cards.json` and `CARDS.md` by `tools/nf-cards.py`.
+- **Art**: the card images in the card database (`cardcdn.buriedgiant.com/cards/oath/en-US/...webp`);
+  the board, Foundation board and tiles, player boards and pieces in the community TTS mod
+  "Oath: New Foundations" (Steam Workshop 3352571392, updated 2026-02-14), which the publisher's own
+  New Foundations backer updates link.
 
-Card text is always right once the cards are transcribed.
+Card text is always right (rule 15.1 ranks rules text the same way).
 
-## Corrected from the first session's memory
+## Components (rule 1)
 
-Session 1 wrote this file from memory. Wrong or missing then: the suit is **Arcane** (not
-Arcana); Campaigns **roll dice** (attack and defense dice, not a dice-free comparison); Visions
-are **drawn from the World Deck** by Search, not dealt to the Chancellor; the four main
-actions are six (Search, Muster, Trade, Recover, Campaign, Travel), all on a Supply track; and
-there are four Visions with goals plus **Conspiracy**. The regions (Cradle, Provinces,
-Hinterland) were right.
+Map (three regions, eight site slots, world deck and relic deck slots, six favor banks, Round and
+Visions Drawn tracks); 7 two-sided player boards (Exile / Citizen) and the Chancellor board; 8 pawns;
+warbands, 14 in each of seven colors and 24 purple (Imperial), plus 24 bandit warbands; 10 attack and
+6 defense dice and the end die; 36 favor and 20 secrets; two banners, the People's Favor
+(Mob / Grand Council) and the Darkest Secret (Wandering Flame / Festival); the Oathkeeper title
+(Oathkeeper / Usurper) and 4 Oathkeeper goals; the Grand Scepter; the first player marker and the
+Usurper Limiter; **24 sites, 195 denizens, 5 Visions, 47 relics, 30 two-sided edifices, 36 legacies,
+11 setup cards (6 two-sided Foundations), 5 Chronicle task cards**; the Festival marker, the era
+scorepad, and the Atlas box (where sites are stored between games, Recent and Forgotten sides).
 
-## Components (from the mod and the summary)
+Six suits: Arcane, Beast, Discord, Hearth, Nomad, Order.
 
-- **Map**: three regions, the **Cradle** (2 sites), the **Provinces** (3) and the **Hinterland**
-  (3), each with a facedown discard pile; six **favor banks** (one per suit); the **World Deck**
-  (denizens and Visions); the **Round Track** and the **Visions Drawn** track. 23 site cards in
-  all (`CARDS.md`); 8 are on the map in a game.
-- **Suits**: Arcane, Beast, Discord, Hearth, Nomad, Order.
-- **Cards**: 54 starting denizens, 144 Archive denizens (24 per suit) that the Chronicle adds to
-  and removes from the World Deck, 20 relics and the **Grand Scepter**, 6 edifices (one per suit,
-  each with a ruined side, e.g. Ancient Forge / Broken Forge), 5 Visions (Conquest, Rebellion,
-  Sanctuary, Faith, Conspiracy).
-- **Bank**: 10 attack dice, 6 defense dice, the end die, 36 favor, 20 secrets, and the two banner
-  placards, the **People's Favor** (a Mob side) and the **Darkest Secret**.
-- **Players**: the Chancellor's board, 24 warbands (purple), pawn, Supply marker, the Imperial
-  Reliquary placard (holds four relics) and the Grand Scepter; each other player an Exile/Citizen
-  board (black, blue, red, white, yellow in the mod), 14 warbands, pawn, Supply marker.
-- **Oathkeeper title** (Oathkeeper / Usurper sides) and the four **Oathkeeper goals**: Supremacy
-  (rules the most sites), The People (holds the People's Favor), Protection (holds the most relics
-  and banners), Devotion (holds the Darkest Secret).
-- **Clockwork Prince**: the official solo/bot opponent, with its own board, rules cards and tokens.
+## The campaign (rule 2)
 
-Card anatomy: a **denizen** has a suit, maybe a restriction banner (tree: site only; person:
-adviser only; chain: locked) and a power. A **site** has a card capacity, a reveal prompt, a
-defense die and bandit, a relic Recover cost and a power. A **relic** has a Recover cost and
-defense dice. A **banner** has a variable cost and adds defense dice equal to the favor or
-secrets on it. An **edifice** replaces a denizen in the Chronicle; only its intact side has a
-suit. Most faceup **Visions** give a victory goal; drawing one advances Visions Drawn.
+- Each player plays a **lineage** (a color) across games. Goals met at the end of a game earn
+  **legacies**, which change later games' setup and rules.
+- Games form an **era**; the winner of each game scores **lineage points** (3, plus legacies), and
+  the era ends where the group decided (default 20 points).
+- The **first game** has no Empire: everyone is an Exile. Its winner becomes the **Chancellor** of
+  the next game, which may then have Citizens.
 
-## Rules (RulesPal's summary)
+## Setup
 
-### Setup
+**First game (3)**: map and banners (People's Favor on Mob with 1 favor, Darkest Secret on Wandering
+Flame with 1 secret), Oath of Supremacy goal. Eight sites from the Atlas box, each with its starting
+favor/secrets, relics facedown in its relic slots, bandits equal to its capacity, and (a Homeland)
+its edifice on the ruined side. 10 denizens of each suit shuffled into 60: 2 facedown to each
+region's discard pile, 3 to each player, then a stack of 10 with 2 Visions over a stack of 15 with
+3 Visions over the rest, as the world deck. 3 favor per bank (4 with 5+ players, +1 for each edifice
+of that suit on the map). Round marker on space 1, the Usurper Limiter on space 4, Visions Drawn on 0.
+Each player: Exile side, 1 favor, 1 secret, 3 warbands on the board, Supply marker leftmost, 2
+legacies drawn. In order from a random first player: place the pawn on any site, keep 1 legacy
+facedown, keep 1 of the 3 denizens as an adviser and discard 2.
 
-1. Deal the Chronicled sites and their attached denizens, edifices and relics to the map:
-   Cradle, then Provinces, then Hinterland, top to bottom. Round marker on the star space,
-   Visions Drawn on 0, the Chronicled goal reference by the map.
-2. 1 favor on the People's Favor, 1 secret on the Darkest Secret; 3 favor in each favor bank
-   (4 with 5–6 players).
-3. The Chancellor (by tradition the last game's winner) sits next to the Cradle; the others sit
-   at random and each picks an Exile/Citizen board on its Chronicled side.
-4. Every Supply marker starts on the leftmost Supply space. The Chancellor takes 2 favor and 1
-   secret, puts 3 warbands on their board, 2 on the topmost faceup Cradle site and 1 on each other
-   faceup site with a denizen or intact edifice. With the Oathkeeper of Devotion goal the
-   Chancellor takes the Darkest Secret; with The People, the People's Favor.
+**Discarding goes one region on (7.1.4)**: a player in the Cradle discards to the Provinces pile,
+in the Provinces to the Hinterland pile, in the Hinterland to the Cradle pile.
 
-### A round
+**Later games (4)**: the Empire's sites come back from the Atlas box (one Imperial warband each,
+edifices intact); with no Chancellor, the no-Empire setup instead (ruined edifices, bandits, all
+relic slots filled). Then the six **Foundations** in order, each on its normal or altered side
+(legacies flip them): I Imperial Maps / Wide Horizons (the Chancellor fills the empty site slots,
+or the slots stay empty and players **Explore** the Hinterland), II Powerful Tribes / Movers and
+Shakers (favor in the banks, or 5 more per player), III Quiet Ambitions / Public Ambitions
+(private or public legacies), IV Ties of Fellowship / Teeming World (starting advisers), V Mob's
+Favor / Grand Council, VI Wandering Flame / Festival. Then the world deck (2 Visions in 10
+denizens over 3 in 15, or everything shuffled if fewer than 25 denizens), pawns (Exiles at the
+Hintermost Imperial site or any bandit site; Imperials at an Imperial site), starting advisers.
 
-Up to eight rounds. Starting with the Chancellor, clockwise, each player takes a turn: Wake,
-Act, Rest. After the last turn, check for a Stable Regime win, then advance the round marker.
+## Key concepts (5)
 
-- **Wake** (in order): the People's Favor's holder resolves its Wake power (move or place one
-  favor to the bank with the least favor; twice on its Mob side; it turns to Mob at 6+ favor). An
-  Exile checks for the Usurper and Visionary wins. An Exile holding the Oathkeeper title flips it
-  to Usurper. At the Salt Flats, Mine or Drowned City, the player may take a favor or secret from
-  it.
-- **Act**: any number of actions in any order, each finished before the next, the same one
-  repeated if it can be paid for. Spending Supply moves the Supply marker right.
-- **Rest** (in order): favor on denizens and edifices returns to its suit's bank; secrets on
-  denizens, edifices and relics return to the player's board, face up. The Chancellor and Exiles
-  refresh Supply to the space showing the warbands left in their personal bank (a Citizen to the
-  Chancellor's Supply), then move one space further left per Supply not spent. Rest powers, once
-  each.
+- **Map**: the Cradle (2 sites), the Provinces (3), the Hinterland (3). "Hinterward" order is
+  top to bottom in the Cradle, then the Provinces, then the Hinterland.
+- **Board**: Supply track (spent to the right), any number of favor, secrets and warbands.
+- **Denizens** have a suit and a power; up to **3 advisers** (faceup or facedown) per player;
+  a site holds denizens up to its **capacity**.
+- **Ruling**: you rule a site with any of your warbands on it; one color per site; a site left
+  with no warbands at once gets bandits equal to its capacity.
+- **Relics and banners**: any number held; they can be stolen by raids.
+- **Access** (5.6, 9.1): cards at your pawn's site, at sites you rule, and in your play area;
+  costs are paid by placing favor or secrets on an empty card (battle plans excepted).
+- **Oathkeeper** (5.7): one of four goals per game (first game: Supremacy). Supremacy: rule
+  more sites than each other player; Protection: most relics; The People: hold the People's Favor;
+  Devotion: hold the Darkest Secret. The title moves as soon as someone else meets the goal; a
+  tie keeps it with the holder.
+- **Visions** (5.8): four true Visions mirror the goals (Conquest, Sanctuary, Rebellion, Faith) and
+  need at least three Visions drawn; the fifth, the **Conspiracy**, is a one-use power: when played,
+  take a relic or banner from a player at your site, then remove it (9.9). Imperials may play it.
 
-### Major actions (cost Supply)
+## A round (6)
 
-- **Search** (2 Supply, or what the Visions Drawn track shows for the World Deck): draw 3 from the
-  World Deck or the region's discard pile. A Vision drawn from the World Deck is announced, stops
-  the draw and advances Visions Drawn. Keep one: play it to the site, as an adviser (three at
-  most), or (Exiles) as the Revealed Vision; or discard it.
-- **Muster** (1): put a favor on a denizen or intact edifice at your site that has none (nor
-  secrets); gain two warbands (a Citizen gains purple ones).
-- **Trade** (1): put a secret on such a card for 1 favor plus 1 per matching faceup adviser (from
-  that suit's bank), or two favor for 1 secret per matching faceup adviser.
-- **Recover** (1): take a facedown relic at your site or any banner (even your own), paying its
-  cost; banners have seize effects (the People's Favor's payment goes to the banks, the Darkest
-  Secret's to its last holder).
-- **Campaign** (2): pick a defender at your site (or its bandits), declare targets (their sites,
-  relics, banners, pawn and favor), roll attack dice against defense dice, then: the loser kills
-  half their force; a winning attacker rules the targeted sites, takes the targeted relics and
-  banners, banishes the pawn and burns favor. Battle plans (crowned powers) add or remove dice.
-- **Travel** (1–4 by region): move your pawn to any site, flipping and revealing it if facedown.
+Each player in turn (the Chancellor first, else the first player), Wake, Act, Rest.
 
-### Minor actions (no Supply)
+- **Wake**: an Exile with the title flips it to Usurper (not while the Usurper Limiter is on the
+  track), or wins if it was already the Usurper; an Exile with a revealed Vision whose goal they
+  meet wins; Wake powers, including **Take Wealth** (a favor or secret from your site if no enemy
+  pawn is there).
+- **Act**: any actions, any order, repeats allowed.
+- **Rest**: Rest powers; favor on denizens back to the matching banks, secrets on denizens and
+  relics back to your board, facedown secrets faceup; Supply refreshes to the space showing the
+  warbands in your warband bank, one more space left per Supply not spent.
+- **End of round, no Empire** (6.4): the Usurper Limiter comes off after round 3. After round 8,
+  War Exhaustion (Usurper, then Visionary); else the Oathkeeper wins; else a random player.
+- **End of round, with the Empire** (6.5): at the end of rounds 5, 6, 7, if an Imperial is
+  Oathkeeper, the end die gives the Chancellor the win on 6 / 5–6 / 3–6 (Stable Regime). After round
+  8, War Exhaustion: Imperial Oathkeeper → Chancellor; an Exile Usurper; an Exile meeting a
+  revealed Vision (ties: Conquest, Rebellion, Sanctuary, Faith); else the Chancellor. A Citizen who
+  meets the **Successor** goal takes a win the Chancellor would get (Supremacy: more relics than
+  each other Imperial; The People: hold the Darkest Secret; Protection: hold the People's Favor;
+  Devotion: hold the Grand Scepter).
 
-Play or discard a facedown adviser; use an "Action:" power; peek at a relic at your site (with
-the Grand Scepter, at any relic in the Imperial Reliquary); move warbands to or from your site.
-The Grand Scepter's holder may **offer Citizenship** (exactly one Reliquary relic plus binding
-promises; an Exile who accepts flips to their Citizen side, swaps their warbands for purple and
-joins the Empire) or **exile a Citizen** (five favor, modified). A Citizen may **self-exile** by
-giving favor to the Grand Scepter's holder.
+## Major actions (7)
 
-The Empire: with Citizens, the Chancellor always holds the Oathkeeper of Supremacy title (all
-Imperial players share its power); Imperial players rule every site with purple warbands, help
-each other defend, and need the Chancellor's permission to take or swap purple warbands. A
-Citizen may campaign against the Chancellor or another Citizen, not counting as Imperial then.
+- **Search** (Supply on the Visions Drawn track from the world deck, 2 from your region's discard
+  pile): draw 3 one at a time, stopping at a Vision from the world deck (advance Visions Drawn);
+  discard all but one (one region on); play it to your site (take 1 favor from its suit's bank;
+  not to a full site, except a Homeland of its suit, which may discard one first), to your advisers
+  (faceup or facedown), as an Exile's revealed Vision, or discard it. Tree icon: site only; person:
+  advisers only.
+- **Travel** (7.2): Cradle → other Cradle 1, → Provinces 2, → Hinterland 4; Provinces → anywhere 2;
+  Hinterland → other Hinterland 3, → Provinces 2, → Cradle 4. Site powers: **Coast** (to a Coast or
+  Island for 1, ignoring other modifiers), **Island** (also a Coast; +2 unless from a Coast or
+  Island), **Mountain** (+1), **Pass** (from outside its region, no travel to or campaign against
+  the region's other sites without its ruler's consent; bandits never consent), **River** (Wake:
+  move to another River, not Travel).
+- **Campaign** (2; 7.3): **conquest** your site's ruler (bandits too), targeting your site and any
+  others they rule, or **raid** a pawn at your site, targeting it and any faceup relics and
+  banners. Attack dice = warbands on your board (your force); defense dice = those on the targets
+  (2 for a pawn). Battle plans, attacker then defender (bandits use free ones they rule; removing an
+  attack die from an empty pool adds a defense die). **Attack die**: hollow sword ×3 (two = 1),
+  sword ×2 (1), skull with two swords ×1 (2, but kills one of your warbands, or counts nothing if you
+  have none); you may sacrifice warbands for +1 each. **Defense die**: blank ×2, shield ×2, two
+  shields ×1, doubler ×1 (doubles all shields, doublers multiply); plus 1 per defending warband in
+  the force. Attack must be higher. The loser kills half their force, rounded down (beaten bandits:
+  all of them). Conquest won: move any of your force onto the targeted sites. Raid won: take the
+  targeted relics and banners (banners adjust by their right ribbon), the defender discards facedown
+  advisers and facedown relics, burns half their favor, and you put their pawn on any other site.
+  Then "At End" / victorious / defeated battle plans.
+- **Muster** (1): a favor on an empty denizen at your site; gain 1 warband + 1 per matching faceup
+  adviser.
+- **Trade** (1): a secret on an empty denizen for 1 favor + 1 per matching adviser (from its bank);
+  or a favor on it and 1 favor burned for 1 secret per matching adviser.
+- **Forge** (1; new): at a site you rule with a Forge icon and 3 empty denizens, put the cost shown
+  on them one each; draw a relic facedown.
+- **Recover** (1): roll 2 defense dice, adding 2 more for 1 Supply each as often as you like; shields
+  (with doublers) at least the site's Recover difficulty take one relic there, facedown.
+- **Challenge** (1; new): take a banner from the bank or from a player at your site, having more
+  favor (People's Favor) or faceup secrets (Darkest Secret) than are on it; adjust it by its left
+  ribbon, then put more than it had on it.
 
-### Powers
+## Minor actions (8)
 
-Faceup cards, faceup sites, uncovered Reliquary spaces and the Oathkeeper title have powers. You
-may use one if you rule the card or your pawn is at its site, paying its cost (placing or burning
-favor or secrets). Standalone powers start "Wake:", "Action:", "When played" or "Rest:"; Major
-Action Modifiers change an action as it starts; Battle Plans (with a crown) change a Campaign's
-dice.
+Play or discard a facedown adviser as if searched; use an Action power; peek at relics at your
+site and reveal your facedown relics; move warbands from your site to your board (not the last) or,
+ruling it, from your board to it; **Negotiate** with pawns at your site (give favor and relics,
+show hidden information; not banners or secrets).
 
-### Winning
+## Cards (9–11)
 
-- **Usurper**: an Exile holding the title on its Usurper side at their Wake.
-- **Visionary**: an Exile at their Wake with a Revealed Vision whose goal they meet, once at least
-  three Visions have been drawn: Conquest (most sites), Rebellion (the People's Favor), Sanctuary
-  (most relics and banners), Faith (the Darkest Secret).
-- **Stable Regime**: at the end of rounds 5, 6 and 7, if the Chancellor or a Citizen is
-  Oathkeeper, roll the end die: the Chancellor wins on a 6 (round 5), 5–6 (round 6) or 3–6
-  (round 7), or instead a Citizen who meets the Successor goal.
-- **War Exhaustion**: after round 8, in order: Empire if an Imperial player is Oathkeeper
-  (Chancellor, or a Successor Citizen); a Usurper Exile; a Visionary Exile (ties: Conquest,
-  Rebellion, Sanctuary, Faith); else the Empire.
+Powers: Wake, Action, When Played, Rest, Setup / When Explored, When Negotiating; Major Action
+Modifiers (an action icon: used at the start of that action); Battle Plans (crowned: need rule,
+once per Campaign even on a full card; red attacker, blue defender, gradient either); Persistent
+Powers (black braid: affect everyone, their ruler may waive them, bandits always enforce).
+Restrictions: tree (site only), person (advisers only), chain (locked). Costs paid outside your
+turn go straight to the bank (favor) or facedown on your board (secrets). Edifices: intact side
+locked, never advisers. The Grand Scepter can't be discarded or buried. Banner powers: Mob (discard
+a denizen at a site before playing to it), Grand Council (play to any Imperial site), Wandering
+Flame (move to a site with a secret; place a secret on your site), Festival (in your Rest, put the
+marker at your site: enemies can't use or pay onto its cards).
 
-### Writing the Chronicle
+## Legacies (12) and the Empire (13)
 
-The winner, in order: vows an Oath (the goal for the next game); (an Exile winner) offers
-Citizenship; cleans up the map and builds edifices (an Imperial winner may build or repair one;
-the sites are shuffled and the map rebuilt); adds six cards to the World Deck (by their most
-common adviser suit and the favor banks' order); removes six to the Dispossessed; cleans up
-relics; saves the map and boards in the World Box; rebuilds the World Deck (2 Visions shuffled
-into 10 denizens and 3 into 15, stacked on the rest).
+A kept legacy is dormant until its goal is met at the Chronicle (hold the Grand Scepter, most sites,
+the Darkest Secret, the People's Favor, most cards of a suit, the most valuable relic); three active
+at most; Exiles lose ones they no longer meet; some flip Foundations. Becoming a Citizen (offered by
+the Grand Scepter's holder in a Negotiate): Citizen side, purple warbands, the revealed Vision
+discarded, a Usurper title back to Oathkeeper, the Act Phase ends, Supply to leftmost. Exiled (self:
+1 favor per Imperial warband on the board, at least 3, to the Chancellor; or the Grand Scepter's
+battle plan): Exile side, own warbands back. Imperial Laws: Imperials rule Imperial sites on their
+own turns, the Chancellor on Exiles' turns (and defends them); purple warbands; Citizens refresh
+Supply to the Chancellor's; moving Imperial warbands needs the Chancellor's consent; shared battle
+plans with consent; Imperials may raid each other.
 
-## Open questions (for the Law of Oath)
+## Chronicle Phase (14)
 
-- **Conspiracy**: the fifth Vision isn't in the summary's goal list.
-- **Campaign**: the attack and defense dice faces (the mod has both textures), how force and
-  dice are counted, "kills half their force" rounding, the Oathkeeper's and Usurper's extra
-  defense dice, bandits.
-- **Supply**: the Supply track's spaces against warbands in the bank; Travel's cost per region
-  pair; Search's cost by Visions Drawn.
-- **Ruling** a site (warbands there? most warbands?), and who may move warbands where.
-- Every site, denizen, relic and edifice power: the card art (sheets listed in `HANDOFF.md`)
-  plus the TTS FAQ text.
-- The first game's setup (no Chronicle yet): which sites, denizens and relics, and the World
-  Deck's starting stack.
-- The Clockwork Prince's rules (its two rules cards are in the mod).
+Five task cards in order. **The Sun**: resolve legacies; crown the winner Chancellor (an Exile
+winning breaks the Empire); give the Throne, World and Beacon tasks out. **The Throne**: offer
+Citizenship, shape the Empire (discard denizens not ruled), build edifices, stock the Reliquary (5
+at most), scatter relics, score lineage points, swear the next Oath. **The World**: Visions aside,
+gather discards and advisers, 9 picked out into three stacks, one protected (a starting adviser,
+the rest to the world deck), six to the Dispossessed. **The Beacon**: six newcomers by suit (3, 2,
+1), one kept as a starting adviser, a Foundation may flip back. **The Stars**: name a
+constellation, archive the sites not ruled by the winner in the Atlas box, clean up, store the
+Empire, players, world deck.
+
+## Open questions for this site
+
+- **The campaign across games.** The Atlas box, world deck, legacies, starting advisers, lineage
+  points and eras carry from one game to the next. How a finished game on this site starts the
+  next one (a "Continue Chronicle" from a finished game's state?), and who plays which lineage,
+  is a design question for the owner before the Chronicle Phase is built.
+- **The first game's Atlas box.** The first-game setup takes "the Recent Sites side of the Atlas
+  box", set up by the Welcome to New Foundations booklet, which these sources don't have: which
+  eight sites, which Homelands with their edifices. Find the booklet (the TTS mod's starting layout
+  may show it).
+- **Setup and Foundation cards' exact text** are in `cards.json` (kind `Setup`) and should be
+  checked against rule 4.5 when built.
+- The Clockwork Servant (solo) and Queen of Shadows (co-op): later.
 
 ## Status
 
 | Part | State |
 |---|---|
-| Rules summary | done from RulesPal (this file); the Law of Oath not read yet |
-| Card names | done (`CARDS.md`, from the official TTS mod) |
-| Card suits, costs, powers | not started: on the card art only |
+| Rules | read (official online rules, 2026-12-04); summarized here |
+| Cards | done as data: `cards.json` (462 core cards and the 60-card Denizen Deck add-on, with text), `CARDS.md` |
+| Art | located: card images in the card database; boards and pieces in TTS mod 3352571392 |
 | Code | not started: no `.scala` files; `oath/` isn't in `common.sbt` |
-| Art | located (official TTS mod), not downloaded |
