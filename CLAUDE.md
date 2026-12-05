@@ -348,7 +348,7 @@ Its Discord section (2026-11-27, asked for): the `cyclades` role and category wi
 <name>`, `Announce.cyclades`), the Roast Me heckler the Satyr (`Heckler.satyr`, the Satyr card's art), avatars by `tools/webhook-avatars.py`.
 
 Oath: New Foundations (Cole Wehrle; Leder Games / Buried Giant Studios; the owner asked for New Foundations on 2026-12-04) is in
-`haunt-roll-fail/oath/` (meta `oath`, URL `/play/oath`, on the main menu since 2026-12-05: `HRF.menuMetas`): the first game of a Chronicle
+`haunt-roll-fail/oath/` (meta `oath`, URL `/play/oath`, on the main menu since 2026-12-05: `HRF.menuMetas`, its tile showing four suit emblems cut from the cards by `oath/tools/home-emblems.py`, `webp2/oath/images/suit/`): the first game of a Chronicle
 (rule 3: no Empire, everyone an Exile) is playable since 2026-12-05 with the core rules (Search, Travel, Campaign with the real
 dice, Muster, Trade, Forge, Recover, Challenge, the minor actions, the Oathkeeper of Supremacy, Usurper and Vision wins, War
 Exhaustion), the card powers (`oath/powers.scala`; their costs and restrictions read off the card art, `oath/card-costs.tsv`),

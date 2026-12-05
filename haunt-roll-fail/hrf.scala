@@ -423,6 +423,10 @@ object HRFR {
         "home-ares" -> "/hrf/webp2/cyclades/images/god/head-ares.webp",
         "home-zeus" -> "/hrf/webp2/cyclades/images/god/head-zeus.webp",
         "home-athena" -> "/hrf/webp2/cyclades/images/god/head-athena.webp",
+        "home-arcane" -> "/hrf/webp2/oath/images/suit/arcane.webp",
+        "home-discord" -> "/hrf/webp2/oath/images/suit/discord.webp",
+        "home-hearth" -> "/hrf/webp2/oath/images/suit/hearth.webp",
+        "home-order" -> "/hrf/webp2/oath/images/suit/order.webp",
         "home-le-zeus" -> "/hrf/webp2/cycladesle/images/god/head-zeus.webp",
         "home-le-hera" -> "/hrf/webp2/cycladesle/images/god/head-hera.webp",
         "home-le-poseidon" -> "/hrf/webp2/cycladesle/images/god/head-poseidon.webp",
@@ -753,6 +757,8 @@ class HRFUI(implicit resources : Resources) {
                     card(m, $("home-us", "home-wehrmacht", "home-british", "home-soviet"), "Squads and armor fight for ground, munitions and fuel", () => new HRFMetaUI(this, m, 0)(resources).withMeta())
                 else if (m == cyclades.Meta)
                     card(m, $("home-poseidon", "home-ares", "home-zeus", "home-athena"), "Greek cities bid for the gods' favor: the original game or the Legendary Edition", () => cycladesMenu())
+                else if (m == oath.Meta)
+                    card(m, $("home-arcane", "home-discord", "home-hearth", "home-order"), "Exiles scheme, campaign and rewrite the Oath that rules the land", () => new HRFMetaUI(this, m, 0)(resources).withMeta())
                 else
                     card(m, $("home-wolf", "home-stag", "home-bear", "home-raven"), "Viking clans explore, build and conquer", () => new HRFMetaUI(this, m, 0)(resources).withMeta())
             ) ++
