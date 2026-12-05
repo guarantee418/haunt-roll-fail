@@ -37,7 +37,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     lazy val narrow = dom.window.innerWidth < 700
 
-    val statuses = 1.to(arity)./(i => newPane("status-" + i, Content, styles.status, styles.fstatus, ExternalStyle("hide-scrollbar")))
+    val statuses = 1.to(arity)./(i => newPane("status-" + i, Content, styles.status, styles.fstatus))
     val statusGame = newOuterPane("status-game", Content)
 
     object regions extends Regions[Hex] {
@@ -712,10 +712,14 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         |(scene)
     }
 
+    // the panels show the factions' names in place of the players' (tapping a name swaps them all)
+    var showFactions = false
+
     def factionStatus(f : Faction) {
         val container = statuses(game.setup.indexOf(f))
 
-        val name = resources.getName(f).|(f.name)
+        // the player's name, tapped, the faction's, and back, as in Root (2026-12-04, asked for); with no player name, the faction's
+        val name : Elem = resources.getName(f)./(n => OnClick("swap-names", Span(showFactions.?(f.name).|(n), xlo.pointer)) : Elem).|(Span(f.name))
 
         val badge = (f == game.current).?("Turn".styled(styles.badge)).|((game.highlightFaction.has(f)).?("Choosing".styled(styles.badge)).|(Empty))
 
@@ -725,7 +729,6 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         // As Pincer's and Northgard's panels (2026-12-04, asked for): one grid with a column each for the three resources, the VPs, the
         // XP, the Control Points and the tier (a thumbnail of its Building Board, as the boards have no tier icon), the icon over the count, the next Supply Phase's income in green under it
-        def item(n : Elem, e : Elem) : Elem = (e.div ~ n.div).spn(styles.stackedItem)
         def tap(x : Any, e : Elem) : Elem = OnClick(x, e.spn(xlo.pointer))
         def gain(n : Int) : Elem = (n > 0).?(("+" + n).spn(styles.ledgerGain)).|("0".spn(styles.ledgerNone))
         def cell(e : Elem) : Elem = e.div(styles.ledgerCell)
@@ -748,19 +751,23 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 cell(Empty) ~ cell(Empty) ~ cell(Empty) ~ cell(Hint("Victory Points in the next Supply Phase", gain(game.income(f, VP))))
         ).div(styles.ledger)
 
-        // each kind of unit, a count under its token, a cracked heart with the number hurt after it; the health of each in the hint
+        // the units as a table (2026-12-04, asked for): a column per kind, its token over the count of healthy ones, and when any are
+        // hurt a row of the hurt ones in red, headed by a cracked heart, so the two rows add up to the kind's units; the health of each in the hint
         val kinds = game.units(f).groupBy(_.utype).toList.sortBy { case (t, _) => UnitType.all.indexOf(t) }
-        val unitRow = Div(kinds./{ case (t, l) =>
+        val anyHurt = game.units(f).exists(u => game.health(u) < game.maxHealth(u))
+        val heading = anyHurt.?(cell(Empty) ~ cell(Empty) ~ cell(Hint("Hurt units", Image("icon:heart-cracked", styles.crackedHeart, "hurt")))).|(Empty)
+        val unitRow = kinds.any.?((heading ~ kinds./{ case (t, l) =>
             val hurt = l.count(u => game.health(u) < game.maxHealth(u))
-            Hint(l.num + " " + t.name + (hurt > 0).??(", " + hurt + " hurt") + ": " + l./(u => game.health(u) + "/" + game.maxHealth(u)).mkString(", ") + " health",
-                item(l.num.hlb ~ (hurt > 0).?(" ".txt ~ Image("icon:heart-cracked", styles.crackedHeart, "hurt") ~ hurt.toString.txt).|(Empty), Image("token:" + t.id + "-" + f.id, styles.token, t.name)))
-        }.merge)(styles.panelLine)
+            val tip = l.num + " " + t.name + (hurt > 0).??(", " + hurt + " hurt") + ": " + l./(u => game.health(u) + "/" + game.maxHealth(u)).mkString(", ") + " health"
+            cell(Hint(tip, Image("token:" + t.id + "-" + f.id, styles.token, t.name))) ~ cell(Hint(tip, (l.num - hurt).hlb)) ~
+                anyHurt.?(cell(Hint(tip, (hurt > 0).?(hurt.toString.spn(styles.hurtCount)).|("0".spn(styles.ledgerNone))))).|(Empty)
+        }.merge).div(anyHurt.?(styles.unitTable3).|(styles.unitTable2)) : Elem).|(Empty)
 
-        // the Commander: its name and tiers unlocked (or how many are drawn), tapping shows the cards
-        val commanderSpan = (game.commanders && Commander.all.exists(_.faction == f.base)).?(OnClick(("commander", f), Span(game.commanderOf.get(f)./(c => c.elem ~ " " ~ (game.tiersOf.getOrElse(f, 0) + "/4").hl).|(("Commander: " + game.drawn.getOrElse(f, $[Commander]()).num + " drawn").txt), xlo.pointer, styles.tappable)) : Elem).|(Empty)
-        // the Lost Brigade, on the same line: its name once picked (or how many are drawn), tapping shows the cards
-        val brigadeSpan = game.brigades.?(OnClick(("brigade", f), Span(game.brigadeOf.get(f)./(b => b.elem).|(("Lost Brigades: " + game.brigadesDrawn.getOrElse(f, $[Brigade]()).num + " drawn").txt), xlo.pointer, styles.tappable)) : Elem).|(Empty)
-        val commander = (game.commanders || game.brigades).?(Div(commanderSpan ~ (game.commanders && game.brigades).?(" · ".txt : Elem).|(Empty) ~ brigadeSpan)(styles.small)).|(Empty)
+        // the Commander (its name and tiers unlocked, or how many are drawn) and the Lost Brigade (its name once picked, or how many
+        // are drawn) each on a line of its own, tapping shows the cards
+        val commanderLine = (game.commanders && Commander.all.exists(_.faction == f.base)).?(Div(OnClick(("commander", f), Span(game.commanderOf.get(f)./(c => c.elem ~ " " ~ (game.tiersOf.getOrElse(f, 0) + "/4").hl).|(("Commander: " + game.drawn.getOrElse(f, $[Commander]()).num + " drawn").txt), xlo.pointer, styles.tappable)))(styles.small) : Elem).|(Empty)
+        val brigadeLine = game.brigades.?(Div(OnClick(("brigade", f), Span(game.brigadeOf.get(f)./(b => b.elem).|(("Lost Brigades: " + game.brigadesDrawn.getOrElse(f, $[Brigade]()).num + " drawn").txt), xlo.pointer, styles.tappable)))(styles.small) : Elem).|(Empty)
+        val commander = commanderLine ~ brigadeLine
 
         container.replace((title ~ ledger ~ unitRow ~ commander).div(xstyles.fillHeight), resources, onClick)
 
@@ -837,7 +844,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     val layouts = $(Layout("base",
         $(
-            BasicPane("status", 14, narrow.?(18.0).|(11.5), Priorities(top = 3, right = 2, maxXscale = 1.8, maxYscale = 1.8)),
+            // tall enough for the resources, the unit table with its hurt row and the Commander and Lost Brigade lines (2026-12-04)
+            BasicPane("status", 14, narrow.?(26.0).|(18.0), Priorities(top = 3, right = 2, maxXscale = 1.8, maxYscale = 1.8)),
             BasicPane("status-game", 16, 10, Priorities(maxXscale = 1.2, maxYscale = 1.2)),
             BasicPane("log", 30, 13, Priorities(right = 1)),
             // the map's pane has the map's shape, its area that of the two-panel maps' 80 by 60 (wider for 3 and 4 panels, taller for
@@ -885,7 +893,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     val settingsKey = Meta.settingsKey
 
-    val layoutKey = "v" + 1 + "." + "arity-" + arity + narrow.??(".narrow") + (Board.width != 2400 || Board.height != 1800).??(".map-" + Board.width + "x" + Board.height)
+    val layoutKey = "v" + 2 + "." + "arity-" + arity + narrow.??(".narrow") + (Board.width != 2400 || Board.height != 1800).??(".map-" + Board.width + "x" + Board.height)
 
     def overlayScrollX(e : Elem) = overlayScroll(e)(styles.seeThroughInner).onClick
     def overlayFitX(e : Elem) = overlayFit(e)(styles.seeThroughInner).onClick
@@ -1087,6 +1095,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     }
 
     override def onClick(a : Any) = a @@ {
+        case "swap-names" =>
+            showFactions = showFactions.not
+            updateStatus()
+
         case ("notifications", Some(f : Faction)) =>
             shown = $
             showNotifications($(f))

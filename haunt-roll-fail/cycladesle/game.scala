@@ -10,12 +10,14 @@ import hrf.logger._
 //
 //
 
+import hrf.meta._
+import hrf.options._
 import hrf.elem._
 import cycladesle.elem._
 
 // CYCLADES: LEGENDARY EDITION (Bruno Cathala and Ludovic Maublanc, The Crowdfunding Agency / Matagot, 2023), for 3 to 5 players
-// each on their own, after the English rulebook (15 pages). RULES.md lists the rules as read and the choices made where the
-// rulebook leaves room; team play (2, 4 and 6 players) isn't here.
+// each on their own, or in teams of two (4 or 6 colours; 2 players each play a team), after the English rulebook (15 pages).
+// RULES.md lists the rules as read and the choices made where the rulebook leaves room.
 
 trait Faction extends BasePlayer with Named with Styling with Record {
     def name = toString
@@ -28,9 +30,27 @@ case object Yellow extends Faction
 case object Blue extends Faction
 case object Black extends Faction
 case object Green extends Faction
+// the sixth colour, for 6-player team games (the Tabletopia room has five; its pieces are the Blue ones recoloured)
+case object Purple extends Faction
 
 object Faction {
-    val all = $[Faction](Red, Yellow, Blue, Black, Green)
+    val all = $[Faction](Red, Yellow, Blue, Black, Green, Purple)
+}
+
+// TEAM PLAY: teams of two sitting apart (4 colours: 1st and 3rd against 2nd and 4th; 6 colours: 1st and 4th, 2nd and 5th,
+// 3rd and 6th); a 2-player game is a 4-colour team game, each player playing one team
+case object TeamsOption extends GameOption with ToggleOption {
+    val group = "Teams".txt
+    def valueOn = "Team play".hl
+    override val explain = $[Elem](
+        "Teams of two, with shared GP (10 to start). Needed with 6 colours; with 4 colours it is also the 2-player game, each player playing both colours of a team.".txt,
+    )
+}
+
+case object FourMetropolisesOption extends GameOption with ToggleOption {
+    val group = "Teams".txt
+    def valueOn = "4 Metropolises to win".hl
+    override val explain = $[Elem]("A longer team game: a team needs 4 Metropolises instead of 3.".txt)
 }
 
 
@@ -179,6 +199,8 @@ case object AresMove extends MoveMode
 case class HeroMove(h : Hero) extends MoveMode
 case object PegasusMove extends MoveMode
 case object PerseusMove extends MoveMode
+// team play: a Land Move through the teammate's land areas, 1 GP for each area passed and the last
+case class AresPath(steps : Int) extends MoveMode
 
 // a battle: the attacker's units off the board until it ends (at sea, Group.troops are the Fleets)
 case class Battle(attacker : Faction, defender : Faction, area : Area, a : Group, from : |[Land], then : ForcedAction) extends Record {
@@ -265,6 +287,9 @@ case class PutBackAction(self : Faction, c : Creature) extends BaseAction(Zeus, 
 case class FleetsFromAction(self : Faction, sea : Sea) extends BaseAction("Move Fleets for", 1.hl, "GP")("from", sea) with AreaKey with Soft { def area = sea }
 case class FleetsToAction(self : Faction, sea : Sea, to : Sea) extends BaseAction("Move Fleets from", sea)("to", to, (g : Game) => g.enemyNote(self, to)) with AreaKey with Soft { def area = to }
 case class FleetsMoveAction(self : Faction, sea : Sea, to : Sea, n : Int) extends BaseAction("Move Fleets from", sea, "to", to)(n.hl, (n == 1).?("Fleet").|("Fleets"))
+// team play: through the teammate's sea areas, 1 GP for each area passed and the last
+case class FleetsPathToAction(self : Faction, sea : Sea, to : Sea, cost : Int) extends BaseAction("Move Fleets from", sea)("to", to, "through your teammate's waters for", cost.hl, "GP", (g : Game) => g.enemyNote(self, to)) with AreaKey with Soft { def area = to }
+case class FleetsPathMoveAction(self : Faction, sea : Sea, to : Sea, n : Int, cost : Int) extends BaseAction("Move Fleets from", sea, "to", to, "for", cost.hl, "GP")(n.hl, (n == 1).?("Fleet").|("Fleets"))
 
 // moving Troops and Heroes
 case class TroopsFromAction(self : Faction, from : Land, mode : MoveMode, then : ForcedAction) extends BaseAction((g : Game) => g.modeQuestion(mode))("from", from) with AreaKey with Soft { def area = from }
@@ -336,8 +361,13 @@ case class GameOverAction(winners : $[Faction]) extends ForcedAction
 case class GameOverWonAction(self : Faction, f : Faction) extends BaseInfo("Game Over")(f, "won")
 
 
+// GP: a player's own, or in team play the team's, shared
+class Purse(var gold : Int)
+
 class Player(val faction : Faction) {
-    var gold = 5
+    var purse = new Purse(5)
+    def gold = purse.gold
+    def gold_=(n : Int) { purse.gold = n }
     var priestesses = 0
     var philosophers = 0
     var heroes = $[Hero]()
@@ -356,14 +386,29 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     val board = Boards.of(setup.num)
 
+    // TEAMS
+    val teams = options.has(TeamsOption)
+    val teamList : $[$[Faction]] = teams.?(0.until(setup.num / 2).$./(i => $(setup(i), setup(i + setup.num / 2)))).|(setup./(f => $(f)))
+    def team(f : Faction) : $[Faction] = teamList.find(_.has(f)).|($(f))
+    def mates(f : Faction) : $[Faction] = team(f).but(f)
+    def ally(f : Faction, e : Faction) = team(f).has(e)
+    def enemies(f : Faction) : $[Faction] = setup.%(e => ally(f, e).not)
+
+    if (teams)
+        teamList.foreach { t =>
+            val p = new Purse(10)
+            t.foreach(f => states(f).purse = p)
+        }
+
     // the Metropolises that win, at the end of a cycle
-    val goal = 3
+    val goal = options.has(FourMetropolisesOption).?(4).|(3)
 
     // the god tiles face down
     val down = setup.num match {
         case 3 => 3
         case 4 => 2
-        case _ => 1
+        case 5 => 1
+        case _ => 0
     }
 
     // MAP
@@ -474,7 +519,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     def payment(f : Faction, n : Int) = max(0, n - f.priestesses)
 
-    def maxBid(f : Faction) = f.gold + f.priestesses
+    // team play: the GP the teammate's offerings will take are not there to offer
+    def maxBid(f : Faction) = f.gold + f.priestesses - mates(f)./(m => bids.values.$.filter(b => b._1 == m).map(b => payment(m, b._2)).sum).sum
 
     def godOption(g : God) : Elem = g.elem ~ bids.get(g)./{ case (f, n) => (" (" ~ f.elem ~ " offered " ~ n.hl ~ ")").spn(styles.small) }.|(Empty)
 
@@ -492,7 +538,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // MOVING TROOPS: to a land next to theirs on the island, or across the sea along a chain of the player's Fleets (Jason's of anyone's)
 
     def chainFrom(f : Faction, l : Land, anyFleets : Boolean) : $[Sea] = {
-        def ok(s : Sea) = anyFleets.?(fleets.contains(s)).|(ownFleets(f, s) > 0)
+        def ok(s : Sea) = anyFleets.?(fleets.contains(s)).|(fleets.get(s).exists(st => ally(f, st.f)))
         var seen = board.seasAround(l).%(ok)
         var front = seen
         while (front.any) {
@@ -511,7 +557,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     // a player's last land area can be attacked only by a player it would bring to 3 Metropolises
     def mayEnter(f : Faction, l : Land) : Boolean = medusaOn(l).not && (owner.get(l) match {
-        case Some(e) if e != f => lands(e).num > 1 || metropolisesOf(f) + metroCount(l) >= goal
+        case Some(e) if e != f && ally(f, e) => false
+        case Some(e) if e != f => lands(e).num > 1 || teamMetros(f) + metroCount(l) >= goal
         case _ => true
     })
 
@@ -520,13 +567,54 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             case PegasusMove | PerseusMove => board.lands.but(from)
             case HeroMove(h) => accessible(f, from, h == Jason)
             case AresMove => accessible(f, from, false)
+            case AresPath(_) => throughLands(f, from).map(p => p._1)
         }).%(l => mayEnter(f, l))
+
+    // team play: the land areas reached through the teammate's on the island, with the GP the move costs
+    def throughLands(f : Faction, from : Land) : $[(Land, Int)] = teams.??{
+        var seen = $(from)
+        var front = board.landsAround(from).%(l => owner.get(l).exists(e => e != f && ally(f, e)) && medusaOn(l).not)
+        var depth = 1
+        var out = $[(Land, Int)]()
+        seen ++= front
+        while (front.any) {
+            depth += 1
+            val next = front./~(board.landsAround).distinct.%(l => seen.has(l).not)
+            out ++= next.%(l => owner.get(l).forall(e => ally(f, e).not || e == f))./(l => (l, depth))
+            val pass = next.%(l => owner.get(l).exists(e => e != f && ally(f, e)) && medusaOn(l).not)
+            seen ++= next
+            front = pass
+        }
+        out.filter(p => board.landsAround(from).has(p._1).not && medusaOn(p._1).not)
+    }
+
+    // team play: the sea areas reached through the teammate's, with the GP the move costs
+    def throughSeas(f : Faction, from : Sea) : $[(Sea, Int)] = teams.??{
+        def mate(s : Sea) = fleets.get(s).exists(st => st.f != f && ally(f, st.f))
+        var seen = $(from)
+        var front = board.seasAround(from).%(s => mate(s) && fleetMayEnter(s))
+        var depth = 1
+        var out = $[(Sea, Int)]()
+        seen ++= front
+        while (front.any) {
+            depth += 1
+            val next = front./~(board.seasAround).distinct.%(s => seen.has(s).not && fleetMayEnter(s))
+            out ++= next.%(mate(_).not)./(s => (s, depth))
+            seen ++= next
+            front = next.%(mate)
+        }
+        out.filter(p => board.seasAround(from).has(p._1).not)
+    }
+
+    def teamMetros(f : Faction) = team(f)./(metropolisesOf).sum
+    def teamBasic(f : Faction, b : Building) = team(f)./(basicCount(_, b)).sum
 
     def modeQuestion(m : MoveMode) : Elem = m match {
         case AresMove => "Move Troops for " ~ 1.hl ~ " GP"
         case HeroMove(h) => "Heroic Move with " ~ h.elem
         case PegasusMove => Pegasus.elem ~ ": move Troops"
         case PerseusMove => Perseus.elem ~ ": move Troops"
+        case AresPath(n) => "Move Troops through your teammate's lands for " ~ n.hl ~ " GP"
     }
 
     def selectQuestion(from : Land, to : Land, sel : Group) : Elem = "From " ~ from.elem ~ " to " ~ to.elem ~ (sel.none.?(Empty).|(": " ~ sel.elem))
@@ -600,6 +688,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         if (Building.all.forall(b => basicCount(f, b) > 0))
             MetropolisAction(f, "buildings", then)
         else
+        if (teams && Building.all.forall(b => teamBasic(f, b) > 0))
+            MetropolisAction(f, "team", then)
+        else
             then
 
     // HEROES' SACRIFICES: whether a power can be used now
@@ -650,10 +741,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             ask = ask.add(PeekAction(f))
 
         if (g == Poseidon && gold >= 1)
-            ask = ask.each(seas(f).%(s => board.seasAround(s).exists(fleetMayEnter)))(s => FleetsFromAction(f, s))
+            ask = ask.each(seas(f).%(s => board.seasAround(s).exists(x => fleetMayEnter(x) && fleets.get(x).forall(st => st.f == f || ally(f, st.f).not)) || throughSeas(f, s).any))(s => FleetsFromAction(f, s))
 
         if (g == Ares && gold >= 1)
-            ask = ask.each(lands(f).%(l => groupAt(l).num > 0 && targets(f, l, AresMove, Group.empty).any))(l => TroopsFromAction(f, l, AresMove, MainAction(f)))
+            ask = ask.each(lands(f).%(l => groupAt(l).num > 0 && (targets(f, l, AresMove, Group.empty).any || throughLands(f, l).exists(p => p._2 <= gold && mayEnter(f, p._1)))))(l => TroopsFromAction(f, l, AresMove, MainAction(f)))
 
         // Creatures and Heroes, with every god but Apollo
         track.zipWithIndex.foreach { case (Some(c), i) =>
@@ -806,7 +897,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                         Ask(f).each(lands(f))(l => StartTroopAction(f, l, rest))
                 }
                 else {
-                    val first = (kind == 1 && rest.headOption.has(Step(f, 1)).not).?(lands(f)./(board.island)).|($)
+                    // round 1: two islands, and none of the teammate's
+                    val first = (kind == 1 && rest.headOption.has(Step(f, 1)).not).?(lands(f)./(board.island)).|($) ++ (kind == 1).??(mates(f)./~(lands)./(board.island))
                     val l = board.lands.%(x => owner.contains(x).not && first.has(board.island(x)).not)
                     askOr(f, l./(x => ClaimAction(f, x, rest)), PlacementAction(rest))
                 }
@@ -901,7 +993,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     case Some((f, except)) =>
                         val rest = who.any.?(queue).|(queue.drop(1))
                         val top = maxBid(f)
-                        val l = gods.%(g => except.has(g).not && bids.get(g)./(_._2 + 1).|(1) <= top)
+                        val l = gods.%(g => except.has(g).not && bids.get(g)./(_._2 + 1).|(1) <= top && bids.get(g).forall(b => mates(f).has(b._1).not))
                         Ask(f).each(l)(g => BidMenuAction(f, g, rest, who.any)).add(ApolloBidAction(f, rest, who.any))
                 }
 
@@ -1160,7 +1252,16 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             // MOVING FLEETS: from one sea area to the next, 1 GP each
             case FleetsFromAction(f, s) =>
-                Ask(f).each(board.seasAround(s).%(fleetMayEnter))(x => FleetsToAction(f, s, x)).cancel
+                Ask(f).each(board.seasAround(s).%(x => fleetMayEnter(x) && fleets.get(x).forall(st => st.f == f || ally(f, st.f).not)))(x => FleetsToAction(f, s, x))
+                    .each(throughSeas(f, s).filter(p => p._2 <= f.gold).map(p => FleetsPathToAction(f, s, p._1, p._2)))(a => a).cancel
+
+            case FleetsPathToAction(f, s, to, c) =>
+                Ask(f).each(1.to(ownFleets(f, s)).$.reverse)(n => FleetsPathMoveAction(f, s, to, n, c)).cancel
+
+            case FleetsPathMoveAction(f, s, to, n, c) =>
+                f.gold -= c - 1
+                log(f, "passed through", mates(f)./(_.elem).comma.merge, "waters")
+                Force(FleetsMoveAction(f, s, to, n))
 
             case FleetsToAction(f, s, to) =>
                 Ask(f).each(1.to(ownFleets(f, s)).$.reverse)(n => FleetsMoveAction(f, s, to, n)).cancel
@@ -1180,7 +1281,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             // MOVING TROOPS: where to, then which units
             case TroopsFromAction(f, from, mode, then) =>
-                Ask(f).each(targets(f, from, mode, Group.empty))(l => TroopsToAction(f, from, l, mode, mode match { case HeroMove(h) => Group(0, 0, $(h)) ; case _ => Group.empty }, then)).cancel
+                Ask(f).each(targets(f, from, mode, Group.empty))(l => TroopsToAction(f, from, l, mode, mode match { case HeroMove(h) => Group(0, 0, $(h)) ; case _ => Group.empty }, then))
+                    .each((mode == AresMove).??(throughLands(f, from).filter(p => p._2 <= f.gold && mayEnter(f, p._1))).map(p => TroopsToAction(f, from, p._1, AresPath(p._2), Group.empty, then)))(a => a).cancel
 
             case TroopsToAction(f, from, to, mode, sel, then) =>
                 val here = groupAt(from) - sel
@@ -1209,6 +1311,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     case AresMove =>
                         f.gold -= 1
                         log(f, "paid", 1.hl, "GP to move")
+                    case AresPath(n) =>
+                        f.gold -= n
+                        log(f, "paid", n.hl, "GP to move through", mates(f)./(_.elem).comma.merge, "lands")
                     case HeroMove(h) =>
                         val c = heroMoves.getOrElse(h, 0) + 1
                         f.gold -= c
@@ -1482,7 +1587,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 then
 
             case UseCreatureAction(f, c, then) =>
-                val others = setup.but(f)
+                val others = enemies(f)
                 val done = DiscardCreatureAction(c, then)
                 c match {
                     case Harpy =>
@@ -1490,7 +1595,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     case Griffin =>
                         askOr(f, others.%(_.gold > 1)./(e => GriffinAction(f, e, done)), done)
                     case Giant =>
-                        askOr(f, lands(f).any.??(board.lands.%(l => mercsAt(l) > 0 && owner.get(l).has(f).not))./(l => GiantAction(f, l, done)), done)
+                        askOr(f, lands(f).any.??(board.lands.%(l => mercsAt(l) > 0 && owner.get(l).forall(e => ally(f, e).not)))./(l => GiantAction(f, l, done)), done)
                     case Dryad =>
                         askOr(f, others.%(_.priestesses > 0)./(e => DryadAction(f, e, done)), done)
                     case Satyr =>
@@ -1650,6 +1755,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     case "buildings" =>
                         Building.all.foreach { b => basicSites(f).find(_._2 == b).foreach { case (s, _) => structures -= s } }
                         log(f, "removed a", Port, ",".txt, Fortress, ",".txt, Temple, "and", University)
+                    case "team" =>
+                        // the player's own buildings first, then the teammate's
+                        Building.all.foreach { b => ($(f) ++ mates(f)).flatMap(m => basicSites(m)).find(_._2 == b).foreach { case (s, _) => structures -= s } }
+                        log(f, "and", mates(f)./(_.elem).comma.merge, "removed a", Port, ",".txt, Fortress, ",".txt, Temple, "and", University)
                     case _ =>
                 }
                 PlaceMetropolisMenuAction(f, then)
@@ -1760,10 +1869,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 currentGod = null
                 // the first to act offers last next cycle
                 order = acted.reverse
-                val w = setup.%(f => metropolisesOf(f) >= goal)
+                val w = setup.%(f => teamMetros(f) >= goal)
                 if (w.any || eliminated.any) {
-                    val most = setup./(metropolisesOf).max
-                    val top = setup.%(f => metropolisesOf(f) == most)
+                    val most = setup./(teamMetros).max
+                    val top = setup.%(f => teamMetros(f) == most)
                     val best = top./(_.gold).max
                     GameOverAction(top.%(_.gold == best))
                 }
@@ -1772,7 +1881,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             case GameOverAction(w) =>
                 isOver = true
-                w.foreach(f => log(f, "won with", metropolisesOf(f).hl, "Metropolises"))
+                w.foreach(f => log(f, "won with", teamMetros(f).hl, "Metropolises", teams.?("for the team").|("")))
                 GameOver(w, "Game Over", w./(f => GameOverWonAction(null, f)))
 
             case a : SelfPerform =>

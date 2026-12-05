@@ -69,8 +69,8 @@ playtests; `RULES.md` has the rules as played and the open questions.
   (the Ambassador figures, the Cabinet Noir seal), `tools/court-cards.py` (the 20 court cards, `webp2/pincer/images/court/`, from
   public-domain pictures listed in it), and `tools/leaders-art.py` (the `-embassy` cards). The court pane (`courtStatus`
   in `ui.scala`, 2026-12-05), like Arcs' and Northgard's, shows the row's cards with the Ambassadors on each and every player's secured
-  Charters (a vacant one dimmed); tapping a card opens it large. It sits above the choices on wide screens and beside the turn box on a
-  phone. `PINCER_COURT=1` in `pincer.Host`
+  Charters (a vacant one dimmed); tapping a card opens it large. It sits above the choices on wide screens and in a strip under the log in
+  the phone layout (`layout` in `ui.scala`). `PINCER_COURT=1` in `pincer.Host`
   plays with the Court and the rework and counts its choices. Open: annexation is played as an occupation; whether Julian means a
   permanent color swap is for later.
 

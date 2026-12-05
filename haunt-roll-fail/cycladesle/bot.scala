@@ -32,7 +32,7 @@ class GameEvaluation(val game : Game, val self : Faction) {
     // the land areas its units could take: empty ones, and weaker ones
     def attackable(l : Land, n : Int) = owner.get(l) match {
         case None => true
-        case Some(e) if e == self => false
+        case Some(e) if ally(self, e) => false
         case Some(e) => defended(l).not || n > strengthAt(l) + 1
     }
 
@@ -189,6 +189,9 @@ class GameEvaluation(val game : Game, val self : Faction) {
             case HarpyAction(_, l, _, _) =>
                 owner.get(l).has(self) |=> -800 -> "own"
                 true |=> (metroCount(l) * 200 + 100) -> "harass"
+            case FleetsPathToAction(_, s, to, c) =>
+                fleets.get(to).%(_.f != self).foreach(e => true |=> ((ownFleets(self, s) > e.n + 1).?(400).|(-500)) -> "attack fleet")
+                true |=> (-50 * c) -> "far"
             case GriffinAction(_, e, _) =>
                 true |=> e.gold * 20 -> "gold"
             case GiantAction(_, l, _) =>
