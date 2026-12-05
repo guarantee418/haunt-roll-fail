@@ -73,6 +73,51 @@ case object UnstableHarvester extends VoxEffect("Unstable Harvester") with Unsta
 case object StoneSpeakers extends GuildEffect("Stone-Speakers", Material, 999)
 
 
+case object CollectTheGalaxysKnowledge extends Objective("f05-12b", "Collect the Galaxy's Knowledge")
+case object Librarians extends GuildEffect("Librarians", Relic, 999) with FateCrisis
+case object KnowledgeSetFree extends Law("f05-14", "Knowledge Set Free")
+case object GolemWorship extends VoxEffect("Golem Worship")
+
+case object ConsumeDangerousLore extends Objective("f05-20b", "Consume Dangerous Lore")
+case object GolemsSateTheirAppetite extends Edict("f05-21", "Golems Sate Their Appetite", "10")
+
+case object ScrappedGolems extends ResourceSlot
+
+case class LibrariansAction(self : Faction, lane : Int, then : ForcedAction) extends ForcedAction
+case class LibrariansDrawAction(self : Faction, lane : Int, then : ForcedAction) extends ForcedAction
+case class LibrariansDrawnAction(self : Faction, lane : Int, random : Lore, then : ForcedAction) extends RandomAction[Lore]
+case class LibrariansAttachAction(self : Faction, c : GuildCard, lane : Int, then : ForcedAction) extends ForcedAction
+case class GolemWorshipAction(l : $[Faction], then : ForcedAction) extends ForcedAction
+case class ReturnCityAction(self : Faction, u : Figure, then : ForcedAction) extends ForcedAction
+case class TakeGolemAction(self : Faction, t : GolemToken, then : ForcedAction) extends ForcedAction
+case class SateAppetiteAction(l : $[Faction], n : Int, then : ForcedAction) extends ForcedAction
+case class ScrapGuildCardAction(self : Faction, c : GuildCard, then : ForcedAction) extends ForcedAction
+case class ConsumeLoreAction(self : Faction, c : Lore, then : ForcedAction) extends ForcedAction
+case class SilenceGolemAction(self : Faction, t : GolemToken, then : ForcedAction) extends ForcedAction
+case class AwakenGolemsAction(then : ForcedAction) extends ForcedAction
+case class SilenceGolemMainAction(self : Faction, then : ForcedAction) extends ForcedAction
+
+
+object GolemsOf {
+    def held(f : Faction)(implicit game : Game) = f.spendable.golems
+
+    def awaken()(implicit game : Game) {
+        factions.foreach { f =>
+            f.spendable.foreach { s =>
+                s.$.of[GolemToken].%!(_.awake).foreach { t =>
+                    val a = t.copy(awake = true)
+
+                    (t : ResourceLike) --> GolemSupply
+                    (GolemSupply : ResourceSlot) --> (a : ResourceLike) --> s
+
+                    log(a, "awoke")
+                }
+            }
+        }
+    }
+}
+
+
 case class ProtoGolemsShuffledAction(shuffled : $[GolemType], then : ForcedAction) extends ShuffledAction[GolemType]
 
 case class AwakenMainAction(self : Faction, cost : Cost, then : ForcedAction) extends ForcedAction with Soft
@@ -198,6 +243,252 @@ object CaretakerExpansion extends FateExpansion(Caretaker) {
             }
 
             then
+
+        // CARETAKER II
+        case FateInitAction(f, `fate`, 2, then) =>
+            f.objective = |(CollectTheGalaxysKnowledge)
+
+            f.progress = game.factions.num @@ {
+                case 2 => 7
+                case 3 => 8
+                case _ => 9
+            }
+
+            f.log("objective was set to", f.progress.hlb)
+
+            FateDeck(fate).%(_.as[GuildCard]./(_.effect).has(Librarians)) --> f.loyal
+
+            f.log("took", f.loyal.last)
+
+            game.laws :+= KnowledgeSetFree
+
+            f.log("set", game.laws.last)
+
+            ScrappedActionCards --> EventCard(4) --> game.deck
+
+            log("An extra", "Event".hh, "card was shuffled into the action deck")
+
+            GolemsOf.awaken()
+
+            AdjustResourcesAction(then)
+
+        case FateCrisisAction(f, Librarians, cluster, symbol, then) =>
+            val c = f.loyal.of[GuildCard].%(_.effect == Librarians).first
+
+            Ask(f).group(c, "must attach to")
+                .each(game.market.%(_.any))(m => LibrariansAttachAction(f, c, m.index, then).as(m.$.intersperse("|")))
+                .needOk
+
+        case LibrariansAttachAction(f, c, lane, then) =>
+            f.loyal --> c --> Market(lane)
+
+            f.log("attached", c, "to", Market(lane).first)
+
+            then
+
+        case LibrariansAction(f, lane, then) =>
+            if (Market(lane).any && game.allLores.$.of[Lore].notOf[UnofficialLore].any)
+                Ask(f).group(Librarians)
+                    .add(LibrariansDrawAction(f, lane, then).as("Draw a", "Lore".hh, "and attach it to", Market(lane).first))
+                    .skip(then)
+            else
+                then
+
+        case LibrariansDrawAction(f, lane, then) =>
+            Random[Lore](game.allLores.$.of[Lore].notOf[UnofficialLore], LibrariansDrawnAction(f, lane, _, then))
+
+        case LibrariansDrawnAction(f, lane, c, then) =>
+            game.allLores --> c --> Market(lane)
+
+            f.log("attached", c, "to", Market(lane).first, "with", Librarians)
+
+            then
+
+        // GOLEM WORSHIP
+        case CourtCrisesPerformAction(cluster, symbol, lane, skip, main, v @ VoxCard(_, GolemWorship), then) =>
+            val next : ForcedAction = BuryCrisisVoxCardAction(v, lane, CourtCrisesContinueAction(cluster, symbol, lane, skip + main.??(1), then))
+
+            log("Crisis", v)
+
+            GolemWorshipAction(factions.%(GolemsOf.held(_).any), next)
+
+        case GolemWorshipAction(l, then) =>
+            l.starting./ { f =>
+                val next = GolemWorshipAction(l.drop(1), then)
+
+                systems./~(s => f.at(s).cities).some./(cities =>
+                    Ask(f).group(GolemWorship, "return a", City.of(f))
+                        .each(cities)(u => ReturnCityAction(f, u, next).as(u, "in", u.system))
+                        .needOk : Continue
+                ).|(next)
+            }.|(then)
+
+        case ReturnCityAction(f, u, then) =>
+            val s = u.system
+
+            f.damaged :-= u
+
+            u --> f.reserve
+
+            f.log("returned", u, "from", s)
+
+            then
+
+        case GainCourtCardAction(f, v @ VoxCard(_, GolemWorship), lane, main, then) =>
+            val next = DiscardVoxCardAction(f, v, then)
+
+            val held = factions./~(e => GolemsOf.held(e).lefts)
+            val l = (held ++ GolemSupply.$.of[GolemToken].%(t => held.exists(_.golem == t.golem).not && ScrappedGolems.exists(_ == t).not)).distinctBy(_.golem)
+
+            Ask(f).group(v, "take a", "Golem".hh)
+                .each(l)(t => TakeGolemAction(f, t, next).as(t))
+                .skip(next)
+
+        case TakeGolemAction(f, t, then) =>
+            if (GolemSupply.has(t).not)
+                (t : ResourceLike) --> GolemSupply
+
+            val a = GolemToken(t.golem, true)
+
+            f.take(a)
+
+            f.log("took", a)
+
+            AdjustResourcesAction(then)
+
+        case FateFailAction(f, `fate`, 2, then) =>
+            FateDeck(fate).%(_.as[VoxCard]./(_.effect).has(GolemWorship)) --> CourtScrap
+
+            CourtDiscard.$.%(_.as[VoxCard].?(_.effect.is[UnstableGolemEffect])).foreach { c =>
+                (c : CourtCard) --> game.court
+
+                f.log("added", c, "to the court deck")
+            }
+
+            Then(then)
+
+        case FateDoneAction(f, `fate`, 2, then) =>
+            FateDeck(fate).%(_.as[VoxCard]./(_.effect).has(GolemWorship)).foreach { c =>
+                FateDeck(fate) --> c --> game.court
+
+                f.log("added", c, "to the court deck")
+            }
+
+            Then(then)
+
+        // CARETAKER III
+        case FateInitAction(f, `fate`, 3, then) =>
+            f.objective = |(ConsumeDangerousLore)
+
+            f.progress = 0
+
+            game.edicts :+= GolemsSateTheirAppetite
+
+            f.log("added", game.edicts.last, "edict")
+
+            game.resources.register(ScrappedGolems)
+
+            GolemsOf.awaken()
+
+            AdjustResourcesAction(then)
+
+        case ResolveEdictAction(priority, then) if priority == GolemsSateTheirAppetite.priority =>
+            SateAppetiteAction(factions, 0, ResolveNextEdictAction(priority, AwakenGolemsAction(then)))
+
+        case AwakenGolemsAction(then) =>
+            GolemsOf.awaken()
+
+            AdjustResourcesAction(then)
+
+        case SateAppetiteAction(l, n, then) =>
+            l.starting./ { f =>
+                val awake = GolemsOf.held(f).lefts.count(_.awake)
+                val next = SateAppetiteAction(l.drop(1), 0, then)
+                val more = SateAppetiteAction(l, n + 1, then)
+
+                (if (n >= awake)
+                    next
+                else
+                if (f.loyal.of[GuildCard].any)
+                    Ask(f).group(GolemsSateTheirAppetite, "scrap a", "Guild card".hh)
+                        .each(f.loyal.of[GuildCard])(c => ScrapGuildCardAction(f, c, more).as(c))
+                        .needOk
+                else {
+                    game.market.%(m => m.$.starting.exists(_.is[GuildCard]) && Influence(m.index).any).starting.foreach { m =>
+                        val c = m.first
+
+                        val agents = Influence(m.index).$
+
+                        Market(m.index) --> c --> CourtScrap
+
+                        agents --> FatePieces(fate)
+
+                        f.log("had no", "Guild cards".hh, "and the Golems consumed", c, "and", agents.comma)
+                    }
+
+                    ReplenishMarketAction(next)
+                }) : Continue
+            }.|(then)
+
+        case ScrapGuildCardAction(f, c, then) =>
+            f.loyal --> c --> CourtScrap
+
+            f.recalculateSlots()
+
+            f.log("scrapped", c)
+
+            then
+
+        case CheckGrandAmbitionsAction(f, then) if f.fates.has(fate) && f.objective.has(ConsumeDangerousLore) && f.used.has(ConsumeDangerousLore).not =>
+            f.used :+= ConsumeDangerousLore
+
+            val next = SilenceGolemMainAction(f, CheckGrandAmbitionsAction(f, then))
+
+            if (GolemsOf.held(f).any && f.lores.$.of[Lore].but(GolemHearth).any)
+                Ask(f).group(ConsumeDangerousLore)
+                    .each(f.lores.$.of[Lore].but(GolemHearth))(c => ConsumeLoreAction(f, c, next).as("Scrap", c))
+                    .skip(next)
+            else
+                next
+
+        case CheckGrandAmbitionsAction(f, then) if f.fates.has(fate) && f.objective.has(ConsumeDangerousLore) =>
+            f.used :-= ConsumeDangerousLore
+
+            Then(then)
+
+        case ConsumeLoreAction(f, c, then) =>
+            f.lores --> c --> CourtScrap
+
+            f.grand += 1
+
+            f.log("scrapped", c, "and fulfilled a grand ambition")
+
+            then
+
+        case SilenceGolemMainAction(f, then) =>
+            if (GolemsOf.held(f).any)
+                Ask(f).group("Silence the Golems")
+                    .each(GolemsOf.held(f).lefts)(t => SilenceGolemAction(f, t, then).as("Scrap", t))
+                    .skip(then)
+            else
+                then
+
+        case SilenceGolemAction(f, t, then) =>
+            (t : ResourceLike) --> ScrappedGolems
+
+            GolemSupply.$.of[GolemToken].%(_.golem == t.golem).foreach(x => (x : ResourceLike) --> ScrappedGolems)
+
+            f.grand += 1
+
+            f.log("scrapped", t, "and fulfilled a grand ambition")
+
+            AdjustResourcesAction(then)
+
+        case FateFailAction(f, `fate`, 3, then) =>
+            Then(then)
+
+        case FateDoneAction(f, `fate`, 3, then) =>
+            Then(then)
 
         case FateCrisisAction(f, GolemHearth, cluster, symbol, then) =>
             factions.foreach { f =>
@@ -408,7 +699,7 @@ object CaretakerExpansion extends FateExpansion(Caretaker) {
                 case then @ AmbitionDeclaredAction(_, _, _, RefillToConspireAction(p1, p2, p3, out : MainTurnAction)) =>
                     RefillToConspireAction(p1, p2, p3, then)
 
-                case _ => throw new Error("unhandled case then @ " + then + " =>")
+                case _ => next
             }))
 
         case StoneSpeakersCrisesAction(then) =>

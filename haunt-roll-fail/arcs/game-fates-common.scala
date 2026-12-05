@@ -299,7 +299,7 @@ object FatesCommonExpansion extends Expansion {
         case DiplomaticFiascoMainAction(factions, next) =>
             val f = factions.first
 
-            if (f.reserve.$.agents.num < f.loyal.num)
+            if (f.reserve.$.agents.num < f.loyal.of[GuildCard].num)
                 Ask(f).group(DiplomaticFiasco, f.reserve.$.agents./(u => game.showFigure(u)).merge)
                     .each(f.loyal.$.of[GuildCard])(c => DiscardGuildCardAction(f, c, DiplomaticFiascoMainAction(factions, next)).as((c.keys < 999).?("Discard"), c).!(c.keys >= 999))
                     .bailw(DiplomaticFiascoMainAction(factions.drop(1), next)) {

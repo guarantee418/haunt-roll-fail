@@ -414,9 +414,6 @@ object StewardExpansion extends FateExpansion(Steward) {
             then
 
         // COUNCIL INSIDERS
-        case SecureAction(f, x, n, effect, then) if f.hasGuild(CouncilInsiders) && n != 0 && then.is[CouncilInsidersAction].not && Market(n).$.of[GuildCard].any =>
-            SecureAction(f, x, n, effect, CouncilInsidersAction(f, then))
-
         case CouncilInsidersAction(f, then) =>
             if (game.council.has(ImperialCouncilDecided))
                 Ask(f).group(CouncilInsiders)

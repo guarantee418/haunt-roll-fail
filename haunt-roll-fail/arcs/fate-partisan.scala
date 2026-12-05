@@ -36,6 +36,26 @@ case class SpyBackAction(self : Faction, e : Faction, d : DeckCard, then : Force
 case class PartisanSeizeAction(self : Faction, r : Resource, then : ForcedAction) extends ForcedAction
 
 
+case object ShowYourLeadership extends Objective("f06-15b", "Show Your Leadership")
+case object PartisanSeizingLaw extends Law("f06-16", "Partisan Seizing")
+case object PeoplesHero extends Lore("f06-17", "People's Hero")
+case object GuildsDecryTerror extends Edict("f06-19", "Guilds Decry Terror", "75")
+case object TerrorStrike extends VoxEffect("Terror Strike")
+
+case object FormADominantPowerBloc extends Objective("f06-24b", "Form a Dominant Power Bloc")
+case object SowerOfDivision extends Lore("f06-25", "Sower of Division")
+
+case class PeoplesHeroAction(self : Faction, r : Resource, then : ForcedAction) extends ForcedAction
+case class TerrorStrikeAction(self : |[Faction], then : ForcedAction) extends ForcedAction
+case class ShuffleTerrorStrikeAction(v : VoxCard, lane : Int, then : ForcedAction) extends ForcedAction
+case class SowerOfDivisionAction(self : Faction, e : Faction, r : Resource, then : ForcedAction) extends ForcedAction
+
+
+object Partisans {
+    def heroic(f : Faction)(implicit game : Game) = f.hasLore(PeoplesHero).??(f.outraged.%(r => f.loyal.of[GuildCard].count(_.suit == r) > f.rivals./(_.loyal.of[GuildCard].count(_.suit == r)).max))
+}
+
+
 object PartisanExpansion extends FateExpansion(Partisan) {
     val deck = $(
         GuildCard("f06-02", Informants),
@@ -49,6 +69,12 @@ object PartisanExpansion extends FateExpansion(Partisan) {
         GuildCard("f06-12", ArmsUnion),
         VoxCard("f06-13", OutrageSpreads),
         VoxCard("f06-14", OutrageSpreads),
+        PeoplesHero,
+        VoxCard("f06-20", TerrorStrike),
+        VoxCard("f06-21", TerrorStrike),
+        GuildCard("f06-22", SpacingUnion),
+        GuildCard("f06-23", ArmsUnion),
+        SowerOfDivision,
     )
 
     def perform(action : Action, soft : Void)(implicit game : Game) = action @@ {
@@ -202,6 +228,180 @@ object PartisanExpansion extends FateExpansion(Partisan) {
 
             l.foldLeft(then)((q, e) => OutrageAction(e, r, None, q))
 
+
+        case FateInitAction(f, `fate`, 2, then) =>
+            f.objective = |(ShowYourLeadership)
+
+            f.progress = game.factions.num @@ {
+                case 2 => 18
+                case 3 => 14
+                case _ => 12
+            }
+
+            f.log("objective was set to", f.progress.hlb)
+
+            f.abilities :-= PartisanSeizing
+
+            game.laws :+= PartisanSeizingLaw
+
+            f.log("set", game.laws.last)
+
+            FateDeck(fate) --> PeoplesHero --> f.lores
+
+            f.log("got", f.lores.last)
+
+            Then(then)
+
+        case CheckSeizeAction(f, then) if f.objective.has(ShowYourLeadership) && factions.starting.has(f) && f.used.has(ShowYourLeadership).not =>
+            f.used :+= ShowYourLeadership
+
+            f.advance(1, $("playing a card with the initiative"))
+
+            CheckSeizeAction(f, then)
+
+        case PeoplesHeroAction(f, r, then) =>
+            f.outraged :-= r
+
+            f.log("cleared", r, "outrage with", PeoplesHero)
+
+            if (f.objective.has(ShowYourLeadership))
+                f.advance(f.loyal.of[GuildCard].num, $("burnishing the image"))
+
+            then
+
+        // GUILDS DECRY TERROR
+        case ResolveEdictAction(priority, then) if priority == GuildsDecryTerror.priority =>
+            val next = ResolveNextEdictAction(priority, then)
+
+            val inCourt = game.market.exists(_.exists(_.as[VoxCard]./(_.effect).has(DiplomaticFiasco)))
+
+            game.court.$.of[VoxCard].%(_.effect == DiplomaticFiasco).starting.%(_ => inCourt.not).foreach { c =>
+                val lane = (Market(0).num <= 1).?(0).|(game.market.%(_.index > 0).%(_.num == 1).starting./(_.index).|(0))
+
+                game.court --> c --> Market(lane)
+
+                log(GuildsDecryTerror, "attached", c, "to", Market(lane).first)
+
+                if (game.council.has(ImperialCouncilDecided)) {
+                    game.council --> ImperialCouncilDecided --> game.sidedeck
+
+                    game.sidedeck --> ImperialCouncilInSession --> game.council
+
+                    game.council.$.dropLast --> game.council
+
+                    game.decided = None
+
+                    log("Imperial Council".hh, "went in session")
+                }
+            }
+
+            next
+
+        // TERROR STRIKE
+        case CourtCrisesPerformAction(cluster, symbol, lane, skip, main, v @ VoxCard(_, TerrorStrike), then) =>
+            log("Crisis", v)
+
+            TerrorStrikeAction(None, ShuffleTerrorStrikeAction(v, lane, CourtCrisesContinueAction(cluster, symbol, lane, skip + main.??(1), then)))
+
+        case ShuffleTerrorStrikeAction(v, lane, then) =>
+            (v : CourtCard) --> game.court
+
+            log(v, "was shuffled into the court deck")
+
+            ShuffleCourtDeckAction(then)
+
+        case GainCourtCardAction(f, v @ VoxCard(_, TerrorStrike), lane, main, then) =>
+            TerrorStrikeAction(|(f), ShuffleTerrorStrikeAction(v, lane, then))
+
+        case TerrorStrikeAction(f, then) =>
+            val outrage = factions./~(_.outraged).distinct
+
+            systems.%!(_.gate).%(s => game.resources(s).exists(outrage.has)).foreach { s =>
+                val l = s.$.%(_.damaged).%(u => f.forall(_ != u.faction))
+
+                l.foreach { u =>
+                    u.faction.damaged :-= u
+                    u --> u.faction.reserve
+                }
+
+                if (l.any)
+                    log(TerrorStrike, "destroyed", l.comma, "in", s)
+            }
+
+            then
+
+        case FateFailAction(f, `fate`, 2, then) =>
+            FateDeck(fate).%(_.as[VoxCard]./(_.effect).has(TerrorStrike)) --> CourtScrap
+
+            FateDeck(fate).%(_.as[GuildCard]./(_.effect).use(e => e.has(SpacingUnion) || e.has(ArmsUnion))).foreach { c =>
+                FateDeck(fate) --> c --> game.court
+
+                f.log("added", c, "to the court deck")
+            }
+
+            Then(then)
+
+        case FateDoneAction(f, `fate`, 2, then) =>
+            game.edicts :+= GuildsDecryTerror
+
+            f.log("added", game.edicts.last, "edict")
+
+            FateDeck(fate).%(_.as[GuildCard]./(_.effect).use(e => e.has(SpacingUnion) || e.has(ArmsUnion))) --> CourtScrap
+
+            FateDeck(fate).%(_.as[VoxCard]./(_.effect).has(TerrorStrike)).foreach { c =>
+                FateDeck(fate) --> c --> game.court
+
+                f.log("added", c, "to the court deck")
+            }
+
+            Then(then)
+
+        // PARTISAN III
+        case FateInitAction(f, `fate`, 3, then) =>
+            f.objective = |(FormADominantPowerBloc)
+
+            f.progress = 0
+
+            FateDeck(fate) --> SowerOfDivision --> f.lores
+
+            f.log("got", f.lores.last)
+
+            Then(then)
+
+        case TransferInitiativeAction(f) if f.hasLore(SowerOfDivision) && game.seized.none && factions.starting.has(f).not && f.used.has(SowerOfDivision).not =>
+            f.used :+= SowerOfDivision
+
+            Ask(f).group(SowerOfDivision, "place an agent on an", "Outrage".hh, "slot of")
+                .some(f.rivals)(e => Resources.all.%!(e.outraged.has)./(r => SowerOfDivisionAction(f, e, r, TransferInitiativeAction(f)).as(e, ResourceRef(r, None))))
+                .skip(TransferInitiativeAction(f))
+
+        case SowerOfDivisionAction(f, e, r, then) =>
+            e.outraged :+= r
+
+            f.log("placed an agent on the", r, "outrage slot of", e, "with", SowerOfDivision)
+
+            then
+
+        case CheckGrandAmbitionsAction(f, then) if f.fates.has(fate) && f.objective.has(FormADominantPowerBloc) =>
+            if (f.loyal.of[GuildCard].num > f.rivals./(_.loyal.of[GuildCard].num).max) {
+                f.grand += 1
+
+                f.log("fulfilled a grand ambition with the most", "Guild cards".hh)
+            }
+
+            if (factions.starting.has(f)) {
+                f.grand += 1
+
+                f.log("fulfilled a grand ambition with the initiative")
+            }
+
+            Then(then)
+
+        case FateFailAction(f, `fate`, 3, then) =>
+            Then(then)
+
+        case FateDoneAction(f, `fate`, 3, then) =>
+            Then(then)
 
         // ...
         case _ => UnknownContinue

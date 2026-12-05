@@ -46,6 +46,50 @@ case class ExportMainAction(self : Faction, then : ForcedAction) extends ForcedA
 case class ExportAction(self : Faction, l : $[ResourceToken], then : ForcedAction) extends ForcedAction
 
 
+case object CornerTheMarket extends Objective("f03-12b", "Corner the Market")
+abstract class Monopoly(id : String, val r : Resource) extends Ability(id, r.name + " Monopoly")
+case object MaterialMonopoly extends Monopoly("f03-13", Material)
+case object FuelMonopoly extends Monopoly("f03-14", Fuel)
+case object RelicMonopoly extends Monopoly("f03-15", Relic)
+case object PsionicMonopoly extends Monopoly("f03-16", Psionic)
+case object WeaponMonopoly extends Monopoly("f03-17", Weapon)
+case object GainMonopolies extends Edict("f03-18", "Gain Monopolies", "20")
+case object MonopolyConsent extends Law("f03-19", "Monopoly Consent")
+case object WarProfiteeringLaw extends Law("f03-20", "War Profiteering")
+case object Prospectors extends GuildEffect("Prospectors", Material, 999)
+case object Extortion extends VoxEffect("Extortion")
+
+case object EscapeTheReach extends Objective("f03-25b", "Escape the Reach, Content with Your Riches")
+case object ClosedEconomy extends Law("f03-26a", "Closed Economy")
+case object OpenEconomy extends Law("f03-26b", "Open Economy")
+case object ClosedAndOpenEconomy extends Law("f03-27", "Closed & Open Economy")
+
+case class ExtortionAction(l : $[(Faction, Resource)], then : ForcedAction) extends ForcedAction
+case class ExtortionDiscardAction(self : Faction, x : ResourceLike, then : ForcedAction) extends ForcedAction
+case class ScrapMonopolyAction(self : Faction, m : Monopoly, then : ForcedAction) extends ForcedAction
+
+
+object Monopolies {
+    val all = $[Monopoly](MaterialMonopoly, FuelMonopoly, RelicMonopoly, PsionicMonopoly, WeaponMonopoly)
+
+    def of(r : Resource) = all.%(_.r == r).single
+
+    def holder(r : Resource)(implicit game : Game) = factions.%(f => f.abilities.of[Monopoly].exists(_.r == r)).single
+
+    def held(f : Faction)(implicit game : Game) = f.abilities.of[Monopoly]
+
+    def magnate(implicit game : Game) = factions.%(_.fates.has(Magnate)).single
+
+    // Closed & Open Economy (Magnate III)
+    def closed(implicit game : Game) = game.laws.has(ClosedAndOpenEconomy) && magnate.exists(_.regent)
+    def open(implicit game : Game) = game.laws.has(ClosedAndOpenEconomy) && magnate.exists(_.regent.not)
+
+    def retax(f : Faction, loyal : Boolean)(implicit game : Game) = open && (loyal || magnate.has(f))
+
+    def untaxable(f : Faction, s : System)(implicit game : Game) = closed && f.regent && magnate.has(f).not && Empire.rules(s) && game.resources(s).exists(r => holder(r).has(f)).not
+}
+
+
 object MagnateExpansion extends FateExpansion(Magnate) {
     val deck = $(
         GuildCard("f03-02", MerchantLeague),
@@ -57,6 +101,10 @@ object MagnateExpansion extends FateExpansion(Magnate) {
         GuildCard("f03-09", WeaponCartel),
         GuildCard("f03-10", PsionicCartel),
         GuildCard("f03-11", RelicCartel),
+        GuildCard("f03-22", Prospectors),
+        VoxCard("f03-23", Extortion),
+        VoxCard("f03-24", Extortion),
+        VoxCard("f03-25", Extortion),
     )
 
     def perform(action : Action, soft : Void)(implicit game : Game) = action @@ {
@@ -179,6 +227,179 @@ object MagnateExpansion extends FateExpansion(Magnate) {
 
             Then(then)
 
+
+        // MAGNATE II
+        case FateInitAction(f, `fate`, 2, then) =>
+            f.objective = |(CornerTheMarket)
+
+            f.progress = 12
+
+            f.log("objective was set to", f.progress.hlb)
+
+            game.edicts :+= GainMonopolies
+
+            f.log("added", game.edicts.last, "edict")
+
+            game.laws :+= MonopolyConsent
+            game.laws :+= WarProfiteeringLaw
+
+            game.warProfiteering = true
+
+            f.log("set", MonopolyConsent, "and", WarProfiteeringLaw)
+
+            Then(then)
+
+        case ResolveEdictAction(priority, then) if priority == GainMonopolies.priority =>
+            Monopolies.all.%!(m => game.scrappedMonopolies.has(m.r)).foreach { m =>
+                val total = Supply(m.r).num + ImperialTrust.$.%(_.is(m.r)).num + factions./(_.numResources(m.r)).sum
+
+                factions.%(e => e.numResources(m.r) * 2 > total).single.foreach { e =>
+                    if (Monopolies.holder(m.r).has(e).not) {
+                        val from = Monopolies.holder(m.r)
+
+                        from.foreach(_.abilities :-= m)
+
+                        e.abilities :+= m
+
+                        e.log("gained the", m, from./(f => $("from", f)).|($("from the supply")))
+
+                        if (from.none && e.objective.has(CornerTheMarket))
+                            e.advance(1, $("cornering the market"))
+                    }
+                }
+            }
+
+            ResolveNextEdictAction(priority, then)
+
+        // EXTORTION
+        case CourtCrisesPerformAction(cluster, symbol, lane, skip, main, v @ VoxCard(_, Extortion), then) =>
+            val next : ForcedAction = DiscardCrisisVoxCardAction(v, lane, CourtCrisesContinueAction(cluster, symbol, lane, skip + main.??(1), then))
+
+            log("Crisis", v)
+
+            val l = Resources.all./~(r => factions./(_.numResources(r)).max.use(m => (m > 0).??(factions.%(_.numResources(r) == m)./(f => (f, r)))))
+
+            ExtortionAction(l, next)
+
+        case ExtortionAction(l, then) =>
+            l.starting./ { case (f, r) =>
+                val next = ExtortionAction(l.drop(1), then)
+
+                (Ask(f).group(Extortion, "discard", ResourceRef(r, None))
+                    .each(f.spendable.resources.%<(_.is(r)))((x, k) => ExtortionDiscardAction(f, x, next).as(x -> k))
+                    .bail(next) : Continue)
+            }.|(AdjustResourcesAction(then))
+
+        case ExtortionDiscardAction(f, x, then) =>
+            x --> x.as[ResourceToken].get.resource.supply
+
+            f.log("discarded", x, "due to", Extortion)
+
+            then
+
+        case GainCourtCardAction(f, v @ VoxCard(_, Extortion), lane, main, then) =>
+            val next = DiscardVoxCardAction(f, v, then)
+
+            StealResourceMainAction(f, None, $(next.as("Skip")), next)
+
+        case FateFailAction(f, `fate`, 2, then) =>
+            FateDeck(fate).%(_.as[GuildCard]./(_.effect).has(Prospectors)) --> CourtScrap
+
+            Monopolies.all.%(m => Monopolies.holder(m.r).none).foreach { m =>
+                game.scrappedMonopolies :+= m.r
+
+                log(m, "was scrapped")
+            }
+
+            $(MaterialCartel, FuelCartel, WeaponCartel, RelicCartel, PsionicCartel).foreach { e =>
+                FateDeck(fate).%(_.as[GuildCard]./(_.effect).has(e)).foreach { c =>
+                    if (game.scrappedMonopolies.has(e.suit)) {
+                        FateDeck(fate) --> c --> game.court
+
+                        f.log("added", c, "to the court deck")
+                    }
+                    else
+                        FateDeck(fate) --> c --> CourtScrap
+                }
+            }
+
+            FateDeck(fate).%(_.as[VoxCard]./(_.effect).has(Extortion)).foreach { c =>
+                FateDeck(fate) --> c --> game.court
+
+                f.log("added", c, "to the court deck")
+            }
+
+            Then(then)
+
+        case FateDoneAction(f, `fate`, 2, then) =>
+            FateDeck(fate).%(_.as[GuildCard]./(_.effect).has(Prospectors)) --> f.loyal
+
+            f.log("took", f.loyal.last)
+
+            FateDeck(fate).%(c => c.as[VoxCard]./(_.effect).has(Extortion) || c.as[GuildCard]./(_.effect.in(MaterialCartel, FuelCartel, WeaponCartel, RelicCartel, PsionicCartel)).|(false)) --> CourtScrap
+
+            CourtDiscard.%(_.as[GuildCard]./(_.effect).use(e => e.has(MiningInterest) || e.has(ShippingInterest))).foreach { c =>
+                c --> game.court
+
+                f.log("returned", c, "to the court deck")
+            }
+
+            Then(then)
+
+        // MAGNATE III
+        case FateInitAction(f, `fate`, 3, then) =>
+            f.objective = |(EscapeTheReach)
+
+            f.progress = 0
+
+            game.laws :+= ClosedAndOpenEconomy
+
+            f.log("set", game.laws.last)
+
+            log("The Reach has", f.regent.?(ClosedEconomy).|(OpenEconomy))
+
+            Then(then)
+
+        case CheckGrandAmbitionsAction(f, then) if f.fates.has(fate) && f.objective.has(EscapeTheReach) =>
+            val l = Monopolies.held(f)
+
+            if (l.any) {
+                f.grand += 1
+
+                f.log("fulfilled a grand ambition with a", "Monopoly".hh)
+            }
+
+            if (l.num >= 2) {
+                f.grand += 1
+
+                f.log("fulfilled a grand ambition with", l.num.hlb, "Monopolies".hh)
+            }
+
+            if (l.any)
+                Ask(f).group(EscapeTheReach, "scrap a", "Monopoly".hh)
+                    .each(l)(m => ScrapMonopolyAction(f, m, then).as(m))
+                    .needOk
+            else
+                Then(then)
+
+        case ScrapMonopolyAction(f, m, then) =>
+            f.abilities :-= m
+
+            game.scrappedMonopolies :+= m.r
+
+            val l = f.spendable.resources.lefts.%(_.is(m.r))
+
+            l.foreach(x => x --> ScrappedResources)
+
+            f.log("scrapped", m, l.any.$("and", l.comma))
+
+            AdjustResourcesAction(then)
+
+        case FateFailAction(f, `fate`, 3, then) =>
+            Then(then)
+
+        case FateDoneAction(f, `fate`, 3, then) =>
+            Then(then)
 
         // ...
         case _ => UnknownContinue

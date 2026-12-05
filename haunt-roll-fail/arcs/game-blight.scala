@@ -2166,7 +2166,7 @@ object BlightExpansion extends Expansion {
                         u --> u.faction.reserve
                     }
 
-                    log("Returned agents from", m.first)
+                    log("Returned agents from", m.$.starting.|(m.index.hlb))
                 }
 
                 val l = m.$.notOf[ImperialCard]

@@ -43,6 +43,35 @@ case class ImperialShipsInSystemMainAction(self : Faction, l : $[System], then :
 case class ImperialShipsInSystemsAction(self : Faction, l : $[System], then : ForcedAction) extends ForcedAction
 
 
+case object ExpandTheNavysHoldings extends Objective("f07-12b", "Expand the Navy's Holdings")
+case object CommandChaos extends VoxEffect("Command Chaos")
+case object MassUprising extends VoxEffect("Mass Uprising")
+
+case object KeepTheMonopolyOnForce extends Objective("f07-19b", "Keep the Monopoly on Force")
+case object MartialLaw extends Law("f07-20", "Martial Law")
+
+case class CommandChaosRegentAction(self : Faction, then : ForcedAction) extends ForcedAction
+case class ShuffleCourtCardAction(c : CourtCard, then : ForcedAction) extends ForcedAction
+case class MassUprisingAction(self : Faction, cluster : Int, then : ForcedAction) extends ForcedAction
+
+
+object Navy {
+    // Martial Law (Admiral III): Regents other than the Admiral command the Imperial Fleet only with Imperial Officers or Rogue Admirals
+    def commands(f : Faction)(implicit game : Game) = game.laws.has(MartialLaw).not || f.fates.has(Admiral) || f.hasGuild(ImperialOfficers) || f.hasGuild(RogueAdmirals)
+
+    // the Admiral II objective: Outlaw trophies and Regent captives while a Regent
+    def trophy(f : Faction, u : Figure)(implicit game : Game) {
+        if (f.objective.has(ExpandTheNavysHoldings) && f.regent && u.faction.as[Faction].?(_.regent.not))
+            f.advance(2, $("taking an", "Outlaw".hh, "trophy"))
+    }
+
+    def captive(f : Faction, u : Figure)(implicit game : Game) {
+        if (f.objective.has(ExpandTheNavysHoldings) && f.regent && u.piece == Agent && u.faction.as[Faction].?(_.regent))
+            f.advance(2, $("capturing a", "Regent".hh, "agent"))
+    }
+}
+
+
 object AdmiralExpansion extends FateExpansion(Admiral) {
     val deck = $(
         GuildCard("f07-02", ImperialOfficers),
@@ -53,6 +82,11 @@ object AdmiralExpansion extends FateExpansion(Admiral) {
         GuildCard("f07-09", CourtEnforcers),
         VoxCard("f07-10", ImperialDefectors),
         VoxCard("f07-11", ImperialDefectors),
+        VoxCard("f07-13", CommandChaos),
+        VoxCard("f07-15", ImperialDefectors),
+        VoxCard("f07-16", ImperialDefectors),
+        VoxCard("f07-17", MassUprising),
+        VoxCard("f07-18", MassUprising),
     )
 
     def perform(action : Action, soft : Void)(implicit game : Game) = action @@ {
@@ -189,6 +223,157 @@ object AdmiralExpansion extends FateExpansion(Admiral) {
 
             then
 
+
+        // ADMIRAL II
+        case FateInitAction(f, `fate`, 2, then) =>
+            f.objective = |(ExpandTheNavysHoldings)
+
+            f.progress = 30
+
+            f.log("objective was set to", f.progress.hlb)
+
+            FateDeck(fate).%(_.as[VoxCard]./(_.effect).has(CommandChaos)) --> game.court
+
+            f.log("shuffled", game.court.last, "into the court deck")
+
+            ShuffleCourtDeckAction(then)
+
+        case CourtCrisesPerformAction(cluster, symbol, lane, skip, main, v @ VoxCard(_, CommandChaos), then) =>
+            log("Crisis", v)
+
+            factions./~(e => e.loyal.of[GuildCard].%(_.effect == ImperialOfficers)./(c => (e, c))).foreach { case (e, c) =>
+                e.loyal --> c --> Market(lane)
+
+                e.recalculateSlots()
+
+                log(c, "was attached to", v)
+            }
+
+            CourtDiscard.%(_.as[GuildCard]./(_.effect).has(RogueAdmirals)).foreach { c =>
+                c --> game.court
+
+                log(c, "was shuffled into the court deck")
+            }
+
+            ShuffleCourtDeckAction(CourtCrisesContinueAction(cluster, symbol, lane, skip + 1, then))
+
+        case GainCourtCardAction(f, v @ VoxCard(_, CommandChaos), lane, main, then) =>
+            val next = ShuffleCourtCardAction(v, then)
+
+            MayInfluenceAction(f, |(CommandChaos), f.regent.?(next).|(CommandChaosRegentAction(f, next)))
+
+        case CommandChaosRegentAction(f, then) =>
+            Ask(f).group(CommandChaos)
+                .add(BecomeRegentAction(f, then).as("Become a", "Regent".styled(Empire)))
+                .skip(then)
+
+        case ShuffleCourtCardAction(c, then) =>
+            c --> game.court
+
+            log(c, "was shuffled into the court deck")
+
+            ShuffleCourtDeckAction(then)
+
+        // MASS UPRISING
+        case CourtCrisesPerformAction(cluster, symbol, lane, skip, main, v @ VoxCard(_, MassUprising), then) =>
+            val next : ForcedAction = BuryCrisisVoxCardAction(v, lane, CourtCrisesContinueAction(cluster, symbol, lane, skip + main.??(1), then))
+
+            log("Crisis", v)
+
+            systems.foreach { s =>
+                val l = s.$.ships.%(_.damaged)
+
+                l.foreach { u =>
+                    u.faction.damaged :-= u
+                    u --> u.faction.reserve
+                }
+
+                if (l.any)
+                    log(v, "destroyed", l.comma, "in", s)
+            }
+
+            next
+
+        case GainCourtCardAction(f, v @ VoxCard(_, MassUprising), lane, main, then) =>
+            val next = DiscardVoxCardAction(f, v, then)
+
+            Ask(f).group(v, "place", Ship.sof(f), "in")
+                .each(1.to(6).$)(i => MassUprisingAction(f, i, next).as(systems.%(_.cluster == i).intersperse(Comma)))
+                .skip(next)
+
+        case MassUprisingAction(f, i, then) =>
+            systems.%(_.cluster == i).foreach { s =>
+                if (f.pool(Ship)) {
+                    val u = f.reserve --> Ship
+
+                    u --> s
+
+                    f.log("placed", u, "in", s)
+                }
+            }
+
+            then
+
+        case FateFailAction(f, `fate`, 2, then) =>
+            FateDeck(fate).%(_.as[VoxCard]./(_.effect).has(MassUprising)) --> CourtScrap
+
+            FateDeck(fate).%(_.as[VoxCard]./(_.effect).has(ImperialDefectors)).foreach { c =>
+                FateDeck(fate) --> c --> game.court
+
+                f.log("added", c, "to the court deck")
+            }
+
+            Then(then)
+
+        case FateDoneAction(f, `fate`, 2, then) =>
+            FateDeck(fate).%(_.as[VoxCard]./(_.effect).has(ImperialDefectors)) --> CourtScrap
+
+            FateDeck(fate).%(_.as[VoxCard]./(_.effect).has(MassUprising)).foreach { c =>
+                FateDeck(fate) --> c --> game.court
+
+                f.log("added", c, "to the court deck")
+            }
+
+            Then(then)
+
+        // ADMIRAL III
+        case FateInitAction(f, `fate`, 3, then) =>
+            f.objective = |(KeepTheMonopolyOnForce)
+
+            f.progress = 0
+
+            game.laws :+= MartialLaw
+
+            f.log("set", game.laws.last)
+
+            Then(then)
+
+        case CheckGrandAmbitionsAction(f, then) if f.fates.has(fate) && f.objective.has(KeepTheMonopolyOnForce) =>
+            if (f.regent) {
+                val planets = systems.%!(_.gate).%(f.rulesAOE).num
+
+                if (planets >= 9) {
+                    f.grand += 1
+
+                    f.log("fulfilled a grand ambition controlling", planets.hlb, "planets")
+                }
+
+                val ships = systems./(f.at(_).ships.num).sum
+
+                if (f.rivals.forall(e => systems./(e.at(_).ships.num).sum < ships)) {
+                    f.grand += 1
+
+                    f.log("fulfilled a grand ambition with the most ships")
+                }
+            }
+
+            Then(then)
+
+        case FateFailAction(f, `fate`, 3, then) =>
+            Then(then)
+
+        case FateDoneAction(f, `fate`, 3, then) =>
+            Then(then)
 
         // ...
         case _ => UnknownContinue

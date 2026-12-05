@@ -613,8 +613,11 @@ object BattleExpansion extends Expansion {
                 else
                 if (f.as[Faction].get.hasLore(OathOfPeace) && u.faction != Blights)
                     u --> default
-                else
+                else {
                     u --> f.as[Faction].get.trophies
+
+                    Navy.trophy(f.as[Faction].get, u)
+                }
             }
 
             if (self.hasLore(BlightSociety) && l.blights.any)
@@ -682,6 +685,10 @@ object BattleExpansion extends Expansion {
             }
 
             destroyed.cities./(_.faction).distinct.of[Faction].foreach(_.recalculateSlots())
+
+            f.as[Faction].foreach { f =>
+                next = Ideals.broken(f, destroyed.cities, next)
+            }
 
             CheckCourtScrapAction(next)
 

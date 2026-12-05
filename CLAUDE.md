@@ -368,7 +368,10 @@ Lore draft, `game-leaders.scala`), the Fated Leaders' support cards, the 11 arti
 setup (`LostVaultsSetup`: two leaders and a family heirloom, then Search the Archives; `game-reach-vaults.scala`), and the six
 Reach Politics and four Reach Features (one-of-group setup sections with None and Random, `game-reach-politics.scala`). New
 locations extend `ReachCourtLocation` and the like so the tracker's `-->` works on them (`game.scala`). `arcs/RULES-REACH.md`
-has the readings and how to test (`arcs.BaseGameHost` with `ARCS_PLAYERS`, `ARCS_OPTIONS`, `ARCS_GAMES`, `ARCS_ECHO`).
+has the readings and how to test (`arcs.BaseGameHost` with `ARCS_PLAYERS`, `ARCS_OPTIONS`, `ARCS_GAMES`, `ARCS_ECHO`). The Blighted Reach campaign's eight first Fates (Steward to
+Believer) play their Acts II and III (2026-12-05, before adding the new campaign kit): each Fate's later acts follow its Act I in
+`fate-<name>.scala`; `arcs/RULES-CAMPAIGN.md` has where each piece is, the readings and simplifications, and how to test
+(`arcs.Host` with `ARCS_FULL=1`).
 
 Brass: Pittsburgh (Gavan Brown, Roxley Games, 2026; asked for on 2026-11-27 by the owner, who reviews it for Roxley) is parked until
 the other games are done: `haunt-roll-fail/brass/RULES.md` has the rules from Roxley's rulebook v2026.01 with the readings and open
