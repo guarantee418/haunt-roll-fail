@@ -231,6 +231,8 @@ package object elem {
 
         object statusUpper extends CustomStyle(height("100%"), overflow.x("hidden"), overflow.y("auto"))
 
+        // the clan emblem before the clan name on a player panel
+        object nameEmblem extends CustomStyle(height("1.25em"), vertical.align("middle"))
         object titleLine extends CustomStyle(margin.top("-0.1ex"), margin.bottom("-0.4ex"))
     }
 

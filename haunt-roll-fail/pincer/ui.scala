@@ -337,21 +337,21 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         }
 
         game.ports.foreach { case (h, p) =>
-            at(h, scaled("piece:port-" + p.owner.id, 92))
+            at(h, scaled("piece:port-" + p.owner.id, 96))
         }
 
         game.roads.foreach { r =>
             val x = (Board.x(r.a) + Board.x(r.b)) / 2
             val y = (Board.y(r.a) + Board.y(r.b)) / 2
             val name = "piece:road-" + r.owner.id + "-" + Board.direction(r.a, r.b)
-            structures.add(Sprite($(scaled(name, (Board.direction(r.a, r.b) == "e").?(74).|(72))), $))(x, y)
+            structures.add(Sprite($(scaled(name, (Board.direction(r.a, r.b) == "e").?(74).|(76))), $))(x, y)
         }
 
         game.colonies.foreach { case (h, f) =>
             game.forts.get(h).foreach { t =>
-                at(h, scaled("piece:fort-" + t.owner.id, 124, flip = t.damaged, alpha = t.damaged.?(0.75).|(1.0)), 0, 4)
+                at(h, scaled("piece:fort-" + t.owner.id, 129, flip = t.damaged, alpha = t.damaged.?(0.75).|(1.0)), 0, 4)
             }
-            at(h, scaled("piece:colony-" + f.id, 84), -12, -16)
+            at(h, scaled("piece:colony-" + f.id, 88), -12, -16)
         }
 
         // the units of a hex in up to two rows, the lower one in front, beside the colony if there is one
@@ -858,15 +858,15 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 val m = mid(b.a, b.b)
                 piece("piece:bridge-" + b.owner.id + "-" + Board.direction(b.a, b.b), 180, m.x, m.y)
             }
-            game.ports.foreach { case (x, p) => if (near.has(x)) piece("piece:port-" + p.owner.id, 92, Board.x(x), Board.y(x)) }
+            game.ports.foreach { case (x, p) => if (near.has(x)) piece("piece:port-" + p.owner.id, 96, Board.x(x), Board.y(x)) }
             game.roads.foreach { r =>
                 val m = mid(r.a, r.b)
-                piece("piece:road-" + r.owner.id + "-" + Board.direction(r.a, r.b), (Board.direction(r.a, r.b) == "e").?(74).|(72), m.x, m.y)
+                piece("piece:road-" + r.owner.id + "-" + Board.direction(r.a, r.b), (Board.direction(r.a, r.b) == "e").?(74).|(76), m.x, m.y)
             }
             game.colonies.foreach { case (x, f) =>
                 if (near.has(x)) {
-                    game.forts.get(x).foreach { t => piece("piece:fort-" + t.owner.id, 124, Board.x(x), Board.y(x) + 4, t.damaged.?(0.75).|(1.0)) }
-                    piece("piece:colony-" + f.id, 84, Board.x(x) - 12, Board.y(x) - 16)
+                    game.forts.get(x).foreach { t => piece("piece:fort-" + t.owner.id, 129, Board.x(x), Board.y(x) + 4, t.damaged.?(0.75).|(1.0)) }
+                    piece("piece:colony-" + f.id, 88, Board.x(x) - 12, Board.y(x) - 16)
                 }
             }
             near.foreach { x =>
