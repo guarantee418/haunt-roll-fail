@@ -237,6 +237,30 @@ case object Act1Only extends CampaignModeOption {
 }
 
 
+// The "New Campaign" kit's updated core cards (2026): new titles, Imperial Council, Govern the Imperial Reach and
+// Guild Envoys Convene edicts, and starting Vox cards. Games with neither option play the original cards.
+trait CampaignCardsOption extends CampaignOption with ImportantOption with OneOfGroup {
+    val group = "Campaign Cards".hh
+    override def blocked(all : $[BaseOption]) = all.of[LeadersAndLoreOption]./($(_))
+}
+
+case object UpdatedCampaignCards extends CampaignCardsOption {
+    val valueOn = "Updated".hlb
+
+    override val explain = $(
+        ("The updated core cards of the " ~ "New Campaign".hh ~ " kit: " ~ "Regent Probate".hh ~ " and " ~ "Senior Regent".hh ~ " titles, the new " ~ "Imperial Council".hh ~ ", " ~ "Govern the Imperial Reach".hh ~ " and " ~ "Guild Envoys Convene".hh ~ " edicts, and new starting " ~ "Vox".hh ~ " cards.").&
+    )
+}
+
+case object OriginalCampaignCards extends CampaignCardsOption {
+    val valueOn = "Original".hlb
+
+    override val explain = $(
+        ("The cards of the first printing.").&
+    )
+}
+
+
 trait CampaignSetupOption extends CampaignOption with ImportantOption {
     val group = "Manual Setup".hh
     override def blocked(all : $[BaseOption]) = all.of[LeadersAndLoreOption]./($(_))
@@ -413,14 +437,16 @@ object MetaBR extends CommonMeta {
     // FullCampaign, Act1Only (once the only mode outside test builds) or NoFate
     override lazy val options =
         $(FullCampaign, Act1Only, NoFate) ++
+        $(UpdatedCampaignCards, OriginalCampaignCards) ++
         development.$(SetupActTwo) ++
         $(RandomPlayerOrder, RandomizePlanetResources) ++
         development.$(DebugInterface)
 
-    override def defaultsFor(n : Int, l : $[F]) = $(FullCampaign, RandomPlayerOrder)
+    override def defaultsFor(n : Int, l : $[F]) = $(FullCampaign, UpdatedCampaignCards, RandomPlayerOrder)
 
     override val quickOptions = Map(
         FullCampaign -> 1,
+        UpdatedCampaignCards -> 1,
         RandomPlayerOrder -> 1,
     )
 
@@ -945,6 +971,11 @@ trait CommonMeta extends MetaGame {
         ImageAsset("cc13") ::
         ImageAsset("cc14") ::
         ImageAsset("cc15") ::
+        ImageAsset("ucc01") ::
+        ImageAsset("ucc02") ::
+        ImageAsset("ucc03") ::
+        ImageAsset("ucc04") ::
+        ImageAsset("ucc05") ::
     $) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "setup")(
         ImageAsset("setup-2p-01") ::
@@ -1025,13 +1056,28 @@ trait CommonMeta extends MetaGame {
         ImageAsset("lore29") ::
         ImageAsset("lore30") ::
     $) ::
-    ConditionalAssetsList((factions : $[F], options : $[O]) => true, "empire")(
+    // the updated campaign cards keep the original ids, so their pictures replace the original ones
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(UpdatedCampaignCards).not, "empire")(
         ImageAsset("aid01a") ::
         ImageAsset("aid01b") ::
-        ImageAsset("aid02") ::
         ImageAsset("aid03") ::
         ImageAsset("aid04") ::
         ImageAsset("aid05") ::
+    $) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(UpdatedCampaignCards), "empire")(
+        ImageAsset("aid01a", "uaid01a") ::
+        ImageAsset("aid01b", "uaid01b") ::
+        ImageAsset("aid03", "uaid03") ::
+        ImageAsset("aid04", "uaid04") ::
+        ImageAsset("aid05", "uaid05") ::
+        ImageAsset("uaid00") ::
+        ImageAsset("title-regent") ::
+        ImageAsset("title-outlaw") ::
+        ImageAsset("title-probate") ::
+        ImageAsset("title-senior") ::
+    $) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => true, "empire")(
+        ImageAsset("aid02") ::
         ImageAsset("aid06a") ::
         ImageAsset("aid06b") ::
         ImageAsset("aid07a") ::

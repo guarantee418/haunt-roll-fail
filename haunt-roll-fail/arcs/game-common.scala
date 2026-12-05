@@ -634,6 +634,10 @@ object CommonExpansion extends Expansion {
 
             then
 
+        // the card may have left in the meantime (Guild Struggle gives guild cards away)
+        case DiscardPreludeGuildCardAction(f, c, then) if f.loyal.has(c).not =>
+            then
+
         case DiscardPreludeGuildCardAction(f, c, then) =>
             f.loyal --> c --> game.discourt
 
@@ -1127,7 +1131,7 @@ object CommonExpansion extends Expansion {
         case CaptureAgentsCourtCardAction(f, lane, then) =>
             Influence(lane).foreach { u =>
                 if (u.faction != f) {
-                    if (game.feudal.get(lane).?(i => f.isLordIn(i) && u.faction.as[Faction].?(_.isVassalIn(i)))) {
+                    if (game.feudal.get(lane).?(i => f.isLordIn(i) && u.faction.as[Faction].?(_.isVassalIn(i))) || Titles.returns(f, u, lane)) {
                         u --> u.faction.reserve
 
                         f.log("returned", u)
@@ -2345,6 +2349,8 @@ object CommonExpansion extends Expansion {
 
         case ContinueRoundsAction =>
             game.decided = None
+
+            game.eventSymbol = None
 
             if (factions.exists(_.hand.any))
                 MultiAsk(factions./(f =>

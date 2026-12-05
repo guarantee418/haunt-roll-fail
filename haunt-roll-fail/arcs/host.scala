@@ -106,9 +106,12 @@ trait CampaignHost extends hrf.host.BaseHost {
         // ARCS_FULL=1: the whole campaign, all three acts; ARCS_GAMES: how many games
         val acts = sys.env.contains("ARCS_FULL").?($(FullCampaign)).|($(HostTest, Act1Only))
 
+        // ARCS_ORIGINAL=1: the first printing's cards instead of the New Campaign kit's
+        val cards = sys.env.contains("ARCS_ORIGINAL").?($(OriginalCampaignCards)).|($(UpdatedCampaignCards))
+
         val base = allSeatings(factions).shuffle.take(sys.env.get("ARCS_GAMES")./(_.toInt).|(24))./(l => () => new G(l, $(
             RandomPlayerOrder,
-        ) ++ acts))
+        ) ++ acts ++ cards))
 
         base
     }

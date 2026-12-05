@@ -303,6 +303,7 @@ case class CollectResourceAction(self : Faction, e : Faction, r : ResourceLike, 
 case class CollectTrophyAction(self : Faction, e : Faction, u : Figure, then : ForcedAction) extends ForcedAction
 case class CollectCaptiveAction(self : Faction, e : Faction, u : Figure, then : ForcedAction) extends ForcedAction
 case class CollectFavorAction(self : Faction, e : Faction, then : ForcedAction) extends ForcedAction
+case class UpdatedEscalationAction(self : Faction, l : $[Faction], then : ForcedAction) extends ForcedAction
 case class CollectExpelAction(self : Faction, e : Faction, then : ForcedAction) extends ForcedAction
 
 case class PeaceBonusAction(self : Faction, priority : String, then : ForcedAction) extends ForcedAction
@@ -877,6 +878,9 @@ object BlightExpansion extends Expansion {
 
             log("Initial policy was", game.edicts)
 
+            if (game.updated)
+                game.edicts = (GuildEnvoysConvene +: game.edicts).sortBy(_.priority)
+
             game.sidedeck --> ImperialCouncilInSession --> game.council
 
             ShuffleCourtDiscardAction(ReplenishMarketAction(AddLoreToCourtAction))
@@ -1366,6 +1370,8 @@ object BlightExpansion extends Expansion {
             EventProcessAction(f, edict, cluster, symbol)
 
         case EventProcessAction(_, edict, cluster, symbol) =>
+            game.eventSymbol = edict.?(symbol)
+
             if (edict)
                 ResolveEdictsAction(ContinueRoundsAction)
             else
@@ -1626,10 +1632,14 @@ object BlightExpansion extends Expansion {
         case EnforcePolicyAction(f, priority, then) if priority == PolicyOfPeace.priority =>
             f.log("enforced", PolicyOfPeace)
 
-            CollectDemandAction(f, $(Relic, Psionic), factions.%(_.regent) ++ Policies.outlaws($(Relic, Psionic)), PeaceBonusAction(f, priority, then))
+            game.demandPaid = $
+
+            CollectDemandAction(f, game.updated.?($(Relic, Psionic, Weapon)).|($(Relic, Psionic)), factions.%(_.regent) ++ Policies.outlaws($(Relic, Psionic)), PeaceBonusAction(f, priority, then))
 
         case EnforcePolicyAction(f, priority, then) if priority == PolicyOfEscalation.priority =>
             f.log("enforced", PolicyOfEscalation)
+
+            game.demandPaid = $
 
             CollectDemandAction(f, $(Material, Fuel, Weapon), factions.%(_.regent) ++ Policies.outlaws($(Material, Fuel, Weapon)), EscalationBonusAction(f, priority, then))
 
@@ -1637,6 +1647,15 @@ object BlightExpansion extends Expansion {
             f.log("enforced", PolicyOfWar)
 
             CollectTrophyDemandAction(f, factions.%(_.regent).but(f) ++ Policies.outlaws($), WarBonusAction(f, priority, then))
+
+        case PeaceBonusAction(f, priority, then) if game.updated && game.authority.not =>
+            game.demandPaid.%>(r => r == Psionic || r == Relic).lefts.distinct.%(_.regent).foreach { e =>
+                e.power += 2
+
+                e.log("gained", 2.power, "with", PolicyOfPeace)
+            }
+
+            ResolveNextEdictAction(priority, then)
 
         case PeaceBonusAction(f, priority, then) =>
             factions.%(_.regent).foreach { e =>
@@ -1650,6 +1669,24 @@ object BlightExpansion extends Expansion {
             }
 
             ResolveNextEdictAction(priority, then)
+
+        case EscalationBonusAction(f, priority, then) if game.updated && game.authority.not =>
+            UpdatedEscalationAction(f, game.demandPaid.lefts.distinct.%(_.regent), ResolveNextEdictAction(priority, then))
+
+        case UpdatedEscalationAction(f, Nil, then) =>
+            Then(then)
+
+        case UpdatedEscalationAction(f, l, then) =>
+            val e = l.first
+            val next = UpdatedEscalationAction(f, l.drop(1), then)
+
+            val ss = systems.%(s => e.at(s).starports.any)
+
+            if (ss.any && Empire.reserve.$.ships.any)
+                Ask(f).group("Place a fresh", Ship.of(Empire), "at a starport of", e, "with", PolicyOfEscalation)
+                    .each(ss)(s => EmpireShipsAction(f, $(s), next).as(s))
+            else
+                Then(next)
 
         case EscalationBonusAction(f, priority, then) =>
             val l1 = systems.%(s => Empire.at(s).ships.fresh.any)
@@ -1677,6 +1714,9 @@ object BlightExpansion extends Expansion {
         case WarBonusAction(f, priority, then) if game.authority =>
             AuthorityWarAction(f, factions.%(_.regent), ResolveNextEdictAction(priority, then))
 
+        case WarBonusAction(f, priority, then) if game.updated =>
+            Then(DistributeWeaponsAction(f, factions.%(_.regent), ResolveNextEdictAction(priority, then)))
+
         case WarBonusAction(f, priority, then) =>
             val next = ResolveNextEdictAction(priority, then)
 
@@ -1702,7 +1742,8 @@ object BlightExpansion extends Expansion {
 
                     e.log("obtained", ResourceLock(ResourceToken(Weapon, 0), None), "with", PolicyOfWar)
                 }
-                else {
+                else
+                if (ImperialTrust.%(_.is(Weapon)).any) {
                     ImperialTrust.%(_.is(Weapon)).first --> Supply(Weapon)
 
                     e.gain(Weapon)
@@ -1747,6 +1788,9 @@ object BlightExpansion extends Expansion {
                     if (e == f)
                         $(next.as("Forgive", e)(e))
                     else
+                    if (game.updated)
+                        Titles.unpaid(f, e, next)
+                    else
                     if (e.pool(Agent))
                         $(CollectFavorAction(f, e, next).as("Collect", "Favor".styled(e), "from", e)(e))
                     else
@@ -1772,6 +1816,9 @@ object BlightExpansion extends Expansion {
                     if (e == f)
                         $(next.as("Forgive", e)(e))
                     else
+                    if (game.updated)
+                        Titles.unpaid(f, e, next)
+                    else
                     if (e.pool(Agent))
                         $(CollectFavorAction(f, e, next).as("Collect", "Favor".styled(e), "from", e)(e))
                     else
@@ -1780,6 +1827,8 @@ object BlightExpansion extends Expansion {
                 .needOk
 
         case CollectResourceAction(f, e, r, k, then) =>
+            r.as[ResourceToken].foreach { t => game.demandPaid :+= (e -> t.resource) }
+
             r --> ImperialTrust
 
             f.log("collected", r -> k, "from", e)

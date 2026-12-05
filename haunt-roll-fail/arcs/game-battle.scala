@@ -736,6 +736,7 @@ object BattleExpansion extends Expansion {
                 .each(game.market.%(m => Influence(m.index).exists(_.faction == e))) { m =>
                     RansackAction(f, m.index, then).as(m.$)
                         .!(game.feudal.get(m.index).?(_ == s.cluster), "feudal court")
+                        .!(Titles.noRansack(f, m.index), "Imperial Council")
                 }
                 .needOk
                 .bailout(then.as("No cards in court with", Agent.sof(e)))

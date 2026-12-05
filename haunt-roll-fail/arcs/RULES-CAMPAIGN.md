@@ -41,8 +41,31 @@ The card text isn't in this repository.
   placed. In Act III the Doctrine starts on the Ideal with more markers (Wisdom on a tie), and Guide the Flock counts
   the ambition markers on ambitions with Ideals.
 
+## The new campaign kit's updated core cards
+
+Campaign setups have a "Campaign cards" choice: Updated (the default, the new kit's) or Original (every campaign
+made before it, which replay unchanged). `UpdatedCampaignCards` turns on `game.updated` and
+`UpdatedCampaignExpansion` in `game-campaign-updated.scala`, first among the campaign expansions:
+
+- Titles: the Outlaw title placed on a card when declaring (the player becomes an Outlaw at the end of the round,
+  losing Senior Regent), Regent Probate (a Summit action, with the First Regent's consent; returning one of their
+  Favors forces it; no Imperial trophies), flipped to Imperial Regent at the start of the next act, and the Probate and
+  Outlaw choices for a failed Govern the Imperial Reach demand (`Titles.unpaid`).
+- The Imperial Council: becoming First Regent is a choice; agents captured there by a Regent go back to their owner
+  and Regents can't ransack it (`Titles.returns`, `Titles.noRansack`); the steal is capped at the chapter.
+- The edicts: Guild Envoys Convene (every player count) and the three Govern the Imperial Reach policies' new bonuses
+  (`PeaceBonusAction`, `UpdatedEscalationAction`, `WarBonusAction` in `game-blight.scala`, with `game.demandPaid`).
+- The five new Vox cards, `ucc01` to `ucc05`, in place of the base court's last five.
+
+Art: `tools/campaign-kit-art.py` cuts the kit's TTS sheets; the updated empire aids keep the original names in the
+asset lists, conditioned on the option, and `hrf.scala`'s `sources` takes the asset whose condition holds.
+
+Readings: Become a Regent is offered only to the Summit's caller; Free States Revolt secured gives one resource of a
+freed city's system for each city freed; Guild Conspiracy secured puts the top guild card of the discard on top of the
+court deck. Guild Envoys Depart (two players) isn't played: Convene is used at every count.
+
 ## Testing
 
 `ARCS_FULL=1 ARCS_GAMES=16 sbt "runMain arcs.Host"` (the host setup of `RULES-REACH.md`) plays whole campaigns,
-three acts, with the bots; `game-error-*.txt` files are left for the games that stopped. Games stopped at about
+three acts, with the bots, on the updated cards (`ARCS_ORIGINAL=1` for the original ones); `game-error-*.txt` files are left for the games that stopped. Games stopped at about
 4000 actions with "Cannot throw exception because null" reached the length cap; they aren't rule bugs.

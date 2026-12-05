@@ -904,6 +904,11 @@ class FactionState(f : Faction)(implicit game : Game) extends ColorState(f)(game
 
     var primus = false
 
+    // the updated campaign's titles: Regent Probate, Senior Regent, and an Outlaw title placed on the played card
+    var probate = false
+    var senior = false
+    var outlawTitle = false
+
     var flagship : |[Figure] = None
 
     var spent : $[Resource] = $
@@ -1283,6 +1288,9 @@ class FactionState(f : Faction)(implicit game : Game) extends ColorState(f)(game
         s.progress = this.progress
         s.objective = this.objective
         s.primus = this.primus
+        s.probate = this.probate
+        s.senior = this.senior
+        s.outlawTitle = this.outlawTitle
         s.flagship = this.flagship
         s.spent = this.spent
         s.anyBattle = this.anyBattle
@@ -1344,6 +1352,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     var isOver = false
 
     val campaign = options.of[CampaignOption].any
+    val updated = options.has(UpdatedCampaignCards)
     val five = setup.num == 5
     val landl = options.of[LeadersAndLoreOption].any
 
@@ -1352,6 +1361,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     var expansions : $[Expansion] =
         reach.$(ReachCourtExpansion, VaultsExpansion, PoliticsExpansion) ++
+        updated.$(UpdatedCampaignExpansion) ++
         campaign.$(FatesCommonExpansion, SummitExpansion, BlightExpansion, LoreExpansion) ++
         (landl || options.has(LostVaultsSetup)).$(LeadersExpansion, LoreExpansion) ++
         (campaign.not).$(BaseExpansion) ++
@@ -1397,7 +1407,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     var seen : $[(Int, Faction, |[DeckCard])] = $
 
-    val court = courtiers.register(CourtDeck, content = campaign.?(BlightCards.court).|(options.has(ReachCourtDeck).?(ReachCards.reach).|(BaseCards.base)))
+    val court = courtiers.register(CourtDeck, content = campaign.?(updated.?(BlightCards.court.take(10) ++ Titles.court).|(BlightCards.court)).|(options.has(ReachCourtDeck).?(ReachCards.reach).|(BaseCards.base)))
 
     // Beyond the Reach
     courtiers.register(OtherCourtDeck, content = campaign.not.??(options.has(ReachCourtDeck).?(BaseCards.base).|(ReachCards.reach)))
@@ -1420,6 +1430,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     var edenlord : Boolean = false
     var doctrine : |[Suit] = None
     var doctrineMarkers : Map[Ambition, Suit] = Map()
+    var eventSymbol : |[Symbol] = None
+    var demandPaid : $[(Faction, Resource)] = $
     var idealsScrapped : Boolean = false
     var seizing : |[Resource] = None
     var seizingSwapped : Int = -1
@@ -2051,6 +2063,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         g.edenlord = this.edenlord
         g.doctrine = this.doctrine
         g.doctrineMarkers = this.doctrineMarkers
+        g.eventSymbol = this.eventSymbol
+        g.demandPaid = this.demandPaid
         g.idealsScrapped = this.idealsScrapped
         g.seizing = this.seizing
         g.seizingSwapped = this.seizingSwapped
