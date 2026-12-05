@@ -139,6 +139,14 @@ object Lfg {
     val cycladesPicks = Picks("color", "Pick a color", List(Side("Red", "Red", "🔴"), Side("Yellow", "Yellow", "🟡"), Side("Blue", "Blue", "🔵"), Side("Black", "Black", "⚫"), Side("Green", "Green", "🟢")),
         List(("Random", "Random color", List("Red", "Yellow", "Blue", "Black", "Green"))))
 
+    // ARCS (2026-12-05): its players are its colors, 3 to 5, Pink only as the fifth (validateFactionCombination in arcs/meta.scala); the
+    // setup card must be one for the player count (each option's counts from the site's catalog, MetaGame.lfgPlayersFor)
+    val arcsPicks = Picks("color", "Pick a color", List(Side("R", "Red", "🔴"), Side("Y", "Yellow", "🟡"), Side("B", "Blue", "🔵"), Side("W", "White", "⚪"), Side("P", "Pink", "🩷")),
+        List(("Random", "Random color", List("R", "Y", "B", "W", "P"))),
+        check = (ss, options) =>
+            (if (ss.contains("P") && ss.size < 5) Some("Pink is the fifth player: pick another color in a game of three or four.") else None)
+            .orElse(LfgSetup.catalog("arcs").toList.flatMap(c => options.flatMap(c.byName.get)).find(o => o.ns.nonEmpty && !o.ns.contains(ss.size)).map(o => o.label + " is for " + o.ns.toList.sorted.mkString(" or ") + " players.")))
+
     val root = Kind("root-adset", "Root: Advanced Setup", "Root", "root", "Look for players for an online Root game (Advanced Setup) on the site", List("root", "root-lfg"), "title")
     // /root-live (2026-12-03, the owner's): a Root game played live, everyone online together: always the setup's Live Game (so no turn
     // pings, TurnPings.live), a start time with its reminder, and invites; its posts are told from /root's by the command in their
@@ -153,7 +161,10 @@ object Lfg {
     // (a command with several kinds picks one with its "mode" option, the first by default)
     val cyclades = Kind("cyclades", "Cyclades", "Cyclades", "cyclades", "Look for players for an online game of Cyclades on the site", List("cyclades-lfg", "cyclades"), "title-cyclades", maxSeats = 5, picks = Some(cycladesPicks), panel = false, size = 2)
 
-    val kinds = List(root, rootLive, nortStd, nort, pincer, coh, cyclades)
+    // ARCS (2026-12-05): the base game, 3 to 5, its players picking a color on Join, the setup panel for the setup card and the rest
+    val arcs = Kind("arcs", "Arcs", "Arcs", "arcs", "Look for players for an online game of Arcs on the site", List("arcs-lfg", "arcs"), "title-arcs", minSeats = 3, maxSeats = 5, picks = Some(arcsPicks), size = 3)
+
+    val kinds = List(root, rootLive, nortStd, nort, pincer, coh, cyclades, arcs)
 
     def kindsOf(command : String) = kinds.filter(_.command == command)
 
@@ -275,8 +286,8 @@ object Lfg {
     def kindOf(meta : String, command : String) = kinds.find(k => k.meta == meta && k.command == command).getOrElse(kind(meta))
 
     // a side of a game whose players pick one on Join (Pincer's colors, Company of Heroes' factions), by its value or its label
-    def sideOf(meta : String, f : String) : Option[Side] = kinds.find(k => k.meta == meta && !k.picks.exists(_.colors)).flatMap(_.picks)
-        .flatMap(p => p.sides.find(s => s.value == f || s.label.equalsIgnoreCase(f) || s.label.equalsIgnoreCase(f.replace('_', ' '))))
+    def sideOf(meta0 : String, f : String) : Option[Side] = { val meta = if (meta0 == "arcs-br") "arcs" else meta0 ; kinds.find(k => k.meta == meta && !k.picks.exists(_.colors)).flatMap(_.picks)
+        .flatMap(p => p.sides.find(s => s.value == f || s.label.equalsIgnoreCase(f) || s.label.equalsIgnoreCase(f.replace('_', ' ')))) }
 
     def commands = (kinds.map(_.command).distinct ++ BotCommands.all.map(_.name)).map("/" + _).mkString(", ")
 
@@ -398,6 +409,10 @@ object Lfg {
     } else if (k.game == "Company of Heroes") {
         val n = scala.util.Random.shuffle(List("River", "Ridge", "Crossing", "Hedgerow", "Bridge", "Farm", "Mill", "Ford", "Orchard", "Chapel"))
         val c = scala.util.Random.shuffle(List("at", "by", "over", "past", "beyond", "under"))
+        n.head + " " + c.head + " " + n.last
+    } else if (k.game == "Arcs") {
+        val n = scala.util.Random.shuffle(List("Reach", "Empire", "Fleet", "Ambition", "Court", "Outrage", "Gate", "Relic", "Tyrant", "Keeper", "Raid", "Crisis", "Psionics", "Exile"))
+        val c = scala.util.Random.shuffle(List("for", "against", "of", "and", "beyond", "across", "in"))
         n.head + " " + c.head + " " + n.last
     } else if (k.game == "Northgard") {
         val n = scala.util.Random.shuffle(List("Winter", "Saga", "Clan", "Jarl", "Raid", "Feast", "Harvest", "Fame", "Lore", "Valhalla", "Frost", "Blood", "Iron", "Kin", "Hearth", "Storm", "Glory", "Exile"))

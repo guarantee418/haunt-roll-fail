@@ -374,7 +374,15 @@ Believer) play their Acts II and III (2026-12-05, before adding the new campaign
 (`arcs.Host` with `ARCS_FULL=1`). The Blighted Reach "New Campaign" kit (a playtest prototype, 2026-12-05) is the setup's
 "Campaign cards" choice, Updated (the default) or Original (older campaigns): its updated core cards and Fate tweaks
 (`game-campaign-updated.scala`, `game.updated`) and its seven new Fates, one file each
-(`fate-councilor.scala`; `Fates.kit1` to `kit3` in `game-blight.scala`); `RULES-CAMPAIGN.md` lists them and the readings.
+(`fate-councilor.scala`; `Fates.kit1` to `kit3` in `game-blight.scala`); `RULES-CAMPAIGN.md` lists them and the readings. Online features and Discord like Pincer's and Company of Heroes' (2026-12-05, asked for; `arcs/online.scala`): a Ranked or Unranked
+choice online and one `arcs` Rankings ladder for the base game and the campaign (each player a side, the Power the score), turn ping
+reasons (`TurnReasons`: setup, lead, follow, defend, Summit, consent, Imperial Council, discards) and the Agitator's jests (`Jests`: a fleet
+wiped out, a city destroyed, a new Outrage, Tyrant declared with no captives, a lead of 1; `agitatorJests` in `good-game/Heckler.scala`);
+new base games default to a Mix Up setup card for the player count; `/arcs` in the LFG channel (3 to 5, a color picked on Join, Pink
+only with five, `arcsPicks` in `good-game/Lfg.scala`), turn pings in #arcs-games through the Quartermaster (`arcs-turns`, led by 🚀),
+game updates in #arcs-announcements as the Archivist (`arcs-announce <name>`), the Roast Me heckler the Agitator (avatars
+`arcs-quartermaster.png`, `arcs-archivist.png`, `heckler-arcs.png`, by `tools/webhook-avatars.py`), its court cards, leaders, lore and
+Fates in `/card`; the category "Arcs: Conflict and Collapse in the Reach" is private to the `arcs` role (owner's choices).
 
 Brass: Pittsburgh (Gavan Brown, Roxley Games, 2026; asked for on 2026-11-27 by the owner, who reviews it for Roxley) is parked until
 the other games are done: `haunt-roll-fail/brass/RULES.md` has the rules from Roxley's rulebook v2026.01 with the readings and open
