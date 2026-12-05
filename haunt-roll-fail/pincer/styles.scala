@@ -53,6 +53,9 @@ package object elem {
         object stripTitle extends CustomStyle(text.align("center"), white.space("nowrap"), margin.bottom("0.3ex"))
         object stripCards extends CustomStyle(display("flex"), justify.content("center"), align.items("flex-start"), flex.grow("1"), min.height("0"))
         object stripBox extends CustomStyle(display("flex"), flex.direction("column"), align.items("center"), flex.shrink("0"), margin.left("0.3ex"), margin.right("0.3ex"))
+        // the court's fold button at the strip's start, and the folded tab over the map's corner
+        object courtFold extends CustomStyle(SimpleCSSRule("align-self", "center"), flex.shrink("0"), padding("0.6ex 0.9ex"), border.radius("0.6ex"), background.color("rgba(255, 255, 255, 0.12)"), SimpleCSSRule("cursor", "pointer"), font.size("120%"))
+        object courtTab extends CustomStyle(height("100%"), display("flex"), align.items("center"), justify.content("center"), white.space("nowrap"), border.radius("0.8ex"), SimpleCSSRule("border", "2px solid #8a6a3a"), background.color("rgba(20, 24, 31, 0.88)"), SimpleCSSRule("cursor", "pointer"), font.size("110%"))
         object stripCard extends CustomStyle(height("calc(100cqh - 1.2em - 1.6em - 1.6ex)"), width("auto"), border.radius("0.8ex"))
         object vacant extends CustomStyle(height("calc(100cqh - 1.2em - 1.6em - 1.6ex)"), width("auto"), border.radius("0.8ex"), SimpleCSSRule("opacity", "0.45"))
         object envoyRow extends CustomStyle(height("1.6em"), display("flex"), align.items("center"), justify.content("center"), white.space("nowrap"))
