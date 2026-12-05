@@ -12,6 +12,13 @@
         <!-- } | SETTINGS | } -->
         <meta property="og:title" content="Kings and Chronicles" />
         <meta name="apple-mobile-web-app-title" content="Kings and Chronicles" />
+        <!-- unlisted in search (owner, 2026-12-04); GoodGame.scala sends X-Robots-Tag too and takes the description and site name out of game links -->
+        <meta name="robots" content="noindex, nofollow" />
+        <meta name="description" content="Board games to play here online with friends, against bots, or around one device." />
+        <meta property="og:description" content="Board games to play here online with friends, against bots, or around one device." />
+        <meta property="og:site_name" content="Kings and Chronicles" />
+        <meta property="og:type" content="website" />
+        <meta name="theme-color" content="#000000" />
 
         <style>
             html {
@@ -1443,6 +1450,8 @@
             body:not([data-meta=pincer]):not([data-meta=tactics]) #root-attachment-point .menu-third { flex: 1 1 0; margin-left: 0.8ex; margin-right: 0.8ex; } body:not([data-meta=pincer]):not([data-meta=tactics]) #root-attachment-point .menu-third:not(.menu-third + .menu-third) { margin-left: 4ex; } body:not([data-meta=pincer]):not([data-meta=tactics]) #root-attachment-point .menu-third:not(:has(+ .menu-third)) { margin-right: 4ex; }
             body:not([data-meta=pincer]):not([data-meta=tactics]) #root-attachment-point .menu-progress { display: block; width: 100%; margin-top: 1ex; }
             body:not([data-meta=pincer]):not([data-meta=tactics]) #root-attachment-point .menu-progress .rk-fill { background-color: #e0b54a; }
+            /* the main page's log line (John 3:16): #707070 on #222222 was 3.2:1, under WCAG AA's 4.5:1 */
+            body:not([data-meta]) #log { color: #9a9a9a; }
             .home-lead { color: #b4b4b4; width: calc(100% - 8ex); margin: 0.6ex 4ex 1ex 4ex; text-wrap: balance; }
             .home-card { padding: 1.2ex 1ex !important; width: calc(50% - 5ex) !important; margin: 0.6ex 1ex !important; align-self: stretch; }
             .home-in { display: flex; flex-direction: column; align-items: center; gap: 0.6ex; }
