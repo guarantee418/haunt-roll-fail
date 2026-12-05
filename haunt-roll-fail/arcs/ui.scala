@@ -772,6 +772,23 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                 }
             }
 
+            // Beyond the Reach features: the Psionic Storm, The Void's covered systems, the Lost Vaults and The Current
+            def reachToken(id : String, s : System, dx : Int, dy : Int) {
+                val c = regions.place.center(s)
+                ambTokens.add(Sprite($(ImageRect(new RawImage(img(id)), Rectangle(-50, -50, 100, 100), 1.0)), $), 1.0, 9)(c.x + dx, c.y + dy)
+            }
+
+            game.storm.foreach(s => reachToken("token-storm", s, 0, -70))
+
+            game.voided.foreach(s => reachToken("token-void", s, 0, 0))
+
+            if (game.vaults)
+                systems.%(s => Free.at(s).cities.any).foreach(s => reachToken("token-vault", s, 70, -70))
+
+            game.currentFlow.foreach { cw =>
+                ambTokens.add(Sprite($(ImageRect(new RawImage(img("token-current")), Rectangle(-60, -60, 120, 120), 1.0)), $), 1.0, 9)(width / 2, 560)
+            }
+
             1.to(6).diff(game.board.clusters).intersect($(3, 4)).$.starting.foreach { i =>
                 if (i == 3) {
                     val x1 = 1724
