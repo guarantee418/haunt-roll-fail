@@ -60,6 +60,28 @@ made before it, which replay unchanged). `UpdatedCampaignCards` turns on `game.u
 Art: `tools/campaign-kit-art.py` cuts the kit's TTS sheets; the updated empire aids keep the original names in the
 asset lists, conditioned on the option, and `hrf.scala`'s `sources` takes the asset whose condition holds.
 
+The kit's Fate tweaks, also only with the updated cards (their pictures in `fate-updated/`, listed last in
+`meta.scala` so they replace the originals):
+
+- Steward I: a Senior Regent; the objective also advances by the chapter when the First Regent resolves Govern the
+  Imperial Reach (`Policies.consolidate`). Imperial Quorum: the First Regent breaks the ties (`quorumTake`,
+  `quorumChange`).
+- Admiral I: a Senior Regent, objective 20, Requisition Ships in place of Use Imperial Foundries; advances for every
+  Imperial ship placed (`Navy.placed`) and, winning an ambition as a Regent, for each cluster with an Empire-controlled
+  system. Rogue Admirals has no prelude any more and a crisis, burying a guild card held (`RogueAdmiralsCrisis`).
+- Magnate II: objective 11; the Monopolies rule in place of Monopoly Consent, its crisis returning the held Monopoly
+  with the fewest resources in the supply, the player with initiative breaking ties (`MonopoliesCrisis`).
+- Stone-Speakers: declaring, roll the event die: Crises are resolved, Edicts steal an Awake Golem from a Rival.
+- Spreading the Faith teaches with a Loyal city or a city in a system the Believer controls, and scraps no Faithful
+  card. This engine has no discard pile (played cards go back to the deck), so the card scrapped is picked as before.
+- Hegemon II: objective 18, 16 or 14 by the number of players. Happy Hosts' Pacify is a Secure action.
+- Pirate III: three False Rumors, each Rumor on its own planet.
+- Peace Dividends: then the Peacekeeper places a ship at the gate of each cluster at Peace.
+- Judge's Chosen: tied for first, the Chosen takes first and the other tied Rivals second; it still counts as a tie
+  for the Judge.
+- Uncovering Clues and Well of Empathy play as before (the right-hand player placing the Clue only hides the
+  Portal at the table).
+
 Readings: Become a Regent is offered only to the Summit's caller; Free States Revolt secured gives one resource of a
 freed city's system for each city freed; Guild Conspiracy secured puts the top guild card of the discard on top of the
 court deck. Guild Envoys Depart (two players) isn't played: Convene is used at every count.

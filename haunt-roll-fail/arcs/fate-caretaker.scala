@@ -137,6 +137,9 @@ case class ProtectorFlagshipRepairAction(f : Faction, then : ForcedAction) exten
 
 case class StoneSpeakersMainAction(self : Faction, then : ForcedAction) extends ForcedAction with Soft
 case class StoneSpeakersAction(self : Faction, l : $[GolemToken], then : ForcedAction) extends ForcedAction
+case class StoneSpeakersRollAction(self : Faction, then : ForcedAction) extends ForcedAction
+case class StoneSpeakersUpdatedRolledAction(self : Faction, random1 : Boolean, random2 : Int, random3 : Symbol, then : ForcedAction) extends Random3Action[Boolean, Int, Symbol]
+case class StoneSpeakersStealAction(self : Faction, t : GolemToken, then : ForcedAction) extends ForcedAction
 case class StoneSpeakersCrisesAction(then : ForcedAction) extends ForcedAction
 case class StoneSpeakersRolledAction(random1 : Boolean, random2 : Int, random3 : Symbol, then : ForcedAction) extends Random3Action[Boolean, Int, Symbol]
 
@@ -701,6 +704,35 @@ object CaretakerExpansion extends FateExpansion(Caretaker) {
 
                 case _ => next
             }))
+
+        // the new kit's Stone-Speakers: roll the event die when declaring
+        case StoneSpeakersRollAction(f, then) =>
+            f.log("rolled the", "Event Dice".styled(styles.titleW), "with", StoneSpeakers)
+
+            Random3[Boolean, Int, Symbol]($(false, true), $(1, 2, 3, 4, 5, 6), $(Arrow, Crescent, Hex), (e, i, s) => StoneSpeakersUpdatedRolledAction(f, e, i, s, then))
+
+        case StoneSpeakersUpdatedRolledAction(f, edicts, cluster, symbol, then) =>
+            if (edicts) {
+                val l = f.rivals./~(e => e.spendable./~(_.$.of[GolemToken].%(_.awake)))
+
+                if (l.any)
+                    Ask(f).group(StoneSpeakers, "steal an", "Awake Golem".hh)
+                        .each(l)(t => StoneSpeakersStealAction(f, t, then).as(t))
+                else {
+                    log("No", "Awake Golems".hh, "to steal")
+
+                    then
+                }
+            }
+            else
+                ResolveCrisesAction(cluster, symbol, then)
+
+        case StoneSpeakersStealAction(f, t, then) =>
+            f.take(t)
+
+            f.log("stole", t, "with", StoneSpeakers)
+
+            AdjustResourcesAction(then)
 
         case StoneSpeakersCrisesAction(then) =>
             log("Rolled", "Event Dice".styled(styles.titleW))

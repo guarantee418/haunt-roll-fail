@@ -35,3 +35,13 @@ cut("Core Card Changes Backs.jpg", 4, [
     None, "empire/uaid01a", None, None, None, None, None,
     "empire/title-probate", None,
 ])
+
+# Fate tweaks: the changed cards keep their ids, in fate-updated/, used only with the updated campaign cards
+fronts = [
+    "f01-01a", "f01-13", "f03-12a", "f03-19", "f05-04", "f07-01a", "f07-03",
+    "f07-06", "f07-07", "f08-03", "f09-02", "f10-01a", "f10-12", "f12-08a",
+    "f12-11", "f14-03", "f15-10", "f24-04",
+]
+backs = {"f01-01a": "f01-01b", "f03-12a": "f03-12b", "f07-01a": "f07-01b", "f10-01a": "f10-01b", "f12-08a": "f12-08b"}
+cut("Small Fate Changes.jpg", 4, ["fate-updated/" + n for n in fronts])
+cut("Small Fate Changes Backs.jpg", 4, [backs.get(n) and "fate-updated/" + backs[n] for n in fronts])

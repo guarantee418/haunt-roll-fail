@@ -1529,6 +1529,13 @@ object CommonExpansion extends Expansion {
             if (f.hasGuild(MerchantLeague) && used.has(MerchantLeague).not)
                 ask = ask.add(MerchantLeagueMainAction(f, AmbitionDeclaredAction(f, a, used :+ MerchantLeague, then)).as("Merchant League".hh)(MerchantLeague))
 
+            if (f.hasGuild(StoneSpeakers) && used.has(StoneSpeakers).not && game.updated)
+                ask = ask.add((then match {
+                    // declared refilling the court with Conspiracies: the card goes to the court before the crises
+                    case RefillToConspireAction(p1, p2, p3, out) => RefillToConspireAction(p1, p2, p3, StoneSpeakersRollAction(f, AmbitionDeclaredAction(f, a, used :+ StoneSpeakers, out)))
+                    case _ => StoneSpeakersRollAction(f, AmbitionDeclaredAction(f, a, used :+ StoneSpeakers, then))
+                }).as("Roll the event die".hh)(StoneSpeakers))
+            else
             if (f.hasGuild(StoneSpeakers) && used.has(StoneSpeakers).not && game.current.has(f))
                 ask = ask.add(StoneSpeakersMainAction(f, AmbitionDeclaredAction(f, a, used :+ StoneSpeakers, then)).as("Take Golems".hh, "(ends turn)")(StoneSpeakers).!(current.has(f).not, "not player's turn"))
 
@@ -1945,7 +1952,7 @@ object CommonExpansion extends Expansion {
 
                 systems.%(r => f.rules(r)).some.foreach { l =>
                     $(RogueAdmirals).foreach { c =>
-                        if (f.canPrelude(c))
+                        if (f.canPrelude(c) && game.updated.not)
                             + ImperialShipsInSystemMainAction(f, l, discardEffect(c)).as("Place", 3.hlb, Ship.sof(Empire), "in a controlled system")(c).!(Empire.pool(Ship).not, "no ships")
                     }
                 }
@@ -2520,8 +2527,16 @@ object CommonExpansion extends Expansion {
                     var ss = records.keys.%(f => records(f) == records.values.$.but(max).maxOr(0)).$
                     val tt = records.keys.%(f => records(f) == records.values.$.but(max).%(_ < records.values.$.but(max).maxOr(0)).maxOr(0)).$
 
-                    val first = (ff.num == 1).?(ff).|($)
+                    var first = (ff.num == 1).?(ff).|($)
                     var second = (ff.num == 1).?(ss.single.$).|(ff)
+
+                    // the new kit's Judge's Chosen: tied for first, the Chosen takes first and the other tied Rivals second
+                    val chosenTie = game.updated && ff.num > 1 && ff.exists(_.abilities.has(JudgesChosen))
+
+                    if (chosenTie) {
+                        first = ff.%(_.abilities.has(JudgesChosen)).take(1)
+                        second = ff.diff(first)
+                    }
 
                     // Parade-Masters: the winner discards it to score second place too
                     first.foreach { f =>
@@ -2588,6 +2603,9 @@ object CommonExpansion extends Expansion {
 
                         if (f.objective.has(ConsolidateImperialPower) && f.primus)
                             f.advance(p, $("winning ambition"))
+
+                        if (game.updated && f.objective.has(ProveYourself) && f.regent)
+                            f.advance(systems.%(Empire.rules)./(_.cluster).distinct.num, $("winning ambition as a", "Regent".hh))
 
                         Ideals.won(f, ambition, p)
 
@@ -2732,7 +2750,7 @@ object CommonExpansion extends Expansion {
 
                     }
 
-                    if (second.num > 1) {
+                    if (second.num > 1 || chosenTie) {
                         factions.foreach { f =>
                             if (f.objective.has(BalanceTheReach))
                                 f.advance(1, $("balancing the reach"))

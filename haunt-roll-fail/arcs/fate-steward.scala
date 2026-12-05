@@ -55,6 +55,8 @@ case object AuthorityOfPeace extends Edict("f01-26", "A Policy of Peace", "03-pe
 
 case class QuorumTakeAction(then : ForcedAction) extends ForcedAction
 case class QuorumChangeAction(then : ForcedAction) extends ForcedAction
+case class QuorumTakeByAction(self : Faction, then : ForcedAction) extends ForcedAction
+case class QuorumChangeByAction(self : Faction, then : ForcedAction) extends ForcedAction
 case class QuorumSwitchAction(self : Faction, p : Edict, then : ForcedAction) extends ForcedAction
 case class NavyReprisalAction(self : |[Faction], cluster : Int, then : ForcedAction) extends ForcedAction
 case class HitImperialShipsAction(self : Faction, cluster : Int, then : ForcedAction) extends ForcedAction
@@ -69,6 +71,12 @@ case class SponsorTakeAction(self : Faction, r : Resource, then : ForcedAction) 
 
 
 object Policies {
+    // updated Steward I objective: the First Regent resolving Govern the Imperial Reach advances by the chapter
+    def consolidate(f : Faction)(implicit game : Game) {
+        if (game.updated && f.primus && f.objective.has(ConsolidateImperialPower))
+            f.advance(game.chapter, $("resolving", "Govern the Imperial Reach".hh))
+    }
+
     def all(implicit game : Game) : $[Edict] = game.authority.?($(AuthorityOfPeace, AuthorityOfEscalation, AuthorityOfWar)).|($(PolicyOfPeace, PolicyOfEscalation, PolicyOfWar))
 
     def current(implicit game : Game) = game.edicts.%(all.has).single
@@ -133,6 +141,38 @@ object StewardExpansion extends FateExpansion(Steward) {
         GuildCard("f01-21", LesserRegent),
     )
 
+    def quorumTake(most : |[Faction], then : ForcedAction)(implicit game : Game) : Continue = {
+        val next = QuorumChangeAction(then)
+
+        (most, Policies.current) match {
+            case (Some(e), Some(p)) =>
+                val bonus = p.priority match {
+                    case "03-peace" => PeaceBonusAction(e, "zz", next)
+                    case "03-escalation" => EscalationBonusAction(e, "zz", next)
+                    case _ => WarBonusAction(e, "zz", next)
+                }
+
+                Ask(e).group(ImperialQuorum, "with the most", "Starports".hh)
+                    .add(bonus.as("Take the Imperial Action of", p))
+                    .skip(next)
+
+            case _ => next
+        }
+    }
+
+    def quorumChange(most : |[Faction], then : ForcedAction)(implicit game : Game) : Continue = {
+        val next = ResolveNextEdictAction("03~", then)
+
+        (most, Policies.current) match {
+            case (Some(e), Some(p)) =>
+                Ask(e).group(ImperialQuorum, "with the most", "Cities".hh)
+                    .each(Policies.all.but(p))(q => QuorumSwitchAction(e, q, next).as("Change the Policy to", q))
+                    .skip(next)
+
+            case _ => next
+        }
+    }
+
     def perform(action : Action, soft : Void)(implicit game : Game) = action @@ {
         // STEWARD I
         case FateInitAction(f, `fate`, 1, then) =>
@@ -150,6 +190,12 @@ object StewardExpansion extends FateExpansion(Steward) {
             f.recalculateSlots()
 
             f.log("became the", "First Regent".styled(Empire))
+
+            if (game.updated) {
+                f.senior = true
+
+                f.log("became a", SeniorRegent)
+            }
 
             FateDeck(fate) --> ImperialAuthority --> f.lores
 
@@ -327,34 +373,33 @@ object StewardExpansion extends FateExpansion(Steward) {
             val regents = factions.%(_.regent)
             val most = regents.%(e => Policies.built(e, Starport) == regents./(Policies.built(_, Starport)).max)
 
-            (most.single, Policies.current) match {
-                case (Some(e), Some(p)) =>
-                    val bonus = p.priority match {
-                        case "03-peace" => PeaceBonusAction(e, "zz", next)
-                        case "03-escalation" => EscalationBonusAction(e, "zz", next)
-                        case _ => WarBonusAction(e, "zz", next)
-                    }
+            // updated: the First Regent breaks the tie
+            val primus = factions.%(_.primus).single
 
-                    Ask(e).group(ImperialQuorum, "with the most", "Starports".hh)
-                        .add(bonus.as("Take the Imperial Action of", p))
-                        .skip(next)
+            if (game.updated && most.num > 1 && primus.any && Policies.current.any)
+                Ask(primus.get).group(ImperialQuorum, "tie for the most", "Starports".hh)
+                    .each(most)(e => QuorumTakeByAction(e, then).as(e))
+            else
+                quorumTake(most.single, then)
 
-                case _ => next
-            }
+        case QuorumTakeByAction(e, then) =>
+            quorumTake(|(e), then)
 
         case QuorumChangeAction(then) =>
             val next = ResolveNextEdictAction("03~", then)
             val regents = factions.%(_.regent)
             val most = regents.%(e => Policies.built(e, City) == regents./(Policies.built(_, City)).max)
 
-            (most.single, Policies.current) match {
-                case (Some(e), Some(p)) =>
-                    Ask(e).group(ImperialQuorum, "with the most", "Cities".hh)
-                        .each(Policies.all.but(p))(q => QuorumSwitchAction(e, q, next).as("Change the Policy to", q))
-                        .skip(next)
+            val primus = factions.%(_.primus).single
 
-                case _ => next
-            }
+            if (game.updated && most.num > 1 && primus.any && Policies.current.any)
+                Ask(primus.get).group(ImperialQuorum, "tie for the most", "Cities".hh)
+                    .each(most)(e => QuorumChangeByAction(e, then).as(e))
+            else
+                quorumChange(most.single, then)
+
+        case QuorumChangeByAction(e, then) =>
+            quorumChange(|(e), then)
 
         case QuorumSwitchAction(f, p, then) =>
             game.edicts = (game.edicts.%!(Policies.all.has) :+ p).sortBy(_.priority)

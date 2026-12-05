@@ -168,7 +168,7 @@ object BelieverExpansion extends FateExpansion(Believer) {
                 .each(game.market) { m =>
                     TeachAction(f, x, m.index, then).as(m.$)
                         .!(m.first.is[GuildCard].not, "not a guild card")
-                        .!(m.first.as[GuildCard].get.suit.use(suit => systems.exists(s => game.resources(s).has(suit) && f.at(s).cities.any)).not, "no matching city")
+                        .!(m.first.as[GuildCard].get.suit.use(suit => systems.exists(s => game.resources(s).has(suit) && (f.at(s).cities.any || (game.updated && f.rules(s) && s.$.cities.any)))).not, "no matching city")
                         .!(m.num > 1, "already attached")
                 }
                 .cancel
@@ -179,7 +179,7 @@ object BelieverExpansion extends FateExpansion(Believer) {
 
             BelieverCourtDeck.first --> Market(n)
 
-            game.deck.%(_.suit != Event).starting.foreach { d =>
+            game.deck.%(_.suit != Event).%(d => game.updated.not || d.suit != Faithful).starting.foreach { d =>
                 d --> BelieverScrap
 
                 f.log("scrapped", d)

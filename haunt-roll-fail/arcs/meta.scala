@@ -1781,6 +1781,32 @@ trait CommonMeta extends MetaGame {
         ImageAsset("free-starport-alt") ::
         ImageAsset("free-starport-alt-damaged") ::
     $) ::
+    // the new kit's Fate tweaks keep their cards' ids; last, so they replace the original pictures (hrf.scala's sources)
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(UpdatedCampaignCards), "fate-updated")(
+        ImageAsset("f01-01a") ::
+        ImageAsset("f01-01b") ::
+        ImageAsset("f01-13") ::
+        ImageAsset("f03-12a") ::
+        ImageAsset("f03-12b") ::
+        ImageAsset("f03-19") ::
+        ImageAsset("f05-04") ::
+        ImageAsset("f07-01a") ::
+        ImageAsset("f07-01b") ::
+        ImageAsset("f07-03") ::
+        ImageAsset("f07-06") ::
+        ImageAsset("f07-07") ::
+        ImageAsset("f08-03") ::
+        ImageAsset("f09-02") ::
+        ImageAsset("f10-01a") ::
+        ImageAsset("f10-01b") ::
+        ImageAsset("f10-12") ::
+        ImageAsset("f12-08a") ::
+        ImageAsset("f12-08b") ::
+        ImageAsset("f12-11") ::
+        ImageAsset("f14-03") ::
+        ImageAsset("f15-10") ::
+        ImageAsset("f24-04") ::
+    $) ::
     $
 
 }

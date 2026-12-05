@@ -55,6 +55,12 @@ case object PsionicMonopoly extends Monopoly("f03-16", Psionic)
 case object WeaponMonopoly extends Monopoly("f03-17", Weapon)
 case object GainMonopolies extends Edict("f03-18", "Gain Monopolies", "20")
 case object MonopolyConsent extends Law("f03-19", "Monopoly Consent")
+// the new kit's Monopolies rule (19), in place of Monopoly Consent: a crisis returns the Monopoly with the fewest resources
+case object MonopoliesRule extends Law("f03-19", "Monopolies")
+case object MonopoliesCrisis extends Effect with FateCrisis with Elementary {
+    def elem = "Monopolies".hh
+}
+case class MonopolyReturnAction(self : Faction, m : Monopoly, then : ForcedAction) extends ForcedAction
 case object WarProfiteeringLaw extends Law("f03-20", "War Profiteering")
 case object Prospectors extends GuildEffect("Prospectors", Material, 999)
 case object Extortion extends VoxEffect("Extortion")
@@ -232,7 +238,7 @@ object MagnateExpansion extends FateExpansion(Magnate) {
         case FateInitAction(f, `fate`, 2, then) =>
             f.objective = |(CornerTheMarket)
 
-            f.progress = 12
+            f.progress = game.updated.?(11).|(12)
 
             f.log("objective was set to", f.progress.hlb)
 
@@ -240,12 +246,14 @@ object MagnateExpansion extends FateExpansion(Magnate) {
 
             f.log("added", game.edicts.last, "edict")
 
-            game.laws :+= MonopolyConsent
+            val consent = game.updated.?(MonopoliesRule).|(MonopolyConsent)
+
+            game.laws :+= consent
             game.laws :+= WarProfiteeringLaw
 
             game.warProfiteering = true
 
-            f.log("set", MonopolyConsent, "and", WarProfiteeringLaw)
+            f.log("set", consent, "and", WarProfiteeringLaw)
 
             Then(then)
 
@@ -270,6 +278,30 @@ object MagnateExpansion extends FateExpansion(Magnate) {
             }
 
             ResolveNextEdictAction(priority, then)
+
+        case FateCrisisAction(f, MonopoliesCrisis, cluster, symbol, then) =>
+            val held = Monopolies.all.%(m => Monopolies.holder(m.r).any)
+
+            if (held.any) {
+                val fewest = held.%(m => Supply(m.r).num == held./(m => Supply(m.r).num).min)
+
+                if (fewest.num > 1)
+                    Ask(f).group(MonopoliesCrisis, "return a", "Monopoly".hh, "to the supply")
+                        .each(fewest)(m => MonopolyReturnAction(f, m, then).as(m))
+                else
+                    MonopolyReturnAction(f, fewest.only, then)
+            }
+            else
+                Then(then)
+
+        case MonopolyReturnAction(f, m, then) =>
+            Monopolies.holder(m.r).foreach { e =>
+                e.abilities :-= m
+
+                e.log("returned the", m, "to the supply")
+            }
+
+            then
 
         // EXTORTION
         case CourtCrisesPerformAction(cluster, symbol, lane, skip, main, v @ VoxCard(_, Extortion), then) =>

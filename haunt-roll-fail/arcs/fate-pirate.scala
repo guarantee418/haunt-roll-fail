@@ -55,7 +55,7 @@ case object LaughAtYourRivalsFolly extends Objective("f12-08b", "Laugh at Your R
 
 case object RumorsSpread extends VoxEffect("Rumors Spread")
 case object RumorsOfTheHaven extends Law("f12-11", "Rumors of the Haven")
-case object SharingRumors extends Law("f12-12", "Breaking Worlds")
+case object SharingRumors extends Law("f12-12", "Sharing Rumors")
 case object RaidRumor extends Effect
 
 
@@ -248,7 +248,7 @@ object PirateExpansion extends FateExpansion(Pirate) {
             val units = game.figures.register(FatePieces(fate), content =
                 1.to(1)./(Figure(Neutrals, ClusterCorrectRumor, _)) ++
                 1.to(1)./(Figure(Neutrals, SymbolCorrectRumor, _)) ++
-                1.to(2)./(Figure(Neutrals, FalseClueRumor, _))
+                1.to(game.updated.?(3).|(2))./(Figure(Neutrals, FalseClueRumor, _))
             )
 
             game.laws :+= RumorsOfTheHaven
@@ -268,7 +268,7 @@ object PirateExpansion extends FateExpansion(Pirate) {
 
         case PlaceRumorMainAction(f, p, then) =>
             Ask(f).group("Place", p.name.hl, "in")
-                .each(systems.%!(_.gate))(s => PlaceRumorAction(f, p, s, then).as(s))
+                .each(systems.%!(_.gate))(s => PlaceRumorAction(f, p, s, then).as(s).!(game.updated && s.$.rumors.any, "has a rumor"))
                 .cancel
 
         case PlaceRumorAction(f, p, s, then) =>

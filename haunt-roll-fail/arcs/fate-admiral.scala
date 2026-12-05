@@ -25,14 +25,23 @@ case object Admiral extends Fate("Admiral", "fate07", 1) {
 case object ProveYourself extends Objective("f07-01b", "Prove Yourself")
 
 case object UseImperialFoundries extends Edict("f07-03", "Use Imperial Foundries", "55")
+case object RequisitionShips extends Edict("f07-03", "Requisition Ships", "55")
 case object ImperialOfficers extends GuildEffect("Imperial Officers", Weapon, 999)
 case object HonorGuard extends GuildEffect("Honor Guard", Weapon, 999)
 case object RogueAdmirals extends GuildEffect("Rogue Admirals", Weapon, 2)
+// the new kit's Rogue Admirals: a crisis to bury a guild card held
+case object RogueAdmiralsCrisis extends Effect with FateCrisis with Elementary {
+    def elem = "Rogue Admirals".styled(Weapon)
+}
+case class RogueAdmiralsBuryAction(self : Faction, c : GuildCard, then : ForcedAction) extends ForcedAction
 case object ImperialDefectors extends VoxEffect("Imperial Defectors")
 
 
 case class UseImperialFoundriesMainAction(self : Faction, l : $[System], then : ForcedAction) extends ForcedAction with Soft
 case class UseImperialFoundriesAction(self : Faction, u : Figure, s : System, l : $[System], then : ForcedAction) extends ForcedAction
+
+case class RequisitionShipsMainAction(self : Faction, l : $[Faction], then : ForcedAction) extends ForcedAction with Soft
+case class RequisitionShipAction(self : Faction, e : Faction, u : Figure, s : System, l : $[Faction], then : ForcedAction) extends ForcedAction
 
 case class ImperialDefectorsMainAction(cluster : Int, then : ForcedAction) extends ForcedAction with Soft
 case class ImperialDefectorsAction(self : Faction, e : Faction, l : $[Figure], then : ForcedAction) extends ForcedAction
@@ -56,6 +65,16 @@ case class MassUprisingAction(self : Faction, cluster : Int, then : ForcedAction
 
 
 object Navy {
+    // the updated Admiral I objective: an Imperial ship placed
+    def placed(n : Int)(implicit game : Game) {
+        if (game.updated && n > 0)
+            factions.%(_.objective.has(ProveYourself)).foreach { f =>
+                f.advance(n, $("for imperial ships"))
+            }
+    }
+
+    def winning(f : Faction)(implicit game : Game) = game.declared.keys.exists(a => game.declared(a).any && f.ambitionValue(a) > f.rivals./(_.ambitionValue(a)).max)
+
     // Martial Law (Admiral III): Regents other than the Admiral command the Imperial Fleet only with Imperial Officers or Rogue Admirals
     def commands(f : Faction)(implicit game : Game) = game.laws.has(MartialLaw).not || f.fates.has(Admiral) || f.hasGuild(ImperialOfficers) || f.hasGuild(RogueAdmirals)
 
@@ -94,9 +113,15 @@ object AdmiralExpansion extends FateExpansion(Admiral) {
         case FateInitAction(f, `fate`, 1, then) =>
             f.objective = |(ProveYourself)
 
-            f.progress = 13
+            f.progress = game.updated.?(20).|(13)
 
             f.log("objective was set to", f.progress.hlb)
+
+            if (game.updated) {
+                f.senior = true
+
+                f.log("became a", SeniorRegent)
+            }
 
             if (factions.%(_.fates.has(Steward)).none) {
                 f.primus = true
@@ -105,7 +130,7 @@ object AdmiralExpansion extends FateExpansion(Admiral) {
                 f.log("became", "the First Regent".styled(Empire))
             }
 
-            game.edicts :+= UseImperialFoundries
+            game.edicts :+= game.updated.?(RequisitionShips).|(UseImperialFoundries)
 
             f.log("added", game.edicts.last, "edict")
 
@@ -115,7 +140,7 @@ object AdmiralExpansion extends FateExpansion(Admiral) {
 
             Then(then)
 
-        case ResolveEdictAction(priority, then) if priority == UseImperialFoundries.priority =>
+        case ResolveEdictAction(priority, then) if priority == UseImperialFoundries.priority && game.edicts.has(RequisitionShips).not =>
             val next = ResolveNextEdictAction(priority, then)
 
             val officer = factions.%(_.hasGuild(ImperialOfficers)).single
@@ -130,6 +155,67 @@ object AdmiralExpansion extends FateExpansion(Admiral) {
             }
             else
                 next
+
+        // the new kit's Requisition Ships, in place of Use Imperial Foundries
+        case ResolveEdictAction(priority, then) if priority == RequisitionShips.priority && game.edicts.has(RequisitionShips) =>
+            val next = ResolveNextEdictAction(priority, then)
+
+            factions.%(_.hasGuild(ImperialOfficers)).single match {
+                case Some(f) if Navy.winning(f) =>
+                    f.log("could", RequisitionShips)
+
+                    RequisitionShipsMainAction(f, factions.%(_.regent), next)
+
+                case _ => next
+            }
+
+        case RequisitionShipsMainAction(f, l, then) =>
+            Ask(f).group(RequisitionShips)
+                .some(l) { e =>
+                    systems.%(s => e.at(s).starports.any).distinct./~ { s =>
+                        e.at(s).ships.take(1)./(u => RequisitionShipAction(f, e, u, s, l.but(e), then).as(u, game.showFigure(u))(s).!(Empire.reserve.$.ships.none))
+                    }
+                }
+                .done(then)
+                .needOk
+
+        case RequisitionShipAction(f, e, u, s, l, then) =>
+            val damaged = e.damaged.has(u)
+
+            val n = Empire.reserve.$.ships.first
+
+            n --> s
+
+            u --> e.reserve
+
+            if (damaged) {
+                n.faction.damaged :+= n
+                e.damaged :-= u
+            }
+
+            f.log("replaced", u, "with", n, "in", s, "with", RequisitionShips)
+
+            Navy.placed(1)
+
+            RequisitionShipsMainAction(f, l, then)
+
+        case FateCrisisAction(f, RogueAdmiralsCrisis, cluster, symbol, then) =>
+            val l = f.loyal.$.of[GuildCard]
+
+            if (l.any)
+                Ask(f).group(RogueAdmiralsCrisis, "bury a", "Guild".hh, "card")
+                    .each(l)(c => RogueAdmiralsBuryAction(f, c, then).as(c))
+            else
+                Then(then)
+
+        case RogueAdmiralsBuryAction(f, c, then) =>
+            f.loyal --> c --> game.court
+
+            f.recalculateSlots()
+
+            f.log("buried", c, "with", RogueAdmiralsCrisis)
+
+            then
 
         case UseImperialFoundriesMainAction(f, ss, then) =>
             Ask(f).group(UseImperialFoundries)
@@ -165,9 +251,11 @@ object AdmiralExpansion extends FateExpansion(Admiral) {
             UseImperialFoundriesMainAction(f, ss, then)
 
         case FateFailAction(f, `fate`, 1, then) =>
-            game.edicts :-= UseImperialFoundries
+            game.edicts.%(e => e == UseImperialFoundries || e == RequisitionShips).foreach { e =>
+                game.edicts :-= e
 
-            f.log("removed", UseImperialFoundries, "edict")
+                f.log("removed", e, "edict")
+            }
 
             FateDeck(fate).%(_.as[GuildCard]./(_.effect).has(CourtEnforcers)) --> game.court
 

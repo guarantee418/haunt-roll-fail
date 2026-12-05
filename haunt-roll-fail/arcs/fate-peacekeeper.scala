@@ -214,6 +214,20 @@ object PeacekeeperExpansion extends FateExpansion(Peacekeeper) {
                 }
             }
 
+            // the new kit: then the Peacekeeper places a ship at the gate of each cluster at Peace
+            if (game.updated)
+                factions.%(_.fates.has(Peacekeeper)).foreach { f =>
+                    game.ceasefire.distinct.sorted.foreach { c =>
+                        systems.%(s => s.gate && s.cluster == c).foreach { s =>
+                            f.reserve.$.ships.take(1).foreach { u =>
+                                u --> s
+
+                                f.log("placed", u, "in", s, "with", PeaceDividends)
+                            }
+                        }
+                    }
+                }
+
             next
 
         case TryHarmAction(f, e, s, reserved, then) =>

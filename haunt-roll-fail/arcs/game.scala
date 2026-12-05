@@ -1881,11 +1881,14 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             + AbductMainAction(f, l./(_.index), x, then).as("Abduct".styled(f), x)(group).!(l.none)
         }
 
-        if (f.hasGuild(HappyHosts)) {
-            val l = systems./~(s => s.$.%(_.faction != f).ships.damaged.some.%(_ => f.rules(s)).|($))
+        if (f.hasGuild(HappyHosts) && updated.not)
+            pacify(f, x, then)
+    }
 
-            + PacifyAction(f, l, x, then).as("Pacify".styled(f), x)(group).!(l.none)
-        }
+    def pacify(f : Faction, x : Cost, then : ForcedAction)(implicit builder : ActionCollector, group : Elem) {
+        val l = systems./~(s => s.$.%(_.faction != f).ships.damaged.some.%(_ => f.rules(s)).|($))
+
+        + PacifyAction(f, l, x, then).as("Pacify".styled(f), x)(group).!(l.none)
     }
 
     def secure(f : Faction, x : Cost, then : ForcedAction)(implicit builder : ActionCollector, group : Elem) {
@@ -1898,6 +1901,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
         if (guilds.not)
             return
+
+        // the new kit's Happy Hosts: Pacify is a Secure action
+        if (f.hasGuild(HappyHosts) && updated)
+            pacify(f, x, then)
 
         if (f.hasGuild(Dealmakers)) {
             + BargainMainAction(f, x, None, false, true, then).as("Bargain".styled(f), x)(group).!!!

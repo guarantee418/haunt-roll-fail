@@ -1502,7 +1502,7 @@ object BlightExpansion extends Expansion {
             Then(factions.foldLeft(CourtCrisesAction(cluster, symbol, then) : ForcedAction)((q, f) => FateCrisesFactionAction(f, cluster, symbol, $, q)))
 
         case FateCrisesFactionAction(f, cluster, symbol, done, then) =>
-            val l = f.lores.$.of[FateCrisis] ++ f.loyal.$./~(_.as[GuildCard]./~(_.effect.as[FateCrisis]))
+            val l = f.lores.$.of[FateCrisis] ++ f.loyal.$./~(_.as[GuildCard]./~(_.effect.as[FateCrisis])) ++ (game.updated && f.hasGuild(RogueAdmirals)).$(RogueAdmiralsCrisis) ++ (game.laws.has(MonopoliesRule) && factions.starting.has(f)).$(MonopoliesCrisis)
 
             if (l.diff(done).any)
                 Ask(f).group("Resolve", "Crisis".styled(Blights)(styles.title))
@@ -1627,10 +1627,14 @@ object BlightExpansion extends Expansion {
 
             f.log("switched to", policies.%(_.priority == neu).only)
 
+            Policies.consolidate(f)
+
             ResolveNextEdictAction(neu, then)
 
         case EnforcePolicyAction(f, priority, then) if priority == PolicyOfPeace.priority =>
             f.log("enforced", PolicyOfPeace)
+
+            Policies.consolidate(f)
 
             game.demandPaid = $
 
@@ -1639,12 +1643,16 @@ object BlightExpansion extends Expansion {
         case EnforcePolicyAction(f, priority, then) if priority == PolicyOfEscalation.priority =>
             f.log("enforced", PolicyOfEscalation)
 
+            Policies.consolidate(f)
+
             game.demandPaid = $
 
             CollectDemandAction(f, $(Material, Fuel, Weapon), factions.%(_.regent) ++ Policies.outlaws($(Material, Fuel, Weapon)), EscalationBonusAction(f, priority, then))
 
         case EnforcePolicyAction(f, priority, then) if priority == PolicyOfWar.priority =>
             f.log("enforced", PolicyOfWar)
+
+            Policies.consolidate(f)
 
             CollectTrophyDemandAction(f, factions.%(_.regent).but(f) ++ Policies.outlaws($), WarBonusAction(f, priority, then))
 
@@ -1762,6 +1770,9 @@ object BlightExpansion extends Expansion {
 
                 f.log("placed", l.comma, "in", s)
 
+                if (l.any && game.updated)
+                    Navy.placed(l.num)
+                else
                 if (l.any) {
                     factions.%(_.objective.has(ProveYourself)).foreach { f =>
                         if (game.declared.keys.exists(a => game.declared(a).any && f.ambitionValue(a) > f.rivals./(_.ambitionValue(a)).max))
