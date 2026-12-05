@@ -179,13 +179,14 @@ object HRF {
         tactics.Meta -> tactics.UI,
         cyclades.Meta -> cyclades.UI,
         cycladesle.Meta -> cycladesle.UI,
+        oath.Meta -> oath.UI,
     )
 
     val metas = metaUIs.lefts
 
     val rootMetas = $[MetaGame](root.Meta, root.MetaAdset, root.MetaMirror)
 
-    val menuMetas = $[MetaGame](root.Meta, nort.Meta, pincer.Meta, tactics.Meta, cyclades.Meta, cycladesle.Meta)
+    val menuMetas = $[MetaGame](root.Meta, nort.Meta, pincer.Meta, tactics.Meta, cyclades.Meta, oath.Meta, cycladesle.Meta)
 
     val html = dom.window.location.origin + "/play/"
     val script = dom.document.getElementById("script").asInstanceOf[dom.html.Script].src
