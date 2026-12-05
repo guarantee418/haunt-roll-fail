@@ -60,6 +60,7 @@ case class SurpassAction(self : Faction, d : DeckCard, suit : Suit) extends Forc
 case class CopyAction(self : Faction, d : DeckCard, suit : Suit) extends ForcedAction
 case class PivotAction(self : Faction, d : DeckCard, suit : Suit) extends ForcedAction
 case class MirrorAction(self : Faction, d : DeckCard, suit : Suit) extends ForcedAction
+case class MandateFollowAction(self : Faction, d : DeckCard, suit : Suit) extends ForcedAction
 case class CheckSeizeAction(self : Faction, then : ForcedAction) extends ForcedAction with Soft
 case class SeizeAction(self : Faction, d : DeckCard, then : ForcedAction) extends ForcedAction
 case class DeclareAmbitionMainAction(self : Faction, effect : |[Effect], ambitions : $[Ambition], m : AmbitionMarker, zero : Boolean, faithful : Boolean, extra : $[UserAction], then : ForcedAction) extends ForcedAction with Soft
@@ -396,7 +397,7 @@ object CommonExpansion extends Expansion {
             BaseFactionsSetupAction
 
         case FactionsSetupAction =>
-            val leaders = options.has(LeadersAndLore).??(Leaders.all)
+            val leaders = options.has(LeadersAndLore).??(Leaders.all ++ options.has(ReachLeaders).??(Leaders.reach))
 
             var lores = options.has(LeadersAndLore).??(Lores.all.notOf[UnofficialLore])
 
@@ -985,6 +986,8 @@ object CommonExpansion extends Expansion {
 
             f.log("built", u, "in", s, x)
 
+            f.recalculateSlots()
+
             then
 
         case BuildFreeStarportAction(f, x, s, then) =>
@@ -1009,7 +1012,7 @@ object CommonExpansion extends Expansion {
 
             val u = f.reserve --> Ship.of(f)
 
-            if (f.rivals.exists(_.rules(s)) || campaign.&&(f.regent.not && Empire.rules(s)))
+            if (f.rivals.exists(_.rules(s)) || campaign.&&(f.regent.not && Empire.rules(s)) || Reach.starportsDamaged)
                 if (f.hasLore(HiddenHarbors).not)
                     f.damaged :+= u
 
@@ -1167,7 +1170,8 @@ object CommonExpansion extends Expansion {
             Ask(f).group("Secure".hl, effect./("with" -> _), x)
                 .each(game.market)(m => SecureAction(f, x, m.index, effect, then).as(m.$.intersperse("|"))
                     .!(Influence(m.index).$.use(l => l.%(_.faction == f).num <= f.rivals./(e => l.%(_.faction == e).num).max))
-                    .!(f.hasTrait(Paranoid) && m.first.is[GuildCard] && Influence(m.index).%(_.faction == f).num <= 1, "Paranoid")
+                    .!(f.hasTrait(Paranoid) && m.$.starting.exists(_.is[GuildCard]) && Influence(m.index).%(_.faction == f).num <= 1, "Paranoid")
+                    .!(m.$.none, "empty")
                     .!(game.feudal.get(m.index).?(i => f.isLordIn(i).not && f.isVassalIn(i).not), "feudal court")
                 )
                 .skipIf(skip)(then)
@@ -1288,9 +1292,17 @@ object CommonExpansion extends Expansion {
 
         case DealCardsAction =>
             factions.foreach { f =>
-                game.deck.$.take(6) --> f.hand
+                val n = game.five.?(5).|(6)
 
-                f.log("drew", 6.cards)
+                game.deck.$.take(n) --> f.hand
+
+                f.log("drew", n.cards)
+
+                if (game.five) {
+                    f.mandate --> f.hand
+
+                    f.log("took", MandateCard(f), "card")
+                }
             }
 
             Then(StartRoundAction)
@@ -1311,8 +1323,11 @@ object CommonExpansion extends Expansion {
                     .withRule(_.is[EventCard].not)
                     .withThens(d => d.suit @@ {
                         case Faithful => $(
-                            LeadAction(f, d, Zeal).as("Play", d.elem, "as", Zeal),
-                            LeadAction(f, d, Wisdom).as("Play", d.elem, "as", Wisdom),
+                            LeadAction(f, d, Zeal).as("Play", d.elem, "as", Zeal).!(game.doctrine.exists(_ != Zeal) && f.hasArtifact(LastTestament).not, "doctrine"),
+                            LeadAction(f, d, Wisdom).as("Play", d.elem, "as", Wisdom).!(game.doctrine.exists(_ != Wisdom) && f.hasArtifact(LastTestament).not, "doctrine"),
+                        )
+                        case Mandate => $(Administration, Aggression, Construction, Mobilization)./(suit =>
+                            LeadAction(f, d, suit).as("Play", d.elem, "as", suit.elem)
                         )
                         case _ => $(LeadAction(f, d, d.suit).as("Play", d.elem))
                     })
@@ -1356,15 +1371,26 @@ object CommonExpansion extends Expansion {
 
             game.seen :+= (game.round, f, |(d))
 
-            val q = d.as[ActionCard]./(_.copy(suit = suit))
+            val q = d.as[ActionCard]./(_.copy(suit = suit)) || d.is[MandateCard].?(ActionCard(suit, 0, d.pips))
 
             game.lead = q
 
+            game.mandate = d.is[MandateCard]
+
             f.displayed = q
 
-            f.log("led with", q)
+            if (game.mandate)
+                f.log("led with", d, "as", suit)
+            else
+                f.log("led with", q)
 
             f.lead = true
+
+            if (suit.in(Zeal, Wisdom) && game.doctrine.exists(_ != suit)) {
+                game.doctrine = |(suit)
+
+                f.log("flipped the", Doctrine, "card to", suit, "with", LastTestament)
+            }
 
             CheckAmbitionAction(f, q.get)
 
@@ -1375,8 +1401,10 @@ object CommonExpansion extends Expansion {
                 val faithful = d.suit.in(Zeal, Wisdom)
 
                 val ambitions = d.strength @@ {
-                    case x if x == 7 || faithful => game.ambitions
-                    case n => game.ambitions.%(_.strength == n)
+                    case _ if faithful && game.doctrine.any => game.ambitions.%(a => game.doctrineMarkers.get(a).has(d.suit) || a == Edenguard)
+                    case x if x == 7 || faithful || game.mandate => game.ambitions
+                    case n if game.edenlord => game.ambitions.%(a => (a.strength == n && a != Edenguard) || (a == Edenguard && n == 3)) ++ Reach.anyNumber.%(game.ambitions.has).%(_.strength != n)
+                    case n => game.ambitions.%(_.strength == n) ++ Reach.anyNumber.%(game.ambitions.has).%(_.strength != n)
                 }
 
                 val next = PrePreludeActionAction(f, d.suit, d.pips)
@@ -1412,6 +1440,8 @@ object CommonExpansion extends Expansion {
 
         case DeclareAmbitionAction(f, a, marker, zero, faithful, then) =>
             f.log("declared", a, "ambition")
+
+            Reach.onDeclare(f, a)
 
             game.declared += a -> game.declared.get(a).|($).appended(marker)
 
@@ -1461,6 +1491,8 @@ object CommonExpansion extends Expansion {
             if (f.hasGuild(StoneSpeakers) && used.has(StoneSpeakers).not && game.current.has(f))
                 ask = ask.add(StoneSpeakersMainAction(f, AmbitionDeclaredAction(f, a, used :+ StoneSpeakers, then)).as("Take Golems".hh, "(ends turn)")(StoneSpeakers).!(current.has(f).not, "not player's turn"))
 
+            ask = Reach.ambitionDeclared(f, a, used, then, ask)
+
             ask.add(then.as("Done"))
 
         case FollowAction(f) =>
@@ -1469,12 +1501,16 @@ object CommonExpansion extends Expansion {
             YYSelectObjectsAction(f, f.hand)
                 .withGroup(f.elem ~ " follows " ~ game.lead.get.zeroed(factions.first.zeroed))
                 .withThens {
+                    case d : MandateCard => $(
+                        MandateFollowAction(f, d, leading).as("Pivot".styled(leading).styled(xstyles.bold), "with", d, "as", leading, "with all its actions"),
+                        CopyAction(f, d, leading).as("Copy".styled(leading).styled(xstyles.bold), "with", d),
+                    )
                     case d : ActionCard => $(
-                        SurpassAction(f, d, leading).as("Surpass".styled(leading).styled(xstyles.bold), "with", d).!(d.suit.sub.has(leading).not, "wrong suit").!(d.strength < game.lead.get.strength && factions.first.zeroed.not, "low strength"),
+                        SurpassAction(f, d, leading).as("Surpass".styled(leading).styled(xstyles.bold), "with", d).!(game.supplicants.exists(_ != f), "Supplicants").!(game.mandate.not && d.suit.sub.has(leading).not, "wrong suit").!(game.mandate.not && d.strength < game.lead.get.strength && factions.first.zeroed.not, "low strength"),
                         CopyAction(f, d, leading).as("Copy".styled(leading).styled(xstyles.bold), "with", d),
                     ) ++ d.suit @@ {
                         case Faithful => $(Zeal, Wisdom)./(suit =>
-                            PivotAction(f, d, suit).as("Pivot".styled(suit).styled(xstyles.bold), "with", d, "as", suit).!(suit == leading, "same suit"),
+                            PivotAction(f, d, suit).as("Pivot".styled(suit).styled(xstyles.bold), "with", d, "as", suit).!(suit == leading, "same suit").!(game.doctrine.exists(_ != suit) && f.hasArtifact(LastTestament).not, "doctrine"),
                         )
                         case _ =>
                             $(PivotAction(f, d, d.suit).as("Pivot".styled(d.suit).styled(xstyles.bold), "with", d).!(d.suit == leading, "same suit"))
@@ -1534,6 +1570,19 @@ object CommonExpansion extends Expansion {
             f.pivot = true
 
             CheckSeizeAction(f, PrePreludeActionAction(f, suit, 1))
+
+        case MandateFollowAction(f, d, suit) =>
+            f.log("pivoted with", d, "as", suit)
+
+            f.hand --> d --> f.played
+
+            game.seen :+= (game.round, f, |(d))
+
+            f.displayed = |(d)
+
+            f.pivot = true
+
+            CheckSeizeAction(f, PrePreludeActionAction(f, suit, game.lead.get.pips))
 
         case MirrorAction(f, d, suit) =>
             f.log("mirrored with", d)
@@ -1597,7 +1646,7 @@ object CommonExpansion extends Expansion {
             if (f.objective.has(SowDivision))
                 f.advance(1, $("seizing initative"))
 
-            then
+            Reach.seized(f, then)
 
         case LatticeSeizeAction(f, c, then) =>
             f.log("seized initiative with", c)
@@ -1910,6 +1959,8 @@ object CommonExpansion extends Expansion {
                 }
             }
 
+            Reach.prelude(f, then)
+
             if (game.declared.contains(Tyrant) && f.hasLore(TyrantsEgo) && f.captives.any) {
                 + TyrantsEgoMainAction(f, then).as("Secure")(TyrantsEgo).!!!
             }
@@ -2082,7 +2133,12 @@ object CommonExpansion extends Expansion {
             s @@ {
                 case Construction =>
                     build()
-                    repair()
+
+                    if (f.hasTrait(Messy).not)
+                        repair()
+
+                    if (Reach.can(f, AutoClerk))
+                        tax()
 
                 case Administration =>
                     tax()
@@ -2217,9 +2273,12 @@ object CommonExpansion extends Expansion {
             game.lead = None
             // game.seized = None
 
+            game.mandate = false
+
             factions.foreach { f =>
                 f.played --> game.deck
                 f.blind --> game.deck
+                game.setAsideMandates()
                 f.displayed = None
                 f.lead = false
                 f.zeroed = false
@@ -2272,6 +2331,8 @@ object CommonExpansion extends Expansion {
             factions.foreach { f =>
                 f.hand --> game.deck
             }
+
+            game.setAsideMandates()
 
             game.seen = $
             factions.foreach { f =>
@@ -2335,8 +2396,13 @@ object CommonExpansion extends Expansion {
         case ScoreAmbitionsAction =>
             game.winners = Map()
 
-            game.ambitions.foreach { ambition =>
-                val records = game.declared.contains(ambition).??(factions./(f => f -> f.ambitionValue(ambition))).%>(_ > 0).toMap
+            val writMarker = game.writ.any.?(game.markers.minBy(m => m.high + m.low))
+
+            game.ambitions.%(a => game.scoringOnly.forall(_.has(a))).foreach { ambition =>
+                val writ = game.declared.contains(ambition).not && game.scoringOnly.none && writMarker.any
+                val markers = writ.?($(writMarker.get)).|(game.declared.get(ambition).|($))
+
+                val records = (game.declared.contains(ambition) || writ).??(factions./(f => f -> f.ambitionValue(ambition))).%>(_ > 0).toMap
 
                 if (records.isEmpty) {
                     if (game.declared.contains(ambition))
@@ -2376,20 +2442,40 @@ object CommonExpansion extends Expansion {
                     }
                 }
                 else {
-                    val high = game.declared(ambition)./(_.high).sum
-                    val low = game.declared(ambition)./(_.low).sum
+                    val high = markers./(_.high).sum
+                    val low = markers./(_.low).sum
+                    val lowest = markers./(game.third).sum
 
                     val max = records.values.max
                     var ff = records.keys.%(f => records(f) == max).$
                     var ss = records.keys.%(f => records(f) == records.values.$.but(max).maxOr(0)).$
+                    val tt = records.keys.%(f => records(f) == records.values.$.but(max).%(_ < records.values.$.but(max).maxOr(0)).maxOr(0)).$
 
                     val first = (ff.num == 1).?(ff).|($)
-                    val second = (ff.num == 1).?(ss.single.$).|(ff)
+                    var second = (ff.num == 1).?(ss.single.$).|(ff)
+
+                    // Parade-Masters: the winner discards it to score second place too
+                    first.foreach { f =>
+                        Reach.guildCard(f, ParadeMasters).%(_ => f.canUseGuildActions && low > 0).foreach { c =>
+                            f.loyal --> c --> game.discourt
+
+                            f.log("discarded", c, "to score second place too")
+
+                            f.power += low
+
+                            f.log("scored second place", ambition, "for", low.power)
+
+                            second = $
+                        }
+                    }
+
+                    // Five players: ties go down a place, as ties for first take second
+                    val third = game.five.??((ff.num == 1).?((ss.num == 1).?(tt.single.$).|(ss)).|(ss.single.$))
 
                     first.foreach { f =>
                         game.winners += ambition -> f
 
-                        var p = high + (f.pooled(City) < 2).??(2) + (f.pooled(City) < 1).??(3)
+                        var p = high + writ.not.??((f.boardPooled < 2).??(2) + (f.boardPooled < 1).??(3))
 
                         if (ambition == Tycoon && f.hasTrait(Academic))
                             p = low
@@ -2412,9 +2498,21 @@ object CommonExpansion extends Expansion {
                         if (ambition == Warlord && f.hasLore(OathOfPeace))
                             p = 0
 
+                        if (ambition == Tyrant && Reach.inCourt(TaxRiots))
+                            p = -p
+
                         f.power += p
 
                         f.log("scored first place", ambition, "for", p.power)
+
+                        if (f.hasTrait(TrueBeliever))
+                            factions.but(f).%(_.hasArtifact(LastTestament)).foreach { e =>
+                                e.loyal.$.%(_.as[ArtifactCard].?(_.effect == LastTestament)).foreach { c =>
+                                    e.loyal --> c --> f.loyal
+
+                                    f.log("stole", c, "from", e, "with", TrueBeliever)
+                                }
+                            }
 
                         if (f.objective.has(InspireConfidence) && f.regent.not)
                             f.advance(3, $("winning ambition"))
@@ -2495,9 +2593,42 @@ object CommonExpansion extends Expansion {
                         if (ambition == Warlord && f.hasLore(OathOfPeace))
                             p = 0
 
+                        if (ambition == Tyrant && Reach.inCourt(TaxRiots))
+                            p = -p
+
                         f.power += p
 
                         f.log("scored second place", ambition, "for", p.power)
+                    }
+
+                    if (lowest > 0)
+                    third.foreach { f =>
+                        var p = lowest
+
+                        if (ambition == Tycoon && f.hasTrait(Academic))
+                            p = 0
+
+                        if (ambition == Tyrant && f.hasTrait(Just))
+                            p = 0
+
+                        if (ambition == Empath && f.hasTrait(Violent))
+                            p = 0
+
+                        if (f.hasTrait(Proud))
+                            p = 0
+
+                        if (ambition == Tycoon && f.hasLore(IreOfTheTycoons))
+                            p = 0
+
+                        if (ambition == Warlord && f.hasLore(OathOfPeace))
+                            p = 0
+
+                        if (ambition == Tyrant && Reach.inCourt(TaxRiots))
+                            p = -p
+
+                        f.power += p
+
+                        f.log("scored third place", ambition, "for", p.power)
                     }
 
                     if (ambition == Warlord)
@@ -2540,6 +2671,43 @@ object CommonExpansion extends Expansion {
                 }
             }
 
+            if (game.scoringOnly.any) {
+                val only = game.scoringOnly.get
+                val then = game.scoringThen.get
+
+                game.scoringOnly = None
+                game.scoringThen = None
+
+                only.foreach { a =>
+                    if (a == Tyrant)
+                        factions.foreach { f =>
+                            f.captives.$.foreach(u => u --> u.faction.reserve)
+                        }
+
+                    if (a == Warlord)
+                        factions.foreach { f =>
+                            f.trophies.$.foreach(u => u --> u.faction.reserve)
+                        }
+
+                    game.declared -= a
+                }
+
+                // Herald's Trumpet: in chapter 4 or 5 the player with the most power wins
+                val trumpet = game.scoringTrumpet.any && game.chapter >= 4 && factions.%(_.power == factions./(_.power).max).single.any
+
+                game.scoringTrumpet = None
+
+                if (trumpet) {
+                    log(HeraldsTrumpet, "ended the game")
+
+                    val winner = factions.%(_.power == factions./(_.power).max).first
+
+                    Milestone(ArcsGameOverAction(hrf.HRF.version, game.seating, game.options, winner, factions./(f => f -> f.power).to(ListMap), game.chapter))
+                }
+                else
+                    Then(then)
+            }
+            else
             if (game.act == 3)
                 Then(factions.reverse.foldLeft(ScoreGrandAmbitionsAction : ForcedAction)((q, f) => CheckGrandAmbitionsAction(f, q)))
             else
@@ -2612,6 +2780,18 @@ object CommonExpansion extends Expansion {
             then
 
         case CleanUpChapterAction(then) =>
+            if (game.writ.any) {
+                game.writ = None
+
+                factions.foreach { f =>
+                    f.loyal.$.%(_.as[ArtifactCard].?(_.effect == EmperorsWrit)).foreach { c =>
+                        f.loyal --> c --> ArtifactDiscard
+
+                        f.log("discarded", c)
+                    }
+                }
+            }
+
             if (game.declared.contains(Tyrant)) {
                 factions.foreach { f =>
                     if (f.hasLore(VowOfSurvival).not && f.hasGuild(HappyHosts).not)

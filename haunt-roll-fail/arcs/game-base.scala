@@ -80,6 +80,86 @@ case object Board3CoreConflict extends BaseBoard {
 
 }
 
+
+// Five players (Beyond the Reach, fifth player kit): all six clusters, the labels of the setup cards read off by
+// their wedges (setup-5p-0n.webp). Mix Up 2 prints no 5b: the fifth player gets a city and two fleets, one in Crescent 6.
+trait Board5 extends BaseBoard {
+    val clusters = $(1, 2, 3, 4, 5, 6)
+
+    // the B system, when the card has one
+    val ports : $[|[System]]
+}
+
+case object Board5MixUp1 extends Board5 {
+    val name = "5 Players / Mix Up 1"
+
+    val starting : $[(System, System, $[System])] = $(
+        (System(4, Arrow), System(6, Hex), $(System(1, Gate))),
+        (System(4, Hex), System(5, Hex), $(System(3, Gate))),
+        (System(5, Arrow), System(3, Hex), $(System(4, Gate))),
+        (System(6, Arrow), System(1, Arrow), $(System(5, Gate))),
+        (System(1, Hex), System(3, Crescent), $(System(6, Gate))),
+    )
+
+    val ports : $[|[System]] = $(|(System(6, Hex)), |(System(5, Hex)), |(System(3, Hex)), |(System(1, Arrow)), |(System(3, Crescent)))
+}
+
+case object Board5MixUp2 extends Board5 {
+    val name = "5 Players / Mix Up 2"
+
+    val starting : $[(System, System, $[System])] = $(
+        (System(5, Hex), System(3, Arrow), $(System(2, Gate))),
+        (System(3, Hex), System(5, Crescent), $(System(1, Gate))),
+        (System(4, Hex), System(1, Hex), $(System(3, Gate))),
+        (System(1, Arrow), System(2, Arrow), $(System(5, Gate))),
+        (System(2, Crescent), System(2, Crescent), $(System(6, Crescent), System(4, Gate))),
+    )
+
+    val ports : $[|[System]] = $(|(System(3, Arrow)), |(System(5, Crescent)), |(System(1, Hex)), |(System(2, Arrow)), None)
+}
+
+case object Board5Frontiers extends Board5 {
+    val name = "5 Players / Frontiers"
+
+    val starting : $[(System, System, $[System])] = $(
+        (System(1, Hex), System(3, Crescent), $(System(2, Gate))),
+        (System(2, Hex), System(6, Hex), $(System(3, Gate))),
+        (System(4, Crescent), System(2, Arrow), $(System(6, Gate))),
+        (System(1, Arrow), System(6, Arrow), $(System(4, Gate))),
+        (System(5, Hex), System(4, Hex), $(System(1, Gate))),
+    )
+
+    val ports : $[|[System]] = $(|(System(3, Crescent)), |(System(6, Hex)), |(System(2, Arrow)), |(System(6, Arrow)), |(System(4, Hex)))
+}
+
+case object Board5Extension extends Board5 {
+    val name = "5 Players / Extension"
+
+    val starting : $[(System, System, $[System])] = $(
+        (System(2, Hex), System(3, Crescent), $(System(2, Gate))),
+        (System(1, Hex), System(2, Arrow), $(System(1, Gate))),
+        (System(3, Hex), System(5, Arrow), $(System(3, Gate))),
+        (System(5, Hex), System(6, Hex), $(System(5, Gate))),
+        (System(6, Crescent), System(1, Crescent), $(System(6, Gate))),
+    )
+
+    val ports : $[|[System]] = $(|(System(3, Crescent)), |(System(2, Arrow)), |(System(5, Arrow)), |(System(6, Hex)), |(System(1, Crescent)))
+}
+
+case object Board5Empires extends Board5 {
+    val name = "5 Players / Empires"
+
+    val starting : $[(System, System, $[System])] = $(
+        (System(1, Hex), System(1, Crescent), $(System(6, Gate))),
+        (System(2, Hex), System(2, Crescent), $(System(6, Gate))),
+        (System(3, Hex), System(3, Crescent), $(System(6, Gate))),
+        (System(4, Arrow), System(4, Hex), $(System(6, Gate))),
+        (System(5, Crescent), System(5, Arrow), $(System(6, Gate))),
+    )
+
+    val ports : $[|[System]] = $(|(System(1, Crescent)), |(System(2, Crescent)), |(System(3, Crescent)), |(System(4, Hex)), |(System(5, Arrow)))
+}
+
 case object LoyalEngineers    extends GuildEffect("Loyal Engineers",    Material, 3) with LoyalGuild
 case object MiningInterest    extends GuildEffect("Mining Interest",    Material, 2)
 case object MaterialCartel    extends GuildEffect("Material Cartel",    Material, 2)
@@ -175,11 +255,15 @@ object BaseExpansion extends Expansion {
                 f.reserve --> Ship.of(f) --> city
                 f.log("placed", City.of(f), "and", Ship.sof(f), "in", city)
 
-                f.reserve --> Starport.of(f) --> port
-                f.reserve --> Ship.of(f) --> port
-                f.reserve --> Ship.of(f) --> port
-                f.reserve --> Ship.of(f) --> port
-                f.log("placed", Starport.of(f), "and", Ship.sof(f), "in", port)
+                val hasPort = board.as[Board5].exists(_.ports.lift(game.starting.indexOf((city, port, fleets))).exists(_.none)).not
+
+                if (hasPort) {
+                    f.reserve --> Starport.of(f) --> port
+                    f.reserve --> Ship.of(f) --> port
+                    f.reserve --> Ship.of(f) --> port
+                    f.reserve --> Ship.of(f) --> port
+                    f.log("placed", Starport.of(f), "and", Ship.sof(f), "in", port)
+                }
 
                 fleets.foreach { fleet =>
                     f.reserve --> Ship.of(f) --> fleet
@@ -188,11 +272,15 @@ object BaseExpansion extends Expansion {
                 }
 
                 f.gain(board.resource(city))
-                f.gain(board.resource(port))
+                if (hasPort)
+                    f.gain(board.resource(port))
 
                 f.adjust = false
 
-                f.log("took", board.resource(city), "and", board.resource(port))
+                if (hasPort)
+                    f.log("took", board.resource(city), "and", board.resource(port))
+                else
+                    f.log("took", board.resource(city))
 
                 f.recalculateSlots()
             }
@@ -300,7 +388,8 @@ object BaseExpansion extends Expansion {
 
         // GAME OVER
         case CheckWinAction =>
-            if (game.chapter >= 5 || factions./(_.power).max >= 39 - factions.num * 3) {
+            // five players play to the four-player threshold
+            if (game.chapter >= 5 || factions./(_.power).max >= 39 - factions.num.min(4) * 3) {
                 val winner = factions.%(_.power == factions./(_.power).max).first
 
                 Milestone(ArcsGameOverAction(hrf.HRF.version, game.seating, game.options, winner, factions./(f => f -> f.power).to(ListMap), game.chapter))

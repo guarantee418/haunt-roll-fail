@@ -25,7 +25,7 @@ trait BaseHost extends hrf.host.BaseHost {
 
     type W = Faction
 
-    def factions = $(Red, White, Blue, Yellow)
+    def factions = $(Red, White, Blue, Yellow, Pink).take(sys.env.get("ARCS_PLAYERS")./(_.toInt).|(4))
     def subjects = factions
 
     def nameWinner(w : Faction) = w.name
@@ -49,12 +49,25 @@ trait BaseHost extends hrf.host.BaseHost {
         def allSeatings(factions : $[Faction]) = factions.permutations.$
         def randomSeating(factions : $[Faction]) = allSeatings(factions).shuffle.head
 
-        val base = allSeatings(factions)./(l => () => new G(l, $(
+        // ARCS_OPTIONS: options by their saved names, e.g. "Setup5PMixUp1,LostVaultsSetup"; ARCS_GAMES: how many games
+        val extra = sys.env.get("ARCS_OPTIONS")./(_.split(',').$.but("")./~(Meta.parseOption)).|($)
+
+        val setup = extra.of[SetupCardOption].any.?($).|(Meta.options.of[SetupCardOption].%(_.count.has(factions.num)).take(1))
+
+        val base = allSeatings(factions).shuffle.take(sys.env.get("ARCS_GAMES")./(_.toInt).|(4))./(l => () => new G(l, $(
             RandomPlayerOrder,
-        )))
+        ) ++ setup ++ extra))
 
         base
     }
+}
+
+// sbt "runMain arcs.BaseGameHost" with ARCS_PLAYERS, ARCS_OPTIONS and ARCS_GAMES: bot games of the base game
+object BaseGameHost extends BaseHost {
+    if (sys.env.contains("ARCS_ECHO"))
+        GameEcho.out = s => println("LOG " + s)
+
+    override def askBot(g : G, f : F, actions: $[UserAction]) = new BotNew(f, true).ask(actions, 0.01)(g)
 }
 
 trait CampaignHost extends hrf.host.BaseHost {
