@@ -51,6 +51,7 @@ package object elem {
         object cardX extends CustomStyle()
         object halfmargin extends CustomStyle(margin("0.25ex"))
         object inline extends CustomStyle(display("inline-block"))
+        object trackSlot extends CustomStyle(display("inline-block"), min.width("5.4ex"), margin.left("0.4ex"), margin.right("0.4ex"), text.align("center"), vertical.align("top"))
         object nomargin extends CustomStyle(margin("0"))
         object group extends CustomStyle()
         object selected extends CustomStyle()
