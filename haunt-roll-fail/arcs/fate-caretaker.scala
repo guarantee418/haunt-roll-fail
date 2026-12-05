@@ -856,7 +856,7 @@ object CaretakerExpansion extends FateExpansion(Caretaker) {
             val f = factions.%(_.spendable.exists(s => s.has(GolemToken(ProtectorGolem, false)) || s.has(GolemToken(ProtectorGolem, true)))).single
 
             systems.foreach { s =>
-                val l = s.$.ships.damaged.%!(u => f.has(u.faction))
+                val l = s.$.ships.damaged.%!(u => f.exists(_ == u.faction))
 
                 if (l.any) {
                     log(v, "repaired", l.intersperse(Comma), "in", s)
