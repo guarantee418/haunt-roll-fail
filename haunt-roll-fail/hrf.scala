@@ -34,7 +34,7 @@ object HRF {
 
     // Images are kept in Cache Storage under this name and never refetched, so bump it whenever an image
     // changes in place (same file name), or browsers keep showing the old one
-    val imageDataVersion = "as-of-2026-12-04-pincer-bridges-outlines"
+    val imageDataVersion = "as-of-2026-12-04-pincer-structure-outlines"
 
     def now() = new scalajs.js.Date()
 
@@ -178,13 +178,14 @@ object HRF {
         pincer.Meta -> pincer.UI,
         tactics.Meta -> tactics.UI,
         cyclades.Meta -> cyclades.UI,
+        cycladesle.Meta -> cycladesle.UI,
     )
 
     val metas = metaUIs.lefts
 
     val rootMetas = $[MetaGame](root.Meta, root.MetaAdset, root.MetaMirror)
 
-    val menuMetas = $[MetaGame](root.Meta, nort.Meta, pincer.Meta, tactics.Meta, cyclades.Meta)
+    val menuMetas = $[MetaGame](root.Meta, nort.Meta, pincer.Meta, tactics.Meta, cyclades.Meta, cycladesle.Meta)
 
     val html = dom.window.location.origin + "/play/"
     val script = dom.document.getElementById("script").asInstanceOf[dom.html.Script].src
@@ -421,6 +422,10 @@ object HRFR {
         "home-ares" -> "/hrf/webp2/cyclades/images/god/head-ares.webp",
         "home-zeus" -> "/hrf/webp2/cyclades/images/god/head-zeus.webp",
         "home-athena" -> "/hrf/webp2/cyclades/images/god/head-athena.webp",
+        "home-le-zeus" -> "/hrf/webp2/cycladesle/images/god/head-zeus.webp",
+        "home-le-hera" -> "/hrf/webp2/cycladesle/images/god/head-hera.webp",
+        "home-le-poseidon" -> "/hrf/webp2/cycladesle/images/god/head-poseidon.webp",
+        "home-le-ares" -> "/hrf/webp2/cycladesle/images/god/head-ares.webp",
 
         "battle" -> "/hrf/webp2/root/images/icon/battle.webp",
         "swap" -> "/hrf/webp2/root/images/icon/swap.webp",
@@ -746,6 +751,8 @@ class HRFUI(implicit resources : Resources) {
                     card(m, $("home-us", "home-wehrmacht", "home-british", "home-soviet"), "Squads and armor fight for ground, munitions and fuel", () => new HRFMetaUI(this, m, 0)(resources).withMeta())
                 else if (m == cyclades.Meta)
                     card(m, $("home-poseidon", "home-ares", "home-zeus", "home-athena"), "Greek cities bid for the gods' favor to raise two Metropolises", () => new HRFMetaUI(this, m, 0)(resources).withMeta())
+                else if (m == cycladesle.Meta)
+                    card(m, $("home-le-zeus", "home-le-hera", "home-le-poseidon", "home-le-ares"), "The Legendary Edition: Heroes, Hera and Creatures, first to three Metropolises", () => new HRFMetaUI(this, m, 0)(resources).withMeta())
                 else
                     card(m, $("home-wolf", "home-stag", "home-bear", "home-raven"), "Viking clans explore, build and conquer", () => new HRFMetaUI(this, m, 0)(resources).withMeta())
             ) ++
