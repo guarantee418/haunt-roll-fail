@@ -1024,20 +1024,26 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
             case _ => None
         })).pointer.onClick.param(c)).merge
 
+        // a card played as another suit can have more pips than that suit's plaques show (Aggression has none for 4)
+        def pipsPlaque(suit : Suit, n : Int) = suit.name + "-pips-" + n.clamp(1, (suit == Aggression).?(3).|(4))
+
+        // and a Faithful card (8 or 9) played as a base suit has no number plaque there: shown with the Zeal one
+        def numberPlaque(suit : Suit, n : Int) = (n > 7 && suit != Zeal && suit != Wisdom).?("zeal-number-" + n.clamp(1, 9)).|(suit.name + "-number-" + n.clamp(1, 9))
+
         val play =
             f.played.starting.%(_.is[MandateCard])./{ d =>
                 // the Mandate has no number or pips plaques: its card, then the suit it was played as
                 (Image(d.id, styles.mandatePlay) ~ (f.lead || f.pivot).?(Image(game.lead.get.suit.name + "-plaque-new", styles.plaque))).div(styles.plaqueContainer)
             }.||(f.played.starting./{ d => f.displayed./(_.suit).use(suit =>
                 f.zeroed.?(Image("zeroed", styles.plaque)) ~
-                (f.lead && f.zeroed.not).?(Image(suit.get.name + "-number-" + d.strength, styles.plaque)) ~
+                (f.lead && f.zeroed.not).?(Image(numberPlaque(suit.get, d.strength), styles.plaque)) ~
                 f.mirror.?(Image("event-number", styles.plaque)) ~
-                f.surpass.?(Image(suit.get.name + "-number-" + d.strength, styles.plaque)) ~
-                f.pivot.?(Image(suit.get.name + "-number-" + d.strength, styles.plaque)) ~
+                f.surpass.?(Image(numberPlaque(suit.get, d.strength), styles.plaque)) ~
+                f.pivot.?(Image(numberPlaque(suit.get, d.strength), styles.plaque)) ~
 
-                f.lead.?(Image(suit.get.name + "-pips-" + d.pips, styles.plaque)) ~
-                f.mirror.?(Image(game.lead.get.suit + "-pips-" + game.lead.get.pips, styles.plaque)) ~
-                f.surpass.?(Image(suit.get.name + "-pips-" + d.pips, styles.plaque)) ~
+                f.lead.?(Image(pipsPlaque(suit.get, d.pips), styles.plaque)) ~
+                f.mirror.?(Image(pipsPlaque(game.lead.get.suit, game.lead.get.pips), styles.plaque)) ~
+                f.surpass.?(Image(pipsPlaque(suit.get, d.pips), styles.plaque)) ~
                 f.pivot.?(Image(suit.get.name + "-pips-pivot", styles.plaque)) ~
 
                 f.mirror.not.?(Image(suit.get.name + "-plaque-new", styles.plaque)) ~
