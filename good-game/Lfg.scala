@@ -58,7 +58,7 @@ object Lfg {
     // (the first of these names the Discord server has), the server's emoji for its posts (LfgSetup.emojiNames), the seats
     // (picks: the sides its players pick on Join, for a game whose seats are its factions; panel: whether /<command> opens the setup
     // panel, a game with options to set; size: the players if not given)
-    case class Kind(meta : String, label : String, game : String, command : String, description : String, roles : List[String], emoji : String, minSeats : Int = 2, maxSeats : Int = 6, picks : Option[Picks] = None, panel : Boolean = true, size : Int = 4, live : Boolean = false) {
+    case class Kind(meta : String, label : String, game : String, command : String, description : String, roles : List[String], emoji : String, minSeats : Int = 2, maxSeats : Int = 6, picks : Option[Picks] = None, panel : Boolean = true, size : Int = 4, live : Boolean = false, mode : String = "", modeHelp : String = "") {
         // the client's defaults (POST /lfg/template): Root's keeps its first name
         def template = TurnPings.dir.resolve(if (meta == "root-adset") "lfg-template.tsv" else "lfg-template-" + meta + ".tsv")
         // its players pick their side (clan, color, faction) on Join
@@ -161,10 +161,15 @@ object Lfg {
     // (a command with several kinds picks one with its "mode" option, the first by default)
     val cyclades = Kind("cyclades", "Cyclades", "Cyclades", "cyclades", "Look for players for an online game of Cyclades on the site", List("cyclades-lfg", "cyclades"), "title-cyclades", maxSeats = 5, picks = Some(cycladesPicks), panel = false, size = 2)
 
-    // ARCS (2026-12-05): the base game, 3 to 5, its players picking a color on Join, the setup panel for the setup card and the rest
-    val arcs = Kind("arcs", "Arcs", "Arcs", "arcs", "Look for players for an online game of Arcs on the site", List("arcs-lfg", "arcs"), "title-arcs", minSeats = 3, maxSeats = 5, picks = Some(arcsPicks), size = 3)
+    // ARCS (2026-12-05): the base game, 3 to 5, its players picking a color on Join, the setup panel for the setup card and the rest;
+    // or (its mode, asked for the same day) the Blighted Reach campaign, 3 or 4 (the arcs-br meta, MetaBR)
+    val arcsHelp = "Base game or the Blighted Reach campaign (base game if not given)"
+    val arcs = Kind("arcs", "Arcs", "Arcs", "arcs", "Look for players for an online game of Arcs (base game or campaign) on the site", List("arcs-lfg", "arcs"), "title-arcs", minSeats = 3, maxSeats = 5, picks = Some(arcsPicks), size = 3,
+        mode = "Base game", modeHelp = arcsHelp)
+    val arcsCampaign = Kind("arcs-br", "Arcs: The Blighted Reach", "Arcs", "arcs", "Look for players for an online game of Arcs (base game or campaign) on the site", List("arcs-lfg", "arcs"), "title-arcs", minSeats = 3, maxSeats = 4, picks = Some(arcsPicks), size = 3,
+        mode = "Campaign (The Blighted Reach)", modeHelp = arcsHelp)
 
-    val kinds = List(root, rootLive, nortStd, nort, pincer, coh, cyclades, arcs)
+    val kinds = List(root, rootLive, nortStd, nort, pincer, coh, cyclades, arcs, arcsCampaign)
 
     def kindsOf(command : String) = kinds.filter(_.command == command)
 
@@ -286,7 +291,7 @@ object Lfg {
     def kindOf(meta : String, command : String) = kinds.find(k => k.meta == meta && k.command == command).getOrElse(kind(meta))
 
     // a side of a game whose players pick one on Join (Pincer's colors, Company of Heroes' factions), by its value or its label
-    def sideOf(meta0 : String, f : String) : Option[Side] = { val meta = if (meta0 == "arcs-br") "arcs" else meta0 ; kinds.find(k => k.meta == meta && !k.picks.exists(_.colors)).flatMap(_.picks)
+    def sideOf(meta : String, f : String) : Option[Side] = { kinds.find(k => k.meta == meta && !k.picks.exists(_.colors)).flatMap(_.picks)
         .flatMap(p => p.sides.find(s => s.value == f || s.label.equalsIgnoreCase(f) || s.label.equalsIgnoreCase(f.replace('_', ' ')))) }
 
     def commands = (kinds.map(_.command).distinct ++ BotCommands.all.map(_.name)).map("/" + _).mkString(", ")
@@ -883,7 +888,7 @@ object Lfg {
     def clanMenu(p : Post, uid : String, channel : String, message : String, text : String, kind : Int = 4) = {
         val taken = p.taken(uid)
         val k = p.kind.picks.get
-        val choices = k.sides.filterNot(s => taken.contains(s.value)).filter(s => p.size > 6 || k.requires(s.value).isEmpty).map(s => (s.label, s.value)) ++ k.randoms.map { case (v, l, _) => (l, v) }
+        val choices = k.sides.filterNot(s => taken.contains(s.value)).filter(s => p.size > 6 || k.requires(s.value).isEmpty).filter(s => !(k == arcsPicks && s.value == "P" && p.size < 5)).map(s => (s.label, s.value)) ++ k.randoms.map { case (v, l, _) => (l, v) }
         val menu = LfgSetup.select("lfg:pick:" + p.id + ":" + channel + ":" + message, "Pick your " + k.word, 1, 1,
             choices.map { case (l, v) => (l, v, p.clan(uid) == v, clanIconField(p.kind, v), "") })
         val hues = if (!k.colors || !p.players.exists(_._1 == uid)) Nil else {
@@ -1053,11 +1058,11 @@ object Lfg {
                                 val k = kk.head
                                 // (Discord refuses the whole list when any description is over 100 characters, 2026-12-03)
                                 // the mode, for a command with several kinds; each option once, with the first kind's choices
-                                val mode = if (kk.size < 2) "" else ",{\"type\":3,\"name\":\"mode\",\"description\":\"Standard (clans picked on Join) or Adset (a clan draft); standard if not given\",\"required\":false,\"choices\":[" +
-                                    kk.map(x => "{\"name\":" + json(if (x.clans) "Standard" else x.label.split(": ").last) + ",\"value\":" + json(x.meta) + "}").mkString(",") + "]}"
+                                val mode = if (kk.size < 2) "" else ",{\"type\":3,\"name\":\"mode\",\"description\":" + json(if (k.modeHelp.nonEmpty) k.modeHelp else "Standard (clans picked on Join) or Adset (a clan draft); standard if not given") + ",\"required\":false,\"choices\":[" +
+                                    kk.map(x => "{\"name\":" + json(if (x.mode.nonEmpty) x.mode else if (x.clans) "Standard" else x.label.split(": ").last) + ",\"value\":" + json(x.meta) + "}").mkString(",") + "]}"
                                 val opts = kk.flatMap(LfgSetup.commandOptions).foldLeft(List[(String, String, List[(String, String)])]()) { case (l, o) => if (l.exists(_._1 == o._1)) l else l :+ o }
                                 "{\"name\":" + json(k.command) + ",\"type\":1,\"description\":" + json(k.description) + ",\"options\":[" +
-                                "{\"type\":4,\"name\":\"players\",\"description\":\"How many players (" + k.minSeats + " to " + k.maxSeats + ", " + k.size + " if not given)\",\"required\":false,\"min_value\":" + k.minSeats + ",\"max_value\":" + k.maxSeats + "}," +
+                                "{\"type\":4,\"name\":\"players\",\"description\":\"How many players (" + kk.map(_.minSeats).min + " to " + kk.map(_.maxSeats).max + (if (kk.map(_.maxSeats).distinct.size > 1) ", the campaign " + kk.map(_.maxSeats).min + " at most" else "") + ", " + k.size + " if not given)\",\"required\":false,\"min_value\":" + kk.map(_.minSeats).min + ",\"max_value\":" + kk.map(_.maxSeats).max + "}," +
                                 "{\"type\":3,\"name\":\"title\",\"description\":\"The game's name (a random one if not given)\",\"required\":false,\"max_length\":32}" + mode +
                                 (if (k.times) ",{\"type\":3,\"name\":\"setup\",\"description\":\"Who sets it up: the bot (a setup panel), or the host on the site (the bot gathers the table)\",\"required\":false,\"choices\":[{\"name\":\"The bot (setup panel)\",\"value\":\"bot\"},{\"name\":\"The host on the site (the bot gathers the table and opens a thread)\",\"value\":\"site\"}]}" +
                                     ",{\"type\":8,\"name\":\"invite_role\",\"description\":\"Invite a role: the post pings it, not the Root role, and only its members can join\",\"required\":false}" else "") +
