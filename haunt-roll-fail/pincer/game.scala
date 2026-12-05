@@ -1043,9 +1043,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     def info(waiting : $[Faction], self : |[Faction], actions : $[UserAction]) : $[Info] =
         self.%(states.contains)./~(f => f.hand./(ViewCardInfoAction(f, _))) ++
-        (leadersAndLore && current == null).??(leaderRow./(LeaderInfoAction(null, _)) ++ loreRow./(LoreInfoAction(null, _))) ++
-        // the court row, under the hand (the Embassy module)
-        (court && current != null).??(courtRow./(CourtCardInfoAction(self.|(null), _, Empty)))
+        (leadersAndLore && current == null).??(leaderRow./(LeaderInfoAction(null, _)) ++ loreRow./(LoreInfoAction(null, _)))
 
     // HAND
 

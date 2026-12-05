@@ -29,10 +29,10 @@ import hrf.ui.sprites._
 object UI extends BaseUI {
     val mmeta = Meta
 
-    def create(uir : ElementAttachmentPoint, arity : Int, options : $[mmeta.O], resources : Resources, title : String, callbacks : hrf.Callbacks) = new UI(uir, arity, resources, callbacks)
+    def create(uir : ElementAttachmentPoint, arity : Int, options : $[mmeta.O], resources : Resources, title : String, callbacks : hrf.Callbacks) = new UI(uir, arity, options, resources, callbacks)
 }
 
-class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resources, callbacks : hrf.Callbacks) extends MapGUI {
+class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val resources : Resources, callbacks : hrf.Callbacks) extends MapGUI {
     def factionElem(f : Faction) = f.name.styled(f)
 
     // on a phone the player panels are taller, for text of a readable size (index.html)
@@ -40,6 +40,13 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     val statuses = 1.to(arity)./(i => newPane("status-" + i, Content, styles.status, styles.fstatus))
     val statusGame = newOuterPane("status-game", Content)
+
+    // The Embassy module's court, like Arcs' and Northgard's: a strip of the row's cards with the Ambassadors on each, then each
+    // player's secured Charters (2026-12-05, asked for); only in games with the Court
+    val courtOn = options.has(CourtOption)
+    lazy val courtPane = newPane("court", Content, styles.strip)
+    if (courtOn)
+        courtPane
 
     // the hexes of the board, found by their centers
     object regions extends Regions[Hex] {
@@ -663,7 +670,26 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         }
     }
 
+    // the court strip: the row (each card with the Ambassadors on it, a count under each player's figure), the deck and discard,
+    // then each player's secured Charters, a vacant one dimmed; tapping a card opens it
+    def courtStatus() {
+        def envoys(c : CourtCard) : Elem = game.envoysOn(c).groupBy(_.faction).toList.sortBy(x => game.setup.indexOf(x._1))./{ case (e, l) =>
+            Hint(l.num + " " + e.name + " " + (l.num > 1).?("Ambassadors").|("Ambassador"), (Image("piece:ambassador-" + e.id, styles.envoyIcon, e.name) ~ l.num.hlb).spn(styles.envoyItem)) : Elem
+        }.merge
+        def card(c : CourtCard, dim : Boolean) : Elem =
+            OnClick(c, Div(Image("court:" + c.image, $(dim.?(styles.vacant).|(styles.stripCard), xlo.pointer), Some(c.name)) ~ Div(envoys(c), styles.envoyRow), styles.stripBox))
+        def group(title : Elem, items : $[Elem]) : Elem =
+            Div(Div(title, styles.stripTitle) ~ Div(items.any.?(items.merge).|(Div("none".txt, styles.stripEmpty)), styles.stripCards), styles.stripGroup)
+
+        val row = group("The Court".hh ~ (" (deck " + game.courtDeck.num + ", discard " + game.courtDiscard.num + ")").spn(styles.small), game.courtRow./(card(_, false)))
+        val held = game.setup./~(f => game.chartersOf(f).some./(l => group(f.elem ~ " " ~ "Charters".txt, l./(c => card(c, game.holds(f, c).not)))))
+
+        courtPane.replace(Div((row +: held).merge, styles.stripRow), resources, onClick)
+    }
+
     def updateStatus() {
+        if (courtOn && game.current != null || courtOn && game.courtRow.any)
+            courtStatus()
         0.until(arity).foreach { n =>
             factionStatus(game.setup(n))
         }
@@ -688,7 +714,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             BasicPane("map-small", 60, 60, Priorities(top = 2, left = 1, grow = -1)),
             BasicPane("action-a", 64, 26, Priorities(bottom = 1, right = 3, grow = 1)),
             BasicPane("action-b", 52, 47, Priorities(bottom = 1, right = 3, grow = 1, maxXscale = 1.2))
-        )./(p => p.copy(kX = p.kX * layoutZoom, kY = p.kY * layoutZoom))
+        ) ++ courtOn.$(BasicPane("court", 56, 26, Priorities(right = 3, top = 1, maxXscale = 1.6, maxYscale = 1.5, grow = -1)))./(p => p.copy(kX = p.kX * layoutZoom, kY = p.kY * layoutZoom))
     ))./~(l =>
         l.copy(name = l.name + "-fulldim", panes = l.panes./{
             case p : BasicPane if p.name == "map-small" => FullDimPane(p.name, p.kX, p.kY, p.pr)
@@ -739,6 +765,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         case p : BasicPane if p.name == "status-horizontal" => p.copy(kX = (60 - tallBox) * layoutZoom, kY = p.kY * (60 - tallBox) / (p.kX / layoutZoom), pr = p.pr.copy(maxXscale = 1.2))
         case p : BasicPane if p.name == "status-game" => p.copy(kX = tallBox * layoutZoom, pr = p.pr.copy(top = 3, left = 1))
         case p : BasicPane if p.name == "log" => p.copy(kX = 60 * layoutZoom, kY = 8 * layoutZoom, pr = p.pr.copy(top = 1, right = 0))
+        // the court, a strip as wide as the map under it
+        case p : BasicPane if p.name == "court" => p.copy(kX = 60 * layoutZoom, kY = 19 * layoutZoom, pr = Priorities(top = 2, maxXscale = 1.3, maxYscale = 1.3))
         case p => p
     })), process : _*)
 
@@ -746,7 +774,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     val settingsKey = Meta.settingsKey
 
-    val layoutKey = "v" + 9 + "." + "arity-" + arity + narrow.??(".narrow")
+    val layoutKey = "v" + 9 + "." + "arity-" + arity + narrow.??(".narrow") + courtOn.??(".court")
 
     // A hex close up over the map, with the roads (and bridges) offered from it drawn as thick lines on its edges: a tap on one builds
     // it, a tap elsewhere closes it (2026-12-04, asked for, as the list of "Road between F9 and G9" was hard to read; like Company of
@@ -1018,11 +1046,12 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         case l : Lore =>
             showOverlay(overlayFitX(Image("lore:" + game.loreImage(l), styles.zoomCard)), onClick)
 
-        // a court card: its text, where it is and who courts it
+        // a court card: the card, where it is and who courts it
         case c : CourtCard =>
             val where = game.charterOwner(c)./(o => "Secured by " ~ o.elem ~ game.holds(o, c).not.?(" (vacant: no Ambassador of theirs staffs it)".txt).|(Empty) ~ ".")
                 .|(game.courtRow.has(c).?("In the court row.".txt).|("Not in play.".txt))
-            showOverlay(overlayScrollX(game.courtCardElem(c, Empty) ~ Div(where)), onClick)
+            val on = game.envoysOn(c).groupBy(_.faction).toList.sortBy(x => game.setup.indexOf(x._1))./{ case (e, l) => (Image("piece:ambassador-" + e.id, styles.piece, e.name) ~ " " ~ l.num.hlb ~ " " ~ e.elem).spn(xlo.nowrap) : Elem }
+            showOverlay(overlayScrollX(Image("court:" + c.image, styles.courtZoom) ~ Div(where) ~ on.some./(l => Div("Ambassadors on it: ".txt ~ l.join(", "))).|(Empty)), onClick)
 
         // a seal (on a player panel, in the Royal Seals list): what it is, who holds it and how they got it, and how to take it
         case s : Seal =>

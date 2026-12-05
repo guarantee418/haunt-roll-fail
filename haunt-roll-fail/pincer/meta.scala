@@ -181,6 +181,9 @@ object Meta extends MetaGame { mmm =>
     ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(LeadersAndLoreOption), "lore", "lore:", "webp")(
         (LeadersAndLore.lores./(_.image) :+ "westphalia-embassy")./(ImageAsset(_))
     ) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(CourtOption), "court", "court:", "webp")(
+        Court.all./(_.image)./(ImageAsset(_))
+    ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "die", "die:", "webp")(
         Resource.all./(_.id)./(ImageAsset(_))
     ) ::
