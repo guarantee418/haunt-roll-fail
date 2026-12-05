@@ -51,7 +51,7 @@ trait SetupOption extends GameOption with ToggleOption {
 
 trait SetupCardOption extends GameOption with OneOfGroup {
     val group = "Setup Card".hh
-    val count = $(3, 4)
+    val count = $(3, 4, 5)
 }
 
 case object Setup3PMixUp extends SetupCardOption {
@@ -77,6 +77,31 @@ case object Setup4PMixUp1 extends SetupCardOption {
 case object Setup4PMixUp2 extends SetupCardOption {
     val valueOn = "Mix Up 2".hh
     override val count = $(4)
+}
+
+case object Setup5PMixUp1 extends SetupCardOption {
+    val valueOn = "Mix Up 1".hh
+    override val count = $(5)
+}
+
+case object Setup5PMixUp2 extends SetupCardOption {
+    val valueOn = "Mix Up 2".hh
+    override val count = $(5)
+}
+
+case object Setup5PFrontiers extends SetupCardOption {
+    val valueOn = "Frontiers".hh
+    override val count = $(5)
+}
+
+case object Setup5PExtension extends SetupCardOption {
+    val valueOn = "Extension".hh
+    override val count = $(5)
+}
+
+case object Setup5PEmpires extends SetupCardOption {
+    val valueOn = "Empires".hh
+    override val count = $(5)
 }
 
 case object RandomPlayerOrder extends SetupOption {
@@ -287,6 +312,7 @@ object Meta extends CommonMeta {
         $(LeadersAndLore, DoubleLore, TripleLore, QuadLore, PentaLore) ++
         $(Setup3PMixUp, Setup3PFrontiers, Setup3PCoreConflict) ++
         $(Setup4PMixUp1, Setup4PMixUp2) ++
+        $(Setup5PMixUp1, Setup5PMixUp2, Setup5PFrontiers, Setup5PExtension, Setup5PEmpires) ++
         $(RandomPlayerOrder, RandomizePlanetResources, RandomizeStartingSystems) ++
         hiddenOptions
 
@@ -305,6 +331,11 @@ object Meta extends CommonMeta {
         Setup3PCoreConflict -> 0.20,
         Setup4PMixUp1 -> 0.20,
         Setup4PMixUp2 -> 0.20,
+        Setup5PMixUp1 -> 0.20,
+        Setup5PMixUp2 -> 0.20,
+        Setup5PFrontiers -> 0.20,
+        Setup5PExtension -> 0.20,
+        Setup5PEmpires -> 0.20,
         RandomPlayerOrder -> 1,
     )
 }
@@ -334,7 +365,8 @@ object MetaBR extends CommonMeta {
     )
 
     override def validateFactionSeatingOptions(factions : $[Faction], options : $[O]) = None ||
-        (options.of[CampaignModeOption].none && development).?(ErrorResult("Select a campaign option")) |
+        (options.of[CampaignModeOption].none && development).?(ErrorResult("Select a campaign option")) ||
+        (factions.num > 4).?(ErrorResult("Max four factions in the campaign")) |
         validateFactionCombination(factions)
 
     override def extLinks : $[(Elem, String)] = $(
@@ -355,14 +387,14 @@ trait CommonMeta extends MetaGame {
 
     // override val recommendedVersion = |("0.8.139")
 
-    val factions = $(Red, Yellow, Blue, White)
+    val factions = $(Red, Yellow, Blue, White, Pink)
 
     val minPlayers = 3
 
     override val gradualFactions : Boolean = true
 
     val quickMin = 3
-    val quickMax = 4
+    val quickMax = 5
 
     def randomGameName() = {
         val n = $(
@@ -422,7 +454,7 @@ trait CommonMeta extends MetaGame {
     def validateFactionCombination(factions : $[Faction]) = None ||
         (factions.num < 3).?(ErrorResult("Minimum three factions")) ||
         (factions.num < 2).?(ErrorResult("Minimum two factions")) ||
-        (factions.num > 4).?(ErrorResult("Max four factions")) |
+        (factions.num > 5).?(ErrorResult("Max five factions")) |
         InfoResult("Arcs")
 
     def validateFactionSeatingOptions(factions : $[Faction], options : $[O]) = validateFactionCombination(factions)
@@ -600,6 +632,7 @@ trait CommonMeta extends MetaGame {
         ImageAsset("r-glyph") ::
         ImageAsset("w-glyph") ::
         ImageAsset("y-glyph") ::
+        ImageAsset("p-glyph") ::
 
         ImageAsset("raid-key") ::
 
@@ -636,6 +669,12 @@ trait CommonMeta extends MetaGame {
     $) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "action")(
         ImageAsset("card-back") ::
+
+        ImageAsset("mandate-r") ::
+        ImageAsset("mandate-y") ::
+        ImageAsset("mandate-b") ::
+        ImageAsset("mandate-w") ::
+        ImageAsset("mandate-p") ::
 
         ImageAsset("event") ::
         ImageAsset("event-number") ::
@@ -827,6 +866,11 @@ trait CommonMeta extends MetaGame {
         ImageAsset("setup-4p-02") ::
         ImageAsset("setup-4p-03") ::
         ImageAsset("setup-4p-04") ::
+        ImageAsset("setup-5p-01") ::
+        ImageAsset("setup-5p-02") ::
+        ImageAsset("setup-5p-03") ::
+        ImageAsset("setup-5p-04") ::
+        ImageAsset("setup-5p-05") ::
     $) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "leader")(
         ImageAsset("leader01") ::
@@ -1383,6 +1427,13 @@ trait CommonMeta extends MetaGame {
         ImageAsset("ambition-values-4-2") ::
         ImageAsset("ambition-values-5-3") ::
         ImageAsset("ambition-values-2-0") ::
+        ImageAsset("ambition-values-6-4-2", "5p-1st-front") ::
+        ImageAsset("ambition-values-10-5-3", "5p-1st-back") ::
+        ImageAsset("ambition-values-4-2-1", "5p-2nd-front") ::
+        ImageAsset("ambition-values-7-4-2", "5p-2nd-back") ::
+        ImageAsset("ambition-values-3-1-0", "5p-3rd-front") ::
+        ImageAsset("ambition-values-5-2-1", "5p-3rd-back") ::
+        ImageAsset("conspiracy-p") ::
         ImageAsset("conspiracy") ::
         ImageAsset("conspiracy-b") ::
         ImageAsset("conspiracy-r") ::
@@ -1399,6 +1450,8 @@ trait CommonMeta extends MetaGame {
         ImageAsset("w-ship-damaged") ::
         ImageAsset("y-ship") ::
         ImageAsset("y-ship-damaged") ::
+        ImageAsset("p-ship") ::
+        ImageAsset("p-ship-damaged") ::
         ImageAsset("imperial-ship") ::
         ImageAsset("imperial-ship-damaged") ::
         ImageAsset("imperial-ship-empty") ::
@@ -1411,6 +1464,7 @@ trait CommonMeta extends MetaGame {
         ImageAsset("r-flagship") ::
         ImageAsset("w-flagship") ::
         ImageAsset("y-flagship") ::
+        ImageAsset("p-flagship") ::
     $) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "figure", scale = 54.3)(
         ImageAsset("banner") ::
@@ -1462,6 +1516,12 @@ trait CommonMeta extends MetaGame {
         ImageAsset("y-agent-b") ::
         ImageAsset("y-agent-c") ::
         ImageAsset("y-agent-star") ::
+        ImageAsset("p-agent") ::
+        ImageAsset("p-agent-damaged") ::
+        ImageAsset("p-agent-a") ::
+        ImageAsset("p-agent-b") ::
+        ImageAsset("p-agent-c") ::
+        ImageAsset("p-agent-star") ::
     $) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "figure", scale = 38)(
         ImageAsset("building-empty-keys-1") ::
@@ -1506,6 +1566,14 @@ trait CommonMeta extends MetaGame {
         ImageAsset("y-starport-damaged") ::
         ImageAsset("y-starport-alt") ::
         ImageAsset("y-starport-alt-damaged") ::
+        ImageAsset("p-city") ::
+        ImageAsset("p-city-damaged") ::
+        ImageAsset("p-city-seat") ::
+        ImageAsset("p-city-seat-damaged") ::
+        ImageAsset("p-starport") ::
+        ImageAsset("p-starport-damaged") ::
+        ImageAsset("p-starport-alt") ::
+        ImageAsset("p-starport-alt-damaged") ::
         ImageAsset("free-city") ::
         ImageAsset("free-city-damaged") ::
         ImageAsset("free-starport") ::

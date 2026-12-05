@@ -30,6 +30,7 @@ case object Red extends Faction
 case object White extends Faction
 case object Blue extends Faction
 case object Yellow extends Faction
+case object Pink extends Faction
 
 
 trait Resource extends NamedToString with Styling with Record {
@@ -245,6 +246,9 @@ case object Wisdom extends Suit { val sortKey = 7 }
 
 case object Event extends Suit { val sortKey = 999 }
 
+// The fifth player's Mandate card (Beyond the Reach): any action, and any card surpasses it
+case object Mandate extends Suit { val sortKey = 8 }
+
 trait StandardAction extends Record
 case object Tax extends StandardAction
 case object Build extends StandardAction
@@ -284,6 +288,18 @@ case class EventCard(index : Int) extends DeckCard {
     def strength = 0
     def pips = 0
 }
+
+// One per player in five-player games: it comes back to its owner's hand each chapter
+case class MandateCard(faction : Faction) extends DeckCard {
+    def suit = Mandate
+    def id = "mandate-" + faction.style
+    def name = "Mandate"
+    def elem = (" Mandate ").pre.spn(styles.outlined).styled(faction)
+    def strength = 0
+    def pips = 1
+}
+
+case class MandateAside(faction : Faction) extends DeckCardLocation
 
 object DeckCards {
     def deck = $(
@@ -899,6 +915,7 @@ class FactionState(f : Faction)(implicit game : Game) extends ColorState(f)(game
     val hand = game.cards.register(Hand(f))
     val played = game.cards.register(Played(f))
     val blind = game.cards.register(Blind(f))
+    val mandate = game.cards.register(MandateAside(f), content = game.five.$(MandateCard(f)))
 
     var displayed : |[DeckCard] = None
     var taking : $[DeckCard] = $
@@ -1284,12 +1301,18 @@ case class ViewLoreInfoAction(l : Lore) extends BaseInfo(Break ~ "Lore")(l.img) 
 case class ViewSetupInfoAction(s : String) extends BaseInfo(Break ~ "Setup")(Image(s, styles.setupCard)) with ViewSetup with OnClickInfo { def param = s }
 
 
+// The headless hosts (arcs.BaseGameHost with ARCS_ECHO) print the log through this; the browser leaves it null
+object GameEcho {
+    var out : String => Unit = null
+}
+
 class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame with ContinueGame with LoggedGame {
     private implicit val game = this
 
     var isOver = false
 
     val campaign = options.of[CampaignOption].any
+    val five = setup.num == 5
     val landl = options.of[LeadersAndLoreOption].any
 
     var expansions : $[Expansion] =
@@ -1328,7 +1351,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     implicit val cards = new IdentityTracker[DeckCardLocation, DeckCard]
 
     val deck = cards.register(Deck, content =
-        DeckCards.deck.%(d => factions.num == 4 || (d.strength > 1 && d.strength < 7)) ++
+        DeckCards.deck.%(d => factions.num >= 4 || (d.strength > 1 && d.strength < 7)) ++
         campaign.$(EventCard(1), EventCard(2), EventCard(3)).take(factions.num - 1)
     )
 
@@ -1360,7 +1383,30 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     var draftsCount : Int = 0
     var negotiators : $[Faction] = $
 
-    val markers : $[AmbitionMarker] = $(AmbitionMarker(2, 0), AmbitionMarker(3, 2), AmbitionMarker(5, 3), AmbitionMarker(4, 2), AmbitionMarker(6, 3), AmbitionMarker(9, 4), AmbitionMarker(4, 2), AmbitionMarker(6, 3))
+    val markers : $[AmbitionMarker] = five.?($(AmbitionMarker(3, 1), AmbitionMarker(4, 2), AmbitionMarker(6, 4), AmbitionMarker(5, 2), AmbitionMarker(7, 4), AmbitionMarker(10, 5), AmbitionMarker(5, 2), AmbitionMarker(7, 4))).|(
+        $(AmbitionMarker(2, 0), AmbitionMarker(3, 2), AmbitionMarker(5, 3), AmbitionMarker(4, 2), AmbitionMarker(6, 3), AmbitionMarker(9, 4), AmbitionMarker(4, 2), AmbitionMarker(6, 3)))
+
+    // The five-player markers have a third place value too; they keep the two-value case class, so recorded moves read the same
+    def third(m : AmbitionMarker) : Int = five.??(m @@ {
+        case AmbitionMarker(3, 1) => 0
+        case AmbitionMarker(4, 2) => 1
+        case AmbitionMarker(6, 4) => 2
+        case AmbitionMarker(5, 2) => 1
+        case AmbitionMarker(7, 4) => 2
+        case AmbitionMarker(10, 5) => 3
+        case _ => 0
+    })
+
+    def markerImage(m : AmbitionMarker) = "ambition-values-" + m.high + "-" + m.low + five.??("-" + third(m))
+
+    // The Mandate led this round: its suit is wild and any card surpasses it
+    var mandate : Boolean = false
+
+    // Mandate cards come back to their owners next chapter, never into the action deck
+    def setAsideMandates() {
+        if (five)
+            deck.$.of[MandateCard].foreach(d => deck --> d --> d.faction.mandate)
+    }
 
     var ambitions : $[Ambition] = $(Tycoon, Tyrant, Warlord, Keeper, Empath)
     var ambitionable : $[AmbitionMarker] = $
@@ -1377,6 +1423,11 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         case 3 if options.has(Setup3PCoreConflict) => Board3CoreConflict
         case 4 if options.has(Setup4PMixUp1) => Board4MixUp1
         case 4 if options.has(Setup4PMixUp2) => Board4MixUp2
+        case 5 if options.has(Setup5PMixUp1) => Board5MixUp1
+        case 5 if options.has(Setup5PMixUp2) => Board5MixUp2
+        case 5 if options.has(Setup5PFrontiers) => Board5Frontiers
+        case 5 if options.has(Setup5PExtension) => Board5Extension
+        case 5 if options.has(Setup5PEmpires) => Board5Empires
     }
 
     var systems = board.systems
@@ -1470,7 +1521,12 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             (chapter == 0 && options.has(Setup3PFrontiers)).$(ViewSetupInfoAction("setup-3p-02")) ++
             (chapter == 0 && options.has(Setup3PCoreConflict)).$(ViewSetupInfoAction("setup-3p-04")) ++
             (chapter == 0 && options.has(Setup4PMixUp1)).$(ViewSetupInfoAction("setup-4p-01")) ++
-            (chapter == 0 && options.has(Setup4PMixUp2)).$(ViewSetupInfoAction("setup-4p-02"))
+            (chapter == 0 && options.has(Setup4PMixUp2)).$(ViewSetupInfoAction("setup-4p-02")) ++
+            (chapter == 0 && options.has(Setup5PMixUp1)).$(ViewSetupInfoAction("setup-5p-01")) ++
+            (chapter == 0 && options.has(Setup5PMixUp2)).$(ViewSetupInfoAction("setup-5p-02")) ++
+            (chapter == 0 && options.has(Setup5PFrontiers)).$(ViewSetupInfoAction("setup-5p-03")) ++
+            (chapter == 0 && options.has(Setup5PExtension)).$(ViewSetupInfoAction("setup-5p-04")) ++
+            (chapter == 0 && options.has(Setup5PEmpires)).$(ViewSetupInfoAction("setup-5p-05"))
         )
     }
 
@@ -1498,6 +1554,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     override def log(s : Any*) {
         super.log(convertForLog(s.$) : _*)
+
+        if (GameEcho.out != null)
+            GameEcho.out(s.$.mkString(" "))
     }
 
     def showFigure(u : Figure) : Image = game.showFigure(u, u.faction.damaged.has(u).??(1))
@@ -1823,6 +1882,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         g.passed = this.passed
         g.lead = this.lead
         g.seized = this.seized
+        g.mandate = this.mandate
         g.decided = this.decided
         g.edicts = this.edicts
         g.laws = this.laws
