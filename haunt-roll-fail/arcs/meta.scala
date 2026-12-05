@@ -157,6 +157,52 @@ case object PentaLore extends LeadersAndLoreOption {
 }
 
 
+trait ReachOption extends GameOption with ToggleOption with ImportantOption {
+    val group = "Beyond the Reach".hh
+    override def blocked(all : $[BaseOption]) : $[$[BaseOption]] = all.of[CampaignOption]./($(_))
+}
+
+case object ReachCourtDeck extends ReachOption {
+    val valueOn = "Second Court Deck".hh
+}
+
+case object ReachLeaders extends ReachOption {
+    val valueOn = "Reach Leaders".hh
+    override def required(all : $[BaseOption]) = $($(LeadersAndLore))
+}
+
+case object LostVaultsSetup extends ReachOption {
+    val valueOn = "Lost Vaults Setup".hh
+    override def blocked(all : $[BaseOption]) = super.blocked(all) ++ $($(LeadersAndLore))
+}
+
+trait ReachPoliticsOption extends GameOption with OneOfGroup with ImportantOption with Effect {
+    val group = "Reach Politics".hh
+    override def blocked(all : $[BaseOption]) : $[$[BaseOption]] = all.of[CampaignOption]./($(_))
+}
+
+case object NoReachPolitics extends ReachPoliticsOption { val valueOn = "None".hh }
+case object RandomReachPolitics extends ReachPoliticsOption { val valueOn = "Random".hh }
+case object ChaoticPolitics extends ReachPoliticsOption { val valueOn = "Chaotic".hh }
+case object CorruptPolitics extends ReachPoliticsOption { val valueOn = "Corrupt".hh }
+case object CordialPolitics extends ReachPoliticsOption { val valueOn = "Cordial".hh }
+case object BloodyPolitics extends ReachPoliticsOption { val valueOn = "Bloody".hh }
+case object PragmaticPolitics extends ReachPoliticsOption { val valueOn = "Pragmatic".hh }
+case object ConnivingPolitics extends ReachPoliticsOption { val valueOn = "Conniving".hh }
+
+trait ReachFeatureOption extends GameOption with OneOfGroup with ImportantOption with Effect {
+    val group = "Reach Feature".hh
+    override def blocked(all : $[BaseOption]) : $[$[BaseOption]] = all.of[CampaignOption]./($(_))
+}
+
+case object NoReachFeature extends ReachFeatureOption { val valueOn = "None".hh }
+case object RandomReachFeature extends ReachFeatureOption { val valueOn = "Random".hh }
+case object TheCurrent extends ReachFeatureOption { val valueOn = "The Current".hh }
+case object LostVaultsFeature extends ReachFeatureOption { val valueOn = "Lost Vaults".hh }
+case object PsionicStorm extends ReachFeatureOption { val valueOn = "Psionic Storm".hh }
+case object TheVoid extends ReachFeatureOption { val valueOn = "The Void".hh }
+
+
 trait CampaignOption extends GameOption
 
 trait CampaignModeOption extends CampaignOption with ImportantOption {
@@ -310,6 +356,9 @@ case object SortByValueCards extends SortCardsOption {
 object Meta extends CommonMeta {
     lazy val options =
         $(LeadersAndLore, DoubleLore, TripleLore, QuadLore, PentaLore) ++
+        $(ReachCourtDeck, ReachLeaders, LostVaultsSetup) ++
+        $(NoReachPolitics, RandomReachPolitics, ChaoticPolitics, CorruptPolitics, CordialPolitics, BloodyPolitics, PragmaticPolitics, ConnivingPolitics) ++
+        $(NoReachFeature, RandomReachFeature, TheCurrent, LostVaultsFeature, PsionicStorm, TheVoid) ++
         $(Setup3PMixUp, Setup3PFrontiers, Setup3PCoreConflict) ++
         $(Setup4PMixUp1, Setup4PMixUp2) ++
         $(Setup5PMixUp1, Setup5PMixUp2, Setup5PFrontiers, Setup5PExtension, Setup5PEmpires) ++
@@ -825,6 +874,38 @@ trait CommonMeta extends MetaGame {
         ImageAsset("bc17") ::
         ImageAsset("bc18") ::
         ImageAsset("bc19") ::
+        ImageAsset("lv01") ::
+        ImageAsset("lv02") ::
+        ImageAsset("lv03") ::
+        ImageAsset("lv04") ::
+        ImageAsset("lv05") ::
+        ImageAsset("lv06") ::
+        ImageAsset("lv07") ::
+        ImageAsset("lv08") ::
+        ImageAsset("lv09") ::
+        ImageAsset("lv10") ::
+        ImageAsset("lv11") ::
+        ImageAsset("lv12") ::
+        ImageAsset("lv13") ::
+        ImageAsset("lv14") ::
+        ImageAsset("lv15") ::
+        ImageAsset("lv16") ::
+        ImageAsset("lv17") ::
+        ImageAsset("lv18") ::
+        ImageAsset("lv19") ::
+        ImageAsset("lv20") ::
+        ImageAsset("lv21") ::
+        ImageAsset("lv22") ::
+        ImageAsset("lv23") ::
+        ImageAsset("lv24") ::
+        ImageAsset("lv25") ::
+        ImageAsset("lv26") ::
+        ImageAsset("lv27") ::
+        ImageAsset("lv28") ::
+        ImageAsset("lv29") ::
+        ImageAsset("lv30") ::
+        ImageAsset("lv31") ::
+        ImageAsset("lv-back") ::
         ImageAsset("bc20") ::
         ImageAsset("bc21") ::
         ImageAsset("bc22") ::
@@ -889,6 +970,16 @@ trait CommonMeta extends MetaGame {
         ImageAsset("leader14") ::
         ImageAsset("leader15") ::
         ImageAsset("leader16") ::
+        ImageAsset("leader17") ::
+        ImageAsset("leader18") ::
+        ImageAsset("leader19") ::
+        ImageAsset("leader20") ::
+        ImageAsset("leader21") ::
+        ImageAsset("leader22") ::
+        ImageAsset("leader23") ::
+        ImageAsset("leader24") ::
+        ImageAsset("leader25") ::
+        ImageAsset("leader26") ::
     $) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "lore")(
         ImageAsset("lore01") ::
@@ -1192,16 +1283,6 @@ trait CommonMeta extends MetaGame {
         ImageAsset("f08-02") ::
         ImageAsset("f08-03") ::
 
-        ImageAsset("faithful-9", "f08-04") ::
-        ImageAsset("faithful-8", "f08-05") ::
-        ImageAsset("faithful-7", "f08-06") ::
-        ImageAsset("faithful-6", "f08-07") ::
-        ImageAsset("faithful-5", "f08-08") ::
-        ImageAsset("faithful-4", "f08-09") ::
-        ImageAsset("faithful-3", "f08-10") ::
-        ImageAsset("faithful-2", "f08-11") ::
-        ImageAsset("faithful-1", "f08-12") ::
-
         ImageAsset("f08-13") ::
         ImageAsset("f08-14") ::
         ImageAsset("f08-15") ::
@@ -1224,6 +1305,67 @@ trait CommonMeta extends MetaGame {
         ImageAsset("f08-29b") ::
         ImageAsset("f08-30") ::
         ImageAsset("f08-31") ::
+    $) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.of[CampaignOption].any, "f08")(
+        ImageAsset("faithful-9", "f08-04") ::
+        ImageAsset("faithful-8", "f08-05") ::
+        ImageAsset("faithful-7", "f08-06") ::
+        ImageAsset("faithful-6", "f08-07") ::
+        ImageAsset("faithful-5", "f08-08") ::
+        ImageAsset("faithful-4", "f08-09") ::
+        ImageAsset("faithful-3", "f08-10") ::
+        ImageAsset("faithful-2", "f08-11") ::
+        ImageAsset("faithful-1", "f08-12") ::
+    $) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.of[CampaignOption].none, "fated")(
+        ImageAsset("faithful-1", "fl01") ::
+        ImageAsset("faithful-2", "fl02") ::
+        ImageAsset("faithful-3", "fl03") ::
+        ImageAsset("faithful-4", "fl04") ::
+        ImageAsset("faithful-5", "fl05") ::
+        ImageAsset("faithful-6", "fl06") ::
+        ImageAsset("artifact12", "fl07") ::
+        ImageAsset("doctrine", "fl08") ::
+        ImageAsset("seizing-material", "fl09") ::
+        ImageAsset("seizing-fuel", "fl10") ::
+        ImageAsset("seizing-weapon", "fl11") ::
+        ImageAsset("seizing-relic", "fl12") ::
+        ImageAsset("seizing-psionic", "fl13") ::
+        ImageAsset("evergreen-vaults", "fl14") ::
+        ImageAsset("fl15") ::
+        ImageAsset("war-profiteering", "fl16") ::
+    $) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.of[CampaignOption].none, "artifact")(
+        ImageAsset("artifact01") ::
+        ImageAsset("artifact02") ::
+        ImageAsset("artifact03") ::
+        ImageAsset("artifact04") ::
+        ImageAsset("artifact05") ::
+        ImageAsset("artifact06") ::
+        ImageAsset("artifact07") ::
+        ImageAsset("artifact08") ::
+        ImageAsset("artifact09") ::
+        ImageAsset("artifact10") ::
+        ImageAsset("artifact11") ::
+        ImageAsset("artifact-back") ::
+    $) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.of[CampaignOption].none, "reach")(
+        ImageAsset("reach-chaotic", "politics01") ::
+        ImageAsset("reach-corrupt", "politics02") ::
+        ImageAsset("reach-cordial", "politics03") ::
+        ImageAsset("reach-bloody", "politics04") ::
+        ImageAsset("reach-pragmatic", "politics05") ::
+        ImageAsset("reach-conniving", "politics06") ::
+        ImageAsset("reach-current", "feature01") ::
+        ImageAsset("reach-vaults", "feature02") ::
+        ImageAsset("reach-storm", "feature03") ::
+        ImageAsset("reach-void", "feature04") ::
+    $) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.of[CampaignOption].none, "token")(
+        ImageAsset("token-current", "current") ::
+        ImageAsset("token-storm", "psionic-storm") ::
+        ImageAsset("token-vault", "vault") ::
+        ImageAsset("token-void", "void") ::
     $) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "f09")(
         ImageAsset("f09-01a") ::
