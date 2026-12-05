@@ -2723,7 +2723,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // the log's line under a target's damage (display only, asked for on Discord, 2026-12-01: every die of a side was lumped into one
     // line): each attacker with the dice it put on the target, each HE die followed by the face it rolled, the other dice (splash,
     // strikes) after, then the Defense Dice rolled for the target and where they came from
-    def diceNote(t : Squad, l : $[Assignment], direct : $[Face], extra : $[Elem], rolled : $[Face], parts : $[(Int, Elem)], none : Elem = Empty) : Elem = {
+    // (ironhide, 2026-12-05, still couldn't follow it: it ends with the sum, "→ 3 hits − 1 saved = 2 damage")
+    def diceNote(t : Squad, l : $[Assignment], direct : $[Face], extra : $[Elem], rolled : $[Face], parts : $[(Int, Elem)], none : Elem = Empty, sum : Elem = Empty) : Elem = {
         var left = direct
         val counted = (a : Attack) => Matrix.resist(t.kind, a.dmg).any
         val attackers = l.%(_.dice.exists(counted))./{ a =>
@@ -2739,7 +2740,14 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 Image("icon:defense", styles.icon, "") ~ "Defense ".txt ~ rolled./(_.elem).merge ~ sources.any.?(" (".txt ~ sources.join(", ") ~ ")").|(Empty)
             else
                 "no Defense Dice".txt ~ none
-        "↳ ".txt ~ attackers.join(", ") ~ (attackers.any.?(" vs. ").|("")) ~ defense
+        "↳ ".txt ~ attackers.join(", ") ~ (attackers.any.?(" vs. ").|("")) ~ defense ~ sum
+    }
+
+    // the sum closing a target's dice note: the hits the attack dice made, less the Defense Dice that saved, plus Flame, which can't be saved
+    def damageSum(hits : Int, saved : Int, flame : Int) : Elem = {
+        val damage = max(0, hits - saved) + flame
+        " → ".txt ~ hits.hl ~ (hits == 1).?(" hit").|(" hits") ~ (saved > 0).?(" − ".txt ~ saved.hl ~ " saved").|(Empty) ~
+            (flame > 0).?(" + ".txt ~ flame.hl ~ " Flame").|(Empty) ~ " = " ~ damage.hl ~ " damage"
     }
 
     // attack dice, each HE die followed by the face it rolled
@@ -2780,7 +2788,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             val rolled = defLeft.take(n)
             defLeft = defLeft.drop(n)
             val saved = rolled.count(_.success)
-            val note = defense.any.?(diceNote(t, l, faces, $, rolled, matrixParts(t, dice, 0, faces.count(_.success)) ++ $((staticCover(t, l./(a => where(a.attacker)).distinct), "Cover".txt), (defenseOf(t), "the unit's Defense".txt)))).|(Empty)
+            val note = defense.any.?(diceNote(t, l, faces, $, rolled, matrixParts(t, dice, 0, faces.count(_.success)) ++ $((staticCover(t, l./(a => where(a.attacker)).distinct), "Cover".txt), (defenseOf(t), "the unit's Defense".txt)), sum = damageSum(plain + heDamage, saved, flame))).|(Empty)
             Hit(t, faces, n, max(0, plain + heDamage - saved) + flame, note)
         }
     }
@@ -3226,7 +3234,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     (cover, "Cover".txt), (frontal, "Frontal Armor".txt), (hull, "Hull Down".txt), (defenseOf(t), "the unit's Defense".txt),
                     (assaulting, "Assaulting".txt), (guarded, ItalianInfantry.elem), (braced.contains(t).??(1) + oberBraced.getOrElse(t, 0), "Braced".txt),
                     (architecture, SovietArchitecture.elem))),
-                marked.get(t).has(round).?(" (".txt ~ MarkVehicle.elem ~ ")").|(Empty))).|(Empty)
+                marked.get(t).has(round).?(" (".txt ~ MarkVehicle.elem ~ ")").|(Empty),
+                damageSum(plain + heDamage, saved, flame))).|(Empty)
             Hit(t, faces, n, max(0, plain + heDamage - saved) + flame, note)
         }
 
