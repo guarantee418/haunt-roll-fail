@@ -308,6 +308,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         case Blue => "#5a9cff"
         case Black => "#c8c8d0"
         case Green => "#46c25a"
+        case Purple => "#a874e8"
     }
 
     def factionStatus(f : Faction) {
@@ -317,11 +318,12 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         val badge = (f == game.current).?("Turn".styled(styles.badge)).|((game.highlightFaction.has(f)).?("Choosing".styled(styles.badge)).|(Empty))
 
-        val title = Div(Span(name).styled(f) ~ badge, styles.name, styles.title)
+        val title = Div(Span(name).styled(f) ~ badge, styles.name, styles.title) ~
+            game.teams.?(Div("Team with ".txt ~ game.mates(f)./(_.elem).comma.merge ~ " (" ~ game.teamMetros(f).hl ~ ("/" + game.goal + " Metropolises)").txt)(styles.small)).|(Empty)
 
         val p = game.states(f)
 
-        val gold = Div(Span(p.gold.hlb ~ " GP", styles.stat) ~ Span(Image("card:priestess", styles.piece) ~ " " ~ p.priestesses.hlb, styles.stat) ~ Span(Image("card:philosopher", styles.piece) ~ " " ~ p.philosophers.hlb, styles.stat))
+        val gold = Div(Span(p.gold.hlb ~ game.teams.?(" GP shared").|(" GP"), styles.stat) ~ Span(Image("card:priestess", styles.piece) ~ " " ~ p.priestesses.hlb, styles.stat) ~ Span(Image("card:philosopher", styles.piece) ~ " " ~ p.philosophers.hlb, styles.stat))
 
         val pieces = Div(
             Span(Image("piece:fleet-" + f.id, styles.piece) ~ " " ~ game.fleetsOn(f).hlb ~ "/8", styles.stat) ~
