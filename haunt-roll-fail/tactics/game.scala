@@ -2084,6 +2084,29 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     var assignments = $[Assignment]()
     var decided = Set[Squad]()
     var lastRolls = $[Face]()
+    // who rolled the last dice, for the game info box: a line each, its label and its dice (display only, rebuilt by replaying;
+    // 2026-12-06, asked for: the row lumped every die together, so nobody could tell whose they were)
+    var lastRollGroups = $[(Elem, $[Face])]()
+    // the HE dice of a roll by the faction that rolled them, and each target's Defense Dice (filled by resolve and resolveFull)
+    var heRolledBy = $[(Faction, $[Face])]()
+    var defenseRolledBy = $[(Squad, $[Face])]()
+
+    // the HE faces a target's attackers rolled, by attacker, in the order the dice note reads them
+    def heByAttacker(t : Squad, l : $[Assignment], faces : $[Face]) : $[(Faction, $[Face])] = {
+        var left = faces
+        l./{ a =>
+            val k = a.dice.count(d => d.dmg == HE && Matrix.resist(t.kind, d.dmg).any)
+            val x = left.take(k)
+            left = left.drop(k)
+            (a.attacker.faction, x)
+        }
+    }
+
+    // the info box's lines for a Damage Phase roll: each faction's HE dice, then each target's Defense Dice
+    def damageRollGroups : $[(Elem, $[Face])] = {
+        val he = heRolledBy./{ case (f, _) => f }.distinct./(f => (f, heRolledBy./~{ case (g, x) => (g == f).??(x) }))./~{ case (f, x) => x.any.?((f, x)) }
+        he./{ case (f, x) => (f.elem ~ " HE", x) } ++ defenseRolledBy./~{ case (t, x) => x.any.?((t.elem ~ " Defense", x)) }
+    }
 
     // FULL GAME RULES
     val full = options.has(FullGameRules)
@@ -2777,6 +2800,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def resolve(he : $[Face], defense : |[$[Face]]) : $[Hit] = {
         var heLeft = he
         var defLeft = defense.|($)
+        heRolledBy = $
+        defenseRolledBy = $
         damageTargets./{ t =>
             val l = assignments.%(_.target == t)
             val dice = l./~(_.dice).%(a => Matrix.resist(t.kind, a.dmg).any)
@@ -2790,6 +2815,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             val n = resisted + staticCover(t, l./(a => where(a.attacker)).distinct) + defenseOf(t)
             val rolled = defLeft.take(n)
             defLeft = defLeft.drop(n)
+            heRolledBy ++= heByAttacker(t, l, faces)
+            defenseRolledBy :+= (t, rolled)
             val saved = rolled.count(_.success)
             val note = defense.any.?(diceNote(t, l, faces, $, rolled, matrixParts(t, dice, 0, faces.count(_.success)) ++ $((staticCover(t, l./(a => where(a.attacker)).distinct), "Cover".txt), (defenseOf(t), "the unit's Defense".txt)), sum = damageSum(plain + heDamage, saved, flame))).|(Empty)
             Hit(t, faces, n, max(0, plain + heDamage - saved) + flame, note)
@@ -3177,10 +3204,13 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 building += h -> (building.getOrElse(h, 0) + n)
         }
 
+        heRolledBy = $
+        defenseRolledBy = $
         val splashFaces = splashes./(s => (s, take(s.n)))
         // Commander strikes: each hex its own dice
         val strikeFaces = strikes./~(s => s.hexes./(h => (s, h, take(s.dice.count(_.dmg == HE)))))
         val shotFaces = shots./(s => (s, take(s.dice.count(_.dmg == HE))))
+        heRolledBy ++= splashFaces./{ case (s, x) => (s.attacker.faction, x) } ++ strikeFaces./{ case (s, _, x) => (s.faction, x) } ++ shotFaces./{ case (s, x) => (s.attacker.faction, x) }
 
         splashFaces.foreach { case (s, x) => area(s.hex).foreach(h => hurt(h, value(x))) }
         shotFaces.foreach { case (s, x) => hurt(s.hex, value(x) + s.dice.count(_.dmg == Flame)) }
@@ -3226,6 +3256,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             val n = marked.get(t).has(round).?(0).|(resisted + cover + frontal + hull + defenseOf(t) + assaulting + guarded + braced.contains(t).??(1) + architecture + oberBraced.getOrElse(t, 0))
             val rolled = defLeft.take(n)
             defLeft = defLeft.drop(n)
+            heRolledBy ++= heByAttacker(t, l, direct)
+            defenseRolledBy :+= (t, rolled)
             val saved = rolled.count(_.success)
             if (t.kind == Infantry)
                 hurt(h, value(direct) + flame + inBuilding(h).??(shells./(_.dice.count(_.dmg == AP)).sum))
@@ -3926,6 +3958,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             case FirstRolledAction(l) =>
                 lastRolls = l
+                lastRollGroups = teams.indices.toList./(i => ((teams(i).head.elem ~ " first player") : Elem, l.drop(3 * i).take(3)))
                 def score(x : $[Face]) = x.count(_.crit) * 10 + x.count(f => f.success && f.crit.not)
                 // a player of each team rolls three; the team going last in turn order places its starting Infantry first
                 val rolled = teams.indices.toList./(i => (teams(i).head, l.drop(3 * i).take(3)))
@@ -4889,6 +4922,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 lastRolls = he ++ defense
 
                 val (hits, building) = resolveFull(he, |(defense))
+                lastRollGroups = damageRollGroups
                 val fights = assaults.toList
 
                 hits.foreach { h0 =>
@@ -5040,6 +5074,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 lastRolls = he ++ defense
 
                 val hits = resolve(he, |(defense))
+                lastRollGroups = damageRollGroups
 
                 hits.foreach { h =>
                     health += h.target -> (health(h.target) - h.damage)
