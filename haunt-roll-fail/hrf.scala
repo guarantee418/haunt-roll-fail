@@ -3689,10 +3689,18 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
 
         var notes = Map[meta.F, String]()
 
+        // A game with a bot is never ranked (owner, 2026-12-06: a Northgard game against a bot made as Ranked had Limited undo and
+        // refused fan options, though bots never count): the game is made Unranked, so none of the ranked restrictions apply
+        def botsSeated = seating.exists(f => difficulties(f) != Human)
+        def botsUnranked(l : $[meta.O]) : $[meta.O] =
+            if (botsSeated && l.of[RankingChoice].exists(_.ranked))
+                meta.options.of[RankingChoice].%(_.ranked.not).single./(u => l.%(_.is[RankingChoice].not) :+ (u : meta.O)).|(l)
+            else
+                l
+
         def setupQuestions(page : Int) {
-            // a ranked game with a bot counts toward no ranking all the same (bots never count)
-            val v = meta.validateFactionSeatingOptions(seating, options.actual) &&
-                (options.actual.of[RankingChoice].exists(_.ranked) && seating.exists(f => difficulties(f) != Human)).?(WarningResult("A game with a bot is never ranked") : ValidationResult)
+            val v = meta.validateFactionSeatingOptions(seating, botsUnranked(options.actual)) &&
+                (options.actual.of[RankingChoice].exists(_.ranked) && botsSeated).?(WarningResult("A game with a bot is played Unranked") : ValidationResult)
             // Factions drawn at random are shown only as random until the game starts
             def shownName(f : meta.F) = hidden.has(f).?(meta.randomName).|(names.get(f).|(meta.factionName(f)))
             val maxname = factions./(shownName(_).length).max
@@ -3706,7 +3714,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             def goStart() {
                 history.destroy(pages.length - 1 + picked.??(1))
 
-                val started = meta.startOptions(options.actual)
+                val started = meta.startOptions(botsUnranked(options.actual))
 
                 if (online)
                     arrangeOnlineGame(seating, difficulties, started, Map(), notes, false, meta.randomGameName(), HRF.now(), $(meta.start), None, g => {})
