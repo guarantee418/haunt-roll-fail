@@ -797,7 +797,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         // the Operation picked: the other team knows only its side
         val operation = (game.full && game.phase == "Maneuver" && game.opsCard.any).?(Div("Operation " ~ Operations.side(game.opsUpper).hl ~ " turns")).|(Empty)
 
-        // the map's name, and what changes it, on top (2026-12-02: a player couldn't tell which map a game was on); tapping opens it
+        // the map's name, and what changes it, on top (2026-12-02: a player couldn't tell which map a game was on); tapping opens it, with
+        // the rules and the game length, which were under the name too (2026-12-06, asked for: kept behind the map name)
         val mapLine = Div(Div(mapName.hlb) ~ mapNotes.any.?(Div(mapNotes.join(" · ").spn(styles.small))).|(Empty), xlo.pointer).onClick.param("map-info")
 
         statusGame.replace(Div(Div(Div(mapLine ~ Div("Round " ~ game.round.hl) ~ Div(phase) ~ operation ~ diceLine, styles.gstatus, styles.statusIn),
@@ -808,14 +809,16 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     def mapChoice : |[MapChoice] = game.options.of[MapChoice].single
     def mapName = mapChoice./(_.map.name).|(game.map.name)
     def mapNotes : $[String] =
-        (if (game.options.has(OptionalMapFeatures) && mapChoice.exists(_.map.optional.any)) $("Optional Modular Bunkers") else $[String]()) ++
-        $(if (game.full) "Full Game Rules" else "First Game Rules", game.length.name + " (" + game.length.vp + " VP)")
+        (if (game.options.has(OptionalMapFeatures) && mapChoice.exists(_.map.optional.any)) $("Optional Modular Bunkers") else $[String]())
+    // the rules and the game length, shown only in the map's info
+    def rulesNotes : $[String] = $(if (game.full) "Full Game Rules" else "First Game Rules", game.length.name + " (" + game.length.vp + " VP)")
 
     // the map and every option the game was made with
     def mapInfo : Elem = {
         val shown = game.options.%(o => !Meta.hiddenOptions.has(o))
         val modular = game.options.has(OptionalMapFeatures) && mapChoice.exists(_.map.optional.any)
         Div(mapName.hlb, styles.gstatus) ~
+        Div(rulesNotes.join(" · ").txt, styles.gstatus) ~
         mapChoice./(c => Div(Image("thumb:" + c.toString.toLowerCase, styles.boardImg)) ~ Div((c.section + ", " + c.panelsText + ", " + c.playersText).txt, styles.gstatus) ~ Div(c.text.txt)).|(Empty) ~
         Div("Map modifications".hlb) ~
         (modular.?(Div(OptionalMapFeatures.valueOn ~ ": " ~ OptionalMapFeatures.explain.merge)).|(Empty) ~
