@@ -800,7 +800,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         // the map's name, and what changes it, on top (2026-12-02: a player couldn't tell which map a game was on); tapping opens it, with
         // the optional bunkers, the rules and the game length, which were under the name too (2026-12-06, asked for: kept behind the map name)
-        val mapLine = Div(Div(mapName.hlb), xlo.pointer).onClick.param("map-info")
+        // underlined, as the Commander and Lost Brigade lines, so players see it opens something (2026-12-06, asked for)
+        val mapLine = Div(Div(Span(mapName.hlb, styles.tappable)), xlo.pointer).onClick.param("map-info")
 
         statusGame.replace(Div(Div(Div(mapLine ~ Div("Round " ~ game.round.hl) ~ Div(phase) ~ diceLine, styles.gstatus, styles.statusIn),
             styles.statusScroll), xstyles.unselectable, xstyles.inner), resources, onClick)
