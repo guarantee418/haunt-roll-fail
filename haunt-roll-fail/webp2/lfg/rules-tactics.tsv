@@ -1,0 +1,69 @@
+book	page	section	path
+Rulebook	2	1.0 Introduction	webp2/lfg/rulebook/tactics/rules-2.webp
+Rulebook	3	1.1 Components	webp2/lfg/rulebook/tactics/rules-3.webp
+Rulebook	6	2.1 First Game Rules	webp2/lfg/rulebook/tactics/rules-6.webp
+Rulebook	6	2.2 Objective and Game Setup	webp2/lfg/rulebook/tactics/rules-6.webp
+Rulebook	8	2.3 Unit Types	webp2/lfg/rulebook/tactics/rules-8.webp
+Rulebook	8	2.4 Spawning Starting Infantry	webp2/lfg/rulebook/tactics/rules-8.webp
+Rulebook	9	3.0 Round Overview	webp2/lfg/rulebook/tactics/rules-9.webp
+Rulebook	9	4.0 Maneuver Phase: Step 1 Turn Order	webp2/lfg/rulebook/tactics/rules-9.webp
+Rulebook	10	4.0.1 Operations Deck (Full Game Rules)	webp2/lfg/rulebook/tactics/rules-10.webp
+Rulebook	11	4.1 Maneuver Phase: Step 2 Spending CP	webp2/lfg/rulebook/tactics/rules-11.webp
+Rulebook	11	4.1.1 Maneuver: Infantry	webp2/lfg/rulebook/tactics/rules-11.webp
+Rulebook	12	4.1.2 Maneuver: Infantry, Emplacements, Set-Up	webp2/lfg/rulebook/tactics/rules-12.webp
+Rulebook	13	4.1.3 Maneuver: Machine Gun Pinning, Firing Arcs	webp2/lfg/rulebook/tactics/rules-13.webp
+Rulebook	14	4.1.4 Maneuver: Overwatch Pinning (Full Game Rules)	webp2/lfg/rulebook/tactics/rules-14.webp
+Rulebook	14	4.1.5 Maneuver: Light Vehicles	webp2/lfg/rulebook/tactics/rules-14.webp
+Rulebook	15	4.1.6 Maneuver: Heavy Vehicles	webp2/lfg/rulebook/tactics/rules-15.webp
+Rulebook	15	4.1.7 Maneuver: Heavy Vehicles (Full Game Rules)	webp2/lfg/rulebook/tactics/rules-15.webp
+Rulebook	16	4.2 Maneuver: Step 3 Retreat (Full Game Rules)	webp2/lfg/rulebook/tactics/rules-16.webp
+Rulebook	16	5.0 Damage Phase: Overview	webp2/lfg/rulebook/tactics/rules-16.webp
+Rulebook	16	5.0.1 Overview: Assignment, Steps 1 to 2	webp2/lfg/rulebook/tactics/rules-16.webp
+Rulebook	16	5.0.2 Damage: Heavy Vehicles (Full Game Rules)	webp2/lfg/rulebook/tactics/rules-16.webp
+Rulebook	17	5.0.3 Overview: Resolution, Steps 3 to 5	webp2/lfg/rulebook/tactics/rules-17.webp
+Rulebook	17	5.1 Damage Assignment: Sight and Range	webp2/lfg/rulebook/tactics/rules-17.webp
+Rulebook	18	5.2 Damage: Damage Types	webp2/lfg/rulebook/tactics/rules-18.webp
+Rulebook	19	5.3 Damage: Variable HE Damage	webp2/lfg/rulebook/tactics/rules-19.webp
+Rulebook	19	5.3.1 Damage: HE Splash Damage (Full Game Rules)	webp2/lfg/rulebook/tactics/rules-19.webp
+Rulebook	20	5.4 Defenses: Defense Rolls	webp2/lfg/rulebook/tactics/rules-20.webp
+Rulebook	20	5.5 Resistance Defense Matrix	webp2/lfg/rulebook/tactics/rules-20.webp
+Rulebook	21	5.6 Static Defenses	webp2/lfg/rulebook/tactics/rules-21.webp
+Rulebook	21	5.6.1 Static Defenses: Building Rules	webp2/lfg/rulebook/tactics/rules-21.webp
+Rulebook	22	5.6.2 Static Defenses: Cover Lines	webp2/lfg/rulebook/tactics/rules-22.webp
+Rulebook	22	5.7 Heavy Vehicle Static Frontal Armor Defense (Full Game Rules)	webp2/lfg/rulebook/tactics/rules-22.webp
+Rulebook	23	6.0 Assault (Full Game Rules)	webp2/lfg/rulebook/tactics/rules-23.webp
+Rulebook	24	7.0 Supply Phase: Overview	webp2/lfg/rulebook/tactics/rules-24.webp
+Rulebook	24	7.1 Supply: Step 1 Neutralize, Capture, Adjust Incomes	webp2/lfg/rulebook/tactics/rules-24.webp
+Rulebook	24	7.2 Supply: Step 2 Collect Resources	webp2/lfg/rulebook/tactics/rules-24.webp
+Rulebook	25	7.3 Supply: Step 3 Check End Game Trigger	webp2/lfg/rulebook/tactics/rules-25.webp
+Rulebook	25	7.4 Supply: Step 4 Purchasing	webp2/lfg/rulebook/tactics/rules-25.webp
+Rulebook	26	7.5 Supply: Experience and Destroyed Unit VP	webp2/lfg/rulebook/tactics/rules-26.webp
+Rulebook	26	7.6 Supply: Step 5 Finish Retreats, Remove Pins, Reinforce, Repair	webp2/lfg/rulebook/tactics/rules-26.webp
+Rulebook	27	8.0 Commander Cards	webp2/lfg/rulebook/tactics/rules-27.webp
+Rulebook	27	8.1 Commander Details	webp2/lfg/rulebook/tactics/rules-27.webp
+Rulebook	28	8.2 Commander (Full Game Rules)	webp2/lfg/rulebook/tactics/rules-28.webp
+Rulebook	28	9.0 Lost Brigades Expansion (Full Game Rules)	webp2/lfg/rulebook/tactics/rules-28.webp
+Rulebook	28	10.0 Full Game Map Features	webp2/lfg/rulebook/tactics/rules-28.webp
+Rulebook	28	10.1 Full Game Map Features: Bunkers	webp2/lfg/rulebook/tactics/rules-28.webp
+Rulebook	29	10.2 Full Game Map Features: Multi-Hex Buildings and Cathedral	webp2/lfg/rulebook/tactics/rules-29.webp
+Rulebook	29	10.3 Full Game Map Features: Terrain Pack 3 Cover	webp2/lfg/rulebook/tactics/rules-29.webp
+Rulebook	30	10.4 Full Game Map Features: Ice Rules	webp2/lfg/rulebook/tactics/rules-30.webp
+Rulebook	30	11.0 Odd Number / Three Player Games	webp2/lfg/rulebook/tactics/rules-30.webp
+Rulebook	30	12.0 Full Game: Modes, Variants, Terrain Packs	webp2/lfg/rulebook/tactics/rules-30.webp
+Rulebook	33	13.0 Glossary	webp2/lfg/rulebook/tactics/rules-33.webp
+Faction Guide	2	2.0 Commander FAQ	webp2/lfg/rulebook/tactics/guide-2.webp
+Faction Guide	3	2.1 US Commander FAQ	webp2/lfg/rulebook/tactics/guide-3.webp
+Faction Guide	4	2.2 Wehrmacht Commander FAQ	webp2/lfg/rulebook/tactics/guide-4.webp
+Faction Guide	5	2.3 Soviet Commander FAQ	webp2/lfg/rulebook/tactics/guide-5.webp
+Faction Guide	6	2.4 British Commander FAQ	webp2/lfg/rulebook/tactics/guide-6.webp
+Faction Guide	7	2.5 OKW Commander FAQ	webp2/lfg/rulebook/tactics/guide-7.webp
+Faction Guide	8	2.6 Universal Commander FAQ	webp2/lfg/rulebook/tactics/guide-8.webp
+Faction Guide	13	3.3 US Lost Brigades	webp2/lfg/rulebook/tactics/guide-13.webp
+Faction Guide	19	4.3 Wehrmacht Lost Brigades	webp2/lfg/rulebook/tactics/guide-19.webp
+Faction Guide	25	5.3 British Lost Brigades	webp2/lfg/rulebook/tactics/guide-25.webp
+Faction Guide	32	6.3 Soviet Lost Brigades	webp2/lfg/rulebook/tactics/guide-32.webp
+Faction Guide	38	7.3 OKW Lost Brigades	webp2/lfg/rulebook/tactics/guide-38.webp
+Faction Guide	39	8.0 Universal Lost Brigades	webp2/lfg/rulebook/tactics/guide-39.webp
+Mission Booklet	2	Map Setup and Overview	webp2/lfg/rulebook/tactics/missions-2.webp
+Mission Booklet	4	Core Maps Features	webp2/lfg/rulebook/tactics/missions-4.webp
+Mission Booklet	5	LMP Maps and 1st Edition Updates	webp2/lfg/rulebook/tactics/missions-5.webp

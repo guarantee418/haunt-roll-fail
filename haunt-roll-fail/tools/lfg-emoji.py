@@ -282,6 +282,50 @@ icon('coh_wrench', fit(T + 'icon/wrench.webp'), 'OptionalMapFeatures')
 icon('coh_capture', fit(T + 'icon/capture.webp'), 'FullGameRules')
 icon('coh_range', fit(T + 'icon/range.webp'), 'FirstGameRules')
 
+# ARCS (2026-12-06, asked for: "update the lfg bot"): no server emojis of its own yet, so the bot's, in the maps' style (a square of
+# the art, its corners a little round): the colors by their glyphs ("pick:arcs:<color>" for the Join menu and the posts), the setup
+# cards by their maps, Leaders and Lore and the Reach by a leader's portrait, a lore card and the Reach cards' art, and the campaign
+# by its Fate cards and act markers
+A = W + '/arcs/images/'
+def art(p, x0, y0, x1, y1):
+    return rounded(box(p, x0, y0, x1, y1), 22)
+for c in 'RYBWP':
+    icon('arcs_' + c.lower(), fit(A + 'icon/' + c.lower() + '-glyph.webp'), 'pick:arcs:' + c, 'pick:arcs-br:' + c)
+for n, l in [(2, ['Frontiers', 'MixUp1', 'Homelands', 'MixUp2']), (3, ['MixUp', 'Frontiers', 'Homelands', 'CoreConflict']),
+             (4, ['MixUp1', 'MixUp2', 'Frontiers', 'MixUp3']), (5, ['MixUp1', 'MixUp2', 'Frontiers', 'Extension', 'Empires'])]:
+    for i, o in enumerate(l):
+        # the card's map, the square right of its title band
+        icon('arcs_s%dp%d' % (n, i + 1), art(A + 'setup/setup-%dp-%02d.webp' % (n, i + 1), 0.2, 0.08, 0.8, 0.92), 'Setup%dP%s' % (n, o))
+icon('arcs_leaders', art(A + 'leader/leader01.webp', 0.06, 0.05, 0.94, 0.56), 'LeadersAndLore')
+icon('arcs_lore', art(A + 'lore/lore01.webp', 0.06, 0.06, 0.94, 0.7), 'DoubleLore', 'TripleLore', 'QuadLore', 'PentaLore')
+icon('arcs_reachcourt', art(A + 'court/lv-back.webp', 0.1, 0.15, 0.9, 0.73), 'ReachCourtDeck')
+icon('arcs_reachleaders', art(A + 'leader/leader17.webp', 0.06, 0.05, 0.94, 0.56), 'ReachLeaders')
+icon('arcs_vaults', art(A + 'artifact/artifact-back.webp', 0.1, 0.15, 0.9, 0.73), 'LostVaultsSetup')
+# the Reach Politics cards have only stars above their title: the stars, with the name in large letters
+def stars_named(p, label):
+    im = box(p, 0.16, 0.02, 0.84, 0.41).convert('RGBA')
+    d = ImageDraw.Draw(im)
+    f = 40
+    while f > 10:
+        font = ImageFont.truetype(FONT, f)
+        b = d.textbbox((0, 0), label, font=font)
+        if b[2] - b[0] <= SIZE - 10:
+            break
+        f -= 1
+    w, h = b[2] - b[0], b[3] - b[1]
+    d.text(((SIZE - w) / 2 - b[0], (SIZE - h) / 2 - b[1]), label, font=font, fill=(244, 236, 216, 255), stroke_width=3, stroke_fill=(20, 18, 16, 255))
+    return rounded(im, 22)
+for i, o in enumerate(['Chaotic', 'Corrupt', 'Cordial', 'Bloody', 'Pragmatic', 'Conniving']):
+    icon('arcs_' + o.lower(), stars_named(A + 'reach/politics%02d.webp' % (i + 1), o.upper()), o + 'Politics')
+for f, o in [('current', 'TheCurrent'), ('vault', 'LostVaultsFeature'), ('psionic-storm', 'PsionicStorm'), ('void', 'TheVoid')]:
+    icon('arcs_f_' + f.replace('psionic-', ''), rounded(fit(A + 'token/' + f + '.webp'), 64), o)
+icon('arcs_fate', art(A + 'fate/fate01.webp', 0.06, 0.05, 0.94, 0.56), 'FullCampaign')
+icon('arcs_act1', art(A + 'fate/fate02.webp', 0.06, 0.05, 0.94, 0.56), 'Act1Only')
+icon('arcs_nofate', fit(A + 'fate/no-fate.webp'), 'NoFate')
+icon('arcs_updated', art(A + 'fate/fate-co.webp', 0.06, 0.05, 0.94, 0.56), 'UpdatedCampaignCards')
+icon('arcs_original', art(A + 'fate/fate03.webp', 0.06, 0.05, 0.94, 0.56), 'OriginalCampaignCards')
+icon('arcs_acttwo', art(A + 'fate/fate09.webp', 0.06, 0.05, 0.94, 0.56), 'SetupActTwo')
+
 os.makedirs(OUT, exist_ok=True)
 for s, im in icons.items():
     assert len('hrf_' + s) <= 32, s
