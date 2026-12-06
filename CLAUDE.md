@@ -360,7 +360,10 @@ lineages (`Faction`, seven colors, 2 to 6 players). What a game starts from is d
 `oath/tools/oath-cards.py`. `oath/RULES.md` has the rules summary, what is played and the readings, `oath/HANDOFF.md` the state,
 files, testing (`oath.Host`, `oath.LogDump`) and what is next. Don't commit the rules text (this repository is public).
 
-Arcs (Leder Games; `haunt-roll-fail/arcs/`, meta `arcs`, on the main menu since 2026-12-05, its tile showing four leaders' portraits and opening a choice of the Base Game (`arcs.Meta`) or the Campaign (`arcs.MetaBR`, four fates' portraits; `arcsMenu` in `hrf.scala`, like Cyclades'), the portraits cut by `arcs/tools/home-leaders.py` into `webp2/arcs/images/home/`, and still missing much of its art) has Beyond the Reach as
+Arcs (Leder Games; `haunt-roll-fail/arcs/`, meta `arcs`, on the main menu since 2026-12-05, its tile showing four leaders' portraits and opening a choice of the Base Game (`arcs.Meta`) or the Campaign (`arcs.MetaBR`, four fates' portraits; `arcsMenu` in `hrf.scala`, like Cyclades'), the portraits cut by `arcs/tools/home-leaders.py` into `webp2/arcs/images/home/`; every image its asset lists name is there since 2026-12-06,
+checked by playing it in a browser and logging each failed load: the Pink flagship, seat, star agent and conspiracy marker were added by
+`arcs/tools/lvfl-art.py`, and JT's easter eggs, cluster 3's out-of-play panel drawn as `map-out-3-betrayal` in about one page load in eight and
+`map-out-3-catan` in one in a hundred (`Meta.easterEgg`), were fetched from hrf.im, which serves its images at `/hrf/webp2/arcs/images/`) has Beyond the Reach as
 official content (2026-12-05, asked for from the kits' Dropbox folder; art cut by `arcs/tools/lvfl-art.py` into
 `webp2/arcs/images/`): a fifth player (Pink, the five-player setup cards, Mandate cards, markers with a third place), the
 second Court deck (`ReachCourtDeck`, `game-reach-court.scala`), leaders 17 to 26 (`ReachLeaders` adds them to the Leaders and
@@ -384,7 +387,9 @@ Believer) play their Acts II and III (2026-12-05, before adding the new campaign
 choice online and one `arcs` Rankings ladder for the base game and the campaign (each player a side, the Power the score), turn ping
 reasons (`TurnReasons`: setup, lead, follow, defend, Summit, consent, Imperial Council, discards) and the Agitator's jests (`Jests`: a fleet
 wiped out, a city destroyed, a new Outrage, Tyrant declared with no captives, a lead of 1; `agitatorJests` in `good-game/Heckler.scala`);
-new base games default to a Mix Up setup card for the player count; `/arcs` in the LFG channel (its `mode` the base game, 2 to 5, or the Blighted Reach campaign, 3 or 4, `Lfg.arcs` and `Lfg.arcsCampaign`;
+new base games default to a Mix Up setup card for the player count; The bot's own emojis for Arcs (2026-12-06, asked for: "update the lfg bot"; `arcs_*` by `haunt-roll-fail/tools/lfg-emoji.py`, as the server has none
+of its own): the colors by their glyphs (`pick:arcs:` and `pick:arcs-br:`), the setup cards by their maps, Leaders and Lore, the Reach options and
+the campaign's by their cards' art, the Reach Politics as their names on the cards' stars. `/arcs` in the LFG channel (its `mode` the base game, 2 to 5, or the Blighted Reach campaign, 3 or 4, `Lfg.arcs` and `Lfg.arcsCampaign`;
 the command sets ranked and the base game's setup card, Reach Politics and Reach Feature or the campaign's mode and cards, the panel the rest,
 `arcsCommand`, `arcsCampaignCommand`, `arcsPanel` in `LfgSetup.scala`, and MetaBR's `lfgPlayers`; 2026-12-05, asked for: it took Root's map and
 deck options; a color picked on Join, Pink only with five, `arcsPicks` in `good-game/Lfg.scala`), turn pings in #arcs-games through the Quartermaster (`arcs-turns`, led by 🚀),
@@ -1360,12 +1365,17 @@ server. No session can reach the server, and none needs to.
 - The bot's `/card <name> [game] [private]` (2026-11-22, asked for as a "bot to call cards and other art"): posts a Root or Northgard card,
   faction or clan board, quest, landmark, hireling or creature (and since 2026-11-28 Pincer's resource and Maneuver cards, Royal Seals and Player
   Reference, Company of Heroes' units, Commanders, Lost Brigades, Building Boards and Operations cards, and Cyclades' Creatures and their figures,
-  gods, buildings and cards; `Lookup.games`) with its picture, the name suggested as it is typed (autocomplete). The list
+  gods, buildings and cards, and since 2026-12-05 Arcs' court cards, leaders, lore and Fates, and since 2026-12-06 its action cards, setup cards,
+  artifacts, Fated Leader cards, Reach Politics and Features and each Fate's own cards, objectives, laws and edicts, read off the `fate-*.scala`
+  sources; `Lookup.games`) with its picture, the name suggested as it is typed (autocomplete). The list
   is `webp2/lfg/cards.tsv`, made from the games' cards and asset lists by `hrf.LookupIndex` (`haunt-roll-fail/lookup-index.scala`, JVM host
   project): run it again and commit the file after adding or renaming cards. Discord fetches the pictures from `/art/<path>`, which serves
   only the files that list names (`Lookup.artFile`). The bot's commands other than the LFG ones are `BotCommand`s in `BotCommands.all`
   (`good-game/Lookup.scala`), registered with `/root` and `/northgard` and answered by `Lfg.interaction` (use and autocomplete); a new one
-  (a translator, a rules helper) is one more entry there.
+  (a translator, a rules helper) is one more entry there. `sbt "runMain hrf.gg.LookupCheck ../haunt-roll-fail"` in `good-game`
+  (`LookupCheck.scala`, 2026-12-06, asked for: "make sure /rules and /cards work 100%") runs every `/card` and `/rule` entry through the bot's
+  own code: each picture there and served, each suggestion's value under Discord's 100 characters and bringing its entry back, each answer JSON;
+  run it after changing either list.
 - The Discord server's roles and channels are managed through the bot by tournament changes (2026-11-24, asked for so a Claude
   session, which can't reach Discord, can do it): `roles`, `role <name> [| color #rrggbb] [| hoist] [| mentionable]`, `rename-role`,
   `give-role <user> -> <role>`, `take-role`, `channels`, `category <name> [| private] [| see <roles>] [| read-only <roles>]`,
@@ -1463,8 +1473,13 @@ server. No session can reach the server, and none needs to.
   to date with Leder's; official chapters only); Northgard's rulebooks have no numbers, so its rules are cited by book, page and section
   heading and shown with the page (`webp2/lfg/rules-nort.tsv` and the pages in `webp2/lfg/rulebook/nort/`, made by
   `haunt-roll-fail/tools/nort-rules-index.py` from the rulebook PDFs, kept in the project files, not in this repository; its sections are
-  listed by hand in the script). `RuleLookup` in `good-game/Lookup.scala`; `/art` serves those pages too. Run the scripts again when
-  the Law of Root changes or a rulebook is added.
+  listed by hand in the script). Since 2026-12-06 (asked for: "/rules ... for the 6 visible games") also Arcs (the rulebook and the Blighted
+  Reach campaign rulebook), Cyclades and Company of Heroes (its rulebook, cited by its rule numbers, `7.1`, its Faction Guide's Commander FAQs and
+  its Mission Booklet's map rules), the same way (`webp2/lfg/rules-<game>.tsv` and `webp2/lfg/rulebook/<game>/`, by
+  `haunt-roll-fail/tools/rulebook-index.py`, which names the PDFs: Leder's and Matagot's, and those of the Company of Heroes TTS mod), and Pincer,
+  whose rulebook is the designer's unpublished draft, from the site's own `pincer/RULES.md`, a section at a time with its text and a link to it
+  (`haunt-roll-fail/tools/rules-md-index.py`; run it after changing that file). `RuleLookup` in `good-game/Lookup.scala` (`Lookup.ruleGames`,
+  `ruleBooks`); `/art` serves those pages too. Run the scripts again when the Law of Root changes or a rulebook is added.
 - Advanced Setup's default faction pool leaves out the Vagabond, Negabond
   and the fan factions (`defaultFactions` in `root/meta-adset.scala`); the
   "Official | Riverfolk ..." presets add the Vagabond back.

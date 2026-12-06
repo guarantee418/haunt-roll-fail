@@ -133,14 +133,14 @@ object RuleLookup extends BotCommand {
 
     case class Rule(game : String, id : String, number : String, title : String, group : String, text : String, link : String, path : String) {
         // as the suggestions list it: "6.5.1 Battle · Marquise de Cat (Root)", "Combat steps · Core rulebook, p. 14 (Northgard)"
-        def label = if (game == "root") number + " " + title + " · " + group.replaceFirst("^[0-9A-Z]+\\. ", "") + " (Root)" else title + " · " + group + " (Northgard)"
+        def label = if (game == "root") number + " " + title + " · " + group.replaceFirst("^[0-9A-Z]+\\. ", "") + " (Root)" else title + " · " + group + " (" + Lookup.games(game) + ")"
         lazy val key = Lookup.norm(title)
         lazy val words = title.toLowerCase.split("[^\\p{L}\\p{N}]+").toList.filter(_.nonEmpty).map(Lookup.norm)
     }
 
     @volatile var loaded : (Long, List[Rule]) = (-1L, Nil)
 
-    def files = List("root", "nort").map(g => g -> Paths.get(Lfg.assets, "webp2", "lfg", "rules-" + g + ".tsv"))
+    def files = Lookup.ruleGames.keys.toList.map(g => g -> Paths.get(Lfg.assets, "webp2", "lfg", "rules-" + g + ".tsv"))
 
     def rows(f : Path) = new String(Files.readAllBytes(f), UTF_8).split('\n').toList.drop(1).filter(_.trim.nonEmpty).map(_.split('\t').toList)
 
@@ -150,8 +150,15 @@ object RuleLookup extends BotCommand {
         if (t != loaded._1)
             loaded = (t, files.filter(x => Files.exists(x._2)).flatMap {
                 case ("root", f) => rows(f).collect { case n :: ti :: ch :: tx :: l :: _ => Rule("root", n, n, ti, ch, tx, l.trim, "") }
-                case (_, f) => rows(f).collect { case b :: pg :: se :: p :: _ if p.startsWith("webp2/") && !p.contains("..") =>
-                    Rule("nort", b + "|" + pg + "|" + se, "", se, b + ", p. " + pg, "", "", p.trim) }
+                // the other games: book, page, section and the page's picture (tools/nort-rules-index.py, tools/rulebook-index.py),
+                // or no page and picture but the section's text and a link to it (Pincer's, tools/rules-md-index.py)
+                case (g, f) => rows(f).collect {
+                    case b :: pg :: se :: p :: rest if (p.startsWith("webp2/") && !p.contains("..")) || (p.isEmpty && rest.headOption.exists(_.trim.nonEmpty)) =>
+                        val text = rest.headOption.getOrElse("").replace("\\n", "\n").replace("\\\\", "\\")
+                        val link = rest.drop(1).headOption.getOrElse("").trim
+                        // Company of Heroes' sections start with their rule number, 7.1
+                        val number = if (g == "tactics") "^[0-9]{1,2}(\\.[0-9]{1,2})+".r.findFirstIn(se).getOrElse("") else ""
+                        Rule(g, b + "|" + pg + "|" + se, number, se, if (pg.isEmpty) b else b + ", p. " + pg, text, link, p.trim) }
             })
         loaded._2
     }
@@ -159,7 +166,7 @@ object RuleLookup extends BotCommand {
     // the rulebook pages the list names (and so /art serves)
     def served(path : String) = rules.exists(_.path == path)
 
-    def registration = "{\"name\":\"rule\",\"type\":1,\"description\":\"Cite a rule: Root's by its Law of Root number or name, Northgard's by its name\",\"options\":[" +
+    def registration = "{\"name\":\"rule\",\"type\":1,\"description\":\"Cite a rule: by its number (Root's Law of Root, Company of Heroes) or its name\",\"options\":[" +
         "{\"type\":3,\"name\":\"rule\",\"description\":\"A rule number (4.3.2) or name (pick from the suggestions)\",\"required\":true,\"autocomplete\":true,\"max_length\":100}," +
         "{\"type\":3,\"name\":\"game\",\"description\":\"Only this game's rules\",\"required\":false,\"choices\":[" +
         Lookup.ruleGames.toList.map { case (v, n) => "{\"name\":" + Lfg.json(n) + ",\"value\":" + Lfg.json(v) + "}" }.mkString(",") + "]}," +
@@ -171,14 +178,15 @@ object RuleLookup extends BotCommand {
     // the best matches: a number and the rules under it; or the name, then its start, a word's start, anywhere, every word somewhere
     def search(q : String, game : Option[String]) : List[Rule] = {
         val l = rules.filter(r => game.forall(_ == r.game))
-        numberOf(q).filter(n => l.exists(r => r.game == "root" && (r.number == n || r.number.startsWith(n + ".")))) match {
+        def under(r : Rule, n : String) = r.number.nonEmpty && (r.number == n || r.number == n + ".0" || r.number.startsWith(n + "."))
+        numberOf(q).filter(n => l.exists(r => under(r, n))) match {
             case Some(n) =>
-                l.filter(r => r.game == "root" && (r.number == n || r.number.startsWith(n + "."))).sortBy(r => (r.number != n, r.number.count(_ == '.')))
+                l.filter(r => under(r, n)).sortBy(r => (r.number != n && r.number != n + ".0", r.number.count(_ == '.'), r.game != "root"))
             case None =>
                 val k = Lookup.norm(q)
                 val words = q.toLowerCase.split("[^\\p{L}\\p{N}]+").toList.filter(_.nonEmpty).map(Lookup.norm)
                 if (k.isEmpty)
-                    l.filter(r => r.game == "nort" || r.number.count(_ == '.') <= 1)
+                    l.filter(r => r.game != "root" || r.number.count(_ == '.') <= 1)
                 else {
                     def score(r : Rule) : Int =
                         if (r.key == k) 0
@@ -211,7 +219,7 @@ object RuleLookup extends BotCommand {
         val found = picked.map(List(_)).getOrElse(search(typed, game))
         found match {
             case Nil if rules.isEmpty => Lfg.privately("The rule lists aren't on the server yet.")
-            case Nil => Lfg.privately("No rule **" + Lfg.clean(typed) + "**" + game.map(g => " in " + Lookup.ruleGames(g)).getOrElse("") + ". Type a Law of Root number (4.3.2) or pick one of the suggestions.")
+            case Nil => Lfg.privately("No rule **" + Lfg.clean(typed) + "**" + game.map(g => " in " + Lookup.ruleGames(g)).getOrElse("") + ". Type a rule's number (Root's 4.3.2, Company of Heroes' 5.4) or pick one of the suggestions.")
             case r :: _ =>
                 val embed = if (r.game == "root") {
                     // a section shows the rules under it by number and title
@@ -222,12 +230,19 @@ object RuleLookup extends BotCommand {
                     ",\"footer\":{\"text\":" + Lfg.json("Law of Root · " + r.group + " · from the Root Database") + "}" +
                     ",\"color\":" + Lookup.colors("root") + "}"
                 }
+                else if (r.path.isEmpty) {
+                    // a section of the site's own rules summary: its text and the link to it
+                    "{\"title\":" + Lfg.json(LfgSetup.cut(r.title, 256)) + (if (r.link.isEmpty) "" else ",\"url\":" + Lfg.json(r.link)) +
+                    ",\"description\":" + Lfg.json(LfgSetup.cut(r.text, 4000)) +
+                    ",\"footer\":{\"text\":" + Lfg.json(Lookup.ruleBooks(r.game) + ", " + r.group) + "}" +
+                    ",\"color\":" + Lookup.colors(r.game) + "}"
+                }
                 else {
                     // the other sections on that page, so the reader knows where to look
-                    val also = rules.filter(x => x.game == "nort" && x.path == r.path && x.id != r.id).map(_.title)
+                    val also = rules.filter(x => x.game == r.game && x.path == r.path && x.id != r.id).map(_.title)
                     "{\"title\":" + Lfg.json(LfgSetup.cut(r.title, 256)) +
-                    ",\"description\":" + Lfg.json("Northgard: Uncharted Lands, " + r.group + (if (also.isEmpty) "" else "\nAlso on this page: " + also.mkString(", "))) +
-                    ",\"color\":" + Lookup.colors("nort") + ",\"image\":{\"url\":" + Lfg.json(Lookup.artUrl(r.path)) + "}}"
+                    ",\"description\":" + Lfg.json(LfgSetup.cut(Lookup.ruleBooks(r.game) + ", " + r.group + (if (also.isEmpty) "" else "\nAlso on this page: " + also.mkString(", ")), 4000)) +
+                    ",\"color\":" + Lookup.colors(r.game) + ",\"image\":{\"url\":" + Lfg.json(Lookup.artUrl(r.path)) + "}}"
                 }
                 Lfg.reply(4, "{\"embeds\":[" + embed + "]" + (if (hidden) ",\"flags\":64" else "") + ",\"allowed_mentions\":{\"parse\":[]}}")
         }
@@ -238,8 +253,11 @@ object Lookup {
     // the games the list has: its game field -> the name shown
     // (Pincer, Company of Heroes and Cyclades since 2026-11-28, asked for: /card for every game; /rule stays Root's and Northgard's)
     val games = scala.collection.immutable.ListMap("root" -> "Root", "nort" -> "Northgard", "pincer" -> "Pincer", "tactics" -> "Company of Heroes", "cyclades" -> "Cyclades", "arcs" -> "Arcs")
-    // the games /rule has rulebooks for
-    val ruleGames = games.filter { case (g, _) => g == "root" || g == "nort" }
+    // the games /rule has rules for: all six since 2026-12-06 (Root's Law of Root, the rulebooks' pages of Northgard, Arcs, Cyclades and
+    // Company of Heroes, and the site's own summary of Pincer's, as its rulebook is the designer's unpublished draft)
+    val ruleGames = games
+    // the game as its rules are cited
+    val ruleBooks = Map("root" -> "Law of Root", "nort" -> "Northgard: Uncharted Lands", "pincer" -> "Pincer: A Gentleman's War", "tactics" -> "Company of Heroes, 2nd Edition", "cyclades" -> "Cyclades", "arcs" -> "Arcs")
     val colors = Map("root" -> 0xd9792b, "nort" -> 0x5b8fb9, "pincer" -> 0x8b2e2e, "tactics" -> 0x5a6b3a, "cyclades" -> 0x2e86c1, "arcs" -> 0x6b3fa0)
 
     // the same card in another deck's art (the Frankendeck's and the Dark Deck's ambushes ...) after the usual one

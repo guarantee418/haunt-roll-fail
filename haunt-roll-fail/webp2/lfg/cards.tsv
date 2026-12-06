@@ -1,168 +1,633 @@
 game	kind	name	group	path
+arcs	card	A Peaceful Reach	Peacekeeper Fate, Objective	webp2/arcs/images/f15/f15-07b.webp
+arcs	card	A Policy of Escalation	Campaign, Edict	webp2/arcs/images/empire/uaid05.webp
+arcs	card	A Policy of Escalation	Steward Fate, Edict	webp2/arcs/images/f01/f01-25.webp
+arcs	card	A Policy of Peace	Campaign, Edict	webp2/arcs/images/empire/uaid04.webp
+arcs	card	A Policy of Peace	Steward Fate, Edict	webp2/arcs/images/f01/f01-26.webp
+arcs	card	A Policy of War	Campaign, Edict	webp2/arcs/images/empire/uaid03.webp
+arcs	card	A Policy of War	Steward Fate, Edict	webp2/arcs/images/f01/f01-24.webp
+arcs	card	Ace Pilots	Radical Fate	webp2/arcs/images/ra/ra16.webp
 arcs	card	Admin Union	Base court	webp2/arcs/images/court/bc04.webp
+arcs	card	Admin Union	Founder Fate	webp2/arcs/images/f02/f02-10.webp
+arcs	card	Admin Union	Founder Fate	webp2/arcs/images/f02/f02-11.webp
+arcs	card	Administration 1	Action card	webp2/arcs/images/action/administration-1.webp
+arcs	card	Administration 2	Action card	webp2/arcs/images/action/administration-2.webp
+arcs	card	Administration 3	Action card	webp2/arcs/images/action/administration-3.webp
+arcs	card	Administration 4	Action card	webp2/arcs/images/action/administration-4.webp
+arcs	card	Administration 5	Action card	webp2/arcs/images/action/administration-5.webp
+arcs	card	Administration 6	Action card	webp2/arcs/images/action/administration-6.webp
+arcs	card	Administration 7	Action card	webp2/arcs/images/action/administration-7.webp
 arcs	fate	Admiral	Fate, Act 1	webp2/arcs/images/fate/fate07.webp
 arcs	fate	Advocate	Fate, Act 1	webp2/arcs/images/fate/fate04.webp
+arcs	card	Advocate's Demand	Advocate Fate, Edict	webp2/arcs/images/f04/f04-13.webp
+arcs	card	Against Hegemony	Hegemon Fate	webp2/arcs/images/f10/f10-09.webp
+arcs	card	Against Hegemony	Hegemon Fate	webp2/arcs/images/f10/f10-10.webp
+arcs	card	Aggression 1	Action card	webp2/arcs/images/action/aggression-1.webp
+arcs	card	Aggression 2	Action card	webp2/arcs/images/action/aggression-2.webp
+arcs	card	Aggression 3	Action card	webp2/arcs/images/action/aggression-3.webp
+arcs	card	Aggression 4	Action card	webp2/arcs/images/action/aggression-4.webp
+arcs	card	Aggression 5	Action card	webp2/arcs/images/action/aggression-5.webp
+arcs	card	Aggression 6	Action card	webp2/arcs/images/action/aggression-6.webp
+arcs	card	Aggression 7	Action card	webp2/arcs/images/action/aggression-7.webp
 arcs	leader	Agitator	Leader	webp2/arcs/images/leader/leader15.webp
+arcs	card	An Invitation	Socialite Fate	webp2/arcs/images/so/so06.webp
 arcs	leader	Anarchist	Leader	webp2/arcs/images/leader/leader13.webp
 arcs	lore	Ancient Holdings	Lore	webp2/arcs/images/lore/lore13.webp
+arcs	card	Ancient Prophecy	Artifact	webp2/arcs/images/artifact/artifact10.webp
 arcs	leader	Archivist	Leader	webp2/arcs/images/leader/leader09.webp
+arcs	card	Armistice	Founder Fate	webp2/arcs/images/f02/f02-16.webp
+arcs	card	Armistice	Founder Fate	webp2/arcs/images/f02/f02-17.webp
+arcs	card	Arms Interest	Peacekeeper Fate	webp2/arcs/images/f15/f15-05.webp
+arcs	card	Arms Interest	Peacekeeper Fate	webp2/arcs/images/f15/f15-06.webp
 arcs	card	Arms Union	Base court	webp2/arcs/images/court/bc11.webp
 arcs	card	Arms Union	Campaign court	webp2/arcs/images/court/cc06.webp
+arcs	card	Arms Union	Partisan Fate	webp2/arcs/images/f06/f06-12.webp
+arcs	card	Arms Union	Partisan Fate	webp2/arcs/images/f06/f06-23.webp
+arcs	card	Arsenal Keepers	Peacekeeper Fate	webp2/arcs/images/f15/f15-03.webp
 arcs	card	AutoClerk	Beyond the Reach court	webp2/arcs/images/court/lv05.webp
+arcs	card	Balance the Reach	Judge Fate, Objective	webp2/arcs/images/f24/f24-01b.webp
+arcs	card	Banners of Hegemony	Hegemon Fate, Law	webp2/arcs/images/f10/f10-03.webp
 arcs	fate	Believer	Fate, Act 1	webp2/arcs/images/fate/fate08.webp
+arcs	card	Blazeworld Refugees	Planet Breaker Fate	webp2/arcs/images/f11/f11-06.webp
+arcs	lore	Blight Fury	Lore	webp2/arcs/images/f13/f13-04.webp
+arcs	lore	Blight Hunger	Lore	webp2/arcs/images/f13/f13-13.webp
+arcs	card	Blight Hunters	Blight Speaker Fate	webp2/arcs/images/f13/f13-05.webp
+arcs	card	Blight Looms	Blight Speaker Fate	webp2/arcs/images/f13/f13-11.webp
 arcs	card	Blight Looms	Campaign court	webp2/arcs/images/court/cc15.webp
+arcs	card	Blight Panic	Blight Speaker Fate	webp2/arcs/images/f13/f13-10.webp
+arcs	card	Blight Purge	Blight Speaker Fate	webp2/arcs/images/f13/f13-07.webp
+arcs	card	Blight Purge	Blight Speaker Fate	webp2/arcs/images/f13/f13-08.webp
+arcs	card	Blight Purge	Blight Speaker Fate	webp2/arcs/images/f13/f13-09.webp
+arcs	card	Blight Reapers	Blight Speaker Fate	webp2/arcs/images/f13/f13-06.webp
+arcs	lore	Blight Society	Lore	webp2/arcs/images/f21/f21-02.webp
 arcs	fate	Blight Speaker	Fate, Act 2	webp2/arcs/images/fate/fate13.webp
+arcs	card	Blightkin Ambition	Naturalist Fate, Law	webp2/arcs/images/f21/f21-04.webp
 arcs	card	Bliss Monger	Beyond the Reach court	webp2/arcs/images/court/lv19.webp
+arcs	card	Bloody Reach	Reach Politics	webp2/arcs/images/reach/politics04.webp
+arcs	lore	Book of Liberation	Lore	webp2/arcs/images/f02/f02-04.webp
 arcs	fate	Boss	Fate, Act 2	webp2/arcs/images/fate/fate-bo.webp
 arcs	leader	Brainbox	Leader	webp2/arcs/images/leader/leader21.webp
 arcs	card	Brainwasher	Beyond the Reach court	webp2/arcs/images/court/lv18.webp
+arcs	card	Break the Worlds of the Reach	Planet Breaker Fate, Objective	webp2/arcs/images/f11/f11-12b.webp
+arcs	card	Breaking Gates	Gate Wraith Fate, Ability	webp2/arcs/images/f22/f22-03.webp
+arcs	card	Breaking the Faith	Believer Fate, Law	webp2/arcs/images/f08/f08-31.webp
+arcs	card	Breaking Worlds	Planet Breaker Fate, Ability	webp2/arcs/images/f11/f11-03b.webp
+arcs	card	Building Bunkers	Survivalist Fate, Ability	webp2/arcs/images/f18/f18-03.webp
+arcs	card	Bunkers	Survivalist Fate, Law	webp2/arcs/images/f18/f18-04.webp
+arcs	card	Call for Armistice	Founder Fate, Edict	webp2/arcs/images/f02/f02-15.webp
+arcs	card	Call the Congress	Radical Fate, Edict	webp2/arcs/images/ra/ra19.webp
 arcs	card	Call to Action	Base court	webp2/arcs/images/court/bc31.webp
+arcs	card	Call to Action	Pirate Fate	webp2/arcs/images/f12/f12-06.webp
+arcs	card	Call to Pilgrimage	Pathfinder Fate	webp2/arcs/images/f09/f09-05.webp
+arcs	card	Captive Release	Survivalist Fate, Edict	webp2/arcs/images/f18/f18-05.webp
 arcs	fate	Caretaker	Fate, Act 1	webp2/arcs/images/fate/fate05.webp
 arcs	lore	Catapult Overdrive	Lore	webp2/arcs/images/lore/lore30.webp
+arcs	lore	Catapult Overdrive	Lore	webp2/arcs/images/f22/f22-02.webp
+arcs	card	Ceasefires	Peacekeeper Fate, Law	webp2/arcs/images/f15/f15-08.webp
+arcs	card	Chaotic Reach	Reach Politics	webp2/arcs/images/reach/politics01.webp
+arcs	card	Claim the Limelight	Socialite Fate, Objective	webp2/arcs/images/so/so01b.webp
+arcs	lore	Claims of Nobility	Lore	webp2/arcs/images/f16/f16-02.webp
+arcs	card	Clashes	Boss Fate, Law	webp2/arcs/images/bo/bo03.webp
+arcs	card	Close Deals with Rivals	Magnate Fate, Objective	webp2/arcs/images/f03/f03-01b.webp
+arcs	card	Closed & Open Economy	Magnate Fate, Law	webp2/arcs/images/f03/f03-27.webp
+arcs	card	Closed Economy	Magnate Fate, Law	webp2/arcs/images/f03/f03-26a.webp
 arcs	lore	Cloud Cities	Lore	webp2/arcs/images/lore/lore09.webp
+arcs	card	Collapse the Gates of the Reach	Gate Wraith Fate, Objective	webp2/arcs/images/f22/f22-01b.webp
+arcs	card	Collect the Galaxy's Knowledge	Caretaker Fate, Objective	webp2/arcs/images/f05/f05-12b.webp
+arcs	card	Command Chaos	Admiral Fate	webp2/arcs/images/f07/f07-13.webp
+arcs	card	Commit to Pacifism	Pacifist Fate, Objective	webp2/arcs/images/f14/f14-01b.webp
+arcs	card	Commonwealth Ambition	Founder Fate, Law	webp2/arcs/images/f02/f02-14.webp
+arcs	card	Commonwealth Membership	Founder Fate, Law	webp2/arcs/images/f02/f02-22.webp
+arcs	lore	Comms Jamming	Lore	webp2/arcs/images/sp/sp02.webp
+arcs	card	Connect with the Guilds	Advocate Fate, Objective	webp2/arcs/images/f04/f04-12b.webp
+arcs	card	Conniving Reach	Reach Politics	webp2/arcs/images/reach/politics06.webp
+arcs	card	Consolidate Guild Supremacy	Advocate Fate, Objective	webp2/arcs/images/f04/f04-23b.webp
+arcs	card	Consolidate Imperial Power	Steward Fate, Objective	webp2/arcs/images/fate-updated/f01-01b.webp
+arcs	card	Conspiracies	Conspirator Fate, Ability	webp2/arcs/images/f23/f23-03.webp
 arcs	fate	Conspirator	Fate, Act 3	webp2/arcs/images/fate/fate23.webp
+arcs	card	Construction 1	Action card	webp2/arcs/images/action/construction-1.webp
+arcs	card	Construction 2	Action card	webp2/arcs/images/action/construction-2.webp
+arcs	card	Construction 3	Action card	webp2/arcs/images/action/construction-3.webp
+arcs	card	Construction 4	Action card	webp2/arcs/images/action/construction-4.webp
+arcs	card	Construction 5	Action card	webp2/arcs/images/action/construction-5.webp
+arcs	card	Construction 6	Action card	webp2/arcs/images/action/construction-6.webp
+arcs	card	Construction 7	Action card	webp2/arcs/images/action/construction-7.webp
 arcs	card	Construction Union	Base court	webp2/arcs/images/court/bc05.webp
 arcs	card	Construction Union	Campaign court	webp2/arcs/images/court/cc02.webp
+arcs	card	Construction Union	Founder Fate	webp2/arcs/images/f02/f02-08.webp
+arcs	card	Construction Union	Founder Fate	webp2/arcs/images/f02/f02-09.webp
+arcs	card	Consume Dangerous Lore	Caretaker Fate, Objective	webp2/arcs/images/f05/f05-20b.webp
+arcs	card	Contact an Ancient Intelligence	Blight Speaker Fate, Objective	webp2/arcs/images/f13/f13-01b.webp
+arcs	card	Control the Fiefs' Seats	Warden Fate, Objective	webp2/arcs/images/f16/f16-01b.webp
+arcs	card	Control the Proceedings	Conspirator Fate, Objective	webp2/arcs/images/f23/f23-01b.webp
+arcs	card	Cordial Reach	Reach Politics	webp2/arcs/images/reach/politics03.webp
+arcs	card	Core Conflict (3 players)	Setup card	webp2/arcs/images/setup/setup-3p-04.webp
+arcs	card	Corner the Market	Magnate Fate, Objective	webp2/arcs/images/fate-updated/f03-12b.webp
+arcs	card	Corrupt Reach	Reach Politics	webp2/arcs/images/reach/politics02.webp
 arcs	leader	Corsair	Leader	webp2/arcs/images/leader/leader11.webp
+arcs	card	Council Inquisitor	Councilor Fate	webp2/arcs/images/co/co03.webp
+arcs	card	Council Insiders	Steward Fate	webp2/arcs/images/f01/f01-16.webp
 arcs	card	Council Intrigue	Campaign court	webp2/arcs/images/court/cc12.webp
+arcs	card	Council Intrigue	Steward Fate	webp2/arcs/images/f01/f01-05.webp
+arcs	lore	Council Privilege	Lore	webp2/arcs/images/co/co09.webp
+arcs	lore	Council Seat	Lore	webp2/arcs/images/co/co02a.webp
+arcs	card	Council Sympathizer	Radical Fate	webp2/arcs/images/ra/ra12.webp
 arcs	fate	Councilor	Fate, Act 1	webp2/arcs/images/fate/fate-co.webp
+arcs	card	Court Enforcers	Admiral Fate	webp2/arcs/images/f07/f07-08.webp
+arcs	card	Court Enforcers	Admiral Fate	webp2/arcs/images/f07/f07-09.webp
 arcs	card	Court Enforcers	Base court	webp2/arcs/images/court/bc14.webp
 arcs	card	Court Sergeant	Beyond the Reach court	webp2/arcs/images/court/lv12.webp
+arcs	card	Create a Spy Network	Spymaster Fate, Objective	webp2/arcs/images/sp/sp01b.webp
+arcs	card	Crush a Planet	Planet Breaker Fate, Objective	webp2/arcs/images/f11/f11-01b.webp
+arcs	card	Crystal Egg	Artifact	webp2/arcs/images/artifact/artifact05.webp
+arcs	card	Dance Caller	Socialite Fate	webp2/arcs/images/so/so02.webp
+arcs	lore	Dance Partners	Lore	webp2/arcs/images/so/so12.webp
 arcs	card	Data Eater	Beyond the Reach court	webp2/arcs/images/court/lv14.webp
+arcs	card	Data Eater	Boss Fate	webp2/arcs/images/bo/bo08.webp
+arcs	card	Deadworld Refugees	Planet Breaker Fate	webp2/arcs/images/f11/f11-07.webp
+arcs	card	Dealmakers	Steward Fate	webp2/arcs/images/f01/f01-03.webp
 arcs	leader	Demagogue	Leader	webp2/arcs/images/leader/leader08.webp
+arcs	card	Demonstrate Machine Supremacy	Machine Fate, Objective	webp2/arcs/images/ma/ma01b.webp
+arcs	card	Demonstrate Nonviolence	Pacifist Fate, Objective	webp2/arcs/images/f14/f14-08b.webp
+arcs	card	Destabilize the Court	Boss Fate, Objective	webp2/arcs/images/bo/bo01b.webp
+arcs	card	Develop the Ideals of your Faith	Believer Fate, Objective	webp2/arcs/images/f08/f08-20b.webp
+arcs	card	Diplomatic Fiasco	Advocate Fate	webp2/arcs/images/f04/f04-10.webp
 arcs	card	Diplomatic Fiasco	Campaign court	webp2/arcs/images/court/cc13.webp
+arcs	card	Distribute Power Fairly	Founder Fate, Objective	webp2/arcs/images/f02/f02-12b.webp
+arcs	card	Doctrinal Faith	Believer Fate, Law	webp2/arcs/images/f08/f08-23.webp
+arcs	card	Doctrine (Zeal / Wisdom)	Fated Leaders	webp2/arcs/images/fated/fl08.webp
+arcs	card	Dominant Faith	Believer Fate, Law	webp2/arcs/images/f08/f08-30.webp
+arcs	card	Dominate the Reach through Blood and Fear	Boss Fate, Objective	webp2/arcs/images/bo/bo09b.webp
 arcs	card	Dust Dealer	Beyond the Reach court	webp2/arcs/images/court/lv08.webp
+arcs	card	EdenguardAmbition	Guardian Fate, Law	webp2/arcs/images/f20/f20-04.webp
 arcs	leader	Edenlord	Leader	webp2/arcs/images/leader/leader25.webp
 arcs	leader	Elder	Leader	webp2/arcs/images/leader/leader01.webp
 arcs	card	Elder Broker	Base court	webp2/arcs/images/court/bc23.webp
 arcs	card	Elder Broker	Campaign court	webp2/arcs/images/court/cc10.webp
+arcs	card	Elder Broker	Magnate Fate	webp2/arcs/images/f03/f03-04.webp
 arcs	card	Elite Pilots	Beyond the Reach court	webp2/arcs/images/court/lv10.webp
 arcs	lore	Empath's Bond	Lore	webp2/arcs/images/lore/lore20.webp
 arcs	lore	Empath's Vision	Lore	webp2/arcs/images/lore/lore19.webp
+arcs	card	Empathy for All	Pacifist Fate, Law	webp2/arcs/images/f14/f14-09.webp
+arcs	card	Emperor's Crown	Artifact	webp2/arcs/images/artifact/artifact07.webp
+arcs	card	Emperor's Writ	Artifact	webp2/arcs/images/artifact/artifact08.webp
+arcs	card	Empire Balks at Peace	Peacekeeper Fate, Edict	webp2/arcs/images/f15/f15-09.webp
+arcs	card	Empire Falls	Steward Fate	webp2/arcs/images/f01/f01-09.webp
+arcs	card	Empires (5 players)	Setup card	webp2/arcs/images/setup/setup-5p-05.webp
+arcs	card	Ensure Freestate Hegemony	Radical Fate, Objective	webp2/arcs/images/ra/ra18b.webp
+arcs	card	Entrench the Empire in the Reach	Steward Fate, Objective	webp2/arcs/images/f01/f01-22b.webp
+arcs	card	Escape the Reach, Content with Your Riches	Magnate Fate, Objective	webp2/arcs/images/f03/f03-25b.webp
+arcs	card	Event	Action card	webp2/arcs/images/action/event.webp
+arcs	card	Evergreen Vaults	Fated Leaders	webp2/arcs/images/fated/fl14.webp
+arcs	card	Expand the Empire	Steward Fate, Objective	webp2/arcs/images/f01/f01-12b.webp
+arcs	card	Expand the Navy's Holdings	Admiral Fate, Objective	webp2/arcs/images/f07/f07-12b.webp
+arcs	card	Extension (5 players)	Setup card	webp2/arcs/images/setup/setup-5p-04.webp
+arcs	card	Extortion	Magnate Fate	webp2/arcs/images/f03/f03-23.webp
+arcs	card	Extortion	Magnate Fate	webp2/arcs/images/f03/f03-24.webp
+arcs	card	Extortion	Magnate Fate	webp2/arcs/images/f03/f03-25.webp
+arcs	card	Faithful Cards	Believer Fate, Law	webp2/arcs/images/f08/f08-13.webp
+arcs	card	Faithful Disciples	Believer Fate	webp2/arcs/images/f08/f08-02.webp
+arcs	card	Faithful Zeal / Faithful Wisdom 1	Fated Leaders	webp2/arcs/images/fated/fl01.webp
+arcs	card	Faithful Zeal / Faithful Wisdom 2	Fated Leaders	webp2/arcs/images/fated/fl02.webp
+arcs	card	Faithful Zeal / Faithful Wisdom 3	Fated Leaders	webp2/arcs/images/fated/fl03.webp
+arcs	card	Faithful Zeal / Faithful Wisdom 4	Fated Leaders	webp2/arcs/images/fated/fl04.webp
+arcs	card	Faithful Zeal / Faithful Wisdom 5	Fated Leaders	webp2/arcs/images/fated/fl05.webp
+arcs	card	Faithful Zeal / Faithful Wisdom 6	Fated Leaders	webp2/arcs/images/fated/fl06.webp
 arcs	card	Farseers	Base court	webp2/arcs/images/court/bc17.webp
+arcs	card	Farseers	Conspirator Fate	webp2/arcs/images/f23/f23-02.webp
+arcs	card	Feast Day	Warden Fate	webp2/arcs/images/f16/f16-13.webp
+arcs	card	Feast Day	Warden Fate	webp2/arcs/images/f16/f16-14.webp
 arcs	leader	Feastbringer	Leader	webp2/arcs/images/leader/leader07.webp
+arcs	card	Feudal Courts	Warden Fate, Law	webp2/arcs/images/f16/f16-18.webp
+arcs	card	Feudal Law	Warden Fate, Law	webp2/arcs/images/f16/f16-10.webp
+arcs	card	Find Golems	Caretaker Fate, Objective	webp2/arcs/images/f05/f05-01b.webp
+arcs	card	Find the Portal	Pathfinder Fate, Objective	webp2/arcs/images/f09/f09-01b.webp
+arcs	card	Finder	Spymaster Fate	webp2/arcs/images/sp/sp08.webp
 arcs	leader	Firebrand	Leader	webp2/arcs/images/leader/leader24.webp
 arcs	card	Fixer Crew	Beyond the Reach court	webp2/arcs/images/court/lv04.webp
+arcs	card	Flagship Upgrades	Campaign, Law	webp2/arcs/images/empire/aid10a.webp
+arcs	card	Flagship Upgrades	Campaign, Law	webp2/arcs/images/empire/aid10b.webp
+arcs	card	Foiling Conspiracies	Conspirator Fate, Law	webp2/arcs/images/f23/f23-05.webp
 arcs	lore	Force Beams	Lore	webp2/arcs/images/lore/lore16.webp
+arcs	card	Forgeworld Refugees	Planet Breaker Fate	webp2/arcs/images/f11/f11-05.webp
+arcs	card	Form a Dominant Power Bloc	Partisan Fate, Objective	webp2/arcs/images/f06/f06-24b.webp
+arcs	card	Form One Body, One Mind	Hegemon Fate, Objective	webp2/arcs/images/f10/f10-11b.webp
+arcs	card	Form the Militant Vanguard	Radical Fate, Objective	webp2/arcs/images/ra/ra01b.webp
 arcs	fate	Founder	Fate, Act 1	webp2/arcs/images/fate/fate02.webp
+arcs	card	Founder of the Commonwealth	Founder Fate, Ability	webp2/arcs/images/f02/f02-13.webp
+arcs	card	Free Cadres	Radical Fate, Law	webp2/arcs/images/ra/ra02.webp
+arcs	card	Free States Revolt	Radical Fate	webp2/arcs/images/ra/ra05.webp
+arcs	card	Freedom Fighters	Founder Fate	webp2/arcs/images/f02/f02-27.webp
+arcs	card	Freedom Fighters	Radical Fate	webp2/arcs/images/ra/ra03.webp
+arcs	card	Freestate Ambitions	Radical Fate, Law	webp2/arcs/images/ra/ra22.webp
+arcs	card	Freestate Congress	Radical Fate	webp2/arcs/images/ra/ra20.webp
+arcs	card	Frontiers (2 players)	Setup card	webp2/arcs/images/setup/setup-2p-01.webp
+arcs	card	Frontiers (3 players)	Setup card	webp2/arcs/images/setup/setup-3p-02.webp
+arcs	card	Frontiers (4 players)	Setup card	webp2/arcs/images/setup/setup-4p-03.webp
+arcs	card	Frontiers (5 players)	Setup card	webp2/arcs/images/setup/setup-5p-03.webp
 arcs	card	Fuel Cartel	Base court	webp2/arcs/images/court/bc06.webp
+arcs	card	Fuel Cartel	Magnate Fate	webp2/arcs/images/f03/f03-08.webp
 arcs	leader	Fuel Drinker	Leader	webp2/arcs/images/leader/leader03.webp
+arcs	card	Fuel Guildmasters	Advocate Fate	webp2/arcs/images/f04/f04-18.webp
+arcs	card	Fuel Liaisons	Advocate Fate	webp2/arcs/images/f04/f04-06.webp
+arcs	card	Fuel Seizing	Fated Leaders	webp2/arcs/images/fated/fl10.webp
 arcs	card	Fuel Smuggler	Beyond the Reach court	webp2/arcs/images/court/lv06.webp
+arcs	card	Fuel Smuggler	Radical Fate	webp2/arcs/images/ra/ra10.webp
 arcs	card	Fuel Speculator	Beyond the Reach court	webp2/arcs/images/court/lv07.webp
+arcs	card	Gain Monopolies	Magnate Fate, Edict	webp2/arcs/images/f03/f03-18.webp
 arcs	card	Galactic Bards	Base court	webp2/arcs/images/court/bc25.webp
+arcs	card	Galactic Bards	Partisan Fate	webp2/arcs/images/f06/f06-10.webp
+arcs	card	Galactic Bards	Steward Fate	webp2/arcs/images/f01/f01-17.webp
 arcs	lore	Galactic Rifles	Lore	webp2/arcs/images/lore/lore02.webp
 arcs	lore	Gate Ports	Lore	webp2/arcs/images/lore/lore08.webp
 arcs	lore	Gate Stations	Lore	webp2/arcs/images/lore/lore11.webp
 arcs	fate	Gate Wraith	Fate, Act 3	webp2/arcs/images/fate/fate22.webp
 arcs	card	Gatekeepers	Base court	webp2/arcs/images/court/bc08.webp
 arcs	card	Gatekeepers	Campaign court	webp2/arcs/images/court/cc03.webp
+arcs	card	Give Back to the Land	Guardian Fate, Objective	webp2/arcs/images/f20/f20-01b.webp
+arcs	card	Glass Diadem	Artifact	webp2/arcs/images/artifact/artifact11.webp
+arcs	card	Golem Actions	Caretaker Fate, Law	webp2/arcs/images/f05/f05-06.webp
+arcs	lore	Golem Beacons	Lore	webp2/arcs/images/f05/f05-02.webp
+arcs	lore	Golem Hearth	Lore	webp2/arcs/images/f05/f05-03.webp
+arcs	card	Golems	Caretaker Fate, Law	webp2/arcs/images/f05/f05-05.webp
+arcs	card	Golems Sate Their Appetite	Caretaker Fate, Edict	webp2/arcs/images/f05/f05-21.webp
+arcs	card	Gorge the Blight with Bodies	Blight Speaker Fate, Objective	webp2/arcs/images/f13/f13-12b.webp
+arcs	lore	Green Vault	Lore	webp2/arcs/images/f20/f20-02.webp
+arcs	card	Grow Your Hoard	Pirate Fate, Objective	webp2/arcs/images/f12/f12-01b.webp
+arcs	card	Growing Discontent	Radical Fate, Law	webp2/arcs/images/ra/ra13.webp
 arcs	fate	Guardian	Fate, Act 3	webp2/arcs/images/fate/fate20.webp
+arcs	card	Guide the Flock	Believer Fate, Objective	webp2/arcs/images/f08/f08-29b.webp
+arcs	card	Guide the Imperial Policy	Councilor Fate, Objective	webp2/arcs/images/co/co07b.webp
+arcs	card	Guild Fair	Advocate Fate	webp2/arcs/images/f04/f04-16.webp
+arcs	card	Guild Investigators	Advocate Fate	webp2/arcs/images/f04/f04-02.webp
 arcs	lore	Guild Loyalty	Lore	webp2/arcs/images/lore/lore29.webp
+arcs	lore	Guild Loyalty	Lore	webp2/arcs/images/f04/f04-24.webp
+arcs	card	Guild Negotiations	Advocate Fate, Law	webp2/arcs/images/f04/f04-14.webp
+arcs	card	Guild Overseers	Advocate Fate	webp2/arcs/images/f04/f04-03.webp
+arcs	card	Guild Revanchism	Radical Fate, Law	webp2/arcs/images/ra/ra14.webp
+arcs	card	Guild Struggle	Advocate Fate	webp2/arcs/images/f04/f04-11.webp
 arcs	card	Guild Struggle	Base court	webp2/arcs/images/court/bc30.webp
+arcs	card	Guild Supremacy	Advocate Fate, Law	webp2/arcs/images/f04/f04-25.webp
+arcs	card	Guilds Decry Terror	Partisan Fate, Edict	webp2/arcs/images/f06/f06-19.webp
+arcs	card	Guilds Withdraw	Advocate Fate	webp2/arcs/images/f04/f04-22.webp
+arcs	card	Hammer Fragments	Planet Breaker Fate, Ability	webp2/arcs/images/f11/f11-03a.webp
+arcs	card	Happy Hosts	Hegemon Fate	webp2/arcs/images/fate-updated/f10-12.webp
+arcs	card	Heartworld Refugees	Planet Breaker Fate	webp2/arcs/images/f11/f11-09.webp
 arcs	fate	Hegemon	Fate, Act 2	webp2/arcs/images/fate/fate10.webp
+arcs	card	Hegemon's Scepter	Artifact	webp2/arcs/images/artifact/artifact02.webp
 arcs	fate	Herald	Fate, Act 3	webp2/arcs/images/fate/fate-he.webp
+arcs	card	Herald the Victor	Herald Fate, Objective	webp2/arcs/images/he/he01b.webp
+arcs	card	Herald's Trumpet	Artifact	webp2/arcs/images/artifact/artifact09.webp
 arcs	lore	Hidden Harbors	Lore	webp2/arcs/images/lore/lore05.webp
+arcs	lore	High Council Seat	Lore	webp2/arcs/images/co/co08a.webp
 arcs	card	Highborn	Beyond the Reach court	webp2/arcs/images/court/lv24.webp
+arcs	card	Highborn	Socialite Fate	webp2/arcs/images/so/so08.webp
+arcs	card	Homelands (2 players)	Setup card	webp2/arcs/images/setup/setup-2p-03.webp
+arcs	card	Homelands (3 players)	Setup card	webp2/arcs/images/setup/setup-3p-03.webp
+arcs	card	Honor Guard	Admiral Fate	webp2/arcs/images/f07/f07-05.webp
+arcs	card	Hunter Squads	Steward Fate	webp2/arcs/images/f01/f01-07.webp
 arcs	leader	Imperator	Leader	webp2/arcs/images/leader/leader17.webp
+arcs	lore	Imperial Authority	Lore	webp2/arcs/images/f01/f01-02.webp
+arcs	card	Imperial Celebration	Councilor Fate, Law	webp2/arcs/images/co/co13.webp
+arcs	card	Imperial Control & Command	Campaign, Law	webp2/arcs/images/empire/aid14.webp
+arcs	card	Imperial Council	Campaign, the Empire	webp2/arcs/images/empire/uaid01a.webp
+arcs	card	Imperial Council Decided	Campaign, the Empire	webp2/arcs/images/empire/uaid01b.webp
+arcs	card	Imperial Defectors	Admiral Fate	webp2/arcs/images/f07/f07-10.webp
+arcs	card	Imperial Defectors	Admiral Fate	webp2/arcs/images/f07/f07-11.webp
+arcs	card	Imperial Defectors	Admiral Fate	webp2/arcs/images/f07/f07-15.webp
+arcs	card	Imperial Defectors	Admiral Fate	webp2/arcs/images/f07/f07-16.webp
+arcs	card	Imperial Defectors	Steward Fate	webp2/arcs/images/f01/f01-18.webp
+arcs	card	Imperial Defectors	Steward Fate	webp2/arcs/images/f01/f01-19.webp
+arcs	card	Imperial Movement	Campaign, Law	webp2/arcs/images/empire/aid15.webp
+arcs	card	Imperial Officers	Admiral Fate	webp2/arcs/images/f07/f07-02.webp
+arcs	card	Imperial Protection	Councilor Fate, Law	webp2/arcs/images/co/co11.webp
+arcs	card	Imperial Protectors	Steward Fate, Law	webp2/arcs/images/f01/f01-08.webp
+arcs	card	Imperial Quorum	Steward Fate, Edict	webp2/arcs/images/fate-updated/f01-13.webp
+arcs	card	Imperial Sponsor	Steward Fate, Edict	webp2/arcs/images/f01/f01-23.webp
+arcs	card	Imperial Surveillance	Councilor Fate, Law	webp2/arcs/images/co/co12.webp
+arcs	card	Imperial Truce	Campaign, Law	webp2/arcs/images/empire/aid16.webp
+arcs	card	Info Dealer	Spymaster Fate	webp2/arcs/images/sp/sp11.webp
+arcs	card	Informants	Partisan Fate	webp2/arcs/images/f06/f06-02.webp
+arcs	card	Inspire Confidence	Founder Fate, Objective	webp2/arcs/images/f02/f02-01b.webp
+arcs	card	Institute Policy Regime	Councilor Fate, Edict	webp2/arcs/images/co/co10.webp
+arcs	lore	Ire of the Keepers	Lore	webp2/arcs/images/f19/f19-02.webp
+arcs	lore	Ire of the Tycoons	Lore	webp2/arcs/images/f20/f20-03.webp
+arcs	card	Itinerant Empaths	Pacifist Fate	webp2/arcs/images/f14/f14-06.webp
+arcs	card	Itinerant Empaths	Pacifist Fate	webp2/arcs/images/f14/f14-07.webp
+arcs	card	Jade Box	Artifact	webp2/arcs/images/artifact/artifact01.webp
 arcs	fate	Judge	Fate, Act 3	webp2/arcs/images/fate/fate24.webp
+arcs	card	Judge Sets Agenda	Judge Fate, Edict	webp2/arcs/images/f24/f24-05.webp
+arcs	card	Judge's Chosen	Judge Fate, Ability	webp2/arcs/images/fate-updated/f24-04.webp
+arcs	card	Keep the Monopoly on Force	Admiral Fate, Objective	webp2/arcs/images/f07/f07-19b.webp
+arcs	card	Keep the People Safe	Survivalist Fate, Objective	webp2/arcs/images/f18/f18-01b.webp
 arcs	lore	Keeper's Solidarity	Lore	webp2/arcs/images/lore/lore22.webp
 arcs	lore	Keeper's Trust	Lore	webp2/arcs/images/lore/lore21.webp
 arcs	card	Keepers' Jubilee	Beyond the Reach court	webp2/arcs/images/court/lv31.webp
+arcs	card	Know Every Secret	Spymaster Fate, Objective	webp2/arcs/images/sp/sp09b.webp
+arcs	card	Knowledge Set Free	Caretaker Fate, Law	webp2/arcs/images/f05/f05-14.webp
 arcs	card	Labor Boss	Beyond the Reach court	webp2/arcs/images/court/lv03.webp
+arcs	card	Last Testament	Artifact	webp2/arcs/images/fated/fl07.webp
 arcs	card	Lattice Spies	Base court	webp2/arcs/images/court/bc16.webp
 arcs	card	Lattice Spies	Campaign court	webp2/arcs/images/court/cc07.webp
+arcs	card	Laugh at Your Rivals' Folly	Pirate Fate, Objective	webp2/arcs/images/fate-updated/f12-08b.webp
+arcs	card	Lesser Regent	Steward Fate	webp2/arcs/images/f01/f01-10.webp
+arcs	card	Lesser Regent	Steward Fate	webp2/arcs/images/f01/f01-11.webp
+arcs	card	Lesser Regent	Steward Fate	webp2/arcs/images/f01/f01-20.webp
+arcs	card	Lesser Regent	Steward Fate	webp2/arcs/images/f01/f01-21.webp
 arcs	leader	Lightbringer	Leader	webp2/arcs/images/leader/leader23.webp
+arcs	card	Live in the Garden	Naturalist Fate, Objective	webp2/arcs/images/f21/f21-01b.webp
 arcs	lore	Living Structures	Lore	webp2/arcs/images/lore/lore10.webp
 arcs	card	Logistics Chief	Beyond the Reach court	webp2/arcs/images/court/lv09.webp
+arcs	card	Lords Gain Power	Warden Fate, Edict	webp2/arcs/images/f16/f16-19.webp
+arcs	card	Lost Vaults	Reach Feature	webp2/arcs/images/reach/feature02.webp
+arcs	card	Lostworld Refugees	Planet Breaker Fate	webp2/arcs/images/f11/f11-08.webp
 arcs	card	Loyal Empaths	Base court	webp2/arcs/images/court/bc19.webp
+arcs	card	Loyal Empaths	Partisan Fate	webp2/arcs/images/f06/f06-08.webp
 arcs	card	Loyal Engineers	Base court	webp2/arcs/images/court/bc01.webp
+arcs	card	Loyal Engineers	Partisan Fate	webp2/arcs/images/f06/f06-05.webp
 arcs	card	Loyal Keepers	Base court	webp2/arcs/images/court/bc21.webp
+arcs	card	Loyal Keepers	Partisan Fate	webp2/arcs/images/f06/f06-09.webp
 arcs	card	Loyal Marines	Base court	webp2/arcs/images/court/bc15.webp
+arcs	card	Loyal Marines	Partisan Fate	webp2/arcs/images/f06/f06-07.webp
 arcs	card	Loyal Pilots	Base court	webp2/arcs/images/court/bc07.webp
+arcs	card	Loyal Pilots	Partisan Fate	webp2/arcs/images/f06/f06-06.webp
 arcs	fate	Machine	Fate, Act 3	webp2/arcs/images/fate/fate-ma.webp
+arcs	card	Machine Age	Machine Fate, Ability	webp2/arcs/images/ma/ma03.webp
+arcs	card	Machine Laws	Machine Fate, Ability	webp2/arcs/images/ma/ma02.webp
 arcs	fate	Magnate	Fate, Act 1	webp2/arcs/images/fate/fate03.webp
+arcs	card	Mandate (Blue)	Action card, five players	webp2/arcs/images/action/mandate-b.webp
+arcs	card	Mandate (Pink)	Action card, five players	webp2/arcs/images/action/mandate-p.webp
+arcs	card	Mandate (Red)	Action card, five players	webp2/arcs/images/action/mandate-r.webp
+arcs	card	Mandate (White)	Action card, five players	webp2/arcs/images/action/mandate-w.webp
+arcs	card	Mandate (Yellow)	Action card, five players	webp2/arcs/images/action/mandate-y.webp
+arcs	card	Martial Law	Admiral Fate, Law	webp2/arcs/images/f07/f07-20.webp
+arcs	card	Mass Call for Armistice	Founder Fate, Edict	webp2/arcs/images/f02/f02-26.webp
+arcs	card	Mass Uprising	Admiral Fate	webp2/arcs/images/f07/f07-17.webp
+arcs	card	Mass Uprising	Admiral Fate	webp2/arcs/images/f07/f07-18.webp
 arcs	card	Mass Uprising	Base court	webp2/arcs/images/court/bc26.webp
 arcs	card	Material Cartel	Base court	webp2/arcs/images/court/bc03.webp
+arcs	card	Material Cartel	Magnate Fate	webp2/arcs/images/f03/f03-07.webp
+arcs	card	Material Guildmasters	Advocate Fate	webp2/arcs/images/f04/f04-17.webp
+arcs	card	Material Liaisons	Advocate Fate	webp2/arcs/images/f04/f04-05.webp
+arcs	card	Material Seizing	Fated Leaders	webp2/arcs/images/fated/fl09.webp
 arcs	card	Material Smuggler	Beyond the Reach court	webp2/arcs/images/court/lv01.webp
+arcs	card	Material Smuggler	Radical Fate	webp2/arcs/images/ra/ra09.webp
 arcs	card	Material Speculator	Beyond the Reach court	webp2/arcs/images/court/lv02.webp
 arcs	card	Mercenary Outfit	Beyond the Reach court	webp2/arcs/images/court/lv13.webp
+arcs	card	Mercenary Outfit	Boss Fate	webp2/arcs/images/bo/bo07.webp
+arcs	card	Merchant League	Magnate Fate	webp2/arcs/images/f03/f03-02.webp
+arcs	card	Mind Managers	Hegemon Fate	webp2/arcs/images/f10/f10-06.webp
 arcs	card	Mining Interest	Base court	webp2/arcs/images/court/bc02.webp
 arcs	card	Mining Interest	Campaign court	webp2/arcs/images/court/cc01.webp
 arcs	lore	Mirror Plating	Lore	webp2/arcs/images/lore/lore04.webp
+arcs	card	Mix Up (3 players)	Setup card	webp2/arcs/images/setup/setup-3p-01.webp
+arcs	card	Mix Up 1 (2 players)	Setup card	webp2/arcs/images/setup/setup-2p-02.webp
+arcs	card	Mix Up 1 (4 players)	Setup card	webp2/arcs/images/setup/setup-4p-01.webp
+arcs	card	Mix Up 1 (5 players)	Setup card	webp2/arcs/images/setup/setup-5p-01.webp
+arcs	card	Mix Up 2 (2 players)	Setup card	webp2/arcs/images/setup/setup-2p-04.webp
+arcs	card	Mix Up 2 (4 players)	Setup card	webp2/arcs/images/setup/setup-4p-02.webp
+arcs	card	Mix Up 2 (5 players)	Setup card	webp2/arcs/images/setup/setup-5p-02.webp
+arcs	card	Mix Up 3 (4 players)	Setup card	webp2/arcs/images/setup/setup-4p-04.webp
+arcs	card	Mob Captain	Boss Fate	webp2/arcs/images/bo/bo02.webp
+arcs	card	Mobilization 1	Action card	webp2/arcs/images/action/mobilization-1.webp
+arcs	card	Mobilization 2	Action card	webp2/arcs/images/action/mobilization-2.webp
+arcs	card	Mobilization 3	Action card	webp2/arcs/images/action/mobilization-3.webp
+arcs	card	Mobilization 4	Action card	webp2/arcs/images/action/mobilization-4.webp
+arcs	card	Mobilization 5	Action card	webp2/arcs/images/action/mobilization-5.webp
+arcs	card	Mobilization 6	Action card	webp2/arcs/images/action/mobilization-6.webp
+arcs	card	Mobilization 7	Action card	webp2/arcs/images/action/mobilization-7.webp
+arcs	card	Monopoly Consent	Magnate Fate, Law	webp2/arcs/images/fate-updated/f03-19.webp
 arcs	leader	Mystic	Leader	webp2/arcs/images/leader/leader02.webp
 arcs	fate	Naturalist	Fate, Act 3	webp2/arcs/images/fate/fate21.webp
+arcs	card	Navy Reprisal	Steward Fate	webp2/arcs/images/f01/f01-15.webp
+arcs	card	Nectar Dealer	Socialite Fate	webp2/arcs/images/so/so07.webp
 arcs	leader	Noble	Leader	webp2/arcs/images/leader/leader12.webp
+arcs	lore	Oath of Peace	Lore	webp2/arcs/images/f15/f15-02.webp
+arcs	card	Open Economy	Magnate Fate, Law	webp2/arcs/images/f03/f03-26b.webp
 arcs	leader	Oracle	Leader	webp2/arcs/images/leader/leader20.webp
 arcs	card	Outrage Spreads	Base court	webp2/arcs/images/court/bc28.webp
+arcs	card	Outrage Spreads	Partisan Fate	webp2/arcs/images/f06/f06-13.webp
+arcs	card	Outrage Spreads	Partisan Fate	webp2/arcs/images/f06/f06-14.webp
 arcs	fate	Overlord	Fate, Act 3	webp2/arcs/images/fate/fate17.webp
 arcs	leader	Overseer	Leader	webp2/arcs/images/leader/leader10.webp
 arcs	fate	Pacifist	Fate, Act 2	webp2/arcs/images/fate/fate14.webp
+arcs	card	Parade Fleets	Founder Fate	webp2/arcs/images/f02/f02-02.webp
 arcs	card	Parade-Masters	Beyond the Reach court	webp2/arcs/images/court/lv22.webp
 arcs	fate	Partisan	Fate, Act 1	webp2/arcs/images/fate/fate06.webp
+arcs	card	Partisan Seizing	Partisan Fate, Ability	webp2/arcs/images/f06/f06-03.webp
+arcs	card	Partisan Seizing	Partisan Fate, Law	webp2/arcs/images/f06/f06-16.webp
+arcs	card	Passage Storms	Gate Wraith Fate	webp2/arcs/images/f22/f22-06.webp
+arcs	card	Passages & The Twisted Passage	Gate Wraith Fate, Law	webp2/arcs/images/f22/f22-05.webp
 arcs	fate	Pathfinder	Fate, Act 2	webp2/arcs/images/fate/fate09.webp
+arcs	card	Peace Accords	Peacekeeper Fate, Law	webp2/arcs/images/f15/f15-11.webp
+arcs	card	Peace Dividends	Peacekeeper Fate, Edict	webp2/arcs/images/fate-updated/f15-10.webp
 arcs	card	Peace Talks	Beyond the Reach court	webp2/arcs/images/court/lv27.webp
 arcs	fate	Peacekeeper	Fate, Act 2	webp2/arcs/images/fate/fate15.webp
+arcs	lore	People's Hero	Lore	webp2/arcs/images/f06/f06-17.webp
+arcs	card	Pilgrims	Pathfinder Fate, Ability	webp2/arcs/images/f09/f09-08.webp
 arcs	card	Pillager Gang	Beyond the Reach court	webp2/arcs/images/court/lv15.webp
 arcs	fate	Pirate	Fate, Act 2	webp2/arcs/images/fate/fate12.webp
+arcs	card	Pirate Fleet	Pirate Fate	webp2/arcs/images/f12/f12-03.webp
+arcs	lore	Pirate Hoard	Lore	webp2/arcs/images/f12/f12-02.webp
+arcs	card	Pirate Smugglers	Pirate Fate	webp2/arcs/images/f12/f12-05.webp
 arcs	fate	Planet Breaker	Fate, Act 2	webp2/arcs/images/fate/fate11.webp
+arcs	lore	Planet Hammer	Lore	webp2/arcs/images/f11/f11-04.webp
+arcs	card	Planet-Eater Loose	Planet Breaker Fate	webp2/arcs/images/f11/f11-11.webp
+arcs	card	Plant Banners	Hegemon Fate, Objective	webp2/arcs/images/fate-updated/f10-01b.webp
+arcs	card	Planting Banners	Hegemon Fate, Ability	webp2/arcs/images/f10/f10-02.webp
+arcs	card	Play the Beautiful Game	Socialite Fate, Objective	webp2/arcs/images/so/so11b.webp
+arcs	card	Plot to Kidnap	Believer Fate	webp2/arcs/images/f08/f08-17.webp
+arcs	card	Pluralistic Faith	Believer Fate, Law	webp2/arcs/images/f08/f08-14.webp
 arcs	leader	Poet	Leader	webp2/arcs/images/leader/leader18.webp
+arcs	lore	Policy Agreement	Lore	webp2/arcs/images/co/co02b.webp
+arcs	lore	Policy Agreement	Lore	webp2/arcs/images/co/co08b.webp
+arcs	lore	Policy Agreement	Lore	webp2/arcs/images/co/co19b.webp
+arcs	card	Political Intrigue	Founder Fate	webp2/arcs/images/f02/f02-05.webp
+arcs	card	Political Intrigue	Founder Fate	webp2/arcs/images/f02/f02-06.webp
+arcs	card	Political Intrigue	Founder Fate	webp2/arcs/images/f02/f02-07.webp
 arcs	card	Populist Demands	Base court	webp2/arcs/images/court/bc27.webp
 arcs	card	Populist Demands	Campaign court	webp2/arcs/images/court/cc11.webp
+arcs	card	Portal Seekers	Pathfinder Fate	webp2/arcs/images/f09/f09-06.webp
+arcs	card	Pragmatic Reach	Reach Politics	webp2/arcs/images/reach/politics05.webp
 arcs	lore	Predictive Sensors	Lore	webp2/arcs/images/lore/lore15.webp
+arcs	card	Prime Council	Councilor Fate, Law	webp2/arcs/images/co/co18a.webp
+arcs	lore	Prime Council Seat	Lore	webp2/arcs/images/co/co19a.webp
 arcs	card	Prison Wardens	Base court	webp2/arcs/images/court/bc12.webp
+arcs	card	Prison Wardens	Hegemon Fate	webp2/arcs/images/f10/f10-07.webp
+arcs	card	Prison Wardens	Hegemon Fate	webp2/arcs/images/f10/f10-08.webp
+arcs	card	Prison Wardens	Magnate Fate	webp2/arcs/images/f03/f03-06.webp
 arcs	leader	Profiteer	Leader	webp2/arcs/images/leader/leader26.webp
+arcs	card	Prospectors	Magnate Fate	webp2/arcs/images/f03/f03-22.webp
+arcs	card	Prove Yourself	Admiral Fate, Objective	webp2/arcs/images/fate-updated/f07-01b.webp
+arcs	card	Prove Yourself to the Overseers	Advocate Fate, Objective	webp2/arcs/images/f04/f04-01b.webp
 arcs	card	Psionic Auditor	Beyond the Reach court	webp2/arcs/images/court/lv17.webp
+arcs	card	Psionic Auditor	Councilor Fate	webp2/arcs/images/co/co05.webp
+arcs	card	Psionic Auditor	Socialite Fate	webp2/arcs/images/so/so10.webp
+arcs	card	Psionic Cartel	Magnate Fate	webp2/arcs/images/f03/f03-10.webp
+arcs	card	Psionic Guildmasters	Advocate Fate	webp2/arcs/images/f04/f04-21.webp
+arcs	card	Psionic Liaisons	Advocate Fate	webp2/arcs/images/f04/f04-09.webp
+arcs	card	Psionic Liaisons	Pacifist Fate	webp2/arcs/images/f14/f14-05.webp
+arcs	card	Psionic Seizing	Fated Leaders	webp2/arcs/images/fated/fl13.webp
+arcs	card	Psionic Storm	Reach Feature	webp2/arcs/images/reach/feature03.webp
+arcs	card	Pull the Strings of Imperial Power	Councilor Fate, Objective	webp2/arcs/images/co/co17b.webp
 arcs	leader	Quartermaster	Leader	webp2/arcs/images/leader/leader16.webp
 arcs	fate	Radical	Fate, Act 1	webp2/arcs/images/fate/fate-ra.webp
 arcs	lore	Raider Exosuits	Lore	webp2/arcs/images/lore/lore17.webp
 arcs	lore	Railgun Arrays	Lore	webp2/arcs/images/lore/lore12.webp
+arcs	lore	Reach Congress	Lore	webp2/arcs/images/ra/ra21.webp
+arcs	card	Reach Rejects Overlord	Overlord Fate, Edict	webp2/arcs/images/f17/f17-03.webp
 arcs	leader	Rebel	Leader	webp2/arcs/images/leader/leader05.webp
+arcs	card	Rebuke of the Empaths	Pacifist Fate, Edict	webp2/arcs/images/f14/f14-12.webp
+arcs	card	Rebuke of the Keepers	Redeemer Fate, Edict	webp2/arcs/images/f19/f19-03.webp
+arcs	card	Reconcile with the Outraged	Pacifist Fate, Law	webp2/arcs/images/f14/f14-11.webp
 arcs	fate	Redeemer	Fate, Act 3	webp2/arcs/images/fate/fate19.webp
 arcs	card	Relic Auditor	Beyond the Reach court	webp2/arcs/images/court/lv25.webp
+arcs	card	Relic Auditor	Councilor Fate	webp2/arcs/images/co/co06.webp
+arcs	card	Relic Auditor	Socialite Fate	webp2/arcs/images/so/so09.webp
+arcs	card	Relic Cartel	Magnate Fate	webp2/arcs/images/f03/f03-11.webp
 arcs	card	Relic Fence	Base court	webp2/arcs/images/court/bc24.webp
+arcs	card	Relic Fence	Magnate Fate	webp2/arcs/images/f03/f03-05.webp
+arcs	card	Relic Fence	Redeemer Fate	webp2/arcs/images/f19/f19-04.webp
+arcs	card	Relic Guildmasters	Advocate Fate	webp2/arcs/images/f04/f04-20.webp
+arcs	card	Relic Liaisons	Advocate Fate	webp2/arcs/images/f04/f04-08.webp
+arcs	card	Relic Seizing	Fated Leaders	webp2/arcs/images/fated/fl12.webp
+arcs	card	Repair Crew	Radical Fate	webp2/arcs/images/ra/ra17.webp
 arcs	lore	Repair Drones	Lore	webp2/arcs/images/lore/lore07.webp
+arcs	card	Repressed Faith	Believer Fate, Law	webp2/arcs/images/f08/f08-28.webp
+arcs	card	Restrict the Weapon Supply	Peacekeeper Fate, Objective	webp2/arcs/images/f15/f15-01b.webp
+arcs	card	Return to the Old Ways	Warden Fate, Objective	webp2/arcs/images/f16/f16-17b.webp
+arcs	card	Rogue Admirals	Admiral Fate	webp2/arcs/images/fate-updated/f07-06.webp
+arcs	card	Rogue Admirals	Admiral Fate	webp2/arcs/images/fate-updated/f07-07.webp
+arcs	card	Rule by Fear Alone	Overlord Fate, Objective	webp2/arcs/images/f17/f17-01b.webp
+arcs	card	Rumors of the Haven	Pirate Fate, Law	webp2/arcs/images/fate-updated/f12-11.webp
+arcs	card	Rumors Spread	Pirate Fate	webp2/arcs/images/f12/f12-09.webp
+arcs	card	Rumors Spread	Pirate Fate	webp2/arcs/images/f12/f12-10.webp
 arcs	leader	Scavenger	Leader	webp2/arcs/images/leader/leader19.webp
 arcs	leader	Schemer	Leader	webp2/arcs/images/leader/leader22.webp
+arcs	card	Scoring Conspiracies	Conspirator Fate, Law	webp2/arcs/images/f23/f23-04.webp
+arcs	card	Seats & Fiefs	Warden Fate, Law	webp2/arcs/images/f16/f16-09.webp
 arcs	card	Secret Order	Base court	webp2/arcs/images/court/bc18.webp
+arcs	card	Secret Order	Believer Fate	webp2/arcs/images/f08/f08-19.webp
+arcs	card	Secret Order	Believer Fate	webp2/arcs/images/f08/f08-26.webp
+arcs	card	Secret War	Spymaster Fate	webp2/arcs/images/sp/sp05.webp
+arcs	card	Secret War	Spymaster Fate	webp2/arcs/images/sp/sp06.webp
+arcs	card	Secure Freedom for All	Founder Fate, Objective	webp2/arcs/images/f02/f02-25b.webp
+arcs	card	See the Pilgrims Delivered	Pathfinder Fate, Objective	webp2/arcs/images/f09/f09-07b.webp
+arcs	card	Seek the Portal	Pathfinder Fate	webp2/arcs/images/f09/f09-09.webp
+arcs	card	Seek the Portal	Pathfinder Fate	webp2/arcs/images/f09/f09-10.webp
+arcs	card	Seek the Portal	Pathfinder Fate	webp2/arcs/images/f09/f09-11.webp
 arcs	card	Seeker	Beyond the Reach court	webp2/arcs/images/court/lv21.webp
 arcs	lore	Seeker Torpedoes	Lore	webp2/arcs/images/lore/lore14.webp
+arcs	card	Set Doctrine	Believer Fate, Edict	webp2/arcs/images/f08/f08-21.webp
+arcs	card	Set Lay Doctrine	Believer Fate, Edict	webp2/arcs/images/f08/f08-27.webp
+arcs	card	Shape Imperial Policy	Councilor Fate, Objective	webp2/arcs/images/co/co01b.webp
 arcs	leader	Shaper	Leader	webp2/arcs/images/leader/leader14.webp
+arcs	card	Sharing Rumors	Pirate Fate, Law	webp2/arcs/images/f12/f12-12.webp
 arcs	card	Shipping Interest	Base court	webp2/arcs/images/court/bc09.webp
 arcs	card	Shipping Interest	Campaign court	webp2/arcs/images/court/cc04.webp
+arcs	card	Show Your Leadership	Partisan Fate, Objective	webp2/arcs/images/f06/f06-15b.webp
 arcs	lore	Signal Breaker	Lore	webp2/arcs/images/lore/lore06.webp
 arcs	card	Silver Tongues	Base court	webp2/arcs/images/court/bc20.webp
 arcs	card	Silver Tongues	Campaign court	webp2/arcs/images/court/cc08.webp
+arcs	card	Silver Tongues	Pirate Fate	webp2/arcs/images/f12/f12-07.webp
 arcs	card	Skirmishers	Base court	webp2/arcs/images/court/bc13.webp
 arcs	card	Skirmishers	Campaign court	webp2/arcs/images/court/cc05.webp
+arcs	card	Skirmishers	Warden Fate	webp2/arcs/images/f16/f16-15.webp
 arcs	fate	Socialite	Fate, Act 2	webp2/arcs/images/fate/fate-so.webp
+arcs	lore	Solidarity	Lore	webp2/arcs/images/ra/ra04.webp
 arcs	card	Song of Freedom	Base court	webp2/arcs/images/court/bc29.webp
 arcs	card	Song of Freedom	Campaign court	webp2/arcs/images/court/cc14.webp
+arcs	lore	Song of the Banner	Lore	webp2/arcs/images/f10/f10-04.webp
+arcs	card	Soul Waters	Artifact	webp2/arcs/images/artifact/artifact06.webp
+arcs	card	Sow Division	Partisan Fate, Objective	webp2/arcs/images/f06/f06-01b.webp
+arcs	lore	Sower of Division	Lore	webp2/arcs/images/f06/f06-25.webp
 arcs	card	Spacing Union	Base court	webp2/arcs/images/court/bc10.webp
+arcs	card	Spacing Union	Partisan Fate	webp2/arcs/images/f06/f06-11.webp
+arcs	card	Spacing Union	Partisan Fate	webp2/arcs/images/f06/f06-22.webp
+arcs	card	Spies	Spymaster Fate, Law	webp2/arcs/images/sp/sp03.webp
+arcs	lore	Spirit of Freedom	Lore	webp2/arcs/images/f02/f02-24.webp
+arcs	card	Spore Guides	Naturalist Fate	webp2/arcs/images/f21/f21-03.webp
+arcs	card	Spore Ships	Blight Speaker Fate	webp2/arcs/images/f13/f13-02.webp
+arcs	card	Spotlight Tokens	Socialite Fate, Law	webp2/arcs/images/so/so13.webp
+arcs	card	Spread the Good Word	Believer Fate, Objective	webp2/arcs/images/f08/f08-01b.webp
+arcs	card	Spreading the Faith	Believer Fate, Ability	webp2/arcs/images/fate-updated/f08-03.webp
 arcs	lore	Sprinter Drives	Lore	webp2/arcs/images/lore/lore03.webp
 arcs	fate	Spymaster	Fate, Act 2	webp2/arcs/images/fate/fate-sp.webp
 arcs	card	Starport Strikes	Beyond the Reach court	webp2/arcs/images/court/lv29.webp
+arcs	card	Starport Strikes	Radical Fate	webp2/arcs/images/ra/ra08.webp
 arcs	fate	Steward	Fate, Act 1	webp2/arcs/images/fate/fate01.webp
+arcs	card	Stoke Discontent	Radical Fate, Objective	webp2/arcs/images/ra/ra11b.webp
+arcs	card	Stone-Speakers	Caretaker Fate	webp2/arcs/images/fate-updated/f05-04.webp
+arcs	card	Subdue the Keepers	Redeemer Fate, Objective	webp2/arcs/images/f19/f19-01b.webp
 arcs	card	Supplicants	Beyond the Reach court	webp2/arcs/images/court/lv23.webp
+arcs	card	Supplicants	Councilor Fate	webp2/arcs/images/co/co16.webp
 arcs	lore	Survival Overrides	Lore	webp2/arcs/images/lore/lore18.webp
 arcs	fate	Survivalist	Fate, Act 3	webp2/arcs/images/fate/fate18.webp
 arcs	card	Sweeping Protests	Beyond the Reach court	webp2/arcs/images/court/lv30.webp
 arcs	card	Sworn Guardians	Base court	webp2/arcs/images/court/bc22.webp
 arcs	card	Sworn Guardians	Campaign court	webp2/arcs/images/court/cc09.webp
+arcs	card	Sworn Guardians	Warden Fate	webp2/arcs/images/f16/f16-16.webp
+arcs	card	Sycophants	Overlord Fate	webp2/arcs/images/f17/f17-02.webp
+arcs	card	Sycophants	Planet Breaker Fate	webp2/arcs/images/f11/f11-02.webp
+arcs	card	Tax Collectors	Steward Fate	webp2/arcs/images/f01/f01-06.webp
 arcs	card	Tax Riots	Beyond the Reach court	webp2/arcs/images/court/lv28.webp
+arcs	card	Tax Riots	Radical Fate	webp2/arcs/images/ra/ra07.webp
+arcs	card	Terror Strike	Partisan Fate	webp2/arcs/images/f06/f06-20.webp
+arcs	card	Terror Strike	Partisan Fate	webp2/arcs/images/f06/f06-21.webp
+arcs	card	The Ancestor	Herald Fate	webp2/arcs/images/he/he13.webp
+arcs	card	The Arbiter	Judge Fate	webp2/arcs/images/f24/f24-03.webp
+arcs	card	The Builder	Herald Fate	webp2/arcs/images/he/he08.webp
+arcs	card	The Current	Reach Feature	webp2/arcs/images/reach/feature01.webp
+arcs	card	The Dead Live	Gate Wraith Fate, Law	webp2/arcs/images/f22/f22-04.webp
+arcs	card	The Explorer	Herald Fate	webp2/arcs/images/he/he09.webp
+arcs	lore	The Grand Ball	Lore	webp2/arcs/images/so/so03.webp
+arcs	lore	The Herald's Duty	Lore	webp2/arcs/images/he/he07.webp
+arcs	card	The Mighty Do What They Will	Boss Fate, Law	webp2/arcs/images/bo/bo10.webp
+arcs	card	The Monarch	Herald Fate	webp2/arcs/images/he/he10.webp
+arcs	card	The Monolith	Artifact	webp2/arcs/images/artifact/artifact04.webp
+arcs	card	The Priest	Herald Fate	webp2/arcs/images/he/he12.webp
+arcs	card	The Prodigal One	Believer Fate	webp2/arcs/images/f08/f08-18.webp
+arcs	card	The Prophet	Believer Fate	webp2/arcs/images/f08/f08-25.webp
+arcs	card	The Void	Reach Feature	webp2/arcs/images/reach/feature04.webp
+arcs	card	The Warrior	Herald Fate	webp2/arcs/images/he/he11.webp
+arcs	card	The Young Light	Believer Fate	webp2/arcs/images/f08/f08-16.webp
 arcs	lore	Tool Priests	Lore	webp2/arcs/images/lore/lore01.webp
 arcs	lore	Tycoon's Ambition	Lore	webp2/arcs/images/lore/lore27.webp
 arcs	lore	Tycoon's Charm	Lore	webp2/arcs/images/lore/lore28.webp
 arcs	lore	Tyrant's Authority	Lore	webp2/arcs/images/lore/lore26.webp
 arcs	lore	Tyrant's Ego	Lore	webp2/arcs/images/lore/lore25.webp
+arcs	card	Uncovering Clues	Pathfinder Fate, Ability	webp2/arcs/images/fate-updated/f09-02.webp
 arcs	card	Underworld Goons	Beyond the Reach court	webp2/arcs/images/court/lv11.webp
+arcs	card	Underworld Goons	Boss Fate	webp2/arcs/images/bo/bo06.webp
+arcs	card	Unstable Harvester	Caretaker Fate	webp2/arcs/images/f05/f05-08.webp
+arcs	card	Unstable Protector	Caretaker Fate	webp2/arcs/images/f05/f05-10.webp
+arcs	card	Unstable Seeker	Caretaker Fate	webp2/arcs/images/f05/f05-09.webp
+arcs	card	Unstable Warrior	Caretaker Fate	webp2/arcs/images/f05/f05-11.webp
 arcs	leader	Upstart	Leader	webp2/arcs/images/leader/leader04.webp
+arcs	card	Use Imperial Foundries	Admiral Fate, Edict	webp2/arcs/images/fate-updated/f07-03.webp
+arcs	card	Violent Rhetoric	Boss Fate	webp2/arcs/images/bo/bo05.webp
 arcs	card	Voice of Triumph	Beyond the Reach court	webp2/arcs/images/court/lv20.webp
+arcs	card	Void Key	Artifact	webp2/arcs/images/artifact/artifact03.webp
+arcs	lore	Vow of Fairness	Lore	webp2/arcs/images/f24/f24-02.webp
+arcs	lore	Vow of Survival	Lore	webp2/arcs/images/f18/f18-02.webp
+arcs	card	War Profiteering	Fated Leaders	webp2/arcs/images/fated/fl16.webp
+arcs	card	War Profiteering	Magnate Fate, Law	webp2/arcs/images/f03/f03-20.webp
 arcs	card	War Propaganda	Beyond the Reach court	webp2/arcs/images/court/lv26.webp
 arcs	fate	Warden	Fate, Act 2	webp2/arcs/images/fate/fate16.webp
+arcs	lore	Warden's Levy	Lore	webp2/arcs/images/f16/f16-12.webp
 arcs	lore	Warlord's Cruelty	Lore	webp2/arcs/images/lore/lore23.webp
 arcs	lore	Warlord's Terror	Lore	webp2/arcs/images/lore/lore24.webp
 arcs	leader	Warrior	Leader	webp2/arcs/images/leader/leader06.webp
+arcs	card	Weapon Cartel	Fated Leaders	webp2/arcs/images/fated/fl15.webp
+arcs	card	Weapon Cartel	Magnate Fate	webp2/arcs/images/f03/f03-09.webp
+arcs	card	Weapon Guildmasters	Advocate Fate	webp2/arcs/images/f04/f04-19.webp
+arcs	card	Weapon Liaisons	Advocate Fate	webp2/arcs/images/f04/f04-07.webp
+arcs	card	Weapon Seizing	Fated Leaders	webp2/arcs/images/fated/fl11.webp
+arcs	lore	Well of Empathy	Lore	webp2/arcs/images/fate-updated/f14-03.webp
 arcs	card	Whisperers	Beyond the Reach court	webp2/arcs/images/court/lv16.webp
+arcs	card	Whisperers	Councilor Fate	webp2/arcs/images/co/co15.webp
+arcs	card	Whisperers	Spymaster Fate	webp2/arcs/images/sp/sp07.webp
+arcs	card	Witnesses	Pacifist Fate, Ability	webp2/arcs/images/f14/f14-02.webp
 cyclades	god	Apollo	God	webp2/cyclades/images/god/apollo.webp
 cyclades	god	Ares	God	webp2/cyclades/images/god/ares.webp
 cyclades	god	Athena	God	webp2/cyclades/images/god/athena.webp

@@ -73,11 +73,14 @@ for n in ["1st", "2nd", "3rd"]:
 
 # Pink pieces: the red ones turned pink, so they keep the other colors' style
 import numpy as np
-def pink(src, dst):
+def pink(src, dst, reds=False):
     im = Image.open(os.path.join(out, src)).convert("RGBA")
     a = np.array(im)
     hsv = np.array(im.convert("RGB").convert("HSV")).astype(int)
     s = hsv[..., 1] > 60
+    if reds:
+        # only the red, where the rest isn't the player's color (the conspiracy marker's teal ground)
+        s &= (hsv[..., 0] < 30) | (hsv[..., 0] > 230)
     hsv[..., 0] = np.where(s, (hsv[..., 0] - 28) % 256, hsv[..., 0])
     hsv[..., 1] = np.where(s, (hsv[..., 1] * 0.85).astype(int), hsv[..., 1])
     rgb = np.array(Image.fromarray(hsv.astype("uint8"), "HSV").convert("RGB"))
@@ -87,3 +90,4 @@ for f in sorted(os.listdir(os.path.join(out, "figure"))):
     if f.startswith("r-"):
         pink("figure/" + f, "figure/p-" + f[2:])
 pink("icon/r-glyph.webp", "icon/p-glyph.webp")
+pink("ambition/conspiracy-r.webp", "ambition/conspiracy-p.webp", reds=True)

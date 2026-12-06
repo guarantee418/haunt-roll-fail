@@ -178,6 +178,41 @@ object LookupIndex {
             (Leaders.all ++ Leaders.reach).foreach(l => add("arcs", "leader", l.name, "Leader", src.get(l.id)))
             Lores.all.foreach(l => add("arcs", "lore", l.name, "Lore", src.get(l.id)))
             (Fates.ready ++ Fates.kit1 ++ Fates.kit2 ++ Fates.kit3).foreach(f => add("arcs", "fate", f.name, "Fate, Act " + f.act, src.get(f.id)))
+            // (2026-12-06) the action cards, artifacts, the Fated Leaders' support cards, Reach Politics and Features
+            $("Administration", "Aggression", "Construction", "Mobilization").foreach { s =>
+                1.to(7).foreach(n => add("arcs", "card", s + " " + n, "Action card", src.get(s.toLowerCase + "-" + n))) }
+            add("arcs", "card", "Event", "Action card", src.get("event"))
+            $("r" -> "Red", "y" -> "Yellow", "b" -> "Blue", "w" -> "White", "p" -> "Pink").foreach { case (c, n) => add("arcs", "card", "Mandate (" + n + ")", "Action card, five players", src.get("mandate-" + c)) }
+            (Artifacts.all :+ Artifacts.testament).foreach(c => add("arcs", "card", c.effect.name, "Artifact", src.get(c.id)))
+            1.to(6).foreach(n => add("arcs", "card", "Faithful Zeal / Faithful Wisdom " + n, "Fated Leaders", src.get("faithful-" + n)))
+            add("arcs", "card", "Doctrine (Zeal / Wisdom)", "Fated Leaders", src.get("doctrine"))
+            $("Material", "Fuel", "Weapon", "Relic", "Psionic").foreach(r => add("arcs", "card", r + " Seizing", "Fated Leaders", src.get("seizing-" + r.toLowerCase)))
+            add("arcs", "card", "Evergreen Vaults", "Fated Leaders", src.get("evergreen-vaults"))
+            add("arcs", "card", "Weapon Cartel", "Fated Leaders", src.get("fl15"))
+            add("arcs", "card", "War Profiteering", "Fated Leaders", src.get("war-profiteering"))
+            $("chaotic" -> "Chaotic", "corrupt" -> "Corrupt", "cordial" -> "Cordial", "bloody" -> "Bloody", "pragmatic" -> "Pragmatic", "conniving" -> "Conniving").foreach { case (k, n) =>
+                add("arcs", "card", n + " Reach", "Reach Politics", src.get("reach-" + k)) }
+            $("current" -> "The Current", "vaults" -> "Lost Vaults", "storm" -> "Psionic Storm", "void" -> "The Void").foreach { case (k, n) =>
+                add("arcs", "card", n, "Reach Feature", src.get("reach-" + k)) }
+            // the setup cards, by their names in the setup (game.scala's ViewSetupInfoAction)
+            $(2 -> $("Frontiers", "Mix Up 1", "Homelands", "Mix Up 2"), 3 -> $("Mix Up", "Frontiers", "Homelands", "Core Conflict"),
+              4 -> $("Mix Up 1", "Mix Up 2", "Frontiers", "Mix Up 3"), 5 -> $("Mix Up 1", "Mix Up 2", "Frontiers", "Extension", "Empires")).foreach { case (n, l) =>
+                l.zipWithIndex.foreach { case (c, i) => add("arcs", "card", c + " (" + n + " players)", "Setup card", src.get("setup-" + n + "p-0" + (i + 1))) } }
+            // each Fate's own cards: its guild and Vox cards, then its objectives, lore, laws, edicts, abilities and monopolies, read off
+            // the fate-*.scala sources (case objects, which can't be listed otherwise)
+            (Fates.ready ++ Fates.kit1 ++ Fates.kit2 ++ Fates.kit3).foreach { f =>
+                Option(f.expansion).foreach(e => court(e.deck, f.name + " Fate"))
+            }
+            val decl = """case object \w+ extends (Objective|Lore|Law|Edict|Ability|Monopoly|ImperialCard)\("(f\d\d-\d\d[ab]?|[a-z]{2,3}\d\d[ab]?)", "([^"]+)"""".r
+            val fateOf = (Fates.ready ++ Fates.kit1 ++ Fates.kit2 ++ Fates.kit3)./(f => f.id.stripPrefix("fate").stripPrefix("-") -> f.name).toMap
+            Option(new java.io.File(dir, "arcs").listFiles).toList.flatMap(_.toList).filter(_.getName.endsWith(".scala")).sortBy(_.getName).foreach { file =>
+                decl.findAllMatchIn(new String(Files.readAllBytes(file.toPath), "UTF-8")).foreach { m =>
+                    val kind = m.group(1)
+                    val id = m.group(2)
+                    val group = if (kind == "ImperialCard") "Campaign, the Empire" else fateOf.get(if (id.startsWith("f") && id(1).isDigit) id.substring(1, 3) else id.take(2)).map(_ + " Fate, " + kind).getOrElse("Campaign, " + kind)
+                    add("arcs", if (kind == "Lore") "lore" else "card", m.group(3), group, src.get(id))
+                }
+            }
         }
 
         val file = Paths.get(dir, "webp2", "lfg", "cards.tsv")
