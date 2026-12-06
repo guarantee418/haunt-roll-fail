@@ -334,7 +334,9 @@ object Meta extends MetaGame { mmm =>
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "icon", "icon:", "webp")(
         $("ai", "ap", "he", "flame", "he-indirect", "pinned", "slow", "nofire", "splash", "camouflage", "spots-camo", "defense", "wrench", "capture", "speed",
             "reinforce", "veteran", "sight", "sight-range", "range", "range-up", "health-up", "antiair", "no-bldg", "no-trans", "xp", "heart-g", "heart-y",
-            "heart-r", "heart-p", "heart-g-bare", "heart-y-bare", "heart-r-bare", "heart-p-bare", "heart-cracked", "turreted", "fixed")./(ImageAsset(_))
+            "heart-r", "heart-p", "heart-g-bare", "heart-y-bare", "heart-r-bare", "heart-p-bare", "heart-cracked", "turreted", "fixed")./(ImageAsset(_)) ++
+        // the CP cubes (tools/cp-cubes.py)
+        ($("us", "wehrmacht", "british", "soviet", "okw", "dak")./~(f => $(f, f + "2")) :+ "spent")./(f => ImageAsset("cube-" + f))
     ) ::
     // the boards' symbols, read out under the row (tools/unit-rows.py)
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "glyph", "glyph:", "webp", lzy = Laziness.OnDemand)(
