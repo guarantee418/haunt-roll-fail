@@ -729,8 +729,11 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         // the Maneuver turn, under the name of the player taking it: the CP left, the turn count and the Operation picked (the other
         // team knows only its side); it was in the game info box (2026-12-06, asked for)
+        // the CP as the game's cubes in the player's color, a spent one grayed out (2026-12-06, asked for; tools/cp-cubes.py)
+        val cubeKey = f match { case s : SecondFaction => s.first.id + "2" ; case _ => f.id }
+        val cubes : Elem = Hint(game.cpLeft + " CP left this turn", 1.to(math.max(3, game.cpLeft))./(i => Image("icon:cube-" + (i <= game.cpLeft).?(cubeKey).|("spent"), styles.cube, (i <= game.cpLeft).?("CP").|("spent CP")) : Elem).merge)
         val maneuver = (game.phase == "Maneuver" && f == game.current).?(Div(
-            (game.cpLeft.hlb ~ " CP left" ~
+            (cubes ~
                 (game.turnNum > 0).?(" · Turn " ~ game.turnNum.hl ~ game.full.?(" of max ").|(" of ") ~ game.maxTurns.hl).|(Empty) ~
                 (game.full && game.opsCard.any).?(" · Operation " ~ Operations.side(game.opsUpper).hl ~ " turns").|(Empty)).spn(styles.small)) : Elem).|(Empty)
 
