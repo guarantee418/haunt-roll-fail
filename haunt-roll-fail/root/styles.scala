@@ -351,6 +351,7 @@ package object elem {
         object selchar extends CustomStyle(background.color("#707070"), zIndex("1"))
 
         object darken extends CustomStyle(color("#404040"))
+        object otherSide extends CustomStyle(filter("grayscale(1) brightness(0.75) opacity(0.7)"))
 
         object on extends CustomStyle(background.color("white"))
         object off extends CustomStyle(background.color("black"))

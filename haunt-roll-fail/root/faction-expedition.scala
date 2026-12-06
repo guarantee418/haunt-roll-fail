@@ -49,6 +49,9 @@ case class WayStation(active : RelicType, passive : RelicType) extends Building 
     override val name = "Waystation"
     override def of(f : Faction) = name.styled(f) ~ " " ~ active.name.hl ~ "/" ~ passive.name.spn(styles.darken)
     override def imgid(f : Faction) = f.style + "-" + id + "-" + active + "-" + passive
+
+    // both faces of the camp: the active one in color, the passive one grayed out
+    def imgBoth(f : Faction) : Elem = imgd(f) ~ "/" ~ Image(WayStation(passive, active).imgid(f), styles.dt.building, styles.otherSide)
 }
 
 trait RelicType extends Record with Elementary {
@@ -179,8 +182,8 @@ case class RelicRandomnessAction(f : Expedition, k : Clearing, r : Clearing, rol
 case class ReinforcementsAction(self : Expedition, c : Clearing) extends BaseAction("Reinforcements", 2.times(self.warrior.imgd(self)).merge)(c)
 
 case class EncampClearingAction(self : Expedition, c : Clearing, l : $[WayStation]) extends BaseAction("Encamp".hl)(c) with Soft
-case class EncampAction(self : Expedition, c : Clearing, w : WayStation) extends BaseAction("Encamp".hl, "in", c)(w.of(self), self.warrior.imgd(self), dt.Arrow, w.imgd(self))
-case class DecampAction(self : Expedition, c : Clearing, w : WayStation) extends BaseAction("Decamp".hl)(w.of(self), "in", c, w.imgd(self), dt.Arrow, self.warrior.imgd(self))
+case class EncampAction(self : Expedition, c : Clearing, w : WayStation) extends BaseAction("Encamp".hl, "in", c)(w.of(self), self.warrior.imgd(self), dt.Arrow, w.imgBoth(self))
+case class DecampAction(self : Expedition, c : Clearing, w : WayStation) extends BaseAction("Decamp".hl)(w.of(self), "in", c, w.imgBoth(self), dt.Arrow, self.warrior.imgd(self))
 
 case class ExpeditionRevealCardMainAction(self : Expedition, s : BaseSuit, then : ForcedAction, alt : UserAction) extends ForcedAction with Soft
 case class ExpeditionRevealCardAction(self : Expedition, s : BaseSuit, d : DeckCard, then : ForcedAction) extends BaseAction("Reveal", s.elem, "card")(d.img) with ViewCard
