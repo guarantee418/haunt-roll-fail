@@ -43,10 +43,11 @@ The base game takes two players (2026-12-06), as hrf.im plays it. The campaign s
 - Homelands and Mix Up 2 match hrf.im. Frontiers and Mix Up 1 aren't on hrf.im, so they are read off the card art. The
   clusters run clockwise from the lower left (5, 6, 1, 2, 3, 4), and a cluster's planets run clockwise Arrow, Crescent, Hex,
   as the other two cards show.
-- On Frontiers and Mix Up 1 neither cluster 3 nor 4 is out of play, so the ambitions go in the side pane, as with five players.
+- On Frontiers and Mix Up 1 neither cluster 3 nor 4 is out of play, so the ambition track is cluster 3's panel scaled into the
+  out-of-play cluster 6, 2 or 5 (`ambitionPanel` in `ui.scala`); only five players and the campaign use the side pane.
 - Three more cards are read off their art the same way, as hrf.im doesn't have them either (2026-12-06): 3 Players - Homelands
   (`Board3Homelands`, clusters 1 to 4) and 4 Players - Frontiers and Mix Up 3 (`Board4Frontiers`, cluster 5 out of play;
-  `Board4MixUp3`, cluster 6 out). None leaves cluster 3 or 4 out, so their ambitions are in the side pane too.
+  `Board4MixUp3`, cluster 6 out). None leaves cluster 3 or 4 out, so their ambitions are drawn scaled in cluster 6 or 5 too.
 - At setup, the resources of the out-of-play planets go on the ambitions (`AmbitionResources`, `TwoPlayers` in `game.scala`):
   - material and fuel on Tycoon
   - weapons on Warlord
