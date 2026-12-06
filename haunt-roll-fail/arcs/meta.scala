@@ -342,6 +342,32 @@ case object SmallestShipsSize extends ShipsSizeOption {
 }
 
 
+// Ships stacked like Root's warriors, and systems tinted by their ruler like Northgard's territories (2026-12-06, asked for)
+trait ShipStackOption extends hrf.Setting with OneOfGroup {
+    val group = "Ships"
+}
+
+case object StackedShips extends ShipStackOption {
+    val valueOn = "Stacked".hlb ~ " (One Ship With a Count)".hl
+}
+
+case object SeparateShips extends ShipStackOption {
+    val valueOn = "Separate".hlb ~ " (Every Ship)".hl
+}
+
+trait SystemControlOption extends hrf.Setting with OneOfGroup {
+    val group = "System Control"
+}
+
+case object ShowSystemControl extends SystemControlOption {
+    val valueOn = "Tinted".hlb ~ " (Each System in Its Ruler's Color)".hl
+}
+
+case object HideSystemControl extends SystemControlOption {
+    val valueOn = "Off".hlb
+}
+
+
 trait FactionPanesOption extends hrf.Setting with OneOfGroup {
     val group = "Player Panes"
 }
@@ -666,11 +692,13 @@ trait CommonMeta extends MetaGame {
         $(AutoEndOfRound, ConfirmEndOfRound) ++
         $(AutoDiceRolls, ConfirmDiceRolls) ++
         $(StandardShipsSize, SmallShipsSize, SmallerShipsSize, SmallestShipsSize) ++
+        $(StackedShips, SeparateShips) ++
+        $(ShowSystemControl, HideSystemControl) ++
         $(UnsortedCards, SortBySuitCards, SortByValueCards) ++
         $(AutoFactionPanes, HorizontalFactionPanes, VerticalFactionPanes) ++
         $(AutoLogPane, ExpandedLogPane)
 
-    override def settingsDefaults = super.settingsDefaults ++ $(StarStarports, AutoEndOfTurn, ConfirmEndOfRound, AutoDiceRolls, StandardShipsSize, UnsortedCards, AutoFactionPanes, AutoLogPane)
+    override def settingsDefaults = super.settingsDefaults ++ $(StarStarports, AutoEndOfTurn, ConfirmEndOfRound, AutoDiceRolls, StandardShipsSize, StackedShips, ShowSystemControl, UnsortedCards, AutoFactionPanes, AutoLogPane)
 
     override def tips = super.tips ++ $(
         "You can change Starport token shape in the settings.",

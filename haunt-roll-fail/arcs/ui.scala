@@ -493,6 +493,100 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
 
         lazy val ambTokens = new OrderedLayer
 
+        lazy val control = new OrderedLayer
+
+        // System Control: each system's area in the color of the player ruling it (most fresh ships, the flagship counting
+        // one more; ColorState.rules), faint, under the pieces; drawn at half size once per change of rulers
+        var controlKey : |[String] = None
+
+        def controlColor(c : Color) : (Int, Int, Int) = c @@ {
+            case Red => (207, 0, 44)
+            case Yellow => (208, 159, 49)
+            case Blue => (40, 120, 230)
+            case White => (225, 225, 225)
+            case Pink => (224, 63, 150)
+            case Empire => (217, 66, 255)
+            case _ => (128, 128, 128)
+        }
+
+        def drawControl() {
+            if (callbacks.settings.has(HideSystemControl)) {
+                control.clear()
+                controlKey = None
+                return
+            }
+
+            val rulers = game.systems./~(s => game.colors.%(game.states.contains).%(c => game.states(c).rules(s)).single./(s -> _)).toMap
+
+            val key = rulers.$./{ case (s, c) => s.toString + c.toString }.sorted.mkString(",")
+
+            if (controlKey.has(key))
+                return
+
+            controlKey = |(key)
+            control.clear()
+
+            if (rulers.none)
+                return
+
+            val pl = regions.select.place
+            val byColor = rulers.$./{ case (s, c) => regions.select.center(s) -> controlColor(c) }./{ case (xy, rgb) => pl(xy.x.~)(xy.y.~) -> rgb }.toMap
+
+            val w = width / 2
+            val h = height / 2
+            val bm = new Bitmap(w, h)
+            val data = bm.context.getImageData(0, 0, w, h)
+            val d = data.data
+            val alpha = 82
+
+            var y = 0
+            while (y < h) {
+                var x = 0
+                while (x < w) {
+                    val px = 2 * x
+                    val py = 2 * y
+                    if (px < pl.length && py < pl(0).length) {
+                        val k = pl(px)(py)
+                        if (k != 0)
+                            byColor.get(k).foreach { case (r, g, b) =>
+                                val i = (y * w + x) * 4
+                                d(i) = r
+                                d(i + 1) = g
+                                d(i + 2) = b
+                                d(i + 3) = alpha
+                            }
+                    }
+                    x += 1
+                }
+                y += 1
+            }
+
+            bm.context.putImageData(data, 0, 0)
+
+            control.add(Sprite($(ImageRect(new CanvasImage(bm.canvas), Rectangle(0, 0, width, height), 1.0)), $))(0, 0)
+        }
+
+        // Ships: a stack of one player's fresh (or damaged) ships in a system drawn as one ship with a count, like Root's warriors
+        val badges = scala.collection.mutable.Map[Int, Bitmap]()
+
+        def badge(n : Int) : Bitmap = badges.getOrElseUpdate(n, {
+            val bm = new Bitmap(64, 64)
+            val g = bm.context
+            g.beginPath()
+            g.arc(32, 32, 27, 0, 2 * math.Pi)
+            g.fillStyle = "#2b2b2b"
+            g.fill()
+            g.lineWidth = 4
+            g.strokeStyle = "#f4f0e6"
+            g.stroke()
+            g.fillStyle = "#ffffff"
+            g.font = "bold " + (n >= 10).?(28).|(34) + "px sans-serif"
+            g.textAlign = "center"
+            g.textBaseline = "middle"
+            g.fillText(n.toString, 32, 34)
+            bm
+        })
+
         val width = 2528
         val height = 1776
         val margins = Margins(0, 0, 0, 0)
@@ -507,7 +601,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
 
             val areas = new HitLayer(regions.select)
 
-            new Scene($(background, outOfPlay, highlighted, areas, pieces, ambTokens), mp.width, mp.height, margins)
+            new Scene($(background, control, outOfPlay, highlighted, areas, pieces, ambTokens), mp.width, mp.height, margins)
         }
 
         override def adjustCenterZoom() {
@@ -547,6 +641,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                 return None
 
             outOfPlay.clear()
+
+            drawControl()
 
             1.to(6).diff(game.board.clusters).foreach { i =>
                 val mo = img("map-out-" + i)
@@ -679,6 +775,16 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                 if (reposition && false)
                     l = l.shuffle
 
+                var counts = Map[Figure, Int]()
+
+                if (callbacks.settings.has(SeparateShips).not)
+                    l.%(_.piece == Ship).%(extra.has(_).not).groupBy(u => (u.faction, u.faction.damaged.has(u))).values.foreach { g =>
+                        if (g.num > 1) {
+                            counts += g.head -> g.num
+                            l = l.diff(g.drop(1))
+                        }
+                    }
+
                 l.foreach { p =>
                     def prefix = p.faction.as[Faction]./(_.short.toLowerCase + "-") || (p.faction == Empire).?("imperial-") || (p.faction == Free).?("free-") | ""
 
@@ -692,7 +798,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                         case Slot => $(ImageRect(img("city-empty"), 61, 61, 1.0 + 0.4 * selected.??(1)).copy(alpha = 0.4))
                         case City => $(ImageRect(img(prefix + "city" + game.seats.values.$.has(p).??("-seat") + status), 61, 61, 1.0 + 0.4 * selected.??(1)))
                         case Starport => $(ImageRect(img(prefix + starport + status), 61, 61, 1.0 + 0.4 * selected.??(1)))
-                        case Ship => $(ImageRect(img(prefix + "ship" + status), 97, 71, shipScale + 0.4 * selected.??(1)))
+                        case Ship => $(ImageRect(img(prefix + "ship" + status), 97, 71, shipScale + 0.4 * selected.??(1))) ++
+                            counts.get(p)./(n => ImageRect(new CanvasImage(badge(n).canvas), Rectangle(58 * shipScale, -78 * shipScale, 58 * shipScale, 58 * shipScale), 1.0))
                         case Flagship => $(ImageRect(img(prefix + "flagship" + status), 66, 170, shipScale + 0.4 * selected.??(1)))
                         case Blight => $(ImageRect(img("blight" + status), 43, 79, 1.0 + 0.4 * selected.??(1)))
                         case Banner => $(ImageRect(img("banner" + status), 64, 64, 0.76))
