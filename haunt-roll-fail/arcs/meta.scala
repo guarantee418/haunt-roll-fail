@@ -91,6 +91,11 @@ case object Setup3PCoreConflict extends SetupCardOption {
     override val count = $(3)
 }
 
+case object Setup3PHomelands extends SetupCardOption {
+    val valueOn = "Homelands".hh
+    override val count = $(3)
+}
+
 case object Setup4PMixUp1 extends SetupCardOption {
     val valueOn = "Mix Up 1".hh
     override val count = $(4)
@@ -98,6 +103,16 @@ case object Setup4PMixUp1 extends SetupCardOption {
 
 case object Setup4PMixUp2 extends SetupCardOption {
     val valueOn = "Mix Up 2".hh
+    override val count = $(4)
+}
+
+case object Setup4PFrontiers extends SetupCardOption {
+    val valueOn = "Frontiers".hh
+    override val count = $(4)
+}
+
+case object Setup4PMixUp3 extends SetupCardOption {
+    val valueOn = "Mix Up 3".hh
     override val count = $(4)
 }
 
@@ -420,8 +435,8 @@ object Meta extends CommonMeta {
         $(NoReachPolitics, RandomReachPolitics, ChaoticPolitics, CorruptPolitics, CordialPolitics, BloodyPolitics, PragmaticPolitics, ConnivingPolitics) ++
         $(NoReachFeature, RandomReachFeature, TheCurrent, LostVaultsFeature, PsionicStorm, TheVoid) ++
         $(Setup2PHomelands, Setup2PMixUp1, Setup2PMixUp2, Setup2PFrontiers) ++
-        $(Setup3PMixUp, Setup3PFrontiers, Setup3PCoreConflict) ++
-        $(Setup4PMixUp1, Setup4PMixUp2) ++
+        $(Setup3PMixUp, Setup3PFrontiers, Setup3PHomelands, Setup3PCoreConflict) ++
+        $(Setup4PMixUp1, Setup4PMixUp2, Setup4PMixUp3, Setup4PFrontiers) ++
         $(Setup5PMixUp1, Setup5PMixUp2, Setup5PFrontiers, Setup5PExtension, Setup5PEmpires) ++
         $(RandomPlayerOrder, RandomizePlanetResources, RandomizeStartingSystems) ++
         RankingOption.all ++
@@ -459,9 +474,12 @@ object Meta extends CommonMeta {
         Setup2PFrontiers -> 0.20,
         Setup3PMixUp -> 0.20,
         Setup3PFrontiers -> 0.20,
+        Setup3PHomelands -> 0.20,
         Setup3PCoreConflict -> 0.20,
         Setup4PMixUp1 -> 0.20,
         Setup4PMixUp2 -> 0.20,
+        Setup4PMixUp3 -> 0.20,
+        Setup4PFrontiers -> 0.20,
         Setup5PMixUp1 -> 0.20,
         Setup5PMixUp2 -> 0.20,
         Setup5PFrontiers -> 0.20,

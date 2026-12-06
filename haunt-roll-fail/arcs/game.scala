@@ -1624,8 +1624,11 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         case 3 if options.has(Setup3PMixUp) => Board3MixUp
         case 3 if options.has(Setup3PFrontiers) => Board3Frontiers
         case 3 if options.has(Setup3PCoreConflict) => Board3CoreConflict
+        case 3 if options.has(Setup3PHomelands) => Board3Homelands
         case 4 if options.has(Setup4PMixUp1) => Board4MixUp1
         case 4 if options.has(Setup4PMixUp2) => Board4MixUp2
+        case 4 if options.has(Setup4PMixUp3) => Board4MixUp3
+        case 4 if options.has(Setup4PFrontiers) => Board4Frontiers
         case 5 if options.has(Setup5PMixUp1) => Board5MixUp1
         case 5 if options.has(Setup5PMixUp2) => Board5MixUp2
         case 5 if options.has(Setup5PFrontiers) => Board5Frontiers
@@ -1738,9 +1741,12 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             (chapter == 0 && options.has(Setup2PMixUp2)).$(ViewSetupInfoAction("setup-2p-04")) ++
             (chapter == 0 && options.has(Setup3PMixUp)).$(ViewSetupInfoAction("setup-3p-01")) ++
             (chapter == 0 && options.has(Setup3PFrontiers)).$(ViewSetupInfoAction("setup-3p-02")) ++
+            (chapter == 0 && options.has(Setup3PHomelands)).$(ViewSetupInfoAction("setup-3p-03")) ++
             (chapter == 0 && options.has(Setup3PCoreConflict)).$(ViewSetupInfoAction("setup-3p-04")) ++
             (chapter == 0 && options.has(Setup4PMixUp1)).$(ViewSetupInfoAction("setup-4p-01")) ++
             (chapter == 0 && options.has(Setup4PMixUp2)).$(ViewSetupInfoAction("setup-4p-02")) ++
+            (chapter == 0 && options.has(Setup4PFrontiers)).$(ViewSetupInfoAction("setup-4p-03")) ++
+            (chapter == 0 && options.has(Setup4PMixUp3)).$(ViewSetupInfoAction("setup-4p-04")) ++
             (chapter == 0 && options.has(Setup5PMixUp1)).$(ViewSetupInfoAction("setup-5p-01")) ++
             (chapter == 0 && options.has(Setup5PMixUp2)).$(ViewSetupInfoAction("setup-5p-02")) ++
             (chapter == 0 && options.has(Setup5PFrontiers)).$(ViewSetupInfoAction("setup-5p-03")) ++

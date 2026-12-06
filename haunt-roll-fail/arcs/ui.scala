@@ -46,8 +46,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
     val campaign : Boolean = options.of[CampaignOption].any
 
     // Five players use every cluster, so the ambition track goes in its own pane, as in the campaign; so do the 2-player Frontiers
-    // and Mix Up 1, which leave neither cluster 3 nor 4 out of play, where the map draws it
-    val sideAmbitions : Boolean = campaign || arity == 5 || options.has(Setup2PFrontiers) || options.has(Setup2PMixUp1)
+    // and Mix Up 1, the 3-player Homelands and the 4-player Frontiers and Mix Up 3, which leave neither cluster 3 nor 4 out of play,
+    // where the map draws it
+    val sideAmbitions : Boolean = campaign || arity == 5 || options.has(Setup2PFrontiers) || options.has(Setup2PMixUp1) ||
+        options.has(Setup3PHomelands) || options.has(Setup4PFrontiers) || options.has(Setup4PMixUp3)
 
     def stars = callbacks.settings.has(StarStarports)
     def starport : String = callbacks.settings.has(StarStarports).?("starport-alt").|("starport")

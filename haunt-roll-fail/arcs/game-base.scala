@@ -63,6 +63,31 @@ case object Board2MixUp2 extends BaseBoard {
     )
 }
 
+// Read off the cards (2026-12-06; hrf.im has neither): 4 Players - Frontiers (setup-4p-03) and Mix Up 3 (setup-4p-04).
+case object Board4Frontiers extends BaseBoard {
+    val name = "4 Players / Frontiers"
+    val clusters = $(1, 2, 3, 4, 6)
+
+    val starting : $[(System, System, $[System])] = $(
+        (System(1, Hex), System(3, Crescent), $(System(2, Gate))),
+        (System(2, Hex), System(6, Hex), $(System(3, Gate))),
+        (System(4, Crescent), System(2, Arrow), $(System(6, Gate))),
+        (System(1, Arrow), System(6, Arrow), $(System(4, Gate))),
+    )
+}
+
+case object Board4MixUp3 extends BaseBoard {
+    val name = "4 Players / Mix Up 3"
+    val clusters = $(1, 2, 3, 4, 5)
+
+    val starting : $[(System, System, $[System])] = $(
+        (System(3, Hex), System(5, Crescent), $(System(1, Gate))),
+        (System(1, Arrow), System(3, Arrow), $(System(2, Gate))),
+        (System(1, Hex), System(4, Hex), $(System(3, Gate))),
+        (System(4, Arrow), System(2, Crescent), $(System(5, Gate))),
+    )
+}
+
 case object Board4MixUp1 extends BaseBoard {
     val name = "4 Players / Mix Up 1"
     val clusters = $(1, 2, 4, 5, 6)
@@ -124,6 +149,18 @@ case object Board3CoreConflict extends BaseBoard {
 
 }
 
+
+// Read off the card (2026-12-06; hrf.im hasn't it): 3 Players - Homelands (setup-3p-03).
+case object Board3Homelands extends BaseBoard {
+    val name = "3 Players / Homelands"
+    val clusters = $(1, 2, 3, 4)
+
+    val starting : $[(System, System, $[System])] = $(
+        (System(2, Hex), System(3, Crescent), $(System(3, Gate))),
+        (System(1, Hex), System(2, Arrow), $(System(2, Gate))),
+        (System(1, Arrow), System(4, Hex), $(System(4, Gate))),
+    )
+}
 
 // Five players (Beyond the Reach, fifth player kit): all six clusters, the labels of the setup cards read off by
 // their wedges (setup-5p-0n.webp). Mix Up 2 prints no 5b: the fifth player gets a city and two fleets, one in Crescent 6.
