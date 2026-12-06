@@ -461,6 +461,10 @@ object MetaBR extends CommonMeta {
 
     override def defaultsFor(n : Int, l : $[F]) = $(FullCampaign, UpdatedCampaignCards, RandomPlayerOrder, RankedGame)
 
+    // the Discord LFG campaign games (/arcs mode:Campaign, good-game/Lfg.scala; 2026-12-05): 3 or 4 players
+    override def lfgPlayers = $(3, 4)
+    override def lfgOptions : $[O] = $(RandomPlayerOrder, RankedGame)
+
     override val quickOptions = Map(
         FullCampaign -> 1,
         UpdatedCampaignCards -> 1,

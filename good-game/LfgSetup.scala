@@ -439,6 +439,18 @@ object LfgSetup {
     // the rules; the panel lists the Commanders, the Lost Brigades and the map options. Several sections in one command option are
     // joined with "|"
     def isTactics(meta : String) = meta == Lfg.coh.meta
+
+    // ARCS (2026-12-05): /arcs sets the mode (the base game or the Blighted Reach campaign, Lfg.arcs and Lfg.arcsCampaign), ranked, and
+    // for the base game the setup card (each for its player count) and the Beyond the Reach politics and feature, for the campaign its
+    // mode and cards; the panel lists the rest (Leaders and Lore, Beyond the Reach, the setup toggles). Both modes share /arcs, and
+    // Discord can't hide an option by mode, so the options one mode skips say so
+    def isArcs(meta : String) = meta == Lfg.arcs.meta || meta == Lfg.arcsCampaign.meta
+    val arcsRanked = ("ranked", "Ranked or unranked (ranked if not given)", rankingSection)
+    val arcsCommand = List(arcsRanked, ("setup_card", "Base game only: the setup card, for the player count", "Setup Card"),
+        ("politics", "Base game only: the Reach Politics", "Reach Politics"), ("feature", "Base game only: the Reach Feature", "Reach Feature"))
+    val arcsCampaignCommand = List(arcsRanked, ("campaign", "Campaign only: full campaign, Act I only or no Fates", "Campaign Mode"),
+        ("cards", "Campaign only: the updated (kit) or original campaign cards", "Campaign Cards"))
+    val arcsPanel = List("Leaders and Lore", "Beyond the Reach", "Setup")
     // (several options, as a menu lists 25 at most: the core missions, skirmishes and 3-panel maps, which a 3v3 needs; the 2-panel Large
     // Map Pack; its 4-panel and square maps; the 3rd printing's scenarios; and the free-for-alls, each for as many players as its Spawn
     // Areas (since 2026-11-28, with every map's player counts in the catalog, MetaGame.lfgPlayersFor, so a map picked takes the players
@@ -457,7 +469,7 @@ object LfgSetup {
     val tacticsPanel = List("Commanders", "Lost Brigades", "3rd printing", "Map: options")
 
     // the panel's sections, for a game whose panel lists sections by name (Root's has its own pages)
-    def panelSections(meta : String) : Option[List[String]] = if (isNort(meta)) Some(nortPanel) else if (isTactics(meta)) Some(tacticsPanel) else None
+    def panelSections(meta : String) : Option[List[String]] = if (isNort(meta)) Some(nortPanel) else if (isTactics(meta)) Some(tacticsPanel) else if (isArcs(meta)) Some(arcsPanel) else None
 
     // the fixed choices of the "@..." sections, and the options each stands for in each mode
     val parts = Map(
@@ -491,6 +503,8 @@ object LfgSetup {
         if (k == Lfg.nort) nortAdsetCommand
         else if (k == Lfg.nortStd) nortStdCommand
         else if (k == Lfg.coh) tacticsCommand
+        else if (k == Lfg.arcs) arcsCommand
+        else if (k == Lfg.arcsCampaign) arcsCampaignCommand
         else List(("ranked", "Ranked or unranked (ranked if not given)", rankingSection), ("map", "The map", "#0"), ("deck", "The deck", "#1"), ("clearings", "How the clearings' suits are set", "Clearings"), ("hirelings", "The hirelings", "Hirelings"),
             ("landmarks", "A landmark", "Landmarks"), ("insurgent_lock", "Whether the last insurgent is locked", "Insurgent Lock"))
     // the panel's sections: the hits and ambushes (the section whose name starts so), and the hirelings in their draft, when the
@@ -615,6 +629,12 @@ object LfgSetup {
             (if (isTactics(kind.meta))
             "Ranked or unranked, the map, the game length and the rules are as given with /" + kind.command + " (or the site's defaults). Pick the Commanders, the Lost Brigades, the 3rd printing's additions and the map options" + more +
             ", then press **Open the game** to post it here for players to join; each player picks a faction on Join. Only you see this."
+            else if (kind == Lfg.arcs)
+            "The base game. Ranked or unranked, the setup card, the Reach Politics and the Reach Feature are as given with /" + kind.command + " (or the site's defaults; type /" + kind.command + " mode:Campaign for the Blighted Reach). " +
+            "Pick Leaders and Lore, the Beyond the Reach content and the rest" + more + ", then press **Open the game** to post it here for players to join; each player picks a color on Join (Pink only as the fifth). Only you see this."
+            else if (kind == Lfg.arcsCampaign)
+            "The Blighted Reach campaign, 3 or 4 players. Ranked or unranked, the campaign mode and the campaign cards are as given with /" + kind.command + " (or the site's defaults: the full campaign, updated cards). " +
+            "Pick the rest" + more + ", then press **Open the game** to post it here for players to join; each player picks a color on Join. Only you see this."
             else if (isNort(kind.meta))
             "Ranked or unranked, the game length, victory conditions, " + (if (kind.clans) "Creatures, " else "the expansion drafted, ") + "Wilderness and Wastelands parts, warchiefs, " + (if (kind.clans) "central tile, " else "") + "fame and undo are as given with /" + kind.command + " (or the site's defaults). " +
             "Pick the Uncharted Horizons modules, the Development cards, any fan content and the rest" + more + ", then press **Open the game** to post it here for players to join. Only you see this."
@@ -651,7 +671,7 @@ object LfgSetup {
     def commandOptions(k : Lfg.Kind) : List[(String, String, List[(String, String)])] = catalog(k.meta).toList.flatMap { c =>
         val s = State.defaults(c, 4)
         val main = mainSections(s)
-        val states = if (isTactics(k.meta)) c.players.map(State.defaults(c, _)) else List(s)
+        val states = if (isTactics(k.meta) || isArcs(k.meta)) c.players.map(State.defaults(c, _)) else List(s)
         val shown = c.options.filter(o => states.exists(x => x.shown(o) && !x.mandatory.contains(o.name)))
         def section(g : String) = if (g.startsWith("#")) main.lift(g.drop(1).toInt).getOrElse(Nil) else shown.filter(o => g.split('|').contains(o.group)).filter(o => !isNort(k.meta) || !o.cond)
         sections(k).map { case (n, d, g) => (n, d, if (g.startsWith("@")) parts.getOrElse(g, Nil) else section(g).take(25).map(o => (o.label, o.name))) }.filter(_._3.nonEmpty)
