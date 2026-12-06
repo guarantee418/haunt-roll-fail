@@ -60,7 +60,7 @@ package object elem {
         object vacant extends CustomStyle(height("calc(100cqh - 1.2em - 1.6em - 1.6ex)"), width("auto"), border.radius("0.8ex"), SimpleCSSRule("opacity", "0.45"))
         object envoyRow extends CustomStyle(height("1.6em"), display("flex"), align.items("center"), justify.content("center"), white.space("nowrap"))
         object envoyItem extends CustomStyle(margin.left("0.4ex"), margin.right("0.4ex"))
-        object envoyIcon extends CustomStyle(height("1.5em"), vertical.align("middle"))
+        object envoyIcon extends CustomStyle(height("2.6ex"), vertical.align("middle"))
         object stripEmpty extends CustomStyle(font.style("italic"))
         object courtZoom extends CustomStyle(display("block"), width("40ex"), max.width("100%"), margin.left("auto"), margin.right("auto"), border.radius("1ex"))
         object courtIntrigue extends CustomStyle(SimpleCSSRule("border-color", "#8a3a32"), background.color("#2a1816"))
