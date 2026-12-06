@@ -74,6 +74,7 @@ package object elem {
         object badge extends CustomStyle(font.size("75%"), font.weight("bold"), color("#14181f"), background.color("#e8dcc0"), border.radius("0.5ex"), padding.left("0.7ex"), padding.right("0.7ex"), margin.left("0.8ex"), white.space("nowrap"))
         object stat extends CustomStyle(display("inline-block"), white.space("nowrap"), margin.left("0.5ex"), margin.right("0.5ex"))
 
+        object cube extends CustomStyle(height("1.25em"), vertical.align("middle"), margin.right("0.1em"))
         object icon extends CustomStyle(height("1.3em"), vertical.align("middle"), margin.right("0.35em"))
         object iconOnly extends CustomStyle(height("1.35em"), vertical.align("middle"), margin.left("0.1em"), margin.right("0.1em"))
         object legend extends CustomStyle(text.align("left"), padding("0.6ex"))
