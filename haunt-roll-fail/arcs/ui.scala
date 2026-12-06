@@ -2153,7 +2153,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
 
     var keys = $[Key]()
 
-    override def ask(faction : |[F], actions : $[UserAction], then : UserAction => Unit) {
+    override def ask(faction : |[F], actions0 : $[UserAction], then : UserAction => Unit) {
+        // Movement: Classic shows the old list of every combination in place of the counter
+        val actions = callbacks.settings.has(MoveClassic).?(actions0.%(a => a.unwrap.is[MoveCounterPart].not || a.unwrap.is[MoveExplodeAction])./~{ case e : MoveExplodeAction => e.all ; case a => $(a) }).|(actions0)
+
         lastActions = actions
         lastThen = then
 

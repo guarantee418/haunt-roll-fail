@@ -84,6 +84,7 @@ object MoveCounter {
         }
     }
 
+
     def panel(self : Faction, f : Faction, tt : $[$[Transport]], m : Message, from : Region, to : Region, then : ForcedAction, t : $[Transport], n : $[Int])(implicit game : Game) : Ask = {
         val pp = parties(self, f, tt, m, from, to)
         val mv = f.at(from).of[Movable]
