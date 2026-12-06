@@ -32,3 +32,6 @@ assembly / assemblyMergeStrategy := {
     case x if x.endsWith("module-info.class") => MergeStrategy.discard
     case x => (assembly / assemblyMergeStrategy).value(x)
 }
+
+Compile / mainClass := Some("hrf.gg.GoodGame")
+run / mainClass := Some("hrf.gg.GoodGame")
