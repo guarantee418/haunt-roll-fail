@@ -51,6 +51,9 @@ case object DealCardsAction extends ForcedAction
 case object ShuffleDeckAction extends ForcedAction
 case class ShuffledDeckCardsAction(shuffled : $[DeckCard]) extends ShuffledAction[DeckCard]
 case object StartRoundAction extends ForcedAction
+case class MulliganAskAction(self : Faction) extends ForcedAction
+case class MulliganAction(self : Faction) extends ForcedAction
+case class MulliganShuffledAction(shuffled : $[DeckCard]) extends ShuffledAction[DeckCard]
 case class LeadMainAction(self : Faction) extends ForcedAction with Soft
 case class LeadAction(self : Faction, d : DeckCard, suit : Suit) extends ForcedAction
 case class PassAction(self : Faction) extends ForcedAction
@@ -333,10 +336,15 @@ object CommonExpansion extends Expansion {
             val bb = l.%(_.gate.not).reverse.take(game.setup.num)
             val cc = l.%(_.gate)
 
-            game.starting = game.seating.lazyZip(aa).lazyZip(bb).lazyZip(cc).map { (f, a, b, c) =>
-                log(f, "started in", a, Comma, b, Comma, c)
+            // two players: C is a gate and a planet
+            val dd = l.%(_.gate.not).diff(aa ++ bb)
 
-                (a, b, $(c))
+            game.starting = game.seating.lazyZip(aa).lazyZip(bb).lazyZip(cc).map { (f, a, b, c) =>
+                val c2 = $(c) ++ TwoPlayers.on.??(dd.lift(game.seating.indexOf(f)).$)
+
+                log(f, "started in", a, Comma, b, Comma, c2.comma)
+
+                (a, b, c2)
             }
 
             then
@@ -1338,6 +1346,36 @@ object CommonExpansion extends Expansion {
                     f.log("took", MandateCard(f), "card")
                 }
             }
+
+            if (TwoPlayers.on)
+                Then(MulliganAskAction(factions.last))
+            else
+                Then(StartRoundAction)
+
+        // Two players: the player without initiative may put their hand at the bottom of the deck and draw again, as hrf.im does
+        case MulliganAskAction(f) =>
+            Ask(f).group("Two-Player Mulligan".hl)
+                .add(MulliganAction(f).as("Redraw cards"))
+                .add(StartRoundAction.as("Keep cards"))
+                .needOk
+
+        case MulliganAction(f) =>
+            val l = f.hand.$.notOf[EventCard]
+
+            l --> game.deck
+
+            val n = 6 - f.hand.num
+
+            game.deck.$.take(n) --> f.hand
+
+            f.log("redrew", n.cards)
+
+            Shuffle[DeckCard](game.deck, MulliganShuffledAction(_))
+
+        case MulliganShuffledAction(l) =>
+            l --> game.deck
+
+            log("The action deck was shuffled")
 
             Then(StartRoundAction)
 
@@ -2535,7 +2573,10 @@ object CommonExpansion extends Expansion {
                     val lowest = markers./(game.third).sum
 
                     // Freestate Ambitions: the resources on the ambition box compete as a player would (None)
-                    val recs : Map[|[Faction], Int] = records.map { case (f, v) => (|(f) : |[Faction]) -> v } ++ Radicals.phantom(ambition)./(v => (None : |[Faction]) -> v)
+                    // Two players: so do the out-of-play planets' resources on it (TwoPlayers, game.scala)
+                    val phantom = (Radicals.phantom(ambition).$ ++ TwoPlayers.phantom(ambition).$).some./(_.sum)
+
+                    val recs : Map[|[Faction], Int] = records.map { case (f, v) => (|(f) : |[Faction]) -> v } ++ phantom./(v => (None : |[Faction]) -> v)
 
                     val max = recs.values.max
                     val ffo = recs.keys.%(f => recs(f) == max).$

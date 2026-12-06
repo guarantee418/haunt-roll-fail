@@ -45,7 +45,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
 
     val campaign : Boolean = options.of[CampaignOption].any
 
-    // Five players use every cluster, so the ambition track goes in its own pane, as in the campaign
+    // The ambition track is drawn on the map, in an out-of-play cluster: in cluster 3 or 4 as the printed board has it, else scaled
+    // down into cluster 6, 2 or 5 (`ambitionPanel`); five players use every cluster, so there, and in the campaign, it goes in its
+    // own pane
     val sideAmbitions : Boolean = campaign || arity == 5
 
     def stars = callbacks.settings.has(StarStarports)
@@ -248,6 +250,12 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                     }
                     tokens.add(Sprite($(ImageRect(new RawImage(img(x)), Rectangle(0, 0, w, 139), 1.0)), $))(154 + (123 - w) / 2 + d * (2 * i - n + 1) / 2, line)
                 }
+
+                // two players: the out-of-play planets' resources on the ambition, two to a row at the box's right
+                if (game.resources.has(AmbitionResources(a)))
+                    AmbitionResources(a).$.indexed./ { (r, i) =>
+                        tokens.add(Sprite($(ImageRect(new RawImage(img(r.id)), Rectangle(-26, -26, 52, 52), 1.0)), $))(340 + (i % 2) * 56, line + 30 + (i / 2) * 56)
+                    }
             }
 
             line += 188
@@ -484,6 +492,116 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
 
         lazy val ambTokens = new OrderedLayer
 
+        lazy val control = new OrderedLayer
+
+        // System Control: each system's area in the color of the player ruling it (most fresh ships, the flagship counting
+        // one more; ColorState.rules), faint, under the pieces; drawn at half size once per change of rulers
+        var controlKey : |[String] = None
+
+        def controlColor(c : Color) : (Int, Int, Int) = c @@ {
+            case Red => (207, 0, 44)
+            case Yellow => (208, 159, 49)
+            case Blue => (40, 120, 230)
+            case White => (225, 225, 225)
+            case Pink => (224, 63, 150)
+            case Empire => (217, 66, 255)
+            case _ => (128, 128, 128)
+        }
+
+        // where the ambition track goes on the map: the printed panel of cluster 3 or 4 when that cluster is out of play, else
+        // cluster 3's scaled down into cluster 6, 2 or 5 (k the scale, ox and oy where the panel's top left corner, 1536 1030, goes)
+        case class AmbitionPanel(art : Int, k : Double, ox : Double, oy : Double)
+
+        def ambitionPanel : |[AmbitionPanel] = {
+            val out = 1.to(6).diff(game.board.clusters).$
+
+            if (sideAmbitions) None
+            else if (out.has(3)) Some(AmbitionPanel(3, 1.0, 1536, 1030))
+            else if (out.has(4)) Some(AmbitionPanel(4, 1.0, 0, 0))
+            else if (out.has(6)) Some(AmbitionPanel(3, 0.775, 0, 176))
+            else if (out.has(2)) Some(AmbitionPanel(3, 0.75, 1780, 352))
+            else if (out.has(5)) Some(AmbitionPanel(3, 0.675, 0, 848))
+            else None
+        }
+
+        def drawControl() {
+            if (callbacks.settings.has(HideSystemControl)) {
+                control.clear()
+                controlKey = None
+                return
+            }
+
+            val rulers = game.systems./~(s => game.colors.%(game.states.contains).%(c => game.states(c).rules(s)).single./(s -> _)).toMap
+
+            val key = rulers.$./{ case (s, c) => s.toString + c.toString }.sorted.mkString(",")
+
+            if (controlKey.has(key))
+                return
+
+            controlKey = |(key)
+            control.clear()
+
+            if (rulers.none)
+                return
+
+            val pl = regions.select.place
+            val byColor = rulers.$./{ case (s, c) => regions.select.center(s) -> controlColor(c) }./{ case (xy, rgb) => pl(xy.x.~)(xy.y.~) -> rgb }.toMap
+
+            val w = width / 2
+            val h = height / 2
+            val bm = new Bitmap(w, h)
+            val data = bm.context.getImageData(0, 0, w, h)
+            val d = data.data
+            val alpha = 82
+
+            var y = 0
+            while (y < h) {
+                var x = 0
+                while (x < w) {
+                    val px = 2 * x
+                    val py = 2 * y
+                    if (px < pl.length && py < pl(0).length) {
+                        val k = pl(px)(py)
+                        if (k != 0)
+                            byColor.get(k).foreach { case (r, g, b) =>
+                                val i = (y * w + x) * 4
+                                d(i) = r
+                                d(i + 1) = g
+                                d(i + 2) = b
+                                d(i + 3) = alpha
+                            }
+                    }
+                    x += 1
+                }
+                y += 1
+            }
+
+            bm.context.putImageData(data, 0, 0)
+
+            control.add(Sprite($(ImageRect(new CanvasImage(bm.canvas), Rectangle(0, 0, width, height), 1.0)), $))(0, 0)
+        }
+
+        // Ships: a stack of one player's fresh (or damaged) ships in a system drawn as one ship with a count, like Root's warriors
+        val badges = scala.collection.mutable.Map[Int, Bitmap]()
+
+        def badge(n : Int) : Bitmap = badges.getOrElseUpdate(n, {
+            val bm = new Bitmap(64, 64)
+            val g = bm.context
+            g.beginPath()
+            g.arc(32, 32, 27, 0, 2 * math.Pi)
+            g.fillStyle = "#2b2b2b"
+            g.fill()
+            g.lineWidth = 4
+            g.strokeStyle = "#f4f0e6"
+            g.stroke()
+            g.fillStyle = "#ffffff"
+            g.font = "bold " + (n >= 10).?(28).|(34) + "px sans-serif"
+            g.textAlign = "center"
+            g.textBaseline = "middle"
+            g.fillText(n.toString, 32, 34)
+            bm
+        })
+
         val width = 2528
         val height = 1776
         val margins = Margins(0, 0, 0, 0)
@@ -498,7 +616,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
 
             val areas = new HitLayer(regions.select)
 
-            new Scene($(background, outOfPlay, highlighted, areas, pieces, ambTokens), mp.width, mp.height, margins)
+            new Scene($(background, control, outOfPlay, highlighted, areas, pieces, ambTokens), mp.width, mp.height, margins)
         }
 
         override def adjustCenterZoom() {
@@ -528,6 +646,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                 return onClick(a)
             }
 
+            target.of[System].starting.foreach { s =>
+                return showSystem(s)
+            }
+
             println("processTargetClick unresolved " + target)
         }
 
@@ -539,16 +661,21 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
 
             outOfPlay.clear()
 
+            drawControl()
+
             1.to(6).diff(game.board.clusters).foreach { i =>
                 val mo = img("map-out-" + i)
 
                 outOfPlay.add(Sprite($(ImageRect(new RawImage(mo), Rectangle(0, 0, mo.width, mo.height), 1.0)), $))(0, 0)
             }
 
-            1.to(6).diff(game.board.clusters).intersect($(3, 4)).$.starting.foreach { i =>
+            ambitionPanel.foreach { case AmbitionPanel(i, k, ox, oy) =>
                 val am = img("map-ambitions-" + i)
 
-                outOfPlay.add(Sprite($(ImageRect(new RawImage(am), Rectangle(0, 0, am.width, am.height), 1.0)), $))(0, 0)
+                if (i == 3)
+                    outOfPlay.add(Sprite($(ImageRect(new RawImage(am), Rectangle(-1536, -1030, am.width, am.height), 1.0)), $), k)(ox, oy)
+                else
+                    outOfPlay.add(Sprite($(ImageRect(new RawImage(am), Rectangle(0, 0, am.width, am.height), 1.0)), $))(0, 0)
 
                 if (game.chapter.in(1, 2, 3, 4, 5)) {
                     val ch = img("chapter-" + game.chapter)
@@ -560,8 +687,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                     })
 
                     if (i == 3) {
-                        outOfPlay.add(Sprite($(ImageRect(new RawImage(ch), Rectangle(0, 0, ch.width / 2, ch.height / 2), 1.0)), $))(1536, 1284)
-                        outOfPlay.add(Sprite($(ImageRect(new RawImage(gl), Rectangle(0, 0, 112, 112), 1.0)), $))(1616, 1332)
+                        outOfPlay.add(Sprite($(ImageRect(new RawImage(ch), Rectangle(0, 0, ch.width / 2, ch.height / 2), 1.0)), $), k)(ox, oy + (1284 - 1030) * k)
+                        outOfPlay.add(Sprite($(ImageRect(new RawImage(gl), Rectangle(0, 0, 112, 112), 1.0)), $), k)(ox + (1616 - 1536) * k, oy + (1332 - 1030) * k)
                     }
 
                     if (i == 4) {
@@ -670,6 +797,16 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                 if (reposition && false)
                     l = l.shuffle
 
+                var counts = Map[Figure, Int]()
+
+                if (callbacks.settings.has(SeparateShips).not)
+                    l.%(_.piece == Ship).%(extra.has(_).not).groupBy(u => (u.faction, u.faction.damaged.has(u))).values.foreach { g =>
+                        if (g.num > 1) {
+                            counts += g.head -> g.num
+                            l = l.diff(g.drop(1))
+                        }
+                    }
+
                 l.foreach { p =>
                     def prefix = p.faction.as[Faction]./(_.short.toLowerCase + "-") || (p.faction == Empire).?("imperial-") || (p.faction == Free).?("free-") | ""
 
@@ -683,7 +820,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                         case Slot => $(ImageRect(img("city-empty"), 61, 61, 1.0 + 0.4 * selected.??(1)).copy(alpha = 0.4))
                         case City => $(ImageRect(img(prefix + "city" + game.seats.values.$.has(p).??("-seat") + status), 61, 61, 1.0 + 0.4 * selected.??(1)))
                         case Starport => $(ImageRect(img(prefix + starport + status), 61, 61, 1.0 + 0.4 * selected.??(1)))
-                        case Ship => $(ImageRect(img(prefix + "ship" + status), 97, 71, shipScale + 0.4 * selected.??(1)))
+                        case Ship => $(ImageRect(img(prefix + "ship" + status), 97, 71, shipScale + 0.4 * selected.??(1))) ++
+                            counts.get(p)./(n => ImageRect(new CanvasImage(badge(n).canvas), Rectangle(58 * shipScale, -78 * shipScale, 58 * shipScale, 58 * shipScale), 1.0))
                         case Flagship => $(ImageRect(img(prefix + "flagship" + status), 66, 170, shipScale + 0.4 * selected.??(1)))
                         case Blight => $(ImageRect(img("blight" + status), 43, 79, 1.0 + 0.4 * selected.??(1)))
                         case Banner => $(ImageRect(img("banner" + status), 64, 64, 0.76))
@@ -790,87 +928,47 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                 ambTokens.add(Sprite($(ImageRect(new RawImage(img("token-current")), Rectangle(-60, -60, 120, 120), 1.0)), $), 1.0, 9)(width / 2, 560)
             }
 
-            1.to(6).diff(game.board.clusters).intersect($(3, 4)).$.starting.foreach { i =>
+            ambitionPanel.foreach { case AmbitionPanel(i, k, ox, oy) =>
+                // a point of the printed cluster 3 panel, where the panel is drawn
+                def put(id : String, rect : Rectangle, alpha : Double, x : Double, y : Double) =
+                    ambTokens.add(Sprite($(ImageRect(new RawImage(img(id)), rect, alpha)), $), k)(ox + (x - 1536) * k, oy + (y - 1030) * k)
+
+                def marker(m : AmbitionMarker, x : Double, y : Double) = put(game.markerImage(m), Rectangle(0, 0, 111, 125), 1.0, x, y)
+
                 if (i == 3) {
                     val x1 = 1724
                     val y1 = 1017
 
-                    game.ambitionable.lift(0)./(m => ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))( 34+x1, 82+y1))
-                    game.ambitionable.lift(1)./(m => ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(154+x1, 82+y1))
-                    game.ambitionable.lift(2)./(m => ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(274+x1, 82+y1))
-
-                    game.declared.get(Tycoon)./(l => l.indexed./{ (m, i) =>
-                        ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(154 + 120*(2*i - l.num + 1)/2+x1, 250+y1)
-                    })
+                    game.ambitionable.lift(0)./(m => marker(m,  34+x1, 82+y1))
+                    game.ambitionable.lift(1)./(m => marker(m, 154+x1, 82+y1))
+                    game.ambitionable.lift(2)./(m => marker(m, 274+x1, 82+y1))
 
                     val x2 = 1724 + 391
                     val y2 = 1017 - 359
-                    game.declared.get(Tyrant)./(l => l.indexed./{ (m, i) =>
-                        ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(154 + 120*(2*i - l.num + 1)/2+x2, 430+y2)
-                    })
-                    game.declared.get(Warlord)./(l => l.indexed./{ (m, i) =>
-                        ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(154 + 120*(2*i - l.num + 1)/2+x2, 608+y2)
-                    })
-                    game.declared.get(Keeper)./(l => l.indexed./{ (m, i) =>
-                        ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(154 + 120*(2*i - l.num + 1)/2+x2, 787+y2)
-                    })
-                    game.declared.get(Empath)./(l => l.indexed./{ (m, i) =>
-                        ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(154 + 120*(2*i - l.num + 1)/2+x2, 967+y2)
-                    })
+
+                    $((Tycoon, x1, 250+y1), (Tyrant, x2, 430+y2), (Warlord, x2, 608+y2), (Keeper, x2, 787+y2), (Empath, x2, 967+y2)).foreach { case (a, x, y) =>
+                        game.declared.get(a)./(l => l.indexed./{ (m, i) => marker(m, 154 + 120*(2*i - l.num + 1)/2 + x, y) })
+                    }
+
+                    // two players: the out-of-play planets' resources on the ambitions, as on the cluster 4 panel
+                    $((Tycoon, 2040, 1320), (Warlord, 2430, 1320), (Keeper, 2430, 1500), (Empath, 2430, 1680)).foreach { case (a, x, y) =>
+                        if (game.resources.has(AmbitionResources(a))) {
+                            val l = AmbitionResources(a).$
+
+                            l.indexed./ { (r, i) =>
+                                put(r.id, Rectangle(-32, -32, 64, 64), 1.0, x, y + 112 / l.num * (2 * i - l.num + 1) / 2)
+                            }
+                        }
+                    }
 
                     if (game.factions.forall(game.states.contains)) {
-                        if (game.factions.exists(_.hasGuild(MaterialCartel)).not) {
-                            val n = game.availableNum(Material)
-                            val p = PreludeHold(Material).num
-                            0.until(n).foreach { i =>
-                                ambTokens.add(Sprite($(ImageRect(new RawImage(img(Material.id)), Rectangle(-32, -32, 64, 64), 1.0)), $))(1933 - 68*2, 1458 + i * 68)
-                            }
-                            n.until(n + p).foreach { i =>
-                                ambTokens.add(Sprite($(ImageRect(new RawImage(img(Material.id)), Rectangle(-32, -32, 64, 64), 0.4)), $))(1933 - 68*2, 1458 + i * 68)
-                            }
-                        }
-
-                        if (game.factions.exists(_.hasGuild(FuelCartel)).not) {
-                            val n = game.availableNum(Fuel)
-                            val p = PreludeHold(Fuel).num
-                            0.until(n).foreach { i =>
-                                ambTokens.add(Sprite($(ImageRect(new RawImage(img(Fuel.id)), Rectangle(-32, -32, 64, 64), 1.0)), $))(1933 - 68*1, 1458 + i * 68)
-                            }
-                            n.until(n + p).foreach { i =>
-                                ambTokens.add(Sprite($(ImageRect(new RawImage(img(Fuel.id)), Rectangle(-32, -32, 64, 64), 0.4)), $))(1933 - 68*1, 1458 + i * 68)
-                            }
-                        }
-
-                        if (game.factions.exists(_.hasGuild(WeaponCartel)).not) {
-                            val n = game.availableNum(Weapon)
-                            val p = PreludeHold(Weapon).num
-                            0.until(n).foreach { i =>
-                                ambTokens.add(Sprite($(ImageRect(new RawImage(img(Weapon.id)), Rectangle(-32, -32, 64, 64), 1.0)), $))(1933 + 68*0, 1458 + i * 68)
-                            }
-                            n.until(n + p).foreach { i =>
-                                ambTokens.add(Sprite($(ImageRect(new RawImage(img(Weapon.id)), Rectangle(-32, -32, 64, 64), 0.4)), $))(1933 + 68*0, 1458 + i * 68)
-                            }
-                        }
-
-                        if (game.factions.exists(_.hasGuild(RelicCartel)).not) {
-                            val n = game.availableNum(Relic)
-                            val p = PreludeHold(Relic).num
-                            0.until(n).foreach { i =>
-                                ambTokens.add(Sprite($(ImageRect(new RawImage(img(Relic.id)), Rectangle(-32, -32, 64, 64), 1.0)), $))(1933 + 68*1, 1458 + i * 68)
-                            }
-                            n.until(n + p).foreach { i =>
-                                ambTokens.add(Sprite($(ImageRect(new RawImage(img(Relic.id)), Rectangle(-32, -32, 64, 64), 0.4)), $))(1933 + 68*1, 1458 + i * 68)
-                            }
-                        }
-
-                        if (game.factions.exists(_.hasGuild(PsionicCartel)).not) {
-                            val n = game.availableNum(Psionic)
-                            val p = PreludeHold(Psionic).num
-                            0.until(n).foreach { i =>
-                                ambTokens.add(Sprite($(ImageRect(new RawImage(img(Psionic.id)), Rectangle(-32, -32, 64, 64), 1.0)), $))(1933 + 68*2, 1458 + i * 68)
-                            }
-                            n.until(n + p).foreach { i =>
-                                ambTokens.add(Sprite($(ImageRect(new RawImage(img(Psionic.id)), Rectangle(-32, -32, 64, 64), 0.4)), $))(1933 + 68*2, 1458 + i * 68)
+                        $((Material, MaterialCartel, -2), (Fuel, FuelCartel, -1), (Weapon, WeaponCartel, 0), (Relic, RelicCartel, 1), (Psionic, PsionicCartel, 2)).foreach { case (r, c, d) =>
+                            if (game.factions.exists(_.hasGuild(c)).not) {
+                                val n = game.availableNum(r)
+                                val p = PreludeHold(r).num
+                                0.until(n + p).foreach { i =>
+                                    put(r.id, Rectangle(-32, -32, 64, 64), (i < n).?(1.0).|(0.4), 1933 + 68*d, 1458 + i * 68)
+                                }
                             }
                         }
                     }
@@ -896,6 +994,17 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                     game.declared.get(Empath)./(l => l.indexed./{ (m, i) =>
                         ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(154 + 120*(2*i - l.num + 1)/2 + 1207, 1628)
                     })
+
+                    // two players: the out-of-play planets' resources on the ambitions, where hrf.im draws them
+                    $((Tycoon, 780, 1687), (Warlord, 1174, 1687), (Keeper, 1396, 1509), (Empath, 1568, 1687)).foreach { case (a, x, y) =>
+                        if (game.resources.has(AmbitionResources(a))) {
+                            val l = AmbitionResources(a).$
+
+                            l.indexed./ { (r, i) =>
+                                ambTokens.add(Sprite($(ImageRect(new RawImage(img(r.id)), Rectangle(-32, -32, 64, 64), 1.0)), $))(x, y + 112 / l.num * (2 * i - l.num + 1) / 2)
+                            }
+                        }
+                    }
 
                     if (game.factions.forall(game.states.contains)) {
                         $(
@@ -1341,6 +1450,47 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                     HGap
                 )
             ).merge
+        ).div(xlo.flexvcenter)(styles.infoStatus)), onClick)
+    }
+
+    // tapping a system on the map: who rules it (the most fresh ships, the flagship one more) and what each color has there
+    def showSystem(s : System) {
+        val colors = game.colors.%(game.states.contains)
+        val here = colors.%(c => game.states(c).at(s).any)
+        val ruler = colors.%(c => game.states(c).rules(s)).single
+
+        def ships(c : Color) = {
+            val l = game.states(c).at(s)
+            val fresh = l.ships.fresh.num
+            val damaged = l.ships.damaged.num
+            val flag = l.flagships.any
+
+            (fresh > 0).?(fresh.hlb ~ " fresh " ~ (fresh == 1).?("ship").|("ships")) ~
+            (damaged > 0).?((fresh > 0).?(", ").|("") ~ damaged.hlb ~ " damaged") ~
+            flag.?((fresh + damaged > 0).?(", ").|("") ~ "the " ~ "Flagship".hl) ~
+            (fresh + damaged == 0 && flag.not).?("no ships".txt)
+        }
+
+        showOverlay(overlayScrollX((
+            HGap ~
+            HGap ~
+            s.elem.larger.larger.larger.styled(xstyles.bold).div ~
+            HGap ~
+            HGap ~
+            ruler./(c => game.desc(c.elem, "rules it").div).|(game.desc((here.any).?("No one rules it: no color has more fresh ships than every other").|("No one is here")).div) ~
+            HGap ~
+            here./{ c =>
+                val l = game.states(c).at(s)
+                (
+                    game.desc(c.elem ~ ": " ~ ships(c) ~ (c.is[Faction] && game.states(c).ruleValue(s).in(1.to(98)) && game.states(c).ruleValue(s) != l.ships.fresh.num).?(" (" ~ game.states(c).ruleValue(s).hlb ~ " for rule)")).div ~
+                    game.desc(l.sortBy(_.piece.is[Building].not)./(u => Image(game.showFigure(u, 0).image, (u.piece == Ship).?(styles.ship3x).|(styles.token3x)))).div(styles.figureLine) ~
+                    HGap
+                )
+            }.merge ~
+            HGap ~
+            game.desc("Rule: the color with more fresh ships here than any other rules the system, the flagship counting one more. Damaged ships don't count.").div(xstyles.smaller85) ~
+            HGap ~
+            HGap
         ).div(xlo.flexvcenter)(styles.infoStatus)), onClick)
     }
 

@@ -143,6 +143,32 @@ case class Supply(resource : Resource) extends ResourceSlot
 case class PreludeHold(resource : Resource) extends ResourceSlot
 case object PlanetResourcesOverrides extends ResourceSlot
 
+// Two players (2026-12-06): the out-of-play planets' resources on an ambition box, competing for it as a rival would (TwoPlayers)
+case class AmbitionResources(a : Ambition) extends ResourceSlot with Elementary {
+    def elem = a.elem
+}
+
+object TwoPlayers {
+    val boxes : $[Ambition] = $(Tycoon, Warlord, Keeper, Empath)
+
+    // as hrf.im places them: material and fuel on Tycoon, weapons on Warlord, relics on Keeper, psionics on Empath
+    def box(r : Resource) : Ambition = r @@ {
+        case Material => Tycoon
+        case Fuel => Tycoon
+        case Weapon => Warlord
+        case Relic => Keeper
+        case Psionic => Empath
+    }
+
+    def on(implicit game : Game) = game.duel
+
+    // the out-of-play planets
+    def outOfPlay(implicit game : Game) : $[System] = 1.to(6).$.diff(game.board.clusters)./~(i => $(System(i, Arrow), System(i, Crescent), System(i, Hex)))
+
+    def phantom(a : Ambition)(implicit game : Game) : |[Int] =
+        (on && game.resources.has(AmbitionResources(a))).??(|(AmbitionResources(a).$.num).%(_ > 0))
+}
+
 
 trait BattleResult extends Record
 case object OwnDamage extends BattleResult
@@ -1357,6 +1383,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     val campaign = options.of[CampaignOption].any
     val updated = options.has(UpdatedCampaignCards)
     val five = setup.num == 5
+
+    // two players, in the base game (2026-12-06): the 2-player setup cards, resources on the ambitions, the mulligan
+    val duel = setup.num == 2 && campaign.not
     val landl = options.of[LeadersAndLoreOption].any
 
     val reach = options.has(ReachCourtDeck) || options.has(LostVaultsSetup) || options.has(ReachLeaders) ||
@@ -1387,6 +1416,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     if (campaign)
         resources.register(ImperialTrust)
+
+    if (duel)
+        TwoPlayers.boxes.foreach(a => resources.register(AmbitionResources(a)))
 
     if (updated) {
         resources.register(DiscontentSlot)
@@ -1585,11 +1617,18 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     val board : BaseBoard = factions.num @@ {
         case _ if campaign => BoardFull
+        case 2 if options.has(Setup2PFrontiers) => Board2Frontiers
+        case 2 if options.has(Setup2PMixUp1) => Board2MixUp1
+        case 2 if options.has(Setup2PHomelands) => Board2Homelands
+        case 2 if options.has(Setup2PMixUp2) => Board2MixUp2
         case 3 if options.has(Setup3PMixUp) => Board3MixUp
         case 3 if options.has(Setup3PFrontiers) => Board3Frontiers
         case 3 if options.has(Setup3PCoreConflict) => Board3CoreConflict
+        case 3 if options.has(Setup3PHomelands) => Board3Homelands
         case 4 if options.has(Setup4PMixUp1) => Board4MixUp1
         case 4 if options.has(Setup4PMixUp2) => Board4MixUp2
+        case 4 if options.has(Setup4PMixUp3) => Board4MixUp3
+        case 4 if options.has(Setup4PFrontiers) => Board4Frontiers
         case 5 if options.has(Setup5PMixUp1) => Board5MixUp1
         case 5 if options.has(Setup5PMixUp2) => Board5MixUp2
         case 5 if options.has(Setup5PFrontiers) => Board5Frontiers
@@ -1696,11 +1735,18 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         edenlord.$(ViewReachInfoAction("Edenlord", "evergreen-vaults")) ++
         warProfiteering.$(ViewReachInfoAction("Profiteer", "war-profiteering")) ++
         (options.has(RandomizeStartingSystems).not && campaign.not).??(
+            (chapter == 0 && options.has(Setup2PFrontiers)).$(ViewSetupInfoAction("setup-2p-01")) ++
+            (chapter == 0 && options.has(Setup2PMixUp1)).$(ViewSetupInfoAction("setup-2p-02")) ++
+            (chapter == 0 && options.has(Setup2PHomelands)).$(ViewSetupInfoAction("setup-2p-03")) ++
+            (chapter == 0 && options.has(Setup2PMixUp2)).$(ViewSetupInfoAction("setup-2p-04")) ++
             (chapter == 0 && options.has(Setup3PMixUp)).$(ViewSetupInfoAction("setup-3p-01")) ++
             (chapter == 0 && options.has(Setup3PFrontiers)).$(ViewSetupInfoAction("setup-3p-02")) ++
+            (chapter == 0 && options.has(Setup3PHomelands)).$(ViewSetupInfoAction("setup-3p-03")) ++
             (chapter == 0 && options.has(Setup3PCoreConflict)).$(ViewSetupInfoAction("setup-3p-04")) ++
             (chapter == 0 && options.has(Setup4PMixUp1)).$(ViewSetupInfoAction("setup-4p-01")) ++
             (chapter == 0 && options.has(Setup4PMixUp2)).$(ViewSetupInfoAction("setup-4p-02")) ++
+            (chapter == 0 && options.has(Setup4PFrontiers)).$(ViewSetupInfoAction("setup-4p-03")) ++
+            (chapter == 0 && options.has(Setup4PMixUp3)).$(ViewSetupInfoAction("setup-4p-04")) ++
             (chapter == 0 && options.has(Setup5PMixUp1)).$(ViewSetupInfoAction("setup-5p-01")) ++
             (chapter == 0 && options.has(Setup5PMixUp2)).$(ViewSetupInfoAction("setup-5p-02")) ++
             (chapter == 0 && options.has(Setup5PFrontiers)).$(ViewSetupInfoAction("setup-5p-03")) ++
