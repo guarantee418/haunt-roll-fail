@@ -2318,7 +2318,13 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         ("(" + (free > 0).??(free + " Speed" + (n > free).??(", ")) + (n > free).??((n - free) + " CP") + ")").spn(styles.small)
     }
 
-    def cpNote(f : Faction) : Elem = "Maneuver: " ~ cpLeft.hlb ~ " CP left this turn"
+    // the CP left as the game's cubes in the player's color, a spent one grayed out (2026-12-06, asked for; tools/cp-cubes.py), on the
+    // current player's panel and above the units' menus
+    def cpCubes(f : Faction) : Elem = {
+        val key = f match { case s : SecondFaction => s.first.id + "2" ; case _ => f.id }
+        Hint(cpLeft + " CP left this turn", 1.to(math.max(3, cpLeft))./(i => Image("icon:cube-" + (i <= cpLeft).?(key).|("spent"), styles.cube, (i <= cpLeft).?("CP").|("spent CP")) : Elem).merge)
+    }
+    def cpNote(f : Faction) : Elem = cpCubes(f)
 
     def unitNote(u : Squad) : Elem = {
         val l = $[Elem]() ++
