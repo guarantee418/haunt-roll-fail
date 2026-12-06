@@ -25,7 +25,7 @@ def color_of(c):
 
 def figure(rgb):
     # The Arcs agent (webp2/arcs/images/figure/r-agent.webp, 2026-12-06, asked for: the drawn gentleman looked dumb): its red body
-    # recolored to the player's color, keeping its shading, and its white outline kept; scaled up to the other pieces' size.
+    # recolored to the player's color, keeping its shading, and its white outline kept, at the Musketeer's height.
     src = Image.open(os.path.join(ROOT, 'webp2', 'arcs', 'images', 'figure', 'r-agent.webp')).convert('RGBA')
     src = src.resize((src.width * 4, src.height * 4), Image.LANCZOS)
     a = np.asarray(src).astype(float)
@@ -39,7 +39,9 @@ def figure(rgb):
     lit = np.where(shade > 1, t + (255 - t) * (shade - 1) * 0.6, t * shade)
     out = c * (1 - body) + lit * body
     res = np.dstack([np.clip(out, 0, 255), a[:, :, 3:]]).astype(np.uint8)
-    return Image.fromarray(res, 'RGBA')
+    im = Image.fromarray(res, 'RGBA')
+    # the Musketeer's height (208 px), so it stands as tall as the other pieces
+    return im.resize((round(im.width * 208 / im.height), 208), Image.LANCZOS)
 
 
 def seal():
