@@ -727,6 +727,13 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         val p = game.states(f)
 
+        // the Maneuver turn, under the name of the player taking it: the CP left, the turn count and the Operation picked (the other
+        // team knows only its side); it was in the game info box (2026-12-06, asked for)
+        val maneuver = (game.phase == "Maneuver" && f == game.current).?(Div(
+            (game.cpLeft.hlb ~ " CP left" ~
+                (game.turnNum > 0).?(" · Turn " ~ game.turnNum.hl ~ game.full.?(" of max ").|(" of ") ~ game.maxTurns.hl).|(Empty) ~
+                (game.full && game.opsCard.any).?(" · Operation " ~ Operations.side(game.opsUpper).hl ~ " turns").|(Empty)).spn(styles.small)) : Elem).|(Empty)
+
         // As Pincer's and Northgard's panels (2026-12-04, asked for): one grid with a column each for the three resources, the VPs, the
         // XP, the Control Points and the tier (a thumbnail of its Building Board, as the boards have no tier icon), the icon over the count, the next Supply Phase's income in green under it
         def tap(x : Any, e : Elem) : Elem = OnClick(x, e.spn(xlo.pointer))
@@ -769,7 +776,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         val brigadeLine = game.brigades.?(Div(OnClick(("brigade", f), Span(game.brigadeOf.get(f)./(b => b.elem).|(("Lost Brigades: " + game.brigadesDrawn.getOrElse(f, $[Brigade]()).num + " drawn").txt), xlo.pointer, styles.tappable)))(styles.small) : Elem).|(Empty)
         val commander = commanderLine ~ brigadeLine
 
-        container.replace((title ~ ledger ~ unitRow ~ commander).div(xstyles.fillHeight), resources, onClick)
+        container.replace((title ~ maneuver ~ ledger ~ unitRow ~ commander).div(xstyles.fillHeight), resources, onClick)
 
         if (f == game.current || game.highlightFaction.has(f))
             container.attach.parent.style.outline = "3px " + (f == game.current).?("solid").|("dashed") + " " + f.color
@@ -788,20 +795,14 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 game.lastRolls.takeRight(12)./(_.elem).merge
         val diceLine = Div(game.lastRolls.any.?(dice).|("Dice".hh : Elem), xlo.pointer).onClick.param("dice-info")
 
-        val phase = game.phase @@ {
-            case "Maneuver" => "Maneuver".hl ~ " " ~ Option(game.current)./(f => f.elem ~ " " ~ game.cpLeft.hlb ~ " CP").|(Empty) ~
-                (game.turnNum > 0).?(Div("Turn " ~ game.turnNum.hl ~ game.full.?(" of max ").|(" of ") ~ game.maxTurns.hl)).|(Empty)
-            case p => p.hl
-        }
-
-        // the Operation picked: the other team knows only its side
-        val operation = (game.full && game.phase == "Maneuver" && game.opsCard.any).?(Div("Operation " ~ Operations.side(game.opsUpper).hl ~ " turns")).|(Empty)
+        // the phase; the Maneuver turn's CP, turn count and Operation are under the current player's name in its panel (2026-12-06)
+        val phase = game.phase.hl
 
         // the map's name, and what changes it, on top (2026-12-02: a player couldn't tell which map a game was on); tapping opens it, with
         // the rules and the game length, which were under the name too (2026-12-06, asked for: kept behind the map name)
         val mapLine = Div(Div(mapName.hlb) ~ mapNotes.any.?(Div(mapNotes.join(" · ").spn(styles.small))).|(Empty), xlo.pointer).onClick.param("map-info")
 
-        statusGame.replace(Div(Div(Div(mapLine ~ Div("Round " ~ game.round.hl) ~ Div(phase) ~ operation ~ diceLine, styles.gstatus, styles.statusIn),
+        statusGame.replace(Div(Div(Div(mapLine ~ Div("Round " ~ game.round.hl) ~ Div(phase) ~ diceLine, styles.gstatus, styles.statusIn),
             styles.statusScroll), xstyles.unselectable, xstyles.inner), resources, onClick)
     }
 
