@@ -139,7 +139,7 @@ object Lfg {
     val cycladesPicks = Picks("color", "Pick a color", List(Side("Red", "Red", "🔴"), Side("Yellow", "Yellow", "🟡"), Side("Blue", "Blue", "🔵"), Side("Black", "Black", "⚫"), Side("Green", "Green", "🟢")),
         List(("Random", "Random color", List("Red", "Yellow", "Blue", "Black", "Green"))))
 
-    // ARCS (2026-12-05): its players are its colors, 3 to 5, Pink only as the fifth (validateFactionCombination in arcs/meta.scala); the
+    // ARCS (2026-12-05): its players are its colors, 2 to 5 (2 since 2026-12-06), Pink only as the fifth (validateFactionCombination in arcs/meta.scala); the
     // setup card must be one for the player count (each option's counts from the site's catalog, MetaGame.lfgPlayersFor)
     val arcsPicks = Picks("color", "Pick a color", List(Side("R", "Red", "🔴"), Side("Y", "Yellow", "🟡"), Side("B", "Blue", "🔵"), Side("W", "White", "⚪"), Side("P", "Pink", "🩷")),
         List(("Random", "Random color", List("R", "Y", "B", "W", "P"))),
@@ -164,7 +164,7 @@ object Lfg {
     // ARCS (2026-12-05): the base game, 3 to 5, its players picking a color on Join, the setup panel for the setup card and the rest;
     // or (its mode, asked for the same day) the Blighted Reach campaign, 3 or 4 (the arcs-br meta, MetaBR)
     val arcsHelp = "Base game or the Blighted Reach campaign (base game if not given)"
-    val arcs = Kind("arcs", "Arcs", "Arcs", "arcs", "Look for players for an online game of Arcs (base game or campaign) on the site", List("arcs-lfg", "arcs"), "title-arcs", minSeats = 3, maxSeats = 5, picks = Some(arcsPicks), size = 3,
+    val arcs = Kind("arcs", "Arcs", "Arcs", "arcs", "Look for players for an online game of Arcs (base game or campaign) on the site", List("arcs-lfg", "arcs"), "title-arcs", minSeats = 2, maxSeats = 5, picks = Some(arcsPicks), size = 3,
         mode = "Base game", modeHelp = arcsHelp)
     val arcsCampaign = Kind("arcs-br", "Arcs: The Blighted Reach", "Arcs", "arcs", "Look for players for an online game of Arcs (base game or campaign) on the site", List("arcs-lfg", "arcs"), "title-arcs", minSeats = 3, maxSeats = 4, picks = Some(arcsPicks), size = 3,
         mode = "Campaign (The Blighted Reach)", modeHelp = arcsHelp)
@@ -1062,7 +1062,7 @@ object Lfg {
                                     kk.map(x => "{\"name\":" + json(if (x.mode.nonEmpty) x.mode else if (x.clans) "Standard" else x.label.split(": ").last) + ",\"value\":" + json(x.meta) + "}").mkString(",") + "]}"
                                 val opts = kk.flatMap(LfgSetup.commandOptions).foldLeft(List[(String, String, List[(String, String)])]()) { case (l, o) => if (l.exists(_._1 == o._1)) l else l :+ o }
                                 "{\"name\":" + json(k.command) + ",\"type\":1,\"description\":" + json(k.description) + ",\"options\":[" +
-                                "{\"type\":4,\"name\":\"players\",\"description\":\"How many players (" + kk.map(_.minSeats).min + " to " + kk.map(_.maxSeats).max + (if (kk.map(_.maxSeats).distinct.size > 1) ", the campaign " + kk.map(_.maxSeats).min + " at most" else "") + ", " + k.size + " if not given)\",\"required\":false,\"min_value\":" + kk.map(_.minSeats).min + ",\"max_value\":" + kk.map(_.maxSeats).max + "}," +
+                                "{\"type\":4,\"name\":\"players\",\"description\":\"How many players (" + kk.map(_.minSeats).min + " to " + kk.map(_.maxSeats).max + (if (kk.map(k => (k.minSeats, k.maxSeats)).distinct.size > 1) ", the campaign " + kk.last.minSeats + " to " + kk.last.maxSeats else "") + ", " + k.size + " if not given)\",\"required\":false,\"min_value\":" + kk.map(_.minSeats).min + ",\"max_value\":" + kk.map(_.maxSeats).max + "}," +
                                 "{\"type\":3,\"name\":\"title\",\"description\":\"The game's name (a random one if not given)\",\"required\":false,\"max_length\":32}" + mode +
                                 (if (k.times) ",{\"type\":3,\"name\":\"setup\",\"description\":\"Who sets it up: the bot (a setup panel), or the host on the site (the bot gathers the table)\",\"required\":false,\"choices\":[{\"name\":\"The bot (setup panel)\",\"value\":\"bot\"},{\"name\":\"The host on the site (the bot gathers the table and opens a thread)\",\"value\":\"site\"}]}" +
                                     ",{\"type\":8,\"name\":\"invite_role\",\"description\":\"Invite a role: the post pings it, not the Root role, and only its members can join\",\"required\":false}" else "") +

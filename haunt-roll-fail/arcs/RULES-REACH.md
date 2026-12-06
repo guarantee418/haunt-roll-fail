@@ -34,6 +34,27 @@ The shared code calls them from:
   ambition. Any card may surpass it.
 - On Mix Up 2, player 5 has no port.
 
+## Two players
+
+The base game takes two players (2026-12-06), as hrf.im plays it. The campaign stays 3 or 4.
+
+- The four 2-player setup cards: Frontiers, Mix Up 1, Homelands (the default) and Mix Up 2 (`Board2*` in `game-base.scala`).
+  Each player's C is a gate and a planet, with two ships in each.
+- Homelands and Mix Up 2 match hrf.im. Frontiers and Mix Up 1 aren't on hrf.im, so they are read off the card art. The
+  clusters run clockwise from the lower left (5, 6, 1, 2, 3, 4), and a cluster's planets run clockwise Arrow, Crescent, Hex,
+  as the other two cards show.
+- On Frontiers and Mix Up 1 neither cluster 3 nor 4 is out of play, so the ambitions go in the side pane, as with five players.
+- At setup, the resources of the out-of-play planets go on the ambitions (`AmbitionResources`, `TwoPlayers` in `game.scala`):
+  - material and fuel on Tycoon
+  - weapons on Warlord
+  - relics on Keeper
+  - psionics on Empath
+- When an ambition is scored, the resources on it compete as a rival would. If they lead, nobody takes first place. Tied
+  with them, the player takes second. They stay there all game.
+- At each chapter, after the deal, the player without initiative may put their hand at the bottom of the deck, draw 6 and
+  shuffle the deck (`MulliganAskAction`, hrf.im's "Two-Player Mulligans").
+- The deck leaves out the 1s and 7s, as with three players, and the power goal is 33.
+
 ## Readings
 
 These are the cases where the cards leave room for interpretation.

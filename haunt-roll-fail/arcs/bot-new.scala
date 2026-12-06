@@ -221,8 +221,11 @@ class GameEvaluationNew(val self : Faction, val noise : Boolean)(implicit val ga
             case DeclareAmbitionAction(f, ambition, marker, zero, faithful, _) =>
                 val r = record(ambition)(_)
 
-                f.rivals.num > 0 |=> (r(f) - f.rivals./(r).max) * 1000 -> "current record"
-                f.rivals.num > 1 |=> (r(f) - f.rivals./(r).sorted.dropLast.last) * 800 -> "current second record"
+                // two players: the resources on the ambition compete as a rival (TwoPlayers)
+                val others = f.rivals./(r) ++ TwoPlayers.phantom(ambition).$
+
+                others.num > 0 |=> (r(f) - others.max) * 1000 -> "current record"
+                others.num > 1 |=> (r(f) - others.sorted.dropLast.lastOption.|(0)) * 800 -> "current second record"
                 f.rivals.num > 2 |=> (r(f) - f.rivals./(r).sum - f.rivals.num) * 10 -> "current record sum"
 
             case BattleFactionAction(f, cost, effect, s, allies, e, _) =>

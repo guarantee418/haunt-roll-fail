@@ -19,6 +19,50 @@ import arcs.elem._
 import scala.collection.immutable.ListMap
 
 
+// Two players (2026-12-06): the four 2-player setup cards; a player's C is a gate and a planet, each with two ships. Homelands and
+// Mix Up 2 as hrf.im has them; Frontiers and Mix Up 1 read off the cards (setup-2p-01, -02: clusters run clockwise from the
+// lower left, 5, 6, 1, 2, 3, 4, and a cluster's planets clockwise Arrow, Crescent, Hex, as the other two cards show). The
+// resources of the out-of-play planets go on the ambitions (TwoPlayers in game-common.scala).
+case object Board2Frontiers extends BaseBoard {
+    val name = "2 Players / Frontiers"
+    val clusters = $(2, 3, 4, 5)
+
+    val starting : $[(System, System, $[System])] = $(
+        (System(5, Hex), System(4, Hex), $(System(3, Gate), System(3, Hex))),
+        (System(3, Arrow), System(5, Arrow), $(System(5, Gate), System(4, Arrow))),
+    )
+}
+
+case object Board2MixUp1 extends BaseBoard {
+    val name = "2 Players / Mix Up 1"
+    val clusters = $(1, 3, 4, 6)
+
+    val starting : $[(System, System, $[System])] = $(
+        (System(4, Crescent), System(3, Crescent), $(System(1, Gate), System(6, Arrow))),
+        (System(6, Hex), System(3, Hex), $(System(4, Gate), System(1, Crescent))),
+    )
+}
+
+case object Board2Homelands extends BaseBoard {
+    val name = "2 Players / Homelands"
+    val clusters = $(2, 3, 5, 6)
+
+    val starting : $[(System, System, $[System])] = $(
+        (System(5, Arrow), System(6, Arrow), $(System(5, Gate), System(5, Hex))),
+        (System(3, Hex), System(3, Arrow), $(System(3, Gate), System(2, Arrow))),
+    )
+}
+
+case object Board2MixUp2 extends BaseBoard {
+    val name = "2 Players / Mix Up 2"
+    val clusters = $(2, 3, 5, 6)
+
+    val starting : $[(System, System, $[System])] = $(
+        (System(5, Crescent), System(2, Arrow), $(System(3, Gate), System(6, Crescent))),
+        (System(2, Crescent), System(6, Arrow), $(System(5, Gate), System(3, Hex))),
+    )
+}
+
 case object Board4MixUp1 extends BaseBoard {
     val name = "4 Players / Mix Up 1"
     val clusters = $(1, 2, 4, 5, 6)
@@ -233,6 +277,18 @@ object BaseExpansion extends Expansion {
         case StartSetupAction =>
             if (game.starting.none)
                 game.starting = board.starting
+
+            // two players: the out-of-play planets' resources go on the ambitions
+            if (TwoPlayers.on && TwoPlayers.boxes.forall(a => AmbitionResources(a).none)) {
+                TwoPlayers.outOfPlay./(game.board.resource).foreach { r =>
+                    Supply(r).$.take(1) --> AmbitionResources(TwoPlayers.box(r))
+                }
+
+                TwoPlayers.boxes.foreach { a =>
+                    if (AmbitionResources(a).any)
+                        log("Placed", AmbitionResources(a).$.intersperse(Comma), "on", a)
+                }
+            }
 
             CourtSetupAction
 

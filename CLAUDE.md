@@ -368,7 +368,13 @@ Lore draft, `game-leaders.scala`), the Fated Leaders' support cards, the 11 arti
 setup (`LostVaultsSetup`: two leaders and a family heirloom, then Search the Archives; `game-reach-vaults.scala`), and the six
 Reach Politics and four Reach Features (one-of-group setup sections with None and Random, `game-reach-politics.scala`). New
 locations extend `ReachCourtLocation` and the like so the tracker's `-->` works on them (`game.scala`). `arcs/RULES-REACH.md`
-has the readings and how to test (`arcs.BaseGameHost` with `ARCS_PLAYERS`, `ARCS_OPTIONS`, `ARCS_GAMES`, `ARCS_ECHO`). The Blighted Reach campaign's eight first Fates (Steward to
+has the readings and how to test (`arcs.BaseGameHost` with `ARCS_PLAYERS`, `ARCS_OPTIONS`, `ARCS_GAMES`, `ARCS_ECHO`). The base game takes
+two players (2026-12-06, asked for; the campaign stays 3 or 4), after hrf.im's: the four 2-player setup cards (`Setup2PFrontiers`,
+`Setup2PMixUp1`, `Setup2PHomelands`, the default, `Setup2PMixUp2`; `Board2*` in `arcs/game-base.scala`, a player's C a gate and a planet,
+Frontiers and Mix Up 1 read off the cards, which hrf.im doesn't have, and their ambitions in the side pane, as five players'), the
+out-of-play planets' resources on the ambitions (`AmbitionResources`, `TwoPlayers` in `arcs/game.scala`: material and fuel on Tycoon,
+weapons on Warlord, relics on Keeper, psionics on Empath), which compete for them as a rival would when they are scored, and each
+chapter the player without initiative may put their hand at the bottom of the deck and draw again (`MulliganAskAction`). The Blighted Reach campaign's eight first Fates (Steward to
 Believer) play their Acts II and III (2026-12-05, before adding the new campaign kit): each Fate's later acts follow its Act I in
 `fate-<name>.scala`; `arcs/RULES-CAMPAIGN.md` has where each piece is, the readings and simplifications, and how to test
 (`arcs.Host` with `ARCS_FULL=1`). The Blighted Reach "New Campaign" kit (a playtest prototype, 2026-12-05) is the setup's
@@ -378,7 +384,7 @@ Believer) play their Acts II and III (2026-12-05, before adding the new campaign
 choice online and one `arcs` Rankings ladder for the base game and the campaign (each player a side, the Power the score), turn ping
 reasons (`TurnReasons`: setup, lead, follow, defend, Summit, consent, Imperial Council, discards) and the Agitator's jests (`Jests`: a fleet
 wiped out, a city destroyed, a new Outrage, Tyrant declared with no captives, a lead of 1; `agitatorJests` in `good-game/Heckler.scala`);
-new base games default to a Mix Up setup card for the player count; `/arcs` in the LFG channel (its `mode` the base game, 3 to 5, or the Blighted Reach campaign, 3 or 4, `Lfg.arcs` and `Lfg.arcsCampaign`;
+new base games default to a Mix Up setup card for the player count; `/arcs` in the LFG channel (its `mode` the base game, 2 to 5, or the Blighted Reach campaign, 3 or 4, `Lfg.arcs` and `Lfg.arcsCampaign`;
 the command sets ranked and the base game's setup card, Reach Politics and Reach Feature or the campaign's mode and cards, the panel the rest,
 `arcsCommand`, `arcsCampaignCommand`, `arcsPanel` in `LfgSetup.scala`, and MetaBR's `lfgPlayers`; 2026-12-05, asked for: it took Root's map and
 deck options; a color picked on Join, Pink only with five, `arcsPicks` in `good-game/Lfg.scala`), turn pings in #arcs-games through the Quartermaster (`arcs-turns`, led by 🚀),

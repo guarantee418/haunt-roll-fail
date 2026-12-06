@@ -45,8 +45,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
 
     val campaign : Boolean = options.of[CampaignOption].any
 
-    // Five players use every cluster, so the ambition track goes in its own pane, as in the campaign
-    val sideAmbitions : Boolean = campaign || arity == 5
+    // Five players use every cluster, so the ambition track goes in its own pane, as in the campaign; so do the 2-player Frontiers
+    // and Mix Up 1, which leave neither cluster 3 nor 4 out of play, where the map draws it
+    val sideAmbitions : Boolean = campaign || arity == 5 || options.has(Setup2PFrontiers) || options.has(Setup2PMixUp1)
 
     def stars = callbacks.settings.has(StarStarports)
     def starport : String = callbacks.settings.has(StarStarports).?("starport-alt").|("starport")
@@ -248,6 +249,12 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                     }
                     tokens.add(Sprite($(ImageRect(new RawImage(img(x)), Rectangle(0, 0, w, 139), 1.0)), $))(154 + (123 - w) / 2 + d * (2 * i - n + 1) / 2, line)
                 }
+
+                // two players: the out-of-play planets' resources on the ambition, two to a row at the box's right
+                if (game.resources.has(AmbitionResources(a)))
+                    AmbitionResources(a).$.indexed./ { (r, i) =>
+                        tokens.add(Sprite($(ImageRect(new RawImage(img(r.id)), Rectangle(-26, -26, 52, 52), 1.0)), $))(340 + (i % 2) * 56, line + 30 + (i / 2) * 56)
+                    }
             }
 
             line += 188
@@ -896,6 +903,17 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                     game.declared.get(Empath)./(l => l.indexed./{ (m, i) =>
                         ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(154 + 120*(2*i - l.num + 1)/2 + 1207, 1628)
                     })
+
+                    // two players: the out-of-play planets' resources on the ambitions, where hrf.im draws them
+                    $((Tycoon, 780, 1687), (Warlord, 1174, 1687), (Keeper, 1396, 1509), (Empath, 1568, 1687)).foreach { case (a, x, y) =>
+                        if (game.resources.has(AmbitionResources(a))) {
+                            val l = AmbitionResources(a).$
+
+                            l.indexed./ { (r, i) =>
+                                ambTokens.add(Sprite($(ImageRect(new RawImage(img(r.id)), Rectangle(-32, -32, 64, 64), 1.0)), $))(x, y + 112 / l.num * (2 * i - l.num + 1) / 2)
+                            }
+                        }
+                    }
 
                     if (game.factions.forall(game.states.contains)) {
                         $(

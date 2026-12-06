@@ -674,7 +674,9 @@ object LfgSetup {
         val states = if (isTactics(k.meta) || isArcs(k.meta)) c.players.map(State.defaults(c, _)) else List(s)
         val shown = c.options.filter(o => states.exists(x => x.shown(o) && !x.mandatory.contains(o.name)))
         def section(g : String) = if (g.startsWith("#")) main.lift(g.drop(1).toInt).getOrElse(Nil) else shown.filter(o => g.split('|').contains(o.group)).filter(o => !isNort(k.meta) || !o.cond)
-        sections(k).map { case (n, d, g) => (n, d, if (g.startsWith("@")) parts.getOrElse(g, Nil) else section(g).take(25).map(o => (o.label, o.name))) }.filter(_._3.nonEmpty)
+        // a label two player counts share (Arcs' Mix Up 1 for two, four and five) names its counts, as a command's choices must differ
+        def named(l : List[Opt]) = { val dup = l.groupBy(_.label).filter(_._2.size > 1).keySet ; l.map(o => (if (dup(o.label) && o.ns.nonEmpty) o.label + " (" + o.ns.toList.sorted.mkString(", ") + " players)" else o.label, o.name)) }
+        sections(k).map { case (n, d, g) => (n, d, if (g.startsWith("@")) parts.getOrElse(g, Nil) else named(section(g).take(25))) }.filter(_._3.nonEmpty)
     }
 
     // the options for another player count: a one-pick section whose pick isn't offered for it (Company of Heroes' free-for-all map,

@@ -268,10 +268,12 @@ trait MetaBase {
         def alts(l : $[$[BaseOption]]) = l.num + "\t" + l./(w).join("|")
         def seats(n : Int) = factions.take(n)
         def clean(s : String) = s.replace("\t", " ").replace("\n", " ").trim
-        val top = lfgPlayers.max
-        val all = optionsFor(top, seats(top))
-        val pages = optionPages(top, seats(top))./(_.intersect(all))
-        def page(o : O) = hiddenOptions.contains(o).?(-1).|(pages.indexWhere(_.contains(o)))
+        // every player count's options, the largest count's first: Arcs offers each setup card only for its count (2026-12-06; the
+        // catalog had only the five-player cards)
+        val counts = lfgPlayers.sortBy(-_)
+        val all = counts./~(n => optionsFor(n, seats(n))).distinct
+        val pagings = counts./(n => optionPages(n, seats(n))./(_.intersect(optionsFor(n, seats(n)))))
+        def page(o : O) = hiddenOptions.contains(o).?(-1).|(pagings.find(_.exists(_.contains(o)))./(_.indexWhere(_.contains(o))).|(-1))
         val base = all./(o => o : BaseOption)
 
         $("players\t" + lfgPlayers.mkString(" ")) ++

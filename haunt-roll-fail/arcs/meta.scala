@@ -51,7 +51,29 @@ trait SetupOption extends GameOption with ToggleOption {
 
 trait SetupCardOption extends GameOption with OneOfGroup {
     val group = "Setup Card".hh
-    val count = $(3, 4, 5)
+    val count = $(2, 3, 4, 5)
+}
+
+// the two-player setup cards (2026-12-06): Homelands and Mix Up 2 as hrf.im names them, Frontiers and Mix Up 1 read off the cards
+// (Board2Frontiers ... in game-base.scala)
+case object Setup2PFrontiers extends SetupCardOption {
+    val valueOn = "Frontiers".hh
+    override val count = $(2)
+}
+
+case object Setup2PMixUp1 extends SetupCardOption {
+    val valueOn = "Mix Up 1".hh
+    override val count = $(2)
+}
+
+case object Setup2PHomelands extends SetupCardOption {
+    val valueOn = "Homelands".hh
+    override val count = $(2)
+}
+
+case object Setup2PMixUp2 extends SetupCardOption {
+    val valueOn = "Mix Up 2".hh
+    override val count = $(2)
 }
 
 case object Setup3PMixUp extends SetupCardOption {
@@ -397,6 +419,7 @@ object Meta extends CommonMeta {
         $(ReachCourtDeck, ReachLeaders, LostVaultsSetup) ++
         $(NoReachPolitics, RandomReachPolitics, ChaoticPolitics, CorruptPolitics, CordialPolitics, BloodyPolitics, PragmaticPolitics, ConnivingPolitics) ++
         $(NoReachFeature, RandomReachFeature, TheCurrent, LostVaultsFeature, PsionicStorm, TheVoid) ++
+        $(Setup2PHomelands, Setup2PMixUp1, Setup2PMixUp2, Setup2PFrontiers) ++
         $(Setup3PMixUp, Setup3PFrontiers, Setup3PCoreConflict) ++
         $(Setup4PMixUp1, Setup4PMixUp2) ++
         $(Setup5PMixUp1, Setup5PMixUp2, Setup5PFrontiers, Setup5PExtension, Setup5PEmpires) ++
@@ -408,6 +431,7 @@ object Meta extends CommonMeta {
     // games (good-game/Lfg.scala, /arcs; 2026-12-05) start from these
     override def defaultsFor(n : Int, l : $[F]) : $[O] = {
         val card : $[O] = n match {
+            case 2 => $(Setup2PHomelands)
             case 3 => $(Setup3PMixUp)
             case 4 => $(Setup4PMixUp1)
             case 5 => $(Setup5PMixUp1)
@@ -416,7 +440,7 @@ object Meta extends CommonMeta {
         card ++ $(RandomPlayerOrder, RankedGame)
     }
 
-    override def lfgPlayers = $(3, 4, 5)
+    override def lfgPlayers = $(2, 3, 4, 5)
     override def lfgOptions : $[O] = $(RandomPlayerOrder, RankedGame)
 
     override def validateFactionSeatingOptions(factions : $[Faction], options : $[O]) = None ||
@@ -429,6 +453,10 @@ object Meta extends CommonMeta {
         LeadersAndLore -> 0.50,
         DoubleLore -> 0.10,
         TripleLore -> 0.03,
+        Setup2PHomelands -> 0.20,
+        Setup2PMixUp1 -> 0.20,
+        Setup2PMixUp2 -> 0.20,
+        Setup2PFrontiers -> 0.20,
         Setup3PMixUp -> 0.20,
         Setup3PFrontiers -> 0.20,
         Setup3PCoreConflict -> 0.20,
@@ -473,6 +501,7 @@ object MetaBR extends CommonMeta {
 
     override def validateFactionSeatingOptions(factions : $[Faction], options : $[O]) = None ||
         options.of[CampaignModeOption].none.?(ErrorResult("Select a campaign mode")) ||
+        (factions.num < 3).?(ErrorResult("Minimum three factions in the campaign")) ||
         (factions.num > 4).?(ErrorResult("Max four factions in the campaign")) |
         validateFactionCombination(factions)
 
@@ -496,7 +525,8 @@ trait CommonMeta extends MetaGame {
 
     val factions = $(Red, Yellow, Blue, White, Pink)
 
-    val minPlayers = 3
+    // two players since 2026-12-06 (the base game; the campaign is still 3 or 4, MetaBR)
+    val minPlayers = 2
 
     override val gradualFactions : Boolean = true
 
@@ -559,7 +589,6 @@ trait CommonMeta extends MetaGame {
     }
 
     def validateFactionCombination(factions : $[Faction]) = None ||
-        (factions.num < 3).?(ErrorResult("Minimum three factions")) ||
         (factions.num < 2).?(ErrorResult("Minimum two factions")) ||
         (factions.num > 5).?(ErrorResult("Max five factions")) ||
         (factions.has(Pink) && factions.num < 5).?(ErrorResult("Pink is the fifth player")) |
