@@ -778,7 +778,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     }
 
     def gameStatus() {
+        // the last dice rolled, tapping them explains the die and why each roll is made (2026-12-06, asked for); the Building Boards
+        // link that stood under them is gone (the player panels' tier opens the boards)
         val dice = game.lastRolls.takeRight(12)./(_.elem).merge
+        val diceLine = Div(game.lastRolls.any.?(dice : Elem).|("Dice".hh : Elem), xlo.pointer).onClick.param("dice-info")
 
         val phase = game.phase @@ {
             case "Maneuver" => "Maneuver".hl ~ " " ~ Option(game.current)./(f => f.elem ~ " " ~ game.cpLeft.hlb ~ " CP").|(Empty) ~
@@ -792,8 +795,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         // the map's name, and what changes it, on top (2026-12-02: a player couldn't tell which map a game was on); tapping opens it
         val mapLine = Div(Div(mapName.hlb) ~ mapNotes.any.?(Div(mapNotes.join(" · ").spn(styles.small))).|(Empty), xlo.pointer).onClick.param("map-info")
 
-        statusGame.replace(Div(Div(Div(mapLine ~ Div("Round " ~ game.round.hl) ~ Div(phase) ~ operation ~ Div(dice) ~
-            ("Building Boards".hh).div(xlo.pointer).onClick.param(("board", game.setup.head)), styles.gstatus, styles.statusIn),
+        statusGame.replace(Div(Div(Div(mapLine ~ Div("Round " ~ game.round.hl) ~ Div(phase) ~ operation ~ diceLine, styles.gstatus, styles.statusIn),
             styles.statusScroll), xstyles.unselectable, xstyles.inner), resources, onClick)
     }
 
@@ -1135,6 +1137,24 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         case u : Squad =>
             showOverlay(overlayScrollX(squadInfo(u)), onClick)
+
+        // the Damage Die, what each roll is for and how its faces count (2026-12-06, asked for: tapping the dice in the game info box)
+        case "dice-info" =>
+            def face(f : Face, what : String) = Div(f.elem ~ " " ~ f.name.hlb ~ (" (" + f.color + "): " + what).txt)
+            showOverlay(overlayScrollX(Div(Div("The Damage Die".hlb, styles.title) ~
+                Div("The row in the game info box shows the dice of the latest roll, up to the last 12, oldest first. Only the color of a face counts; the symbol on it is just its name.".txt) ~
+                Div("The six faces".hlb) ~
+                face(FaceHE, "green, a crit: 2 for an HE die, 1 saved for a Defense Die.") ~
+                face(FaceSpeed, "green, the same as the High Explosive face.") ~
+                face(FaceAI, "black, a hit: 1 for an HE die, 1 saved for a Defense Die.") ~
+                face(FaceAP, "black, the same as the Anti-Infantry face.") ~
+                face(FaceFlame, "red, a miss: nothing for an HE die, nothing saved for a Defense Die.") ~
+                face(FaceSpent, "red, the same as the Flame face.") ~
+                Div("Why the dice are rolled".hlb) ~
+                Div("First player: at the start, each team rolls three dice. The most green faces goes first, then the most black; a tie rolls again.".txt) ~
+                Div("High Explosive (HE): a unit with an HE attack puts a die on its target for each HE it has, and the roll decides how much damage it does: a green die is 2, a black die 1, a red die nothing. HE splash and Commander strikes roll the same way.".txt) ~
+                Div("Defense Dice: after the HE dice, each target rolls one Defense Die for each die it resists (its Defense Matrix), plus Cover, Frontal Armor, Buildings and its Defense upgrades. Each green or black face saves 1 damage; red saves nothing. Flame damage can't be saved at all.".txt) ~
+                Div("In a Damage Phase the row shows the HE dice first, then the Defense Dice, and the log gives the sum for each target, \"hits - saved = damage\".".txt), styles.legend)), onClick)
 
         case "map-info" =>
             showOverlay(overlayScrollX(Div(mapInfo, styles.legend)), onClick)
