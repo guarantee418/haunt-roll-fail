@@ -799,8 +799,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         val phase = game.phase.hl
 
         // the map's name, and what changes it, on top (2026-12-02: a player couldn't tell which map a game was on); tapping opens it, with
-        // the rules and the game length, which were under the name too (2026-12-06, asked for: kept behind the map name)
-        val mapLine = Div(Div(mapName.hlb) ~ mapNotes.any.?(Div(mapNotes.join(" · ").spn(styles.small))).|(Empty), xlo.pointer).onClick.param("map-info")
+        // the optional bunkers, the rules and the game length, which were under the name too (2026-12-06, asked for: kept behind the map name)
+        val mapLine = Div(Div(mapName.hlb), xlo.pointer).onClick.param("map-info")
 
         statusGame.replace(Div(Div(Div(mapLine ~ Div("Round " ~ game.round.hl) ~ Div(phase) ~ diceLine, styles.gstatus, styles.statusIn),
             styles.statusScroll), xstyles.unselectable, xstyles.inner), resources, onClick)
@@ -819,7 +819,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         val shown = game.options.%(o => !Meta.hiddenOptions.has(o))
         val modular = game.options.has(OptionalMapFeatures) && mapChoice.exists(_.map.optional.any)
         Div(mapName.hlb, styles.gstatus) ~
-        Div(rulesNotes.join(" · ").txt, styles.gstatus) ~
+        Div((mapNotes ++ rulesNotes).join(" · ").txt, styles.gstatus) ~
         mapChoice./(c => Div(Image("thumb:" + c.toString.toLowerCase, styles.boardImg)) ~ Div((c.section + ", " + c.panelsText + ", " + c.playersText).txt, styles.gstatus) ~ Div(c.text.txt)).|(Empty) ~
         Div("Map modifications".hlb) ~
         (modular.?(Div(OptionalMapFeatures.valueOn ~ ": " ~ OptionalMapFeatures.explain.merge)).|(Empty) ~
