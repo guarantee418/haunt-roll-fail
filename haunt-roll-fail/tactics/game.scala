@@ -1952,7 +1952,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     // a destroyed unit's VP: to the other team, or in a free-for-all to every player who assigned it Damage (11.0)
     def killed(x : Squad, by : $[Faction]) {
-        Jests.note(this, "destroyed", x.faction, by.%(e => foe(e, x.faction)).headOption.|(other(x.faction)), x.utype.name)
+        Jests.note(this, "destroyed", x.faction, by.%(e => foe(e, x.faction)).headOption.|(other(x.faction)), x.utype.name, x.utype.kind.name)
         if (has(x, HeroicSacrifice).not && (pos.contains(x) && valourAt(where(x))).not) {
             if (freeForAll)
                 by.distinct.%(e => foe(e, x.faction)).foreach { e =>
@@ -4939,6 +4939,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     conscripted(h.target, h.damage)
                     log(h.target, "in", where(h.target), "took", h.damage.hl, "damage", medic.??("(1 less, Medical Airdrop)"))
                     log(h.note)
+                    Jests.hit(this, h.target, h.damage, h.he.any)
                     // No Man Left Behind: Manpower for the damage taken by the player's Infantry this round
                     if (h.target.kind == Infantry && h.damage > 0 && leftBehind.get(h.target.faction).has(round)) {
                         gain(h.target.faction, Manpower, h.damage)
@@ -4974,6 +4975,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                         ruined += x
                         fallen :+= x
                         log("The Building in", x, "was destroyed")
+                        Jests.ruined(this, x.name)
                     }
                 }
 
@@ -5051,6 +5053,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 sunk = Set()
                 used = Map()
 
+                Jests.phase(this)
+
                 DemolitionStepAction(turnOrder)
 
             // Demolition (Devil's Brigade): at the very end of the Damage Phase, 4 HE to an adjacent Building, destroying it
@@ -5087,6 +5091,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     conscripted(h.target, h.damage)
                     log(h.target, "in", where(h.target), "took", h.damage.hl, "damage")
                     log(h.note)
+                    Jests.hit(this, h.target, h.damage, h.he.any)
                 }
 
                 // two or more damage dice on a hex destroy its Sandbags
@@ -5122,6 +5127,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 }
 
                 assignments = $
+
+                Jests.phase(this)
 
                 SupplyPhaseAction(first)
 

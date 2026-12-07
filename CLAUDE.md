@@ -1440,6 +1440,19 @@ server. No session can reach the server, and none needs to.
   Northgard, Pincer and Company of Heroes forums' own): the winners congratulated and mentioned when they can be pinged, then every seat's
   faction and final score, winners first, each led by its faction's or clan's emoji (2026-11-25, asked for) (`TurnPings.finished`); the tournament change `final-scores <game> ...` posts it again, or for a game that ended before. A tournament table's game is left out, as `Tournament.reported`
   congratulates it.
+- Company of Heroes Damage Phase bulletins (2026-12-07, asked for: "whenever a unit dies, send a WW2 GIF to the game channel", then a
+  summary of every Damage Phase): each Damage Phase of an online Company of Heroes game is one post in the game's thread (never split;
+  condensed to fit Discord's 2000 characters): who fired at whom, the damage each unit took, the units destroyed and Buildings ruined,
+  in a newsreel's voice, with one archival WW2 GIF from GIPHY (most from the U.S. National Archives) fitting what happened, the most
+  dramatic first: three or more units lost a barrage, a vehicle lost tanks, a plane planes, a squad men landing, a Building ruined a
+  town under fire, damage or HE the guns firing, nothing got through the quiet ones (`Casualties.category` and the pools in
+  `good-game/Casualties.scala`). A unit destroyed outside a Damage Phase (Overwatch, a failed Assault) gets a bulletin of its own. They
+  go through the game's turns webhook (`tactics-turns`, The Major; the owner's choice, no webhook of its own; none set, nothing posted)
+  under the name "Propaganda War" (the video game's Wehrmacht Terror Doctrine ability, the owner's pick) and its icon from the Company
+  of Heroes wiki (`propaganda-war.png`, by `tools/webhook-avatars.py propaganda` from `tools/sources/propaganda-war.webp`), as the
+  hecklers post. The events are the clients' jests (`tactics/online.scala`: `hit`, `destroyed` with the unit's kind, `ruined` and
+  `phase`, all noted in `ApplyDamageAction`, spaces written "_"; the last 40 sent, the server keeping 48 a report), which `Heckler.jests`
+  takes once each by number, so only the server posts, once, and a reload, replay or undo posts nothing old.
 - Announcements can carry pictures (2026-12-03, asked for: the Pincer Leaders and Lore cards): a line `image: <path>` in an
   `announcements/<name>.md` (a picture `/art` serves, so one `webp2/lfg/cards.tsv` lists, e.g. `image: pincer/images/leader/wade.webp`)
   puts it under its message as an embed, in grids of four, eight to a message (`posts` and `embeds` in `good-game/Announce.scala`).

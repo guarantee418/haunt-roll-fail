@@ -79,19 +79,47 @@ object TurnReasons {
 // THE ASSAULT SPECIALIST'S JESTS (good-game/Heckler.scala): what happens to a player on anyone's turn, noted as it plays out and
 // numbered in order, so every client numbers them alike; the clients send the last few with their turn reports (Meta.jests), the
 // server takes each number once. "<tag>/<victim>/<other>/<what>":
-//   destroyed     the victim's unit was destroyed (the other its killer, the what the unit)
+//   destroyed     the victim's unit was destroyed (the other its killer, the what the unit, then its kind: Infantry,
+//                 Light_Vehicle, Heavy_Vehicle, Emplacement or Plane, for the Propaganda War's casualty GIFs, good-game/Casualties.scala)
 //   neutralized   the other neutralized a Control Point of the victim's (the what the hex)
+//   hit           the Damage Phase fired at the victim's unit (the other the first foe that damaged it, the what the unit, then the
+//                 damage it took and up to three of the units that fired at it, "#" between them (the server keeps only letters, digits and :/_-#); 2026-12-07, the Propaganda War's
+//                 Damage Phase bulletin, good-game/Casualties.scala)
+//                 then "HE" when HE dice were rolled at it, else "-"
+//   ruined        the Damage Phase destroyed the Building in the what (the victim the first player, the other "-")
+//   phase         a Damage Phase was resolved (the victim the first player, the other "-"): its hits and units destroyed are the events
+//                 since the last one, all noted in the one ApplyDamageAction, so they reach the server in one report
+// A space in a field is written "_" (2026-12-07): the report is one line of events split at spaces, so "Rifle Squad" reached the
+// server as "Rifle"; the server writes them back as spaces.
 object Jests {
-    def note(game : Game, tag : String, victim : Faction, other : Faction, what : String) {
+    def note(game : Game, tag : String, victim : Faction, other : Faction, what : String, extra : String*) {
         if (victim != other) {
-            val e = tag + "/" + victim.short + "/" + other.short + "/" + what.replace('/', ' ')
+            val e = (tag :: victim.short :: other.short :: what :: extra.toList).map(_.replace('/', ' ').replace(' ', '_')).mkString("/")
             game.jests :+= e
         }
     }
 
+    // a unit the Damage Phase fired at, and the damage it took
+    def hit(game : Game, t : Squad, damage : Int, he : Boolean) {
+        val by = game.damagers(t).%(e => game.foe(e, t.faction))
+        val shooters = game.assignments.%(_.target == t)./(_.attacker.utype.name).distinct.take(3)
+        note(game, "hit", t.faction, by.headOption.|(game.other(t.faction)), t.utype.name, damage.toString, shooters.any.?(shooters.mkString("#")).|("-"), he.?("HE").|("-"))
+    }
+
+    // a Building the Damage Phase destroyed
+    def ruined(game : Game, hex : String) {
+        game.jests :+= "ruined/" + game.first.short + "/-/" + hex.replace('/', ' ').replace(' ', '_')
+    }
+
+    // the end of a Damage Phase's resolution
+    def phase(game : Game) {
+        game.jests :+= "phase/" + game.first.short + "/-/" + game.round
+    }
+
+    // the last 40 (12 before 2026-12-07: a Damage Phase's hits and losses come all at once)
     def report(game : Game, seat : Faction => String) : $[String] = {
         val all = game.jests
-        all.zipWithIndex.drop(all.num - 12)./~ { case (e, i) =>
+        all.zipWithIndex.drop(all.num - 40)./~ { case (e, i) =>
             e.split('/').toList match {
                 case tag :: v :: rest => game.setup.find(_.short == v)./(f => seat(f)).%(_.nonEmpty)./(s => (i + 1) + ":" + (tag :: s :: rest).mkString("/"))
                 case _ => None

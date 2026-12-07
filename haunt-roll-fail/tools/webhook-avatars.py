@@ -22,6 +22,9 @@
 #                          (webp2/arcs/images/leader/leader16.webp)
 #   arcs-archivist.png     Arcs' announcements: the Archivist leader card's (leader09.webp)
 #   heckler-arcs.png       the Agitator, Arcs' Roast Me heckler: the Agitator leader card's (leader15.webp)
+#   propaganda-war.png     Company of Heroes' "Propaganda War" (2026-12-07, the owner's pick: the casualty newsreel posts, a unit
+#                          destroyed with a WW2 GIF, good-game/Casualties.scala): the icon of the video game's Wehrmacht Terror
+#                          Doctrine ability Propaganda War, from the Company of Heroes wiki (tools/sources/propaganda-war.webp)
 # Run from the repository root: python3 haunt-roll-fail/tools/webhook-avatars.py
 import math
 import os
@@ -179,10 +182,16 @@ def arcs():
     portrait(l + "leader15.webp", (220, 165, 700, 645), space, "heckler-arcs.png")
 
 
-drum()
-radio()
-major()
-sergeant()
-cyclades()
-pincer()
-arcs()
+def propaganda():
+    # the Propaganda War ability's icon (Company of Heroes' Wehrmacht Terror Doctrine), 64 px, from the Company of Heroes wiki
+    # (companyofheroes.fandom.com, File:Command Unlock Terror Doctrine Propaganda War.png; tools/sources/propaganda-war.webp), its
+    # bevelled frame cut off
+    portrait("haunt-roll-fail/tools/sources/propaganda-war.webp", (4, 4, 60, 60), ((90, 20, 20), (60, 12, 12)), "propaganda-war.png")
+
+
+# with names (python3 webhook-avatars.py propaganda), only those are drawn again; the others' files are kept as they are
+import sys
+_all = [drum, radio, major, sergeant, cyclades, pincer, arcs, propaganda]
+for _f in _all:
+    if len(sys.argv) < 2 or _f.__name__ in sys.argv[1:]:
+        _f()
