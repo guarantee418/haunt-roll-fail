@@ -139,13 +139,12 @@ object Lfg {
     val cycladesPicks = Picks("color", "Pick a color", List(Side("Red", "Red", "🔴"), Side("Yellow", "Yellow", "🟡"), Side("Blue", "Blue", "🔵"), Side("Black", "Black", "⚫"), Side("Green", "Green", "🟢")),
         List(("Random", "Random color", List("Red", "Yellow", "Blue", "Black", "Green"))))
 
-    // ARCS (2026-12-05): its players are its colors, 2 to 5 (2 since 2026-12-06), Pink only as the fifth (validateFactionCombination in arcs/meta.scala); the
+    // ARCS (2026-12-05): its players are its colors, 2 to 5 (2 since 2026-12-06), Pink in any of them (2026-12-07, the owner's ask; it was only the fifth); the
     // setup card must be one for the player count (each option's counts from the site's catalog, MetaGame.lfgPlayersFor)
     val arcsPicks = Picks("color", "Pick a color", List(Side("R", "Red", "🔴"), Side("Y", "Yellow", "🟡"), Side("B", "Blue", "🔵"), Side("W", "White", "⚪"), Side("P", "Pink", "🩷")),
         List(("Random", "Random color", List("R", "Y", "B", "W", "P"))),
         check = (ss, options) =>
-            (if (ss.contains("P") && ss.size < 5) Some("Pink is the fifth player: pick another color in a game of three or four.") else None)
-            .orElse(LfgSetup.catalog("arcs").toList.flatMap(c => options.flatMap(c.byName.get)).find(o => o.ns.nonEmpty && !o.ns.contains(ss.size)).map(o => o.label + " is for " + o.ns.toList.sorted.mkString(" or ") + " players.")))
+            LfgSetup.catalog("arcs").toList.flatMap(c => options.flatMap(c.byName.get)).find(o => o.ns.nonEmpty && !o.ns.contains(ss.size)).map(o => o.label + " is for " + o.ns.toList.sorted.mkString(" or ") + " players."))
 
     val root = Kind("root-adset", "Root: Advanced Setup", "Root", "root", "Look for players for an online Root game (Advanced Setup) on the site", List("root", "root-lfg"), "title")
     // /root-live (2026-12-03, the owner's): a Root game played live, everyone online together: always the setup's Live Game (so no turn
@@ -888,7 +887,7 @@ object Lfg {
     def clanMenu(p : Post, uid : String, channel : String, message : String, text : String, kind : Int = 4) = {
         val taken = p.taken(uid)
         val k = p.kind.picks.get
-        val choices = k.sides.filterNot(s => taken.contains(s.value)).filter(s => p.size > 6 || k.requires(s.value).isEmpty).filter(s => !(k == arcsPicks && s.value == "P" && p.size < 5)).map(s => (s.label, s.value)) ++ k.randoms.map { case (v, l, _) => (l, v) }
+        val choices = k.sides.filterNot(s => taken.contains(s.value)).filter(s => p.size > 6 || k.requires(s.value).isEmpty).map(s => (s.label, s.value)) ++ k.randoms.map { case (v, l, _) => (l, v) }
         val menu = LfgSetup.select("lfg:pick:" + p.id + ":" + channel + ":" + message, "Pick your " + k.word, 1, 1,
             choices.map { case (l, v) => (l, v, p.clan(uid) == v, clanIconField(p.kind, v), "") })
         val hues = if (!k.colors || !p.players.exists(_._1 == uid)) Nil else {
