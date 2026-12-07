@@ -727,6 +727,9 @@ object CreaturesExpansion extends Expansion {
                 if (attacking)
                     NewBloodExpansion.wisdom(f, e, face.casualties > 0 || cface.casualties > 0)
 
+                // Clan Fame upgrades: Kraken's Spectral Warriors
+                FameUpgradesExpansion.creatureFight(f, attacking, before - game.count(t, f), false)
+
                 // Alternative victory: Valhalla counts units lost to creatures too
                 game.advance(f, "valhalla", math.min(pc, units))
 
@@ -762,6 +765,9 @@ object CreaturesExpansion extends Expansion {
 
                     // Military paths: twice its fame in MXP
                     MilitaryExpansion.defeated(f, c)
+
+                    // Clan Fame upgrades: Ox's Warcraft
+                    FameUpgradesExpansion.creatureFight(f, attacking, 0, true)
 
                     // Wastelands: a Giant Boar that attacked gives 2 more fame
                     if (c.kind == GiantBoar && attacking.not && game.noAbilities.not) {

@@ -55,7 +55,7 @@ import nort.elem._
 //   for 2 food; a sheep is lost when another clan has figures in its territory and Goat none. Below 20 fame the sheep stay but do
 //   nothing
 
-case class FameUpgrade(clan : Faction, fame : Int, name : String, text : String, ready : Boolean = true, warchief : Boolean = false)
+case class FameUpgrade(clan : Faction, fame : Int, name : String, text : String, ready : Boolean = true, warchief : Boolean = false, newBlood : Boolean = false)
 
 object FameUpgrade {
     val all : $[FameUpgrade] = $(
@@ -74,9 +74,25 @@ object FameUpgrade {
         FameUpgrade(Stag, 100, "Valorous Leader", "Brand inflicts 1 more casualty and takes 1 more casualty to kill.", warchief = true),
         FameUpgrade(Wolf, 20, "Spoils of War", "Winning a fight as the attacker gives you what the territory gives at the Harvest, its fame too."),
         FameUpgrade(Wolf, 50, "Field Rations", "Winter costs you at most 1 food."),
+        // The New Blood clans (Discord, 2026-12-06; FameUpgradesNewBlood); Rat, Squirrel, Kraken and Lynx are "untested ideas"
+        FameUpgrade(Horse, 20, "Ancestral Influence", "On your turn, your warchief or Brok can remove a small building (not a Defense Tower) in your territory where they are, for its cost back.", warchief = true, newBlood = true),
+        FameUpgrade(Horse, 50, "Quality of Life", "When you build, the building gives its effect at once: a Food Silo 1 food, a Woodcutter's Lodge 1 wood, a Carved Stone 1 lore, a Training Camp 1 unit there, a Forge 1 card, an Altar of Kings 3 fame.", newBlood = true),
+        FameUpgrade(Ox, 20, "Military Pressure", "Winter costs 1 less food or wood for each Training Camp you control.", newBlood = true),
+        FameUpgrade(Ox, 50, "Warcraft", "1 fame for each enemy figure or creature you kill in a fight, and 1 lore for 2 kills or more in one fight. Torfin gets 1 more combat point.", newBlood = true),
+        FameUpgrade(Rat, 20, "Pain Suppressant", "In a fight against a clan, you inflict 1 more casualty for each casualty you suffer.", newBlood = true),
+        FameUpgrade(Rat, 50, "Overcrowding", "Every building in a territory you control counts as two.", newBlood = true),
+        FameUpgrade(Squirrel, 20, "Stockpiling", "At the end of the year, 1 more food for every 2 food you have, and 1 more wood for every 2 wood.", newBlood = true),
+        FameUpgrade(Squirrel, 50, "Kitchen Nightmare", "After each Recruit, recruit more units for 1 food each, as many as you like.", newBlood = true),
+        FameUpgrade(Kraken, 20, "Spectral Warriors", "Once a Move card, the first unit you lose in a fight you started comes back, once its fights are over, in a territory you control.", newBlood = true),
+        FameUpgrade(Kraken, 50, "Howl of the Sea Master", "Before each fight you are in, you can move a High Tide token into its territory, attacking too.", newBlood = true),
+        FameUpgrade(Lynx, 20, "Spoils of Plenty", "At the Harvest, 1 food for each small territory (1 or 2 tiles) you control that gives no food.", newBlood = true),
+        FameUpgrade(Lynx, 50, "Archery Mastery", "In a fight, 1 combat point for each of your units in the territories next to it that aren't fighting.", newBlood = true),
     )
 
     def of(f : Faction) : $[FameUpgrade] = all.%(_.clan == f)
+
+    // Those a game plays: the New Blood clans' only with FameUpgradesNewBlood
+    def in(f : Faction)(implicit game : Game) : $[FameUpgrade] = of(f).%(u => u.newBlood.not || game.options.has(FameUpgradesNewBlood))
 }
 
 // The panel's line (tapped: FameUpgradesView)
@@ -113,6 +129,20 @@ case class SheepMovesDoneAction(self : Faction, e : MoveEffect, then : ForcedAct
 // Boar's Taming: the warchief tames a creature in its territory
 case class TameAction(self : Faction, c : Creature, stage : Int) extends BaseAction("Taming".hl, "(once a year)")("Tame", c) with ViewObject[Creature] { def obj = c }
 
+// Horse's Ancestral Influence: a warchief removes a small building for its cost back
+case class SalvageAction(self : Faction, space : SpaceRef, building : Building, stage : Int) extends BaseAction("Ancestral Influence".hl, "remove a building for", Amount(building.cost.hl, Wood.elem), "in", space.area)(building) with MapTarget { def target = space }
+
+// Squirrel's Kitchen Nightmare: more units for 1 food each after a Recruit
+case class KitchenAction(self : Faction, area : AreaRef, placed : $[AreaRef], then : ForcedAction) extends BaseAction("Kitchen Nightmare".hl, "pay", Amount(1.hl, Food.elem), "for 1 more unit in")(area) with MapTarget { def target = area }
+case class KitchenDoneAction(self : Faction, placed : $[AreaRef], then : ForcedAction) extends BaseAction("Kitchen Nightmare".hl)("Done")
+
+// Kraken's Spectral Warriors: the unit kept on the Move card comes back
+case class SpectralAction(self : Faction, area : AreaRef, e : MoveEffect, then : ForcedAction) extends BaseAction("Spectral Warriors".hl, "the unit kept on the card comes back in")(area) with MapTarget { def target = area }
+
+// Kraken's Howl of the Sea Master: a High Tide token moves into the fight's territory
+case class HowlAction(self : Faction, from : AreaRef, to : AreaRef, then : ForcedAction) extends BaseAction("Howl of the Sea Master".hl, "move a", "High Tide".hl, "token to", to, "from")(from) with MapTarget { def target = from }
+case class HowlSkipAction(self : Faction, then : ForcedAction) extends BaseAction("Howl of the Sea Master".hl)("Move no", "High Tide".hl, "token")
+
 // Raven's Rangers: one more Explore, anywhere
 case class RangersAction(self : Faction, then : ForcedAction) extends BaseAction("Rangers".hl, "(once a year)")((g : Game) => PCExpansion.rangersOn(g).?("Scout once more, anywhere on the map").|("Explore once more, anywhere on the map").txt)
 case class RangersSkipAction(self : Faction, then : ForcedAction) extends BaseAction("Rangers".hl, "(once a year)")((g : Game) => PCExpansion.rangersOn(g).?("Don't scout again").|("Don't explore again").txt)
@@ -132,7 +162,7 @@ object FameUpgradesExpansion extends Expansion {
     // (2026-11-12). Supplies is given only the first time
     def sweep(implicit game : Game) {
         if (on && game.isOver.not) {
-            val held = FameUpgrade.all.%(_.ready).%(u => game.states.contains(u.clan)).%(u => u.clan.fame >= u.fame / Debug.fameUpgradeDiv).%(u => u.warchief.not || game.has(Warchiefs))
+            val held = FameUpgrade.all.%(_.ready).%(u => game.states.contains(u.clan)).%(u => u.clan.fame >= u.fame / Debug.fameUpgradeDiv).%(u => u.warchief.not || game.has(Warchiefs)).%(u => u.newBlood.not || game.options.has(FameUpgradesNewBlood))
 
             game.fameUnlocked.diff(held).foreach { u =>
                 game.fameUnlocked = game.fameUnlocked.but(u)
@@ -238,8 +268,129 @@ object FameUpgradesExpansion extends Expansion {
     // COMBAT: Bear's Shield Mastery and Stag's Glory of the Clan (they add up to game.strength)
     def parts(t : Territory, f : Faction, attacking : Boolean)(implicit game : Game) : $[(Int, Elem)] = on.??($(
         has(f, "Shield Mastery").??(1) -> "Shield Mastery".hl,
-        has(f, "Glory of the Clan").??(math.min(game.count(t, f) / 2, math.max(0, f.fame) / 20)) -> "Glory of the Clan".hl
+        has(f, "Glory of the Clan").??(math.min(game.count(t, f) / 2, math.max(0, f.fame) / 20)) -> "Glory of the Clan".hl,
+        (has(f, "Warcraft") && game.chiefIn(t, f)).??(1) -> "Warcraft".hl,
+        has(f, "Archery Mastery").??(archers(t, f)) -> "Archery Mastery".hl
     ) ++ tamedPoints(t, f, attacking)).filter(_._1 > 0)
+
+    // Lynx's Archery Mastery: its units in the territories next to the fight, those not fighting themselves
+    def archers(t : Territory, f : Faction)(implicit game : Game) : Int = {
+        val fighting = (game.combats ++ game.creatureFights./(_.area))./(game.board.territory)
+        game.board.adjacent(t).map(_._1).distinct.%(o => o != t && fighting.has(o).not)./(o => game.count(o, f)).sum
+    }
+
+    // Rat's Overcrowding: every building in a territory Rat controls counts twice (Game.counted)
+    def overcrowded(t : Territory)(implicit game : Game) : Boolean = on && game.fameUnlocked.exists(_.name == "Overcrowding") && game.present(t) == $(Rat) && has(Rat, "Overcrowding")
+
+    // Rat's Pain Suppressant: 1 more casualty inflicted for each one suffered
+    def pain(f : Faction)(implicit game : Game) : Boolean = has(f, "Pain Suppressant")
+
+    // Ox's Military Pressure: Winter costs 1 less for each Training Camp, food or wood; what Ox is short of is lowered first, then
+    // the food, then the wood
+    def winter(f : Faction, food : Int, wood : Int)(implicit game : Game) : (Int, Int) = {
+        var n = has(f, "Military Pressure").??(game.controlled(f)./~(game.working).count(_ == TrainingCamp))
+        var fd = food
+        var wd = wood
+        def take(short : Boolean) {
+            while (n > 0 && wd > 0 && (short.not || wd > f.wood)) { wd -= 1 ; n -= 1 }
+            while (n > 0 && fd > 0 && (short.not || fd > f.food)) { fd -= 1 ; n -= 1 }
+        }
+        take(true)
+        if (fd > 0 && n > 0) {
+            val k = math.min(n, fd)
+            fd -= k
+            n -= k
+        }
+        take(false)
+        (fd, wd)
+    }
+
+    // Ox's Warcraft: 1 fame for each enemy figure killed in a fight, 1 lore for 2 or more; Kraken's Spectral Warriors: the first unit
+    // lost in a fight started with a Move card waits on the card (game.spectral)
+    def afterCombat(attacker : Faction, defender : Faction, t : Territory, soldiers : Map[Faction, (Int, Boolean)], attackerLost : Int)(implicit game : Game) {
+        if (on) {
+            $(attacker -> defender, defender -> attacker).foreach { case (w, l) =>
+                if (has(w, "Warcraft") && soldiers.contains(l)) {
+                    val (n, chief) = soldiers(l)
+                    val kills = math.max(0, n - MilitaryExpansion.soldiers(t, l)) + (chief && game.chiefIn(t, l).not).??(1)
+                    warcraft(w, kills)
+                }
+            }
+
+            spectral(attacker, attackerLost)
+        }
+    }
+
+    def warcraft(f : Faction, kills : Int)(implicit game : Game) {
+        if (kills > 0 && has(f, "Warcraft")) {
+            f.addFame(kills, FameFights)
+            f.log("gained", Amount(kills.hl, FameIcon()), "for", kills.hl, (kills == 1).?("kill").|("kills"), "with", "Warcraft".hl)
+            if (kills >= 2) {
+                f.lore += 1
+                f.log("collected", Amount(1.hl, Lore.elem), "for the double kill")
+            }
+            game.note("fame-warcraft")
+        }
+    }
+
+    def spectral(f : Faction, lost : Int)(implicit game : Game) {
+        if (lost > 0 && has(f, "Spectral Warriors") && game.spectral == 0) {
+            game.spectral = 1
+            game.note("fame-spectral")
+            f.log("kept a lost unit on the card with", "Spectral Warriors".hl)
+        }
+    }
+
+    // A creature fight: Warcraft's kill, Spectral Warriors' unit
+    def creatureFight(f : Faction, attacking : Boolean, lost : Int, killed : Boolean)(implicit game : Game) {
+        if (on) {
+            if (killed)
+                warcraft(f, 1)
+            if (attacking)
+                spectral(f, lost)
+        }
+    }
+
+    // Horse's Quality of Life: a building's effect when built
+    def built(f : Faction, a : AreaRef, b : Building)(implicit game : Game) {
+        if (has(f, "Quality of Life")) {
+            b match {
+                case FoodSilo =>
+                    f.food += 1
+                    f.log("collected", Amount(1.hl, Food.elem), "with", "Quality of Life".hl)
+                case WoodcutterLodge =>
+                    f.wood += 1
+                    f.log("collected", Amount(1.hl, Wood.elem), "with", "Quality of Life".hl)
+                case CarvedStone =>
+                    f.lore += 1
+                    f.log("collected", Amount(1.hl, Lore.elem), "with", "Quality of Life".hl)
+                case TrainingCamp if game.reserve(f) > 0 =>
+                    game.addUnits(a, f, 1)
+                    f.log("recruited in", a, "with", "Quality of Life".hl)
+                case Forge =>
+                    game.qolDraws += 1
+                case AltarOfKings =>
+                    f.addFame(3, FameEffects)
+                    f.log("gained", Amount(3.hl, FameIcon()), "with", "Quality of Life".hl)
+                case _ =>
+            }
+            game.note("fame-quality")
+        }
+    }
+
+    // Horse's Ancestral Influence: the small buildings (not Defense Towers) where its warchief or Brok is, in a territory it controls
+    def salvage(f : Faction)(implicit game : Game) : $[(SpaceRef, Building)] =
+        has(f, "Ancestral Influence").??((game.chiefs.get(f).$ ++ (f == Horse).??(game.brok.$))./(game.board.territory).distinct.%(t => game.present(t) == $(f))./~(game.buildingsIn).%((_, b) => b.large.not && b != DefenseTower))
+
+    // Squirrel's Kitchen Nightmare: where the extra units may go
+    def kitchen(f : Faction)(implicit game : Game) : $[Territory] =
+        (has(f, "Kitchen Nightmare") && f.food >= 1 && game.reserve(f) > 0).??(MapExpansion.recruitTargets(f, RecruitNormal, $))
+
+    // Kraken's Howl of the Sea Master: the High Tide tokens it may move into the fight's territory
+    def howl(f : Faction, d : |[Faction], a : AreaRef)(implicit game : Game) : $[AreaRef] = {
+        val t = game.board.territory(a)
+        (f == Kraken || d.has(Kraken)).??(has(Kraken, "Howl of the Sea Master").??(game.tides.%(x => t.areas.contains(x).not)))
+    }
 
     def strength(t : Territory, f : Faction, attacking : Boolean)(implicit game : Game) : Int = parts(t, f, attacking).map(_._1).sum
 
@@ -259,7 +410,10 @@ object FameUpgradesExpansion extends Expansion {
 
         val sheep = sheepOn(f).??(game.sheep.num)
 
-        (altars + silos + sheep, altars, altars)
+        // Lynx's Spoils of Plenty: 1 food for each small territory (1 or 2 tiles) it controls that gives no food
+        val plenty = has(f, "Spoils of Plenty").??(game.controlled(f).%(t => game.board.tiles(t) <= 2).%(t => game.produce(t)._1 == 0).num)
+
+        (altars + silos + sheep + plenty, altars, altars)
     }
 
     // Boar's Legacy: an Altar of Kings for 1 wood less
@@ -300,7 +454,8 @@ object FameUpgradesExpansion extends Expansion {
         (stage == 0 && f.hand.any && has(f, "Under Pressure") && used(f, "Under Pressure").not && pressureTargets(f).any).$(PressureAction(f)) ++
         (has(f, "Wartime Economy") && f.food >= 1 && game.reserve(f) > 0).??(game.controlled(f).%(t => game.working(t).has(TrainingCamp))./(t => WartimeAction(f, t.anchor, stage))) ++
         sheepOn(f).??(game.sheep.distinct./(a => SheepKillAction(f, a, stage))) ++
-        tameable(f)./(c => TameAction(f, c, stage))
+        tameable(f)./(c => TameAction(f, c, stage)) ++
+        salvage(f)./((s, b) => SalvageAction(f, s, b, stage))
     )
 
     // Under Pressure: enemy territories next to one of Snake's, other than the one the token is on; in PC games with
@@ -467,6 +622,90 @@ object FameUpgradesExpansion extends Expansion {
             }
             else
                 Then(FightStartAction(f, a, e, then))
+
+        // HORSE: Ancestral Influence
+        case SalvageAction(f, s, b, stage) =>
+            game.buildings -= s
+            f.wood += b.cost
+            game.note("fame-salvage")
+            f.log("removed", b, "in", s.area, "and took back", Amount(b.cost.hl, Wood.elem), "with", "Ancestral Influence".hl)
+            Then(TurnAction(f, stage))
+
+        // HORSE: Quality of Life, the Forges' cards once the Build is done
+        case BuildFinishAction(f, e, then) if game.qolDraws > 0 =>
+            val n = game.qolDraws
+            game.qolDraws = 0
+            f.log("draws", n.hl, (n == 1).?("card").|("cards"), "with", "Quality of Life".hl)
+            Then(DrawCardsAction(f, n, BuildFinishAction(f, e, then)))
+
+        // SQUIRREL: Kitchen Nightmare, after the Recruit's units and before its Training Camps
+        case TrainingCampsAction(f, placed, then) if game.kitchenAsked =>
+            game.kitchenAsked = false
+            UnknownContinue
+
+        case TrainingCampsAction(f, placed, then) if kitchen(f).any =>
+            Ask(f).each(kitchen(f))(t => KitchenAction(f, t.anchor, placed, then)).add(KitchenDoneAction(f, placed, then))
+
+        case KitchenAction(f, a, placed, then) =>
+            f.food -= 1
+            game.addUnits(a, f, 1)
+            game.note("fame-kitchen")
+            f.log("paid", Amount(1.hl, Food.elem), "for a unit in", a, "with", "Kitchen Nightmare".hl)
+            Then(TrainingCampsAction(f, placed, then))
+
+        case KitchenDoneAction(f, placed, then) =>
+            game.kitchenAsked = true
+            Then(TrainingCampsAction(f, placed, then))
+
+        // KRAKEN: Spectral Warriors, once the Move card's fights are over
+        case CombatsAction(f, e, then) if game.spectral > 0 && has(f, "Spectral Warriors") && game.combats.%(a => game.present(game.board.territory(a)).num > 1).none && game.creatureFights.%(x => game.creatureLine.has(x.creature) && game.figures(game.board.territory(x.area), f) > 0).none =>
+            val l = (game.reserve(f) > 0).??(game.controlled(f))
+            if (l.none) {
+                game.spectral = 0
+                f.log("had nowhere to bring back the unit kept with", "Spectral Warriors".hl)
+                Then(CombatsAction(f, e, then))
+            }
+            else
+                Ask(f).each(l)(t => SpectralAction(f, t.anchor, e, then))
+
+        case SpectralAction(f, a, e, then) =>
+            game.spectral = 0
+            game.addUnits(a, f, 1)
+            game.note("fame-spectral-back")
+            f.log("brought back a unit in", a, "with", "Spectral Warriors".hl)
+            Then(CombatsAction(f, e, then))
+
+        // KRAKEN: Howl of the Sea Master, before each fight (asked once a fight, game.howlAt)
+        case FightStartAction(f, a, e, then) if game.howlAt.has((a, game.fights)).not && game.present(game.board.territory(a)).but(f).any && howl(f, game.present(game.board.territory(a)).but(f).headOption, a).any =>
+            game.howlAt = |((a, game.fights))
+            val next = FightStartAction(f, a, e, then)
+            Ask(Kraken).each(howl(f, game.present(game.board.territory(a)).but(f).headOption, a))(x => HowlAction(Kraken, x, a, next)).add(HowlSkipAction(Kraken, next))
+
+        case CreatureCombatAction(f, a, c, e, attacking, then) if game.howlAt.has((a, game.fights)).not && howl(f, None, a).any =>
+            game.howlAt = |((a, game.fights))
+            val next = CreatureCombatAction(f, a, c, e, attacking, then)
+            Ask(Kraken).each(howl(f, None, a))(x => HowlAction(Kraken, x, a, next)).add(HowlSkipAction(Kraken, next))
+
+        case HowlAction(f, from, to, then) =>
+            game.tides = game.tides.diff($(from)) :+ to
+            game.note("fame-howl")
+            f.log("moved a", "High Tide".hl, "token from", from, "to", to, "with", "Howl of the Sea Master".hl)
+            Then(then)
+
+        case HowlSkipAction(f, then) =>
+            Then(then)
+
+        // SQUIRREL: Stockpiling, after Winter
+        case EndOfYearAction if game.harvested && has(Squirrel, "Stockpiling") && used(Squirrel, "Stockpiling").not =>
+            use(Squirrel, "Stockpiling")
+            val food = math.max(0, Squirrel.food) / 2
+            val wood = math.max(0, Squirrel.wood) / 2
+            Squirrel.food += food
+            Squirrel.wood += wood
+            game.note("fame-stockpiling")
+            Squirrel.log("collected", Amount(food.hl, Food.elem), "and", Amount(wood.hl, Wood.elem), "with", "Stockpiling".hl)
+
+            Then(EndOfYearAction)
 
         // BEAR: Hibernation, after Winter
         case EndOfYearAction if game.harvested && has(Bear, "Hibernation") && used(Bear, "Hibernation").not =>

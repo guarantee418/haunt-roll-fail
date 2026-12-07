@@ -847,6 +847,13 @@ class Game(val players : $[Player], val initialOptions : $[Meta.O]) extends Base
     var sheepMoved : $[AreaRef] = $
     var sheepAsked : Boolean = false
     var tamed : |[Creature] = None
+    // New Blood upgrades (FameUpgradesNewBlood): Kraken's unit kept on the Move card (Spectral Warriors), the fight a High Tide token
+    // was already offered for (Howl of the Sea Master), the Recruit whose extra units were asked (Kitchen Nightmare), the cards Forges
+    // built this Build draw (Quality of Life)
+    var spectral : Int = 0
+    var howlAt : |[(AreaRef, Int)] = None
+    var kitchenAsked : Boolean = false
+    var qolDraws : Int = 0
     var extraMoved = false
     // Leadership 2 (ChiefMoveAfterMove): the warchief moved during this Move
     var chiefMoved = false
@@ -1100,7 +1107,7 @@ class Game(val players : $[Player], val initialOptions : $[Meta.O]) extends Base
     def working(t : Territory) : $[Building] = ghostIn(t).not.??(counted(t))
 
     // The buildings in a territory, a building upgraded with Stone twice (Minerals module: it counts as two of its kind)
-    def counted(t : Territory) : $[Building] = buildingsIn(t)./~((s, b) => upgraded.has(s).?($(b, b)).|($(b)))
+    def counted(t : Territory) : $[Building] = { val k = FameUpgradesExpansion.overcrowded(t)(this).?(2).|(1) ; buildingsIn(t)./~((s, b) => upgraded.has(s).?($(b, b)).|($(b)))./~(b => k.times(b)) }
 
     def unitsAt(a : AreaRef) : Map[Faction, Int] = units.getOrElse(a, Map())
 

@@ -27,7 +27,7 @@ The shared code calls them from:
 
 ## Fifth player
 
-- Pink is the fifth player, and plays only in five-player games.
+- Pink is the fifth color; since 2026-12-07 (the owner's ask) it may play in a game of any size, like the other four.
 - The five-player setup cards are available.
 - The five-player ambition markers have a third place, and ties go down a place.
 - Each player has a Mandate card. It has 1 pip and strength 0. Leading with it picks its suit and lets you declare any
@@ -117,6 +117,7 @@ Set these environment variables:
 | Variable | Use |
 |---|---|
 | `ARCS_PLAYERS` | the number of players |
+| `ARCS_COLORS` | the colors by their letters instead, e.g. `RWBP` (also for `arcs.Host`) |
 | `ARCS_GAMES` | the number of games |
 | `ARCS_OPTIONS` | the options by their saved names, e.g. `LostVaultsSetup,RandomReachPolitics,RandomReachFeature,ReachCourtDeck` |
 | `ARCS_ECHO=1` | prints the log |

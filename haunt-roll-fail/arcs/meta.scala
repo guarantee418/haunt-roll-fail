@@ -655,8 +655,7 @@ trait CommonMeta extends MetaGame {
 
     def validateFactionCombination(factions : $[Faction]) = None ||
         (factions.num < 2).?(ErrorResult("Minimum two factions")) ||
-        (factions.num > 5).?(ErrorResult("Max five factions")) ||
-        (factions.has(Pink) && factions.num < 5).?(ErrorResult("Pink is the fifth player")) |
+        (factions.num > 5).?(ErrorResult("Max five factions")) |
         InfoResult("Arcs")
 
     def validateFactionSeatingOptions(factions : $[Faction], options : $[O]) = validateFactionCombination(factions)
