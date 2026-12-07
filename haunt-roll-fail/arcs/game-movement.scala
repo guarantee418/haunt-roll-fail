@@ -95,28 +95,7 @@ object MovementExpansion extends Expansion {
                 .add(alt)
 
         case MoveToAction(f, s, d, l, cascade, x, effect, then) =>
-            val combinations = l.groupBy(u => (u.faction, u.piece)).$.sortBy(_._1._2 @@ {
-                case Flagship => 1
-                case Ship => 2
-                case Witness => 3
-                case Blight => 4
-            })./{ case ((c, p), l) =>
-                val n = f.hasTrait(Disorganized).?(l.num.hi(2)).|(l.num)
-                val (damaged, fresh) = l.partition(c.damaged.has)
-                val combinations = 0.to(n).reverse./~(k => max(0, k - fresh.num).to(min(k, damaged.num))./(i => fresh.take(k - i) ++ damaged.take(i)))
-                combinations
-            }.reduceLeft((aa, bb) => aa./~(a => bb./(b => a ++ b))).%(_.any).%(l => l.ofc(Empire).num <= l.ofc(f).ships.num || f.officers)
-
-            Ask(f).group("Move".hh, effect./("with" -> _), "from", s, "to", d)
-                .each(combinations)(l => {
-                    val cat = (cascade
-                        && campaign.??(f.rivals.exists(e => e.rules(d) && (e.regent && f.regent && l.ofc(Empire).any).not)).not
-                        && campaign.??(l.exists(_.piece == Blight)).not
-                    )
-
-                    MoveListAction(f, s, d, l, cat, x, effect, then).as(l./(u => game.showFigure(u)))
-                })
-                .cancel
+            MoveCounter.entry(f, s, d, l, cascade, x, effect, then)
 
         case MoveListAction(f, s, d, l, cascade, x, effect, then) =>
             f.pay(x)

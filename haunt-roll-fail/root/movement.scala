@@ -273,14 +273,7 @@ object MovementExpansion extends MandatoryExpansion {
                 .cancel
 
         case MoveToAction(self, f, tt, m, from : Region, to : Region, then) =>
-            val mv = f.at(from).of[Movable]
-            val cm = 1.to(mv.num)./~(n => mv.combinations(n))
-            val pp = tt./~(t => cm.%(l => t.forall(_.allows(f, from, to, l)) && OutsidersMaps.mayEnter(f, to, l))./(l => l.sortBy(m => t./(_.sortBy(m)).sum))./(Party(t, _))).sortBy(p => p.transport./(t => t.order(p.movable)).sum)
-
-            Ask(self)
-                .each(pp)(p => MoveListAction(self, f, p.transport, m, from, to, p.movable, then))
-                .ocancel
-                .bailout(CantMoveAction(self, f, tt, m, from, to, then))
+            MoveCounter.entry(self, f, tt, m, from, to, then)
 
         case CantMoveAction(self, f, t, m, from, to, then) =>
             f.log("could not move from", from, "to", to, m)

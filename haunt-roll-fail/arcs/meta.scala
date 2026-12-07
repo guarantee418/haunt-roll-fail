@@ -355,6 +355,20 @@ case object SeparateShips extends ShipStackOption {
     val valueOn = "Separate".hlb ~ " (Every Ship)".hl
 }
 
+// How a Move picks who goes (asked for on Discord, 2026-12-06): a counter for each kind of figure, as Northgard does, or the old list
+// of every combination. Only what the player's screen shows; the recorded move is the same.
+trait MovementOption extends hrf.Setting with OneOfGroup {
+    val group = "Movement"
+}
+
+case object MoveCounterSetting extends MovementOption {
+    val valueOn = "Counter".hlb ~ " (− and + for Each Kind, Then Confirm)".hl
+}
+
+case object MoveClassic extends MovementOption {
+    val valueOn = "Classic".hlb ~ " (a Button for Every Combination)".hl
+}
+
 trait SystemControlOption extends hrf.Setting with OneOfGroup {
     val group = "System Control"
 }
@@ -693,12 +707,13 @@ trait CommonMeta extends MetaGame {
         $(AutoDiceRolls, ConfirmDiceRolls) ++
         $(StandardShipsSize, SmallShipsSize, SmallerShipsSize, SmallestShipsSize) ++
         $(StackedShips, SeparateShips) ++
+        $(MoveCounterSetting, MoveClassic) ++
         $(ShowSystemControl, HideSystemControl) ++
         $(UnsortedCards, SortBySuitCards, SortByValueCards) ++
         $(AutoFactionPanes, HorizontalFactionPanes, VerticalFactionPanes) ++
         $(AutoLogPane, ExpandedLogPane)
 
-    override def settingsDefaults = super.settingsDefaults ++ $(StarStarports, AutoEndOfTurn, ConfirmEndOfRound, AutoDiceRolls, StandardShipsSize, StackedShips, ShowSystemControl, UnsortedCards, AutoFactionPanes, AutoLogPane)
+    override def settingsDefaults = super.settingsDefaults ++ $(StarStarports, AutoEndOfTurn, ConfirmEndOfRound, AutoDiceRolls, StandardShipsSize, StackedShips, MoveCounterSetting, ShowSystemControl, UnsortedCards, AutoFactionPanes, AutoLogPane)
 
     override def tips = super.tips ++ $(
         "You can change Starport token shape in the settings.",

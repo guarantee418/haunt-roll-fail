@@ -7179,7 +7179,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
     var lastActionsChosen : |[Int] = None
     var lastWaiting : $[Player] = $
 
-    override def ask(faction : |[Player], actions : $[UserAction], then : UserAction => Unit) {
+    override def ask(faction : |[Player], actions0 : $[UserAction], then : UserAction => Unit) {
+        // Movement: Classic shows the old list of every combination in place of the counter
+        val actions = callbacks.settings.has(MoveClassic).?(actions0.%(a => a.is[MoveCounterPart].not || a.is[MoveExplodeAction])./~{ case e : MoveExplodeAction => e.all ; case a => $(a) }).|(actions0)
+
         val follow = tapFollow
         tapFollow = None
         tapMarked = None
@@ -7230,7 +7233,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
         }
 
         if (passing && game.over.none && faction./(fix).exists(f => passedTo.has(f).not)) {
-            passTo(fix(faction.get), () => ask(faction, actions, then))
+            passTo(fix(faction.get), () => ask(faction, actions0, then))
             return
         }
 
