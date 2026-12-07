@@ -265,6 +265,7 @@ case object NoFate extends CampaignModeOption {
     )
 }
 
+// No longer offered (2026-12-07, the owner's ask): MetaBR.hiddenOptions, so the games made with it still load and end after Act I
 case object Act1Only extends CampaignModeOption {
     val valueOn = "Act I Only".hlb
 
@@ -536,7 +537,13 @@ object MetaBR extends CommonMeta {
     override val label = "Arcs: The Blighted Reach"
     override val path = Meta.path
 
-    // FullCampaign, Act1Only (once the only mode outside test builds) or NoFate
+    // FullCampaign or NoFate; Act1Only (once the only mode outside test builds) is hidden since 2026-12-07, kept for the games made with it
+    override def hiddenOptions : $[O] = $(Act1Only)
+
+    // a setup saved in a browser with Act I Only gets the full campaign
+    override def completeSaved(n : Int, l : $[F], options : $[O]) : $[O] =
+        options.has(Act1Only).?(options.but(Act1Only).%!(_.is[CampaignModeOption]) :+ FullCampaign).|(options)
+
     override lazy val options =
         $(FullCampaign, Act1Only, NoFate) ++
         $(UpdatedCampaignCards, OriginalCampaignCards) ++
