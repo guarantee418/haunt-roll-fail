@@ -31,7 +31,7 @@ import nort.elem._
 //   collects what it gives
 // - Raven, Rangers: once a year, after an Explore, one more Explore whose tile may go anywhere; and every territory Raven closes by
 //   exploring gives it its resources, its own (the clan power) or not (fame only for its own, as before)
-// - Raven, Wartime Economy: on its turn, as often as it likes and not as an action, 1 food for 1 unit in a territory it controls with
+// - Raven, Wartime Economy (1 resource of any kind in games with WartimeAnyResource, Marzaus's update of 2026-12-07): on its turn, as often as it likes and not as an action, 1 food for 1 unit in a territory it controls with
 //   a Training Camp; harvest trades are 2 for 1
 // - Snake, Guerilla Tactics (with the Warchiefs module): before a fight against a clan in Signy's territory, attacking or defending,
 //   one enemy unit is killed
@@ -92,7 +92,8 @@ object FameUpgrade {
     def of(f : Faction) : $[FameUpgrade] = all.%(_.clan == f)
 
     // Those a game plays: the New Blood clans' only with FameUpgradesNewBlood
-    def in(f : Faction)(implicit game : Game) : $[FameUpgrade] = of(f).%(u => u.newBlood.not || game.options.has(FameUpgradesNewBlood))
+    def in(f : Faction)(implicit game : Game) : $[FameUpgrade] = of(f).%(u => u.newBlood.not || game.options.has(FameUpgradesNewBlood))./(u =>
+        (u.name == "Wartime Economy" && game.options.has(WartimeAnyResource)).?(u.copy(text = "On your turn, pay 1 resource (food, wood or lore) for 1 unit in a territory with your Training Camp, as often as you like. Harvest trades are 2 for 1.")).|(u))
 }
 
 // The panel's line (tapped: FameUpgradesView)
@@ -117,6 +118,9 @@ case class PressureCardAction(self : Faction, area : AreaRef, card : Card) exten
 
 // Raven's Wartime Economy: 1 food for 1 unit, not an action
 case class WartimeAction(self : Faction, area : AreaRef, stage : Int) extends BaseAction("Wartime Economy".hl, "pay", Amount(1.hl, Food.elem), "for 1 unit in")(area) with MapTarget { def target = area }
+// With WartimeAnyResource (new games): the territory, then which resource pays
+case class WartimeAskAction(self : Faction, area : AreaRef, stage : Int) extends BaseAction("Wartime Economy".hl, "pay 1 resource for 1 unit in")(area) with Soft with MapTarget { def target = area }
+case class WartimePayAction(self : Faction, area : AreaRef, r : Resource, stage : Int) extends BaseAction("Wartime Economy".hl, "1 unit in", area, "for")(Amount(1.hl, r.elem))
 
 // Goat's Shepherd: placing a new sheep, killing one, and moving them with a Move card
 case class SheepPlaceAction(self : Faction, area : AreaRef) extends BaseAction("Shepherd".hl, "place a sheep in")(area) with MapTarget { def target = area }
@@ -452,11 +456,15 @@ object FameUpgradesExpansion extends Expansion {
     def actions(f : Faction, stage : Int)(implicit game : Game) : $[UserAction] = on.??(
         (stage == 0 && f.hand.any && has(f, "Feasting") && used(f, "Feasting").not).$(FeastingAction(f)) ++
         (stage == 0 && f.hand.any && has(f, "Under Pressure") && used(f, "Under Pressure").not && pressureTargets(f).any).$(PressureAction(f)) ++
-        (has(f, "Wartime Economy") && f.food >= 1 && game.reserve(f) > 0).??(game.controlled(f).%(t => game.working(t).has(TrainingCamp))./(t => WartimeAction(f, t.anchor, stage))) ++
+        (has(f, "Wartime Economy") && wartimeCan(f) && game.reserve(f) > 0).??(game.controlled(f).%(t => game.working(t).has(TrainingCamp))./(t => wartimeAny.?[UserAction](WartimeAskAction(f, t.anchor, stage)).|(WartimeAction(f, t.anchor, stage)))) ++
         sheepOn(f).??(game.sheep.distinct./(a => SheepKillAction(f, a, stage))) ++
         tameable(f)./(c => TameAction(f, c, stage)) ++
         salvage(f)./((s, b) => SalvageAction(f, s, b, stage))
     )
+
+    // Wartime Economy: 1 food, or in games with WartimeAnyResource 1 of any resource the clan trades
+    def wartimeAny(implicit game : Game) = game.options.has(WartimeAnyResource)
+    def wartimeCan(f : Faction)(implicit game : Game) = wartimeAny.?(Resource.of(f).exists(r => f.has(r) >= 1)).|(f.food >= 1)
 
     // Under Pressure: enemy territories next to one of Snake's, other than the one the token is on; in PC games with
     // PCScorchedSeen, neutral ones (no clan there) too, and only those Snake sees
@@ -583,6 +591,18 @@ object FameUpgradesExpansion extends Expansion {
             game.note("fame-wartime")
 
             f.log("paid", Amount(1.hl, Food.elem), "for a unit in", a, "with", "Wartime Economy".hl)
+
+            Then(TurnAction(f, stage))
+
+        case WartimeAskAction(f, a, stage) =>
+            Ask(f).each(Resource.of(f).%(r => f.has(r) >= 1))(r => WartimePayAction(f, a, r, stage)).cancel
+
+        case WartimePayAction(f, a, r, stage) =>
+            f.gain(r, -1)
+            game.addUnits(a, f, 1)
+            game.note("fame-wartime-" + r.name.toLowerCase)
+
+            f.log("paid", Amount(1.hl, r.elem), "for a unit in", a, "with", "Wartime Economy".hl)
 
             Then(TurnAction(f, stage))
 
