@@ -58,7 +58,7 @@ object Lfg {
     // (the first of these names the Discord server has), the server's emoji for its posts (LfgSetup.emojiNames), the seats
     // (picks: the sides its players pick on Join, for a game whose seats are its factions; panel: whether /<command> opens the setup
     // panel, a game with options to set; size: the players if not given)
-    case class Kind(meta : String, label : String, game : String, command : String, description : String, roles : List[String], emoji : String, minSeats : Int = 2, maxSeats : Int = 6, picks : Option[Picks] = None, panel : Boolean = true, size : Int = 4, live : Boolean = false, mode : String = "", modeHelp : String = "") {
+    case class Kind(meta : String, label : String, game : String, command : String, description : String, roles : List[String], emoji : String, minSeats : Int = 2, maxSeats : Int = 6, picks : Option[Picks] = None, panel : Boolean = true, size : Int = 4, live : Boolean = false, mode : String = "", modeHelp : String = "", editions : List[Edition] = Nil) {
         // the client's defaults (POST /lfg/template): Root's keeps its first name
         def template = TurnPings.dir.resolve(if (meta == "root-adset") "lfg-template.tsv" else "lfg-template-" + meta + ".tsv")
         // its players pick their side (clan, color, faction) on Join
@@ -67,7 +67,15 @@ object Lfg {
         // its command takes a start time (StartTime.scala) and invites: /root-live's, the live games' own command (2026-12-03: they
         // were /root's from 2026-12-01; the owner moved them, and everything else asked for live games, to /root-live)
         def times = live
+        // the edition a post names (an older post, or one with no edition given: the first)
+        def edition(v : String) = editions.find(_.value == v).orElse(editions.headOption)
     }
+
+    // EDITIONS (2026-12-07, asked for: /cyclades asks whether the table plays the classic game or the Legendary Edition): a command whose
+    // game has several editions asks for one (its required option "edition"), and the post says which. An edition the site plays makes
+    // the game as before; one it doesn't (onSite false) only gathers the table, as /root-live's setup "site" does: the bot opens a thread
+    // for it, where the players agree where to play. The open event's tenth field after the title keeps it
+    case class Edition(value : String, label : String, onSite : Boolean, help : String)
 
     // THE SIDES PICKED ON JOIN (2026-11-27, Pincer and Company of Heroes, as Northgard's clans): each side's value (as the lobby's
     // "user <faction>" lines name the seat), label and Unicode emoji; the random picks (value, label, the sides drawn from); whether the
@@ -158,7 +166,9 @@ object Lfg {
     val coh = Kind("tactics", "Company of Heroes", "Company of Heroes", "coh", "Look for players for an online Company of Heroes game on the site", List("coh-lfg", "tactics-lfg", "coh"), "title-tactics", maxSeats = 8, picks = Some(cohPicks), size = 2)
 
     // (a command with several kinds picks one with its "mode" option, the first by default)
-    val cyclades = Kind("cyclades", "Cyclades", "Cyclades", "cyclades", "Look for players for an online game of Cyclades on the site", List("cyclades-lfg", "cyclades"), "title-cyclades", maxSeats = 5, picks = Some(cycladesPicks), panel = false, size = 2)
+    // (its edition, 2026-12-07: the classic game, which the site plays, or the Legendary Edition, which it doesn't, so only gathered)
+    val cyclades = Kind("cyclades", "Cyclades", "Cyclades", "cyclades", "Look for players for an online game of Cyclades on the site", List("cyclades-lfg", "cyclades"), "title-cyclades", maxSeats = 5, picks = Some(cycladesPicks), panel = false, size = 2,
+        editions = List(Edition("classic", "Classic", true, "the 2009 game, played on the site"), Edition("legendary", "Legendary Edition", false, "the new edition, not on the site yet")))
 
     // ARCS (2026-12-05): the base game, 3 to 5, its players picking a color on Join, the setup panel for the setup card and the rest;
     // or (its mode, asked for the same day) the Blighted Reach campaign, 3 or 4 (the arcs-br meta, MetaBR)
@@ -299,7 +309,10 @@ object Lfg {
 
     // options: the ones its host picked on the setup panel (LfgSetup.scala); none, the site's defaults (the template)
     // chosen: the options its host picked, which the post lists (none: an older post, which lists none)
-    case class Post(id : String, host : String, size : Int, title : String, players : List[(String, String)], cancelled : Boolean, game : Option[Started], options : List[String] = Nil, meta : String = root.meta, clans : Map[String, String] = Map(), chosen : List[String] = Nil, hues : Map[String, String] = Map(), start : Option[Long] = None, where : Option[(String, String)] = None, reminded : Boolean = false, invited : List[String] = Nil, command : String = "", inviteRole : String = "", gather : Boolean = false, gathered : Option[String] = None) {
+    case class Post(id : String, host : String, size : Int, title : String, players : List[(String, String)], cancelled : Boolean, game : Option[Started], options : List[String] = Nil, meta : String = root.meta, clans : Map[String, String] = Map(), chosen : List[String] = Nil, hues : Map[String, String] = Map(), start : Option[Long] = None, where : Option[(String, String)] = None, reminded : Boolean = false, invited : List[String] = Nil, command : String = "", inviteRole : String = "", gather : Boolean = false, gathered : Option[String] = None, edition : String = "") {
+        // the edition played (Edition), for a game with several; offSite: one the site doesn't play, the table only gathered
+        def played = kind.edition(edition)
+        def offSite = played.exists(!_.onSite)
         // an invite-only game: only the host and the players invited may join
         def invites = invited.nonEmpty
         // invited players or a role (/root-live's invite_role): only they (and the host) may join
@@ -322,7 +335,7 @@ object Lfg {
     def posts() : Map[String, Post] = {
         var m = Map[String, Post]()
         rows(file).foreach {
-            case _ :: "open" :: id :: host :: name :: size :: title :: rest => m += id -> Post(id, host, size.toIntOption.getOrElse(4), title, List(host -> name), false, None, rest.headOption.toList.flatMap(_.split(' ').toList.filter(_.nonEmpty)), rest.lift(1).filter(_.nonEmpty).getOrElse(root.meta), chosen = rest.lift(2).toList.flatMap(_.split(' ').toList.filter(_.nonEmpty)), start = rest.lift(3).flatMap(_.toLongOption), invited = rest.lift(4).toList.flatMap(_.split(',').toList.filter(_.nonEmpty)), command = rest.lift(5).getOrElse(""), inviteRole = rest.lift(6).getOrElse(""), gather = rest.lift(7).contains("gather"))
+            case _ :: "open" :: id :: host :: name :: size :: title :: rest => m += id -> Post(id, host, size.toIntOption.getOrElse(4), title, List(host -> name), false, None, rest.headOption.toList.flatMap(_.split(' ').toList.filter(_.nonEmpty)), rest.lift(1).filter(_.nonEmpty).getOrElse(root.meta), chosen = rest.lift(2).toList.flatMap(_.split(' ').toList.filter(_.nonEmpty)), start = rest.lift(3).flatMap(_.toLongOption), invited = rest.lift(4).toList.flatMap(_.split(',').toList.filter(_.nonEmpty)), command = rest.lift(5).getOrElse(""), inviteRole = rest.lift(6).getOrElse(""), gather = rest.lift(7).contains("gather"), edition = rest.lift(8).getOrElse(""))
             // a table gathered with no game made by the bot, and its thread
             case _ :: "gathered" :: id :: _ => m.get(id).foreach(p => m += id -> p.copy(gathered = Some(p.gathered.getOrElse(""))))
             case _ :: "thread" :: id :: t :: _ => m.get(id).foreach(p => m += id -> p.copy(gathered = Some(t)))
@@ -607,16 +620,19 @@ object Lfg {
     def invitedLine(p : Post) = (if (!p.invites) "" else "✉️ Invited (only they can join): " + p.invited.map(mention).mkString(", ") + "\n") +
         (if (p.inviteRole.isEmpty) "" else "📣 Invited: <@&" + p.inviteRole + ">: only its members" + (if (p.invites) " and the players above" else "") + " can join\n")
     // a table gathered for a game the host sets up on the site (/root-live's setup "site", 2026-12-03, asked for on Discord)
-    def gatherLine(p : Post) = if (!p.gather) "" else "🛠️ **Set up on the site**: once the table is gathered, the bot opens a thread for it, and the host makes the game on the site (Play Online, New Online Game, Live Game) and shares the seat links there\n"
+    def gatherLine(p : Post) = if (!p.gather) "" else if (p.offSite) "🛠️ **" + p.played.get.label + "** isn't on the site yet: once the table is gathered, the bot opens a thread for it, where the players agree where to play\n" else "🛠️ **Set up on the site**: once the table is gathered, the bot opens a thread for it, and the host makes the game on the site (Play Online, New Online Game, Live Game) and shares the seat links there\n"
+
+    // the edition played, for a game with several (Edition)
+    def editionLine(p : Post) = p.played.map(e => "📜 Edition: **" + e.label + "** (" + e.help + ")\n").getOrElse("")
 
     def message(p : Post) : String = {
         val label = p.kind.label
         // the options its host chose
-        val picks = if (p.done || p.cancelled) "" else if (p.gather) p.start.map(StartTime.line).getOrElse("") + gatherLine(p) else LfgSetup.catalog(p.meta).map(c => LfgSetup.rankingLine(c, p.options) + LfgSetup.paceLine(c, p.options) + p.start.map(StartTime.line).getOrElse("") + LfgSetup.summary(c, p.chosen, p.options)).getOrElse("")
+        val picks = if (p.cancelled) "" else editionLine(p) + (if (p.done) "" else if (p.gather) p.start.map(StartTime.line).getOrElse("") + gatherLine(p) else LfgSetup.catalog(p.meta).map(c => LfgSetup.rankingLine(c, p.options) + LfgSetup.paceLine(c, p.options) + p.start.map(StartTime.line).getOrElse("") + LfgSetup.summary(c, p.chosen, p.options)).getOrElse(""))
         val head = LfgSetup.emojiText(p.kind.emoji)
         val (text, bb) = p.game match {
             case Some(s) =>
-                (head + "✅ **" + label + ": " + p.title + "** has started with " + s.ids.size + " players: " + s.ids.map(mention).mkString(", ") + "\n" +
+                (head + "✅ **" + label + ": " + p.title + "** has started with " + s.ids.size + " players: " + s.ids.map(mention).mkString(", ") + "\n" + editionLine(p) +
                     LfgSetup.catalog(p.meta).map(c => LfgSetup.paceLine(c, p.options)).getOrElse("") +
                     p.start.map(StartTime.line).getOrElse("") +
                     "📩 Your seat link was sent to you by DM; **Get my link** gives it again (only you see it). 🔔 Your turns are pinged in the game's post in the games channel.\n" +
@@ -626,8 +642,10 @@ object Lfg {
                 val ids = p.players.map(_._1)
                 (head + "✅ **" + label + ": " + p.title + "** is gathered with " + ids.size + " players: " + ids.map(mention).mkString(", ") + "\n" +
                     p.start.map(StartTime.line).getOrElse("") +
+                    editionLine(p) +
                     p.gathered.filter(_.nonEmpty).map(t => "🧵 The table's thread: <#" + t + ">\n").getOrElse("🧵 The table's thread is being opened.\n") +
-                    "🛠️ " + mention(p.host) + " makes the game on the site (Play Online, New Online Game, Live Game) and shares each player's seat link in the thread.",
+                    (if (p.offSite) "🛠️ The players agree in the thread where to play (" + p.played.get.label + " isn't on the site yet)." else
+                    "🛠️ " + mention(p.host) + " makes the game on the site (Play Online, New Online Game, Live Game) and shares each player's seat link in the thread."),
                     buttons())
             case None if p.cancelled =>
                 ("❌ ~~" + label + ": " + p.title + "~~ was cancelled by its host.", buttons())
@@ -640,7 +658,7 @@ object Lfg {
                         case c if p.kind.picks.exists(_.random(c).nonEmpty) || clanIcon(c).nonEmpty => clanShown(p.kind, c)
                         case c => "(" + clanLabel(p.kind, c) + ")"
                     }) + colorEmoji.get(p.color(x._1)).map(" " + _).getOrElse("")).mkString(", ") + "\n" +
-                    "👍 Press **" + pickButton(p.kind) + "** to join, or to change your " + pickWhat(p.kind) + ". The game starts by itself when all " + p.size + " seats are taken and everyone has " + aWord(p.kind) + ", or when the host presses **Start** (" + minSeats + " players or more).",
+                    "👍 Press **" + pickButton(p.kind) + "** to join, or to change your " + pickWhat(p.kind) + ". " + (if (p.gather) "The table is gathered" else "The game starts") + " by itself when all " + p.size + " seats are taken and everyone has " + aWord(p.kind) + ", or when the host presses **Start** (" + minSeats + " players or more).",
                     // (one button joins and changes the clan, asked for on 2026-11-21; the Clan button of the first posts still works)
                     buttons(button(pickButton(p.kind), 1, "join", p.id, "👍"), button("Leave", 2, "leave", p.id, "🚪"), button("Start", 3, "start", p.id, "▶️"), button("Cancel", 4, "cancel", p.id, "✖️")))
             case None =>
@@ -694,7 +712,7 @@ object Lfg {
         due.foreach { p =>
             val (ch, msg) = p.where.get
             val ids = p.game.map(_.ids).getOrElse(p.players.map(_._1)).filter(_.nonEmpty).distinct.take(100)
-            val gathered = p.gathered.map(t => "The table is gathered" + (if (t.nonEmpty) ": its thread is <#" + t + ">" else "") + ", and the host shares the seat links there.")
+            val gathered = p.gathered.map(t => "The table is gathered" + (if (t.nonEmpty) ": its thread is <#" + t + ">" else "") + (if (p.offSite) ", where you agree where to play." else ", and the host shares the seat links there."))
             val text = "⏰ " + ids.map(mention).mkString(" ") + ": it's time for **" + p.title + "**! " + (p.game match {
                 case None if gathered.nonEmpty => gathered.get
                 case Some(_) => "Your seat links are in your DMs from the bot (or press **Get my link** above)."
@@ -714,7 +732,8 @@ object Lfg {
         val r = q.copy(gathered = Some(""))
         val ids = r.players.map(_._1).filter(_.nonEmpty).distinct.take(100)
         val intro = "🎲 " + ids.map(mention).mkString(" ") + ": the table for **" + r.title + "** is gathered.\n" +
-            "🛠️ " + mention(r.host) + ": make the game on the site (Root, Play Online, New Online Game; pick **Live Game** under Hits and Ambushes, so no turn pings) and post each player's seat link here, or send it to them.\n" +
+            (if (r.offSite) "📜 " + r.played.get.label + " isn't on the site yet: agree here where to play (and when), and have fun!\n" else
+            "🛠️ " + mention(r.host) + ": make the game on the site (Root, Play Online, New Online Game; pick **Live Game** under Hits and Ambushes, so no turn pings) and post each player's seat link here, or send it to them.\n") +
             r.start.map(StartTime.line).getOrElse("")
         val mentions = ",\"allowed_mentions\":{\"parse\":[],\"users\":[" + ids.map(json).mkString(",") + "]}"
         Tournament.poster.execute { () =>
@@ -870,13 +889,15 @@ object Lfg {
         if (inviteRole.nonEmpty && roles.get(inviteRole).map(obj).exists(r => str(r.get("name")) == "@everyone" || r.get("managed").contains(true)))
             return privately("That role can't be invited (not @everyone, nor a bot's). Nothing was posted.")
         // /root-live's setup "site": the bot only gathers the table and opens its thread; the host makes the game on the site
-        val gather = k.times && options.get("setup").flatMap(Option(_)).contains("site")
+        // the edition (Edition; a stale command with none: the first); one the site doesn't play is only gathered
+        val edition = k.editions.find(e => options.get("edition").flatMap(Option(_)).contains(e.value)).orElse(k.editions.headOption)
+        val gather = (k.times && options.get("setup").flatMap(Option(_)).contains("site")) || edition.exists(!_.onSite)
         val seats = if (invited.isEmpty) size else (if (options.contains("players")) size else invited.size + 1).max(invited.size + 1).max(minSeats).min(maxSeats)
         if (invited.size + 1 > maxSeats)
             return privately("That's " + (invited.size + 1) + " players with you; a game takes " + maxSeats + " at most. Nothing was posted.")
         (if (k.panel && !gather) LfgSetup.open(k, uid, clean(name), seats, title, picks, at, invited, inviteRole) else None).getOrElse {
             val id = Tournament.newSecret(10)
-            event("open", id, uid, clean(name), seats, title, "", k.meta, "", at.map(_.toString).getOrElse(""), invited.mkString(","), k.command, inviteRole, if (gather) "gather" else "")
+            event("open", id, uid, clean(name), seats, title, "", k.meta, "", at.map(_.toString).getOrElse(""), invited.mkString(","), k.command, inviteRole, if (gather) "gather" else "", edition.map(_.value).getOrElse(""))
             reply(4, announced(posts()(id)))
         }
     }
@@ -1060,7 +1081,10 @@ object Lfg {
                                 val mode = if (kk.size < 2) "" else ",{\"type\":3,\"name\":\"mode\",\"description\":" + json(if (k.modeHelp.nonEmpty) k.modeHelp else "Standard (clans picked on Join) or Adset (a clan draft); standard if not given") + ",\"required\":false,\"choices\":[" +
                                     kk.map(x => "{\"name\":" + json(if (x.mode.nonEmpty) x.mode else if (x.clans) "Standard" else x.label.split(": ").last) + ",\"value\":" + json(x.meta) + "}").mkString(",") + "]}"
                                 val opts = kk.flatMap(LfgSetup.commandOptions).foldLeft(List[(String, String, List[(String, String)])]()) { case (l, o) => if (l.exists(_._1 == o._1)) l else l :+ o }
-                                "{\"name\":" + json(k.command) + ",\"type\":1,\"description\":" + json(k.description) + ",\"options\":[" +
+                                // (the edition, for a game with several, is required, so Discord asks for it; required options come first)
+                                val edition = if (k.editions.isEmpty) "" else "{\"type\":3,\"name\":\"edition\",\"description\":\"Which edition the table plays\",\"required\":true,\"choices\":[" +
+                                    k.editions.map(e => "{\"name\":" + json(LfgSetup.cut(e.label + " (" + e.help + ")", 100)) + ",\"value\":" + json(e.value) + "}").mkString(",") + "]},"
+                                "{\"name\":" + json(k.command) + ",\"type\":1,\"description\":" + json(k.description) + ",\"options\":[" + edition +
                                 "{\"type\":4,\"name\":\"players\",\"description\":\"How many players (" + kk.map(_.minSeats).min + " to " + kk.map(_.maxSeats).max + (if (kk.map(k => (k.minSeats, k.maxSeats)).distinct.size > 1) ", the campaign " + kk.last.minSeats + " to " + kk.last.maxSeats else "") + ", " + k.size + " if not given)\",\"required\":false,\"min_value\":" + kk.map(_.minSeats).min + ",\"max_value\":" + kk.map(_.maxSeats).max + "}," +
                                 "{\"type\":3,\"name\":\"title\",\"description\":\"The game's name (a random one if not given)\",\"required\":false,\"max_length\":32}" + mode +
                                 (if (k.times) ",{\"type\":3,\"name\":\"setup\",\"description\":\"Who sets it up: the bot (a setup panel), or the host on the site (the bot gathers the table)\",\"required\":false,\"choices\":[{\"name\":\"The bot (setup panel)\",\"value\":\"bot\"},{\"name\":\"The host on the site (the bot gathers the table and opens a thread)\",\"value\":\"site\"}]}" +
