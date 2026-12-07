@@ -1157,6 +1157,16 @@ case object BuildOrUpgrade extends GameOption with ToggleOption {
     def valueOn = "A Build builds or upgrades".txt
 }
 
+// Glory of the Clan ("Before or after this Build action, you may collect resources in this territory"): the player may collect
+// first, in a territory picked then, and build there after (asked for on 2026-12-07: the card always collected after the build).
+// In every game the choice sits beside the build spaces when there are some; with this hidden option, given to every new game
+// (Meta.mandatoryFor), it is also offered when nothing can be built yet (no wood), as collecting may pay for it. A running game
+// can be switched over with GloryCollectFirstAction(X)
+case object GloryCollectFirst extends GameOption with ToggleOption {
+    val group = "Clan cards".txt
+    def valueOn = "Glory of the Clan may collect first".txt
+}
+
 case object PCOneUpgrade extends GameOption with ToggleOption {
     val group = "PC version".txt
     def valueOn = "One upgrade per Build".txt

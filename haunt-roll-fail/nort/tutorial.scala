@@ -254,6 +254,9 @@ object Tutorial {
         if (has[ExploreTileAction] || has[ExploreTileInfoAction])
             |(("Explore: here is the tile you drew. It must go next to one of your open territories. Closing a territory of yours gives fame for each of its tiles, and the Stag gets 1 more.".txt).div ~ closedNote(game).div)
         else
+        if (has[GloryCollectAction])
+            |("Glory of the Clan: build first and the territory's resources are collected after, the new building's too; or collect in a territory first (its wood may pay for the building) and then build there.")
+        else
         if (has[BuildSpotAction])
             |("Build: tap a free building space in one of your territories. Small spaces take small buildings (1 " ~ wood ~ "), large spaces large ones (3 " ~ wood ~ ").")
         else

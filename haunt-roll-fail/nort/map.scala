@@ -241,6 +241,8 @@ trait BuildPreview {
 case object ConfirmMark
 case object CancelMark
 case class BuildDoneAction(self : Faction, e : BuildEffect, then : ForcedAction) extends BaseAction("Build")("Done")
+// Glory of the Clan: collect a territory's resources first, then build there (the card's "before or after")
+case class GloryCollectAction(self : Faction, area : AreaRef, e : BuildEffect, times : Int, smallOnly : Boolean, then : ForcedAction) extends BaseAction("Glory of the Clan", Comma, "or collect first")("Collect in", area, "then build there")
 case class BuildFinishAction(f : Faction, e : BuildEffect, then : ForcedAction) extends ForcedAction
 case class ReplaceBuildingAction(self : Faction, area : AreaRef, space : SpaceRef, building : Building, then : ForcedAction) extends BaseAction("Industrious Villagers", "replace", OldBuilding(space), "in", area, "with")(building, SupplyLeft(building)) with MapTarget { def target = space }
 // Replacing one of several buildings (Industrious Villagers, Horse's Craftsmen): tap the building first, then pick what it becomes
@@ -862,6 +864,17 @@ object MapExpansion extends Expansion {
             (free ++ extra).%(s => MineralsExpansion.buildings.exists(b => buildBlock(f, e, smallOnly, s, b).none))
         }
 
+    // Glory of the Clan: the territories f may collect from before building there, the card's "before or after" (asked for on
+    // 2026-12-07), offered until something is built: each that has something to collect and a space some building fits, wood aside
+    def gloryFirst(f : Faction, e : BuildEffect, times : Int, smallOnly : Boolean, then : ForcedAction)(implicit game : Game) : $[UserAction] =
+        (e.special == GloryBuild && times > 0 && game.gloryFirst.none && game.builtThisBuild.not).??(
+            game.controlled(f).%(t => game.bearIn(t).not).%{ t => val (a, b, c) = game.harvest(t) ; a + b + c > 0 }.%{ t =>
+                val free = t.areas./~(a => game.board.spec(a).spaces.indices./(i => SpaceRef(a, i))).%(s => game.buildings.contains(s).not && game.gear.contains(s).not)
+                val extra = noSpace(e).$(SpaceRef(t.anchor, SpaceRef.extra + game.buildings.keys.count(s => s.area == t.anchor && s.index >= SpaceRef.extra)))
+                (free ++ extra).exists(s => MineralsExpansion.buildings.exists(b => buildBlock(f, e, smallOnly, s, b, true).none))
+            }./(t => GloryCollectAction(f, t.anchor, e, times, smallOnly, then))
+        )
+
     // Amenities and Horse Clan: small buildings take no space
     def noSpace(e : BuildEffect) = e.special == AmenitiesBuild || e.special == HorseBuild
 
@@ -869,7 +882,7 @@ object MapExpansion extends Expansion {
     def buildCost(b : Building, e : BuildEffect)(implicit game : Game) = (e.special == OstBuild).?(0).|(math.max(0, TowersExpansion.cost(b) - e.discount))
 
     // Why b can't be built on s, if it can't (the same rules as buildOptions)
-    def buildBlock(f : Faction, e : BuildEffect, smallOnly : Boolean, s : SpaceRef, b : Building)(implicit game : Game) : |[String] = {
+    def buildBlock(f : Faction, e : BuildEffect, smallOnly : Boolean, s : SpaceRef, b : Building, anyWood : Boolean = false)(implicit game : Game) : |[String] = {
         val t = game.board.territory(s.area)
         val extra = s.index >= SpaceRef.extra
         val cost = MilitaryExpansion.cost(f, b, buildCost(b, e))
@@ -887,7 +900,7 @@ object MapExpansion extends Expansion {
         else if (b == Mine && MineralsExpansion.lair(t).not) |("needs a creature lair")
         else if (e.duplicate.not && game.buildingsIn(t).exists(_._2 == b)) |("already in this territory")
         else if (game.buildingsLeft(b) <= 0) |("none left")
-        else if (f.wood < cost) |("needs " + cost + " wood")
+        else if (f.wood < cost && anyWood.not) |("needs " + cost + " wood")
         else None
     }
 
@@ -2419,18 +2432,31 @@ object MapExpansion extends Expansion {
 
         // BUILD
         case BuildAction(f, e, times, smallOnly, then) =>
-            val spots = (times > 0).??(buildSpots(f, e, smallOnly))
+            // Glory of the Clan collected first: only that territory
+            val spots = (times > 0).??(buildSpots(f, e, smallOnly)).%(s => game.gloryFirst.forall(a => game.board.territory(s.area).anchor == a))
             // Minerals module: one building upgraded with Stone, whether or not anything is built; with BuildOrUpgrade only before
             // anything is built, and the upgrade ends the Build
             val either = game.options.has(BuildOrUpgrade)
             val upgrades = (either && game.builtThisBuild).not.??(MineralsExpansion.upgrades(f, either.?(BuildFinishAction(f, e, then) : ForcedAction).|(BuildAction(f, e, times, smallOnly, then))) ++ PCExpansion.hallUpgrade(f, e, times, smallOnly, then))
 
-            if (spots.none && upgrades.none)
+            // Glory of the Clan: collect first, before anything is built (with GloryCollectFirst also when nothing can be built yet;
+            // without it only beside the build spaces, so older games stop and replay as before)
+            val glory = (spots.any || game.options.has(GloryCollectFirst)).??(gloryFirst(f, e, times, smallOnly, then))
+
+            if (spots.none && upgrades.none && glory.none)
                 Then(BuildFinishAction(f, e, then))
             else
                 Ask(f).each(spots)(s => BuildSpotAction(f, s, times, e, smallOnly, then))
                     .add(upgrades)
+                    .add(glory)
                     .add(BuildDoneAction(f, e, then))
+
+        case GloryCollectAction(f, a, e, times, smallOnly, then) =>
+            game.gloryFirst = |(a)
+            game.note("glory-first")
+            collect(f, game.board.territory(a), "from the territory")
+
+            Then(BuildAction(f, e, times, smallOnly, then))
 
         // The menu: every building with its cost, the ones that can't go on this space dimmed
         case BuildSpotAction(f, s, times, e, smallOnly, then) =>
@@ -2478,7 +2504,8 @@ object MapExpansion extends Expansion {
             }
 
             // Glory of the Clan: collect the territory's resources as at harvest
-            if (e.special == GloryBuild)
+            // (not when it collected before the build)
+            if (e.special == GloryBuild && game.gloryFirst.none)
                 collect(f, game.board.territory(a), "from the territory")
 
             // The Lion Kingdom: a Lord on each new Defense Tower; Abundance collects from a territory of 3 buildings or more
@@ -2497,6 +2524,7 @@ object MapExpansion extends Expansion {
         case BuildFinishAction(f, e, then) =>
             game.stoneUsed = false
             game.builtThisBuild = false
+            game.gloryFirst = None
 
             // Industrious Villagers: may replace one of f's buildings by another of the same size
             val l = (e.special == IndustriousBuild).??(replacements(f))

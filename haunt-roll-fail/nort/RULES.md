@@ -1438,8 +1438,16 @@ Check these against the rulebook when it is at hand.
 - **Defensive Strategy**: every time a player plays a card, opponents holding
   it are asked in turn order (so a prompt shows who holds it). The cancelled
   card goes to the discard pile and the player goes on with their turn.
-- **Glory of the Clan**: the territory's resources are collected after
-  building (so a new Food Silo etc. counts).
+- **Glory of the Clan**: the card says "before or after this Build action",
+  so the player picks. By default the territory's resources are collected
+  after building (so a new Food Silo etc. counts); before building, the
+  player may instead pick "Collect in <territory>, then build there", and the
+  Build then goes only in that territory (the card's "this territory"), with
+  nothing collected after (2026-12-07). It is offered for each controlled
+  territory with something to collect and a free space some building fits,
+  wood aside. In games with the hidden `GloryCollectFirst` (every new game)
+  it is offered even when nothing can be built yet, as the collected wood may
+  pay for the building; older games offer it only beside the build spaces.
 - **Intimidate**: the pushed unit goes to any adjacent territory that is
   neutral or the defender's and not in a fight; if no defender is left, the
   attacker wins the combat without rolling (the FAQ: Intimidate is step 1 of

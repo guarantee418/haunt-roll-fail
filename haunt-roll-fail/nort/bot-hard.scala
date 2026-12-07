@@ -1090,6 +1090,13 @@ class HardEvaluation(val self : Faction)(implicit val game : Game) {
         case BuildPlaceAction(_, area, b, space, cost, _, e, _, _) => |(build(area, b, space, cost) + victoryStep("architecture"))
         case BuildSpaceAction(_, area, b, space, _, cost, _, e, _, _) => |(build(area, b, space, cost) + victoryStep("architecture"))
         case BuildDoneAction(_, _, _) => |(0)
+        // Glory of the Clan collecting first: only when nothing can be built yet (building first collects the new building too)
+        case GloryCollectAction(_, area, e, _, _, _) => |(MapExpansion.buildOptions(self, e, false).any.?(-10.0).|(gain {
+            val (food, wood, lore) = game.harvest(board.territory(area))
+            self.food += food
+            self.wood += wood
+            self.lore += lore
+        }))
         // Industrious Villagers: swap a building for another of the same size
         case ReplaceBuildingAction(_, _, space, b, _) => |(gain(game.buildings += space -> b))
         case ReplaceSkipAction(_, _) => |(0)
