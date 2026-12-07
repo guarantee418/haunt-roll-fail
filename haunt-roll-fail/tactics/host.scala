@@ -33,7 +33,17 @@ object Host extends hrf.host.BaseHost {
     val tutorial = sys.env.get("TACTICS_TUTORIAL").exists(Set("1", "full"))
     var tipsSeen = Set[String]()
 
+    // TACTICS_JESTS=1 prints each jest as it is noted ("JEST ..."): the Damage Phase bulletins' hits, losses and phases
+    // (online.scala, good-game/Casualties.scala; 2026-12-07)
+    val jests = sys.env.get("TACTICS_JESTS").contains("1")
+    var jestsSeen = 0
+
     def askBot(g : G, f : F, actions : $[UserAction]) = {
+        if (jests) {
+            if (g.jests.num < jestsSeen) jestsSeen = 0
+            g.jests.drop(jestsSeen).foreach(e => println("JEST " + e))
+            jestsSeen = g.jests.num
+        }
         if (tutorial && f == Tutorial.side && actions.any) {
             val kinds = actions./(_.unwrap.getClass.getSimpleName).distinct.sorted.mkString(",")
             Tutorial.tip(g, f, actions) match {
