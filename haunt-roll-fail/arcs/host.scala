@@ -25,7 +25,8 @@ trait BaseHost extends hrf.host.BaseHost {
 
     type W = Faction
 
-    def factions = $(Red, White, Blue, Yellow, Pink).take(sys.env.get("ARCS_PLAYERS")./(_.toInt).|(4))
+    // ARCS_COLORS: the colors by their letters, e.g. "RWBP" (Pink in a game of any size since 2026-12-07)
+    def factions = HostColors.|($(Red, White, Blue, Yellow, Pink).take(sys.env.get("ARCS_PLAYERS")./(_.toInt).|(4)))
     def subjects = factions
 
     def nameWinner(w : Faction) = w.name
@@ -83,7 +84,7 @@ trait CampaignHost extends hrf.host.BaseHost {
 
     type W = Fate
 
-    def factions = $(Red, White, Blue, Yellow)
+    def factions = HostColors.|($(Red, White, Blue, Yellow))
     def subjects = Fates.act1 ++ sys.env.contains("ARCS_FULL").??(Fates.act2 ++ Fates.act3)
 
     def nameWinner(w : Fate) = w.name
@@ -122,4 +123,11 @@ trait CampaignHost extends hrf.host.BaseHost {
 object Host extends CampaignHost {
     if (sys.env.contains("ARCS_ECHO"))
         GameEcho.out = s => println("LOG " + s)
+}
+
+object HostColors {
+    def | (d : $[Faction]) : $[Faction] = sys.env.get("ARCS_COLORS") match {
+        case Some(s) => s.toUpperCase.toList.map(c => List[Faction](Red, Yellow, Blue, White, Pink).find(_.toString.head == c).get)
+        case None => d
+    }
 }
