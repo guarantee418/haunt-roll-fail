@@ -196,6 +196,7 @@ object TurnPings {
 
     // at the server's start: the games Turns knows of and this file doesn't, then the sweep every 10 seconds
     def start() {
+        endedFromResults()
         try {
             Turns.all.foreach { case (g, (n, factions)) => if (!latest.contains(g)) seed(g, n, factions) }
         }
@@ -218,8 +219,17 @@ object TurnPings {
     }
 
     // games that have ended (their log holds the game over), never pinged: a game's last report is from before its end, as the
-    // client asks nothing after it, so its last seat would look waited for; asked only when a ping is due, and kept once true
-    var ended = Set[String]()
+    // client asks nothing after it, so its last seat would look waited for; asked only when a ping is due, and kept once true.
+    // Only Root and Arcs record their game over in the log; the other games (Company of Heroes, Pincer, Northgard, Cyclades) end
+    // in a step that isn't recorded, so a game with a result reported (Ranking's results, /report-result) has ended too, and
+    // since 2026-12-07 the client reports a turn asking nobody when it reaches the end (Company of Heroes' Ford at Bridge was
+    // reminded twice the day after it ended, 2026-12-06)
+    @volatile var ended = Set[String]()
+
+    // at the server's start: the games with a result reported
+    def endedFromResults() : Unit =
+        try { val gg = Ranking.recorded().flatMap(_.headOption).toSet ; synchronized { ended ++= gg } }
+        catch { case e : Exception => println("Turn pings: results not read: " + e) }
 
     def over(g : String) : Boolean = ended.contains(g) || {
         val r = run(entries.filter(_.journalId === g).filter(_.text like "%GameOver%").exists.result)
@@ -340,6 +350,7 @@ object TurnPings {
     // final score, winners first, best score first, seat order on ties. The sides are "W:" and "L:", each seat "<user>/<faction>/<seat>/
     // <players>/<score>" (RankingSeat.token), people only. A tournament table's game is left out: Tournament.reported congratulates it.
     def finished(game : String, sides : String) : Unit = try {
+        synchronized { ended += game }
         if (table(game).isEmpty) lobbyOf(game).filter(l => metas.contains(l.meta) && webhookFor(l.meta).nonEmpty).foreach { lobby =>
             case class S(won : Boolean, user : String, faction : String, seat : Int, score : String) {
                 def rank = if (score == "D") Int.MaxValue else score.toIntOption.getOrElse(-1)

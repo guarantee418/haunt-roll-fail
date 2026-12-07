@@ -745,6 +745,11 @@ object Runner {
                     // the rankings (an online game reports its result; the server keeps the first report), which may add a line to the log
                     try { onOver(game, w, e => ui.alog(e, actions.num, _ => {})) } catch { case e : Throwable => dom.console.warn("game over hook failed", e.toString) }
 
+                    // the server's turn report: nobody is asked any more, so no turn pings or reminders for a finished game (the
+                    // games other than Root and Arcs don't record their end in the log, and their last report still waited on
+                    // the seat whose move ended the game: Company of Heroes' Ford at Bridge, reminded twice the next day, 2026-12-06)
+                    try { journal.turn($, $, scala.util.Try(meta.overview(game)).getOrElse($), unranked(game), scala.util.Try(meta.status(game)).getOrElse($), scala.util.Try(meta.jests(game)).getOrElse($)) } catch { case e : Throwable => dom.console.warn("game over turn report failed", e.toString) }
+
                     interacted()
 
                     UIAsk(c, None, l, $)
