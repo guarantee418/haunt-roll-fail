@@ -448,7 +448,7 @@ object LfgSetup {
     val arcsRanked = ("ranked", "Ranked or unranked (ranked if not given)", rankingSection)
     val arcsCommand = List(arcsRanked, ("setup_card", "Base game only: the setup card, for the player count", "Setup Card"),
         ("politics", "Base game only: the Reach Politics", "Reach Politics"), ("feature", "Base game only: the Reach Feature", "Reach Feature"))
-    val arcsCampaignCommand = List(arcsRanked, ("campaign", "Campaign only: full campaign, Act I only or no Fates", "Campaign Mode"),
+    val arcsCampaignCommand = List(arcsRanked, ("campaign", "Campaign only: full campaign or No Fate (two new fates each Intermission)", "Campaign Mode"),
         ("cards", "Campaign only: the updated (kit) or original campaign cards", "Campaign Cards"))
     val arcsPanel = List("Leaders and Lore", "Beyond the Reach", "Setup")
     // (several options, as a menu lists 25 at most: the core missions, skirmishes and 3-panel maps, which a 3v3 needs; the 2-panel Large
