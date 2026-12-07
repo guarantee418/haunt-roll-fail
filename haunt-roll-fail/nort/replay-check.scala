@@ -21,7 +21,7 @@ import hrf.logger._
 // Hard bot first.
 object ReplayCheck {
     // Fields that are bookkeeping of the framework or the UI, or caches, not game state
-    val skipped = Set("logs", "actionsReverseList", "notifications", "continue", "voiding", "logging", "highlight", "game")
+    val skipped = Set("logs", "actionsReverseList", "notifications", "continue", "voiding", "logging", "highlight", "game", "asker")
 
     def clean(s : String) = s.replaceAll("\\$\\$Lambda[^,) ]*", "Lambda").replaceAll("@[0-9a-f]+", "")
 

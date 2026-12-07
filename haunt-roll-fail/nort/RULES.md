@@ -1842,7 +1842,7 @@ shares a territory with a creature; 2026-11-11) and the Wilderness, Wastelands a
 Marzaus's "Clan Fame upgrades (PC)" (Discord, northgard-fanmade-content, posted 2026-10-22; asked for on 2026-11-11):
 option `ModuleOption(FameUpgradesModule)` under Fan content, also turned on by the PC version mode. Code in `fame-upgrades.scala`
 (`FameUpgrade.all` lists the abilities, `FameUpgradesExpansion.sweep` unlocks them after every action). Only the seven core clans
-have upgrades so far ("rest of the clans soon").
+had upgrades at first ("rest of the clans soon"); the New Blood clans' came on 2026-12-06.
 
 | Clan | Fame | Ability | As played here |
 |---|---|---|---|
@@ -1861,6 +1861,21 @@ have upgrades so far ("rest of the clans soon").
 | Stag | 100 | Valorous Leader | (Warchiefs) 1 more casualty in a fight against a clan where Brand is; Brand takes 1 more casualty to kill (`Game.chiefCost`) |
 | Wolf | 20 | Spoils of War | winning a fight as the attacker: what the territory gives at the Harvest, fame included (closed territory, Altars of Kings) |
 | Wolf | 50 | Field Rations | Winter costs Wolf at most 1 food (the wood is still owed) |
+| Horse | 20 | Ancestral Influence | (Warchiefs; New Blood, below) on its turn, not an action, as often as it likes: Eitria or Brok removes a small building (not a Defense Tower) in a territory Horse controls where they are, and Horse takes back its cost in wood |
+| Horse | 50 | Quality of Life | a building placed with a Build gives its effect at once: Food Silo 1 food, Woodcutter's Lodge 1 wood, Carved Stone 1 lore, Training Camp 1 unit there, Forge 1 card (drawn once the Build is done), Altar of Kings 3 fame; Fortress and Defense Tower nothing |
+| Ox | 20 | Military Pressure | Winter costs 1 less for each Training Camp Ox controls; with no choice asked, it lowers first what Ox is short of (wood, then food), then food, then wood |
+| Ox | 50 | Warcraft | 1 fame for each enemy figure killed in a fight against a clan (its units and warchief) or a creature defeated, 1 lore when one fight kills 2 or more; Torfin gets 1 combat point |
+| Rat | 20 | Pain Suppressant | in a fight against a clan, Rat inflicts 1 more casualty for each casualty inflicted on it (as many as it can lose there); not against creatures, which ignore casualties |
+| Rat | 50 | Overcrowding | every building in a territory Rat controls counts as two (`Game.counted`, like the Minerals' upgrade; an upgraded one counts four): harvest, Forge draws, Training Camps, Fortresses and Defense Towers in fights |
+| Squirrel | 20 | Stockpiling | right after Winter, 1 more food for every 2 food and 1 more wood for every 2 wood Squirrel has |
+| Squirrel | 50 | Kitchen Nightmare | after each Recruit's units, before its Training Camps: 1 food for 1 more unit where a Recruit could place it, as often as Squirrel likes |
+| Kraken | 20 | Spectral Warriors | once a Move card, the first unit Kraken loses in a fight it started (against a clan or a creature) waits on the card; once the card's fights are over it comes back in a territory Kraken controls (lost if it controls none) |
+| Kraken | 50 | Howl of the Sea Master | before each fight Kraken is in (against a clan or a creature, attacking or defending), it may move one of its High Tide tokens on the map into the fight's territory, enemy ground too; the token gives its usual 1 combat point |
+| Lynx | 20 | Spoils of Plenty | 1 food at the Harvest for each small territory (1 or 2 tiles) Lynx controls whose tiles and buildings give no food |
+| Lynx | 50 | Archery Mastery | in a fight, 1 combat point for each Lynx unit (not Brundr, Kaelinn or the warchief) in a territory next to it that isn't fighting |
+
+The New Blood clans' upgrades (Discord, 2026-12-06; Rat, Squirrel, Kraken and Lynx marked "untested ideas") are in games with the
+hidden `FameUpgradesNewBlood`, which every new game gets; older games keep only the core clans' upgrades.
 
 Readings (open questions sent to the owner on 2026-11-12):
 - A clan has an ability while its fame is at the amount or more: it loses it when its fame drops below, and gets it back with the
