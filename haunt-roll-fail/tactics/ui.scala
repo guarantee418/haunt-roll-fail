@@ -1152,8 +1152,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         case "dice-info" =>
             def face(f : Face, what : String) = Div(f.elem ~ " " ~ f.name.hlb ~ (" (" + f.color + "): " + what).txt)
             // the last roll again, with what it came to for each unit (2026-12-07, asked for: in this window, not in the box)
-            val last = game.lastRollGroups.any.??(Div("The last roll".hlb) ~
-                game.lastRollGroups./{ case (who, x, out) => Div(who ~ x.any.?(": ".txt ~ x./(_.elem).merge).|(Empty) ~ (out != Empty).?(Div(out, styles.rollOutcome)).|(Empty)) }.merge)
+            val last = game.lastRollGroups.any.?(Div("The last roll".hlb) ~
+                game.lastRollGroups./{ case (who, x, out) => Div(who ~ x.any.?(": ".txt ~ x./(_.elem).merge).|(Empty) ~ (out != Empty).?(Div(out, styles.rollOutcome)).|(Empty)) }.merge).|(Empty)
             showOverlay(overlayScrollX(Div(Div("The Damage Die".hlb, styles.title) ~ last ~
                 Div("The game info box shows the dice of the latest roll, a line for each who rolled them: at the start, each team's first player roll; in a Damage Phase, each faction's HE dice, then each target's Defense Dice, under the unit's name. Only the color of a face counts; the symbol on it is just its name.".txt) ~
                 Div("The six faces".hlb) ~

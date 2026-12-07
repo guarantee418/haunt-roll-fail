@@ -115,7 +115,8 @@ object EventsExpansion extends Expansion {
         val (food, wood) = Winter.cost(game.states(f).winterUnits + harsh + WastelandsExpansion.winterUnits)
         val blizzard = game.eventIs("blizzard").??(1)
         // Clan Fame upgrades: Wolf's Field Rations
-        (FameUpgradesExpansion.winterFood(f, food + blizzard), wood + blizzard)
+        // Ox's Military Pressure: 1 less for each Training Camp
+        FameUpgradesExpansion.winter(f, FameUpgradesExpansion.winterFood(f, food + blizzard), wood + blizzard)
     }
 
     // After an Explore: New Horizons pays for closing enemy or neutral territories; Alternative victory counts f's closed territories

@@ -448,9 +448,10 @@ object LfgSetup {
     val arcsRanked = ("ranked", "Ranked or unranked (ranked if not given)", rankingSection)
     val arcsCommand = List(arcsRanked, ("setup_card", "Base game only: the setup card, for the player count", "Setup Card"),
         ("politics", "Base game only: the Reach Politics", "Reach Politics"), ("feature", "Base game only: the Reach Feature", "Reach Feature"))
-    val arcsCampaignCommand = List(arcsRanked, ("campaign", "Campaign only: full campaign, Act I only or no Fates", "Campaign Mode"),
+    // (the campaign mode, Full Campaign or No Fate, is picked on the panel, first, since 2026-12-07: the owner's ask)
+    val arcsCampaignCommand = List(arcsRanked,
         ("cards", "Campaign only: the updated (kit) or original campaign cards", "Campaign Cards"))
-    val arcsPanel = List("Leaders and Lore", "Beyond the Reach", "Setup")
+    val arcsPanel = List("Campaign Mode", "Leaders and Lore", "Beyond the Reach", "Setup")
     // (several options, as a menu lists 25 at most: the core missions, skirmishes and 3-panel maps, which a 3v3 needs; the 2-panel Large
     // Map Pack; its 4-panel and square maps; the 3rd printing's scenarios; and the free-for-alls, each for as many players as its Spawn
     // Areas (since 2026-11-28, with every map's player counts in the catalog, MetaGame.lfgPlayersFor, so a map picked takes the players
@@ -631,9 +632,9 @@ object LfgSetup {
             ", then press **Open the game** to post it here for players to join; each player picks a faction on Join. Only you see this."
             else if (kind == Lfg.arcs)
             "The base game. Ranked or unranked, the setup card, the Reach Politics and the Reach Feature are as given with /" + kind.command + " (or the site's defaults; type /" + kind.command + " mode:Campaign for the Blighted Reach). " +
-            "Pick Leaders and Lore, the Beyond the Reach content and the rest" + more + ", then press **Open the game** to post it here for players to join; each player picks a color on Join (Pink only as the fifth). Only you see this."
+            "Pick Leaders and Lore, the Beyond the Reach content and the rest" + more + ", then press **Open the game** to post it here for players to join; each player picks a color on Join. Only you see this."
             else if (kind == Lfg.arcsCampaign)
-            "The Blighted Reach campaign, 3 or 4 players. Ranked or unranked, the campaign mode and the campaign cards are as given with /" + kind.command + " (or the site's defaults: the full campaign, updated cards). " +
+            "The Blighted Reach campaign, 3 or 4 players. Ranked or unranked and the campaign cards are as given with /" + kind.command + " (or the site's defaults: updated cards). Pick Full Campaign or No Fate under Setup. " +
             "Pick the rest" + more + ", then press **Open the game** to post it here for players to join; each player picks a color on Join. Only you see this."
             else if (isNort(kind.meta))
             "Ranked or unranked, the game length, victory conditions, " + (if (kind.clans) "Creatures, " else "the expansion drafted, ") + "Wilderness and Wastelands parts, warchiefs, " + (if (kind.clans) "central tile, " else "") + "fame and undo are as given with /" + kind.command + " (or the site's defaults). " +
