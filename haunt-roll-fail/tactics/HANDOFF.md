@@ -114,6 +114,9 @@ booklet's pictures (pages 9 and 10). Moro River's first rows had the bridge poin
   forcing each card and `XP=25`), scenario checks for the rarer ones (Ramming, Thorough Salvage, Hold the Line, Crocodile, Thompsons,
   the Emplacements, Assault Tactics' income), the older games still replaying unchanged. sbt can't fetch from Maven Central here at times (HTTP 429): `~/.sbt/repositories` pointing at Google's mirror
   (`https://maven-central.storage-download.googleapis.com/maven2/`) with `-Dsbt.override.build.repos=true` works.
+- VP log (2026-12-07): every VP gained is logged with its reason (`logVP`, `vpSources` in `game.scala`; display only). `tactics.Host` prints
+  `VP LOGGED kill=.. most=.. points=.. valour=.. | <faction>=<VP> ...` after each game and `VP UNLOGGED <faction> <n>` when the log
+  missed any VP a player holds (`game.vpNotes`); a new way to gain VP must go through `logVP`.
 - Tutorial: `TACTICS_TUTORIAL=1` (`full` for the Full Game Rules one) plays the practice game's seating and options and prints each kind of choice the US Forces were
   offered with a tip ("TIP") or without ("NO TIP"); the bot never sees the soft menus (a unit's moves, the spawn hexes), so those were
   checked in Chromium (2026-11-25: the lessons in the menu, the practice game's setup, Maneuver and unit tips, the lessons overlay).

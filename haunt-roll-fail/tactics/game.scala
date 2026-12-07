@@ -1957,11 +1957,27 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             if (freeForAll)
                 by.distinct.%(e => foe(e, x.faction)).foreach { e =>
                     gain(e, VP, 1)
-                    log(e, "gained", 1.hl, "VP for", x)
+                    logVP(e, 1, "kill", "for destroying", x)
                 }
-            else
+            else {
                 gain(other(x.faction), VP, 1)
+                logVP(other(x.faction), 1, "kill", "for destroying", x)
+            }
         }
+        else
+            log("No VP for", x, has(x, HeroicSacrifice).?("(Heroic Sacrifice)").|("(Valour: destroyed on a marked point)"))
+    }
+
+    // the log's line for every VP gained, with its reason (display only; Garrett, 2026-12-07: "Have the log show every time vp is
+    // gained and why"); a destroyed unit's VP and the end's 3 VP name the side's players together in team games, as teammates share
+    // VPs, a Supply Phase's VP the player whose Control Points gave them
+    // (vpNotes: every VP so logged, by whom, how many and its kind, for tactics.Host's check that the log accounts for every VP)
+    var vpNotes = $[(Faction, Int, String)]()
+
+    def logVP(e : Faction, n : Int, kind : String, why : Any*) {
+        vpNotes :+= ((e, n, kind))
+        val who : Any = if (teamGame && kind != "points" && kind != "valour") mates(e)./(_.elem).comma else e
+        log((who +: "gained" +: (n.hl ~ VP.icon) +: why.toList) : _*)
     }
 
     // who assigned Damage to a unit in this Damage Phase
@@ -2317,7 +2333,17 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     def pointsOf(f : Faction) : $[Hex] = control.toList.filter(_._2 == f).map(_._1).%(lostPoint(_).not).sortBy(h => (h.r, h.c))
 
-    def income(f : Faction, r : Res) : Int = (r != VP).??(1) + pointsOf(f)./(h => Board.points(h).count(r)).sum + (r == VP).??(pointsOf(f).count(valourAt)) +
+    // where a Supply Phase's VP come from (display only, for the log): the Victory Point Control Points held, then Valour's marked ones;
+    // adds up to income(f, VP)
+    def vpSources(f : Faction) : $[(Int, String, $[Any])] = {
+        val held = pointsOf(f).%(h => Board.points(h).has(VP))
+        val n = held./(h => Board.points(h).count(VP)).sum
+        val marked = pointsOf(f).%(valourAt)
+        (n > 0).??($((n, "points", $[Any]("for holding", (held.num > 1).?("the Victory Point Control Points in").|("the Victory Point Control Point in"), held./(_.elem).commaAnd)))) ++
+        (marked.any).??($((marked.num, "valour", $[Any]("more for Valour's mark on", marked./(_.elem).commaAnd))))
+    }
+
+    def income(f : Faction, r : Res) : Int =(r != VP).??(1) + pointsOf(f)./(h => Board.points(h).count(r)).sum + (r == VP).??(pointsOf(f).count(valourAt)) +
         // Assault Tactics: a Scout Car in No-Fire mode on a Control Point, 1 more of its (first) resource
         units(f).count(v => ((v.utype == ScoutCar && unlocked(f, SupplyOperations)) || (v.utype == Kubelwagen && unlocked(f, AssaultSupport)) || (v.utype == EightRad && unlocked(f, DAKAssaultSupport))) && noFire.contains(v) && Board.points.get(where(v)).exists(_.%(_ != VP).headOption.has(r)))
 
@@ -5208,6 +5234,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 setup.foreach { e =>
                     Res.points.foreach(r => gain(e, r, income(e, r)))
                     log(e, "collected", Res.points./(r => income(e, r).hl ~ r.icon).join(" "))
+                    vpSources(e).foreach { case (n, kind, why) => logVP(e, n, kind, why : _*) }
                 }
 
                 // teams share VPs: a team's VPs are its players' together
@@ -5220,10 +5247,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     vps.filter(_._2 == most).single.foreach { case (i, n) =>
                         val e = teams(i).head
                         gain(e, VP, 3)
-                        if (teamGame)
-                            log(teams(i)./(_.elem).comma, "gained", 3.hl, "VP for holding the most Victory Point Control Points")
-                        else
-                            log(e, "gained", 3.hl, "VP for holding the most Victory Point Control Points")
+                        logVP(e, 3, "most", "for holding the most Victory Point Control Points at the game's end")
                     }
                     val best = sides./(teamVP).max
                     val winner = sides.%(i => teamVP(i) == best).single./(teams(_).head).|(teams(team(gameFirst)).head)

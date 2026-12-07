@@ -146,7 +146,22 @@ object Host extends hrf.host.BaseHost {
         case _ => $()
     }
 
-    def winnersFromFaction(f : F)(implicit g : G) = $(f)
+    // after each game: the VP the log accounted for (Game.logVP) by kind, "VP LOGGED", and each player whose VP the log didn't all
+    // account for, "VP UNLOGGED <faction> <difference>" (2026-12-07: the log names every VP gained and why)
+    var vpChecked : |[G] = None
+
+    def winnersFromFaction(f : F)(implicit g : G) = {
+        if (vpChecked.exists(_ eq g).not) {
+            vpChecked = Some(g)
+            println("VP LOGGED " + g.vpNotes.groupBy(_._3).toList.sortBy(_._1).map { case (k, l) => k + "=" + l.map(_._2).sum }.mkString(" ") + " | " + g.setup.map(e => e.name + "=" + g.states(e).stock(VP)).mkString(" "))
+            g.setup.foreach { e =>
+                val unlogged = g.states(e).stock(VP) - g.vpNotes.filter(_._1 == e).map(_._2).sum
+                if (unlogged != 0)
+                    println("VP UNLOGGED " + e.name + " " + unlogged)
+            }
+        }
+        $(f)
+    }
 
     def serializer = tactics.Serialize
     def start = StartAction(version)
@@ -245,6 +260,40 @@ object MapDump {
             val spawns = 0.until(teams).$./(t => m.spawn(t)./(h => m.x(h).round + "," + m.y(h).round).mkString(";"))
             val points = m.points.toList./{ case (h, l) => m.x(h).round + "," + m.y(h).round + "," + l./(_.id).mkString("+") }.mkString(";")
             println("MAP\t" + c + "\t" + m.image + "\t" + m.width + "\t" + m.height + "\t" + spawns.mkString("|") + "\t" + points)
+        }
+    }
+}
+
+// `sbt "runMain tactics.LogDump [steps] [games]"` plays bot games (one by default; the host's TACTICS_* settings) and prints their logs
+// as text, with TACTICS_LOG_GREP=<text> only the lines containing it (2026-12-07: to read the VP lines, "gained")
+object LogDump {
+    def main(args : Array[String]) {
+        val steps = args.lift(0)./(_.toInt).|(60000)
+        val grep = sys.env.get("TACTICS_LOG_GREP")
+        def out(s : String) = if (grep.forall(s.contains)) println(s)
+        0.until(args.lift(1)./(_.toInt).|(1)).foreach { _ =>
+            val game = Host.batch.head()
+            var continue : Continue = StartContinue
+            var a : Action = StartAction(gaming.version)
+            var i = 0
+            while (i < steps && game.isOver.not) {
+                i += 1
+                Host.forceDraw(game)
+                val r = game.performContinue(|(continue), a, false)
+                r.effects.foreach {
+                    case PrintLog(e) => out(e.text)
+                    case _ =>
+                }
+                def walk(c : Continue) : Unit = c match {
+                    case Log(m, _, n) => out(m.text) ; walk(n)
+                    case _ =>
+                }
+                walk(r.continue)
+                continue = r.continue
+                a = Host.askFaction(game, continue)
+            }
+            println("STEPS " + i)
+            State.print(game)
         }
     }
 }
