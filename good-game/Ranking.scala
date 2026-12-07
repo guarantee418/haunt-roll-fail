@@ -28,6 +28,10 @@ import java.nio.file.{Files, Path, Paths}
 //   merge <name> -> <into> one player under two names (a second device that couldn't take the name, 2026-11-22): <into>, which
 //                          must be claimed, gets every key of <name> (so those devices play under it), the seats that played
 //                          under <name> move to it, and <name> is free again; <name> needn't be claimed (its seats still move)
+//                          Since 2026-12-07 a merge (and a rename) also keeps the old name as an alias (merged.tsv): a device holding
+//                          <into> that claims the old name again (opening a game whose seat was typed under it, as the client claims
+//                          the typed name of a seat with none) plays under <into> instead of taking the free name back, which undid
+//                          the merges of kayajamm (three times) and JF Pellerin
 //   rate <game> ...        those games count toward the ratings although reported as fan content ("X:fan"), as what made them fan
 //                          was approved after (2026-11-30: a Root game of 2026-11-19 on the Tidal Flats, approved on 2026-11-22)
 //   unrate <game> ...      those games count toward no rating, as fan content (undoes "rate"); kept in rated.tsv
@@ -43,6 +47,8 @@ object Ranking {
     val requests = dir.resolve("requests.tsv")
     // game journal, "rated" or "fan", time: the "rate" and "unrate" changes, the last row of a game wins
     val rated = dir.resolve("rated.tsv")
+    // old name in lower case, the name it was merged or renamed into in lower case, time: the last row of a name wins (2026-12-07)
+    val merged = dir.resolve("merged.tsv")
     val seed = Paths.get("ranking-seed.tsv")
 
     def sha(s : String) = java.security.MessageDigest.getInstance("SHA-256").digest(s.getBytes(UTF_8)).map("%02x".format(_)).mkString
@@ -67,6 +73,17 @@ object Ranking {
         case (m, _) => m
     }
 
+    def aliases() : Map[String, String] = rows(merged).collect { case k :: t :: _ => k -> t }.toMap
+
+    // a free name merged or renamed into one this key holds: that claim, followed along later merges
+    def aliasFor(k : String, key : String, cc : Map[String, Claim]) : Option[Claim] = {
+        val aa = aliases()
+        def follow(k : String, seen : Set[String]) : Option[Claim] = aa.get(k).filterNot(seen.contains).flatMap { t =>
+            cc.get(t).filter(_.hashes.contains(sha(key))).orElse(if (cc.contains(t)) None else follow(t, seen + k))
+        }
+        follow(k, Set.empty)
+    }
+
     def seatNames() : Map[String, String] = rows(seats).collect { case u :: k :: _ => u -> k }.toMap
 
     // the seats (users) under the given names, newest first, each with the name it plays under now
@@ -84,17 +101,19 @@ object Ranking {
         if (n.isEmpty || key.length < 16)
             return "invalid"
 
-        val c = claims().get(k) match {
+        val cc = claims()
+        val c = cc.get(k) match {
             case Some(c) if c.hashes.contains(sha(key)) => c
             case Some(_) => return "taken"
+            case None if aliasFor(k, key, cc).isDefined => aliasFor(k, key, cc).get
             case None =>
                 val c = Claim(k, n, List(sha(key)))
                 append(names, row(c.key, c.display, sha(key), now()))
                 c
         }
 
-        if (!seatNames().get(user).contains(k))
-            append(seats, row(user, k))
+        if (!seatNames().get(user).contains(c.key))
+            append(seats, row(user, c.key))
 
         "ok\n" + c.display
     }
@@ -107,9 +126,11 @@ object Ranking {
         if (n.isEmpty || key.length < 16)
             return "invalid"
 
-        claims().get(k) match {
+        val cc = claims()
+        cc.get(k) match {
             case Some(c) if c.hashes.contains(sha(key)) => "ok\n" + c.display
             case Some(_) => "taken"
+            case None if aliasFor(k, key, cc).isDefined => "ok\n" + aliasFor(k, key, cc).get.display
             case None =>
                 append(names, row(k, n, sha(key), now()))
                 "ok\n" + n
@@ -233,6 +254,7 @@ object Ranking {
                                 // only the seats that played under the claim: a seat that never claimed its typed name may be another
                                 // player's (the one the name was taken from), and is moved with "seat"
                                 seatNames().filter(_._2 == k).keys.toList.sorted.foreach(u => append(seats, row(u, t.toLowerCase)))
+                                append(merged, row(k, t.toLowerCase, now()))
                             }
                             "renamed " + c.display + " to " + t
                         case None => "not done: " + n(from) + " is not claimed"
@@ -253,6 +275,7 @@ object Ranking {
                                 append(names, row(k, c.display, "", now()))
                                 append(codes, row(k, "", "", now()))
                             }
+                            append(merged, row(k, t, now()))
                             "merged " + cc.get(k).map(_.display).getOrElse(n(from) + " (not claimed)") + " into " + target.display + ": " + keys.size + " device(s), " + moved.size + " seat(s)"
                     }
                 // a new player code for a name (2026-11-28: a tournament player on a new phone couldn't sign in, and a code can't be read
