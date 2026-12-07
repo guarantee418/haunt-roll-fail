@@ -790,7 +790,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         // a line for each roller of the last roll (2026-12-06, asked for: who rolled what), else the dice as one row
         val dice : Elem =
             if (game.lastRollGroups.any)
-                game.lastRollGroups./{ case (who, x) => Div(who ~ ": " ~ x./(_.elem).merge) }.merge
+                game.lastRollGroups./{ case (who, x, out) => Div(who ~ x.any.?(": ".txt ~ x./(_.elem).merge).|(Empty) ~ (out != Empty).?(Div(out, styles.rollOutcome)).|(Empty)) }.merge
             else
                 game.lastRolls.takeRight(12)./(_.elem).merge
         val diceLine = Div(game.lastRolls.any.?(dice).|("Dice".hh : Elem), xlo.pointer).onClick.param("dice-info")
@@ -1164,7 +1164,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 Div("First player: at the start, each team rolls three dice. The most green faces goes first, then the most black; a tie rolls again.".txt) ~
                 Div("High Explosive (HE): a unit with an HE attack puts a die on its target for each HE it has, and the roll decides how much damage it does: a green die is 2, a black die 1, a red die nothing. HE splash and Commander strikes roll the same way.".txt) ~
                 Div("Defense Dice: after the HE dice, each target rolls one Defense Die for each die it resists (its Defense Matrix), plus Cover, Frontal Armor, Buildings and its Defense upgrades. Each green or black face saves 1 damage; red saves nothing. Flame damage can't be saved at all.".txt) ~
-                Div("The log says, for each target, which attacker put which dice on it and gives the sum, \"hits - saved = damage\".".txt), styles.legend)), onClick)
+                Div("The log says, for each target, which attacker put which dice on it and gives the sum, \"hits - saved = damage\".".txt) ~
+                Div("Beside the map, under the dice, each faction's HE dice say how many hits they are worth, and each target says what the roll came to for it: the hits it took (its attackers' dice and HE), how many its Defense Dice saved, the damage it takes and the health it has left, or destroyed.".txt), styles.legend)), onClick)
 
         case "map-info" =>
             showOverlay(overlayScrollX(Div(mapInfo, styles.legend)), onClick)

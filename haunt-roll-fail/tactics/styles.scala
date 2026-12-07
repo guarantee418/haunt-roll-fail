@@ -96,6 +96,8 @@ package object elem {
         object ledgerGain extends CustomStyle(color("#7ccf62"))
         object ledgerNone extends CustomStyle(opacity("0.35"))
         object small extends CustomStyle(font.size("85%"))
+        // what a roll came to for a unit, under its dice in the game info box (2026-12-07)
+        object rollOutcome extends CustomStyle(font.size("90%"), margin.left("1.5ex"), margin.bottom("0.3ex"))
 
         object status extends CustomStyle(
             border.width("4px"),
