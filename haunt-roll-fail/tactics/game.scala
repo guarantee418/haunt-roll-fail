@@ -2086,7 +2086,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     var lastRolls = $[Face]()
     // who rolled the last dice, for the game info box: a line each, its label and its dice (display only, rebuilt by replaying;
     // 2026-12-06, asked for: the row lumped every die together, so nobody could tell whose they were)
-    var lastRollGroups = $[(Elem, $[Face])]()
+    // the third part says what the dice came to (2026-12-07, asked for: what the dice mean for the units): "2 hits, 1 saved: 1 damage"
+    var lastRollGroups = $[(Elem, $[Face], Elem)]()
     // the HE dice of a roll by the faction that rolled them, and each target's Defense Dice (filled by resolve and resolveFull)
     var heRolledBy = $[(Faction, $[Face])]()
     var defenseRolledBy = $[(Squad, $[Face])]()
@@ -2102,10 +2103,44 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         }
     }
 
-    // the info box's lines for a Damage Phase roll: each faction's HE dice, then each target's Defense Dice
-    def damageRollGroups : $[(Elem, $[Face])] = {
+    // the info box's lines for a Damage Phase roll: each faction's HE dice and the hits they are worth, then each target's Defense
+    // Dice and what the roll came to for it (the outcomes, once the damage is applied: a target with no Defense Dice gets a line too)
+    def damageRollGroups(outcomes : $[(Squad, Elem)]) : $[(Elem, $[Face], Elem)] = {
         val he = heRolledBy./{ case (f, _) => f }.distinct./(f => (f, heRolledBy./~{ case (g, x) => (g == f).??(x) }))./~{ case (f, x) => x.any.?((f, x)) }
-        he./{ case (f, x) => (f.elem ~ " HE", x) } ++ defenseRolledBy./~{ case (t, x) => x.any.?((t.elem ~ " Defense", x)) }
+        val targets = (defenseRolledBy./{ case (t, _) => t } ++ outcomes./{ case (t, _) => t }).distinct
+        he./{ case (f, x) => (f.elem ~ " HE", x, heWorth(x)) } ++
+        targets./~{ t =>
+            val x = defenseRolledBy./~{ case (u, l) => (u == t).??(l) }
+            val out = outcomes./~{ case (u, e) => (u == t).??($(e)) }.merge
+            (x.any || out != Empty).?((x.any.?(t.elem ~ " Defense").|(t.elem ~ ": no Defense Dice"), x, out))
+        }
+    }
+
+    // what HE faces are worth: green 2 hits, black 1, red none
+    def heWorth(x : $[Face]) : Elem = {
+        val n = x./(f => f.crit.?(2).|(f.success.??(1))).sum
+        "→ worth ".txt ~ n.hl ~ (n == 1).?(" hit").|(" hits")
+    }
+
+    // what the dice came to for a unit: the hits (attack dice that hit and HE), what its Defense Dice saved, Flame, the damage it
+    // took and the health it has left, or destroyed
+    def rollOutcome(h : Hit, less : Int, after : Int) : Elem = {
+        def n(k : Int, one : String, more : String) : Elem = k.hl ~ " " ~ (k == 1).?(one).|(more)
+        val heart = h.target.kind @@ {
+            case Infantry => "heart-g"
+            case LightVehicle | Plane => "heart-y"
+            case HeavyVehicle => "heart-r"
+            case Emplacement => "heart-p"
+        }
+        val parts = $[Elem](n(h.hits, "hit", "hits")) ++
+            (h.defense > 0).?(n(h.saved, "saved", "saved") : Elem) ++
+            (h.flame > 0).?(n(h.flame, "Flame (never saved)", "Flame (never saved)") : Elem) ++
+            (less > 0).?(("1 less (Medical Airdrop)".txt) : Elem)
+        val result : Elem =
+            if (h.damage <= 0) "no damage".hl
+            else if (after <= 0) ("takes ".txt ~ h.damage.hl ~ " damage,").spn(xlo.nowrap) ~ " " ~ "destroyed".styled(styles.hurtCount)
+            else ("takes ".txt ~ h.damage.hl ~ " damage,").spn(xlo.nowrap) ~ " " ~ (after.hl ~ Image("icon:" + heart, styles.icon, "health") ~ " left").spn(xlo.nowrap)
+        "→ ".txt ~ parts.join(", ".txt) ~ ": " ~ result
     }
 
     // FULL GAME RULES
@@ -2747,7 +2782,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     }
 
     // the damage each target takes, from the HE dice rolled and the Defense Dice rolled (None to count the Defense Dice needed)
-    case class Hit(target : Squad, he : $[Face], defense : Int, damage : Int, note : Elem = Empty)
+    // hits, saved and flame: what the dice came to, for the dice box's outcome lines (display only)
+    case class Hit(target : Squad, he : $[Face], defense : Int, damage : Int, note : Elem = Empty, hits : Int = 0, saved : Int = 0, flame : Int = 0)
 
     // the log's line under a target's damage (display only, asked for on Discord, 2026-12-01: every die of a side was lumped into one
     // line): each attacker with the dice it put on the target, each HE die followed by the face it rolled, the other dice (splash,
@@ -2825,7 +2861,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             defenseRolledBy :+= (t, rolled)
             val saved = rolled.count(_.success)
             val note = defense.any.?(diceNote(t, l, faces, $, rolled, matrixParts(t, dice, 0, faces.count(_.success)) ++ $((staticCover(t, l./(a => where(a.attacker)).distinct), "Cover".txt), (defenseOf(t), "the unit's Defense".txt)), sum = damageSum(plain + heDamage, saved, flame))).|(Empty)
-            Hit(t, faces, n, max(0, plain + heDamage - saved) + flame, note)
+            Hit(t, faces, n, max(0, plain + heDamage - saved) + flame, note, plain + heDamage, saved, flame)
         }
     }
 
@@ -3277,7 +3313,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     (architecture, SovietArchitecture.elem))),
                 marked.get(t).has(round).?(" (".txt ~ MarkVehicle.elem ~ ")").|(Empty),
                 damageSum(plain + heDamage, saved, flame))).|(Empty)
-            Hit(t, faces, n, max(0, plain + heDamage - saved) + flame, note)
+            Hit(t, faces, n, max(0, plain + heDamage - saved) + flame, note, plain + heDamage, saved, flame)
         }
 
         (hits, building)
@@ -3964,7 +4000,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             case FirstRolledAction(l) =>
                 lastRolls = l
-                lastRollGroups = teams.indices.toList./(i => ((teams(i).head.elem ~ " first player") : Elem, l.drop(3 * i).take(3)))
+                lastRollGroups = teams.indices.toList./(i => ((teams(i).head.elem ~ " first player") : Elem, l.drop(3 * i).take(3), Empty))
                 def score(x : $[Face]) = x.count(_.crit) * 10 + x.count(f => f.success && f.crit.not)
                 // a player of each team rolls three; the team going last in turn order places its starting Infantry first
                 val rolled = teams.indices.toList./(i => (teams(i).head, l.drop(3 * i).take(3)))
@@ -4928,14 +4964,15 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 lastRolls = he ++ defense
 
                 val (hits, building) = resolveFull(he, |(defense))
-                lastRollGroups = damageRollGroups
                 val fights = assaults.toList
+                var outcomes = $[(Squad, Elem)]()
 
                 hits.foreach { h0 =>
                     // Medical Airdrop and Rally Points: 1 damage less for the player's Infantry on and around the marked hex
                     val medic = (h0.damage > 0 && h0.target.kind == Infantry && medics.get(h0.target.faction).exists { case (r, x) => r == round && Board.distance(x, where(h0.target)) <= 1 })
                     val h = medic.?(h0.copy(damage = h0.damage - 1)).|(h0)
                     health += h.target -> (health(h.target) - h.damage)
+                    outcomes :+= (h.target, rollOutcome(h, medic.??(1), health(h.target)))
                     conscripted(h.target, h.damage)
                     log(h.target, "in", where(h.target), "took", h.damage.hl, "damage", medic.??("(1 less, Medical Airdrop)"))
                     log(h.note)
@@ -4945,6 +4982,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                         log(h.target.faction, "gained", h.damage.hl, Manpower.icon, "(No Man Left Behind)")
                     }
                 }
+                lastRollGroups = damageRollGroups(outcomes)
 
                 // Rigorous Vehicle Training: 1 XP for each enemy its Heavy Vehicles targeted; Army in Exile: 1 Munitions for each enemy targeted
                 setup.foreach { e =>
@@ -5080,7 +5118,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 lastRolls = he ++ defense
 
                 val hits = resolve(he, |(defense))
-                lastRollGroups = damageRollGroups
+                lastRollGroups = damageRollGroups(hits./(h => (h.target, rollOutcome(h, 0, health(h.target) - h.damage))))
 
                 hits.foreach { h =>
                     health += h.target -> (health(h.target) - h.damage)

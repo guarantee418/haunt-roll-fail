@@ -790,7 +790,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         // a line for each roller of the last roll (2026-12-06, asked for: who rolled what), else the dice as one row
         val dice : Elem =
             if (game.lastRollGroups.any)
-                game.lastRollGroups./{ case (who, x) => Div(who ~ ": " ~ x./(_.elem).merge) }.merge
+                game.lastRollGroups./{ case (who, x, _) => Div(who ~ x.any.?(": ".txt ~ x./(_.elem).merge).|(Empty)) }.merge
             else
                 game.lastRolls.takeRight(12)./(_.elem).merge
         val diceLine = Div(game.lastRolls.any.?(dice).|("Dice".hh : Elem), xlo.pointer).onClick.param("dice-info")
@@ -1151,7 +1151,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         // the Damage Die, what each roll is for and how its faces count (2026-12-06, asked for: tapping the dice in the game info box)
         case "dice-info" =>
             def face(f : Face, what : String) = Div(f.elem ~ " " ~ f.name.hlb ~ (" (" + f.color + "): " + what).txt)
-            showOverlay(overlayScrollX(Div(Div("The Damage Die".hlb, styles.title) ~
+            // the last roll again, with what it came to for each unit (2026-12-07, asked for: in this window, not in the box)
+            val last = game.lastRollGroups.any.?(Div("The last roll".hlb) ~
+                game.lastRollGroups./{ case (who, x, out) => Div(who ~ x.any.?(": ".txt ~ x./(_.elem).merge).|(Empty) ~ (out != Empty).?(Div(out, styles.rollOutcome)).|(Empty)) }.merge).|(Empty)
+            showOverlay(overlayScrollX(Div(Div("The Damage Die".hlb, styles.title) ~ last ~
                 Div("The game info box shows the dice of the latest roll, a line for each who rolled them: at the start, each team's first player roll; in a Damage Phase, each faction's HE dice, then each target's Defense Dice, under the unit's name. Only the color of a face counts; the symbol on it is just its name.".txt) ~
                 Div("The six faces".hlb) ~
                 face(FaceHE, "green, a crit: 2 for an HE die, 1 saved for a Defense Die.") ~
@@ -1164,7 +1167,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 Div("First player: at the start, each team rolls three dice. The most green faces goes first, then the most black; a tie rolls again.".txt) ~
                 Div("High Explosive (HE): a unit with an HE attack puts a die on its target for each HE it has, and the roll decides how much damage it does: a green die is 2, a black die 1, a red die nothing. HE splash and Commander strikes roll the same way.".txt) ~
                 Div("Defense Dice: after the HE dice, each target rolls one Defense Die for each die it resists (its Defense Matrix), plus Cover, Frontal Armor, Buildings and its Defense upgrades. Each green or black face saves 1 damage; red saves nothing. Flame damage can't be saved at all.".txt) ~
-                Div("The log says, for each target, which attacker put which dice on it and gives the sum, \"hits - saved = damage\".".txt), styles.legend)), onClick)
+                Div("The log says, for each target, which attacker put which dice on it and gives the sum, \"hits - saved = damage\".".txt) ~
+                Div("Under \"The last roll\" at the top, each faction's HE dice say how many hits they are worth, and each target says what the roll came to for it: the hits it took (its attackers' dice and HE), how many its Defense Dice saved, the damage it takes and the health it has left, or destroyed.".txt), styles.legend)), onClick)
 
         case "map-info" =>
             showOverlay(overlayScrollX(Div(mapInfo, styles.legend)), onClick)
