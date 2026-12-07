@@ -73,7 +73,7 @@ object TurnPings {
 
     // the games that get a thread and pings
     val metas = Map("root" -> "Root", "root-adset" -> "Root Advanced Setup", "nort" -> "Northgard", "nort-adset" -> "Northgard Adset",
-        "pincer" -> "Pincer", "tactics" -> "Company of Heroes", "cyclades" -> "Cyclades", "arcs" -> "Arcs", "arcs-br" -> "Arcs: The Blighted Reach")
+        "pincer" -> "Pincer", "tactics" -> "Company of Heroes", "cyclades" -> "Cyclades", "cycladesle" -> "Cyclades: Legendary Edition", "arcs" -> "Arcs", "arcs-br" -> "Arcs: The Blighted Reach")
 
     val rootMetas = Set("root", "root-adset")
     val nortMetas = Set("nort", "nort-adset")
@@ -96,7 +96,7 @@ object TurnPings {
         case m if nortMetas.contains(m) => "nort-turns"
         case "pincer" => "pincer-turns"
         case "tactics" => "tactics-turns"
-        case "cyclades" => "cyclades-turns"
+        case "cyclades" | "cycladesle" => "cyclades-turns"
         case "arcs" | "arcs-br" => "arcs-turns"
         case _ => "turns"
     }).get
@@ -123,7 +123,7 @@ object TurnPings {
             "not done: " + s.name + " <https://discord.com/api/webhooks/...> or " + s.name + " off"
 
     // the emoji a game with no faction emojis leads its pings with
-    val gameIcon = Map("pincer" -> "🥁 ", "tactics" -> "🎖️ ", "cyclades" -> "🏛️ ", "arcs" -> "🚀 ", "arcs-br" -> "🚀 ")
+    val gameIcon = Map("pincer" -> "🥁 ", "tactics" -> "🎖️ ", "cyclades" -> "🏛️ ", "cycladesle" -> "🏛️ ", "arcs" -> "🚀 ", "arcs-br" -> "🚀 ")
     // the games whose clients give reasons (pincer/online.scala, tactics/online.scala; 2026-11-27)
     val sideReasons = Set("pincer", "tactics", "arcs", "arcs-br")
 

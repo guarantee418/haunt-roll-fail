@@ -66,7 +66,7 @@ object Heckler {
         case "nort" | "nort-adset" => ratatoskr
         case "pincer" => pamphleteer
         case "tactics" => sergeant
-        case "cyclades" => satyr
+        case "cyclades" | "cycladesle" => satyr
         case "arcs" | "arcs-br" => agitator
         case _ => crow
     }

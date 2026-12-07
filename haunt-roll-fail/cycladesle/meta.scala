@@ -38,6 +38,9 @@ object Meta extends MetaGame { mmm =>
     override def tutorialLessons = Tutorial.lessons
     override def tutorialGame = |((Tutorial.seating, Tutorial.bots, Tutorial.options))
 
+    // the Discord bot's /cyclades, edition Legendary Edition (good-game/Lfg.scala, cycladesLE): 3 to 5, each on their own
+    override def lfgPlayers = $(3, 4, 5)
+
     val quickMin = 3
     val quickMax = 5
 

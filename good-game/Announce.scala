@@ -81,7 +81,7 @@ object Announce {
         case "nort" | "northgard" => Some(nort)
         case "pincer" => Some(pincer)
         case "coh" | "tactics" | "tactics-announcements" => Some(tactics)
-        case "cyclades" => Some(cyclades)
+        case "cyclades" | "cycladesle" => Some(cyclades)
         case "arcs" => Some(arcs)
         case n => desks.find(_.name == n).filter(_ != root)
     }
