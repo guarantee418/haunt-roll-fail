@@ -219,7 +219,7 @@ object Backup {
         // The rankings' names (with key hashes, not keys), seats, results and reset requests (Ranking.scala), overwritten as they
         // change; not the names' own codes (codes.tsv), which players pick and so may be guessed from their hashes
         def ranking() {
-            List(Ranking.names, Ranking.seats, Ranking.results, Ranking.requests, Ranking.rated).filter(Files.exists(_)).foreach { p =>
+            List(Ranking.names, Ranking.seats, Ranking.results, Ranking.requests, Ranking.rated, Ranking.merged).filter(Files.exists(_)).foreach { p =>
                 write(dir.resolve("ranking").resolve(p.getFileName.toString), read(p))
             }
         }
