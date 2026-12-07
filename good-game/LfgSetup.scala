@@ -631,7 +631,7 @@ object LfgSetup {
             ", then press **Open the game** to post it here for players to join; each player picks a faction on Join. Only you see this."
             else if (kind == Lfg.arcs)
             "The base game. Ranked or unranked, the setup card, the Reach Politics and the Reach Feature are as given with /" + kind.command + " (or the site's defaults; type /" + kind.command + " mode:Campaign for the Blighted Reach). " +
-            "Pick Leaders and Lore, the Beyond the Reach content and the rest" + more + ", then press **Open the game** to post it here for players to join; each player picks a color on Join (Pink only as the fifth). Only you see this."
+            "Pick Leaders and Lore, the Beyond the Reach content and the rest" + more + ", then press **Open the game** to post it here for players to join; each player picks a color on Join. Only you see this."
             else if (kind == Lfg.arcsCampaign)
             "The Blighted Reach campaign, 3 or 4 players. Ranked or unranked, the campaign mode and the campaign cards are as given with /" + kind.command + " (or the site's defaults: the full campaign, updated cards). " +
             "Pick the rest" + more + ", then press **Open the game** to post it here for players to join; each player picks a color on Join. Only you see this."
