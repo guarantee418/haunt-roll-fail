@@ -69,6 +69,8 @@ package object elem {
         object pickIconBox extends CustomStyle(height("7ex"), display("flex"), align.items("center"), justify.content("center"))
         object pickIcon extends CustomStyle(height("7ex"), display("block"))
         object menuIcon extends CustomStyle(height("2.2em"), vertical.align("middle"), margin.right("1ex"))
+        // The Move counter: "−", the count and "+" side by side on one line, as Northgard's figure picker
+        object moveCount extends CustomStyle(display("inline-flex"), width("27%"), justify.content("center"), align.items("center"), vertical.align("middle"))
 
         object dt extends BaseStyleMapping("root-dt") {
             object building extends CustomStyle(width("3.0ex"), vertical.align("middle"), padding.left("0.10ex"), padding.right("0.10ex"))

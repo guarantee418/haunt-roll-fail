@@ -7293,6 +7293,17 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
     }
 
     override def styleAction(faction : |[F], actions : $[UserAction], a : UserAction, unavailable : Boolean, view : |[Any]) : $[Style] =
+        // The Move counter: "−", the count and "+" side by side, sized to their text (they were full-width, tall empty boxes on a phone)
+        if (a.is[MoveCountAction] || a.is[MoveCountInfo])
+            $(a.is[MoveCountInfo].?(xstyles.info).|(unavailable.?(xstyles.info).|(xstyles.choice)), xstyles.xx, xstyles.chp, xstyles.chm, styles.moveCount) ++
+                unavailable.?(xstyles.unavailableText).$ ++
+                (faction @@ {
+                    case Some(f : Faction) => $(elem.borders.get(f))
+                    case Some(f : PlayerN) => game.ptf.get(f)./(elem.borders.get).$
+                    case _ => $()
+                }) ++
+                (unavailable.not && a.is[MoveCountAction]).$(xlo.pointer)
+        else
         view @@ {
             case _ if unavailable.not => $()
             case Some(_ : QuasiItem) => $(styles.unquasi)
