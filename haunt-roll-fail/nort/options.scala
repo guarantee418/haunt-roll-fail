@@ -1265,6 +1265,13 @@ case object FameUpgradesNewBlood extends GameOption with ToggleOption {
     def valueOn = "New Blood clans' upgrades".txt
 }
 
+// Clan Fame upgrades: Raven's Wartime Economy pays 1 resource of any kind (food, wood or lore) for each unit, as Marzaus updated it
+// (Discord, 2026-12-07); before it, 1 food. Hidden, and given to every new game; older games keep paying food
+case object WartimeAnyResource extends GameOption with ToggleOption {
+    val group = "Clan Fame upgrades".txt
+    def valueOn = "Wartime Economy: any resource".txt
+}
+
 // Robotos's "Lower skill floor Dragon variant" (Discord, northgard-fanmade-content, 2026-10-21; asked for on 2026-10-24):
 // Dragon Clan's power and clan cards (CardVersions.dragonVariant in editions.scala, the rules in newblood.scala)
 case object DragonVariant extends Module("Lower skill floor Dragon", "fan-made variant by Robotos") {
