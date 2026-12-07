@@ -1250,11 +1250,19 @@ case object FameUpgradesModule extends Module("Clan Fame upgrades", "fan-made mo
     override def fan = true
     override def expansion = |(FameUpgradesExpansion)
     def about = $(
-        "Each of the seven core clans has new abilities while its fame is at least " ~ Amount(20.hl, FameIcon()) ~ ", " ~ Amount(50.hl, FameIcon()) ~ " and (Stag) " ~ Amount(100.hl, FameIcon()) ~ ": it loses one when its fame drops below, and gets it back with the fame.",
+        "Each clan (the seven core clans and the New Blood ones) has new abilities while its fame is at least " ~ Amount(20.hl, FameIcon()) ~ ", " ~ Amount(50.hl, FameIcon()) ~ " and (Stag) " ~ Amount(100.hl, FameIcon()) ~ ": it loses one when its fame drops below, and gets it back with the fame.",
         "Fame is public. The cards' fame (Development cards, Achievements, Unrest) counts when each card is taken, not at the end.".txt,
     ) ++ FameUpgrade.all./(u => ((u.clan.name + " Clan").hlb ~ ", " ~ Amount(u.fame.hl, FameIcon()) ~ ": " ~ u.name.hl ~ " — " ~ CombatText(u.text) ~ u.ready.not.?(" (not in the game yet)".spn(xstyles.smaller85)).|(Empty)) : Elem) ++ $(
         "Fan-made, not part of the published game.".styled(xstyles.warning),
     )
+}
+
+// Clan Fame upgrades: Marzaus's 20 and 50 fame upgrades for the New Blood clans (Horse, Ox, Rat, Squirrel, Kraken, Lynx; Discord,
+// 2026-12-06). Hidden, and given to every new game (Meta.mandatoryFor); older games keep only the seven core clans' upgrades, so their
+// replays don't change
+case object FameUpgradesNewBlood extends GameOption with ToggleOption {
+    val group = "Clan Fame upgrades".txt
+    def valueOn = "New Blood clans' upgrades".txt
 }
 
 // Robotos's "Lower skill floor Dragon variant" (Discord, northgard-fanmade-content, 2026-10-21; asked for on 2026-10-24):

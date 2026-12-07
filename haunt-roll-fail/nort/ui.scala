@@ -1692,14 +1692,14 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
 
     // Clan Fame upgrades: each clan's abilities, those unlocked marked, f's clan first
     def fameUpgradesView(f : Faction) : Elem = {
-        val clans = (f +: game.factions.but(f)).%(g => FameUpgrade.of(g).any)
+        val clans = (f +: game.factions.but(f)).%(g => FameUpgrade.in(g)(game).any)
 
         ("Clan Fame upgrades".hlb.div ~
             "A clan has each ability while its fame is at least the amount.".spn(xstyles.smaller85).div ~
             clans./{ g =>
                 HorizontalBreak ~
                 g.elem.div ~
-                FameUpgrade.of(g)./{ u =>
+                FameUpgrade.in(g)(game)./{ u =>
                     val st = game.fameUnlocked.has(u).?($(styles.onBoardWrap)).|($(styles.offBoardWrap))
                     (Amount(u.fame.hl, FameIcon()) ~ " " ~ u.name.hl ~ ": " ~ CombatText(u.text) ~ u.ready.not.?(" (not in the game yet)").|("") ~ (u.warchief && game.has(Warchiefs).not).?(" (needs the Warchiefs module)").|("") ~ (u.name == "Under Pressure" && PCExpansion.scorchedSeen).?(" PC version: only to a territory you see, and a neutral one (no clan there) too.").|("")).spn(xstyles.smaller85).styled(st).div
                 }.merge
@@ -2148,7 +2148,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
         val military = (game.has(MilitaryModule) && f != Automa).?(OnClick(MilitaryView(f), MilitaryLabel(f).elem.div(styles.panelLine)(xlo.pointer))).|(Empty)
 
         // Clan Fame upgrades: the abilities unlocked (tapping them shows every clan's)
-        val upgrades = (game.has(FameUpgradesModule) && FameUpgrade.of(f).any).?(OnClick(FameUpgradesView(f), FameUpgradesLabel(f).elem.div(styles.panelLine)(xlo.pointer))).|(Empty)
+        val upgrades = (game.has(FameUpgradesModule) && FameUpgrade.in(f)(game).any).?(OnClick(FameUpgradesView(f), FameUpgradesLabel(f).elem.div(styles.panelLine)(xlo.pointer))).|(Empty)
 
         val content = (title.div ~ cards ~ units ~ ledger ~ minerals ~ military ~ upgrades ~ nb ~ goals ~ marks).div(styles.statusUpper)(xlo.flexVX)(ExternalStyle("hide-scrollbar")).pointer.onClick.param(f)
 
