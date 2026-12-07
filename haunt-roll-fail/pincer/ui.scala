@@ -687,6 +687,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
         val held = game.setup./~(f => game.chartersOf(f).some./(l => group(f.elem ~ " " ~ "Charters".txt, l./(c => card(c, game.holds(f, c).not)))))
 
         courtPane.node.style.zIndex = courtFolded.?("300").|("")
+        if (courtFolded && tall)
+            courtPane.replace(OnClick("court-unfold", Div(Div("▸\u00a0The\u00a0Court".hh) ~ Div(("(" + game.courtRow.num + ")").txt), styles.courtTabSide)), resources, onClick)
+        else
         if (courtFolded)
             courtPane.replace(OnClick("court-unfold", Div(Span("▸\u00a0The\u00a0Court".hh ~ ("\u00a0(" + game.courtRow.num + ")").txt), styles.courtTab)), resources, onClick)
         else
@@ -834,6 +837,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
         def place(name : String, x : Int, y : Int, w : Int, h : Int) = PanePlacement(name, Rect(x, y, w, h), Some(font))
 
         val logY = topH + mapH + courtH
+        // folded, the court's tab takes the log strip's right edge, which is mostly empty, not the map's corner (2026-12-07, asked for:
+        // it covered the hexes there); the log is that much narrower, so no line runs under it
+        val tabW = (courtOn && courtFolded).?(min(width * 0.26, font * 8.5)).|(0.0).round.toInt
         val action = place("action", 0, logY + logH, width, height - logY - logH)
 
         // the phone's fixed panel font (index.html) follows the panels' width, so four panels' icons and counts fit (2026-12-05, asked for)
@@ -845,16 +851,16 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
             $(
                 place("map-small", 0, topH, width, mapH),
                 place("map-small-overlay", 0, topH, width, mapH),
-                boxDown.?(place("log", boxW, logY, width - boxW, logH)).|(place("log", 0, logY, width, logH)),
+                boxDown.?(place("log", boxW, logY, width - boxW - tabW, logH)).|(place("log", 0, logY, width - tabW, logH)),
                 action, action.copy(name = "undo"), action.copy(name = "settings")
             ) ++
-            courtOn.$(courtFolded.?(courtTab(Rect(0, topH, width, mapH), font, height)).|(place("court", 0, topH + mapH, width, courtH)))
+            courtOn.$(courtFolded.?(place("court", width - tabW + 3, logY + 3, tabW - 6, logH - 6)).|(place("court", 0, topH + mapH, width, courtH)))
         )
     }
 
     val settingsKey = Meta.settingsKey
 
-    def layoutKey = "v" + 9 + "." + "arity-" + arity + narrow.??(".narrow") + courtOn.??(courtFolded.?(".court-folded").|(".court"))
+    def layoutKey = "v" + 10 + "." + "arity-" + arity + narrow.??(".narrow") + courtOn.??(courtFolded.?(".court-folded").|(".court"))
 
     // A hex close up over the map, with the roads (and bridges) offered from it drawn as thick lines on its edges: a tap on one builds
     // it, a tap elsewhere closes it (2026-12-04, asked for, as the list of "Road between F9 and G9" was hard to read; like Company of
