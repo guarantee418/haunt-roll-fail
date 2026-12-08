@@ -1522,6 +1522,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
     // Folded: the year, then the groups' titles with their card counts, all of it tappable to unfold
     // (sideways: a narrow tab on the left, its text running down)
     def foldedStrip(titles : $[(String, Int)]) = {
+        // in the side column (courtColumn) it is a bar across, as on other screens, with the short names
+        val shortNames = this.courtSideways
+        val courtSideways = this.courtSideways && courtColumn.not
         val item = courtSideways.?(styles.stripFoldedSideItem).|(styles.stripFoldedItem)
         // the sideways tab is short: shorter names
         def short(t : String) = t match {
@@ -1531,7 +1534,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
             case "Jötunn Blainn" => "Blainn"
             case t => t
         }
-        OnClick(CourtToggle, Div(Div(courtSideways.?("▸").|("▾").txt, styles.stripTab) ~ Div((game.year == 0).?("Setup".hlb.spn(item)).|(courtSideways.?(("Year " ~ game.year.hlb ~ (game.year > game.lastYear).?(Empty).|("/" ~ game.lastYear.hl)).spn(item)).|(("Year " ~ game.year.hlb ~ (game.year > game.lastYear).?(" (extra)".txt).|(" of " ~ game.lastYear.hl)).spn(item))) ~ titles./{ case (t, n) => (courtSideways.?(short(t)).|(t) ~ " " ~ ("(" + n + ")").hl).spn(item) }.merge, courtSideways.?(styles.stripFoldedSideText).|(styles.stripFoldedText)), courtSideways.?(styles.stripFoldedSide).|(styles.stripFolded), xlo.pointer))
+        OnClick(CourtToggle, Div(Div(courtSideways.?("▸").|("▾").txt, styles.stripTab) ~ Div((game.year == 0).?("Setup".hlb.spn(item)).|(shortNames.?(("Year " ~ game.year.hlb ~ (game.year > game.lastYear).?(Empty).|("/" ~ game.lastYear.hl)).spn(item)).|(("Year " ~ game.year.hlb ~ (game.year > game.lastYear).?(" (extra)".txt).|(" of " ~ game.lastYear.hl)).spn(item))) ~ titles./{ case (t, n) => (shortNames.?(short(t)).|(t) ~ " " ~ ("(" + n + ")").hl).spn(item) }.merge, courtSideways.?(styles.stripFoldedSideText).|(styles.stripFoldedText)), courtSideways.?(styles.stripFoldedSide).|(styles.stripFolded), xlo.pointer))
     }
 
     // Your hand and played cards are in the action pane, like in Arcs and Root (Game.info, TurnModeAction)
@@ -1574,7 +1577,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
         if (folded) {
             val short = $(automa -> "Automa", events -> "Event", victory -> "Victory", developments -> "Developments", achievements -> "Achievements", creatures -> "Creatures", blainn -> "Jötunn Blainn", raids -> "Raids")
             val titles = short.flatMap { case (g, t) => g.map(x => t -> x._2.num) }
-            court.replaceCached("folded " + courtSideways + " " + game.year + " " + draft + " " + titles, foldedStrip(titles), resources, onClick)
+            court.replaceCached("folded " + courtSideways + " " + courtColumn + " " + game.year + " " + draft + " " + titles, foldedStrip(titles), resources, onClick)
         }
         else
             court.replaceCached((courtSideways, game.year, draft, game.display, game.achievements, game.creatureLine, game.event, game.eventDeck.num, game.victory, game.automaPlayed, game.raids, game.raidKept, game.jotnarCamp, game.blainn./(_._1)).toString, strip(groups./{ case (t, l) => t -> l./(stripCard) }), resources, onClick)
@@ -2771,6 +2774,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
     // a 16:9 or tablet layout), the arrangement that needs the least shrinking is used. Nothing else moves
     def foldCourt(height : Int, extra : Int = 0)(l : $[PanePlacement]) : $[PanePlacement] = {
         courtSideways = sideways(l)
+        courtColumn = false
         foldCourt0(height, extra)(l)
     }
 
@@ -2783,6 +2787,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
     }
 
     var courtSideways = false
+
+    // Folded sideways into a bar at the top of the side column, over the compact player panels (foldCourt)
+    var courtColumn = false
 
     // Two players on a tall screen (a phone held upright): the layouter puts the player panels in a row beside
     // the log (under the court or the map). Instead they go at the top, right of the shared cards, as in 16:9, so the court folds
@@ -2999,7 +3006,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
             val (needW, needH) = foldNeed.|((12.0, 8.0))
 
             // The panels laid out again in `room` pixels of height (and `w` of width from `left`); returns them and the height they use
-            def regrid(room : Int, left : Int = left, w : Int = w) : (Map[String, PanePlacement], Int) = {
+            // (capPx: at most that font, the smaller arrangement winning a tie; for the compact panels in the side column)
+            def regrid(room : Int, left : Int = left, w : Int = w, top : Int = top, capPx : Double = 0) : (Map[String, PanePlacement], Int) = {
                 val f0 = px(panels.head)
                 val n = panels.num
                 val cellH = f0 * (needH * 1.15 + 0.6)
@@ -3009,12 +3017,13 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
                     val cols = (n + rows - 1) / rows
                     min(w * 1.0 / cols / (f0 * (needW * 1.1 + 0.6)), room * 1.0 / rows / cellH)
                 }
-                val (rows, k) = 1.to(n)./(rows => rows -> fit(rows)).maxBy { case (rows, k) => (k, -rows) }
+                // (in the side column, stacked: at most two side by side, as asked)
+                val (rows, k) = (capPx > 0).?((n + 1) / 2).|(1).to(n)./(rows => rows -> fit(rows)).maxBy { case (rows, k) => (k, -rows) }
 
-                // Never smaller than now, unless they don't fit now either
-                val (rr, kk) = (k < 1 && fit(1) >= 1).?((1, 1.0)).|((rows, k))
+                // Never smaller than now, unless they don't fit now either; in the side column, as large as fits, up to capPx
+                val (rr, kk) = (capPx > 0).?((rows, min(k, capPx / f0))).|((k < 1 && fit(1) >= 1).?((1, 1.0)).|((rows, k)))
                 val cols = (n + rr - 1) / rr
-                val ch = (kk < 1).?(room / rr).|(min(room / rr, max((cellH * kk).ceil.toInt, (rr == 1).?(h0).|(0))))
+                val ch = (capPx > 0).?(min(room / rr, (cellH * kk).ceil.toInt)).|((kk < 1).?(room / rr).|(min(room / rr, max((cellH * kk).ceil.toInt, (rr == 1).?(h0).|(0)))))
 
                 panels.zipWithIndex./{ case (p, i) =>
                     val (row, col) = (i / cols, i % cols)
@@ -3027,7 +3036,35 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
                 }.toMap -> ch * rr
             }
 
-            if (courtSideways) {
+            // The panes in the column right of the map, under the panels' row (the log and the action pane, 16:9 and 16:10)
+            val map = l.find(_.name == "map-small")
+            val column = map.toList.flatMap(m => l.filter(p => p.name.startsWith("status-").not && p.name != "court" && p.name.startsWith("map-small").not &&
+                p.rect.x >= m.rect.x + m.rect.width - 3 && p.rect.y >= top + h0 - 3))
+
+            if (courtSideways && column.any) {
+                // Folded, the panels go in that column, small, flush with the log and the action pane, under a one-line
+                // bar of the folded court; the map takes the whole height on the left (asked for on 2026-12-08, after the
+                // Company of Heroes layout). The panels are laid out in one row or several, at most at a compact font
+                // (the fewest rows that reach it), taking at most 45% of the height, more as their handle is dragged
+                courtColumn = true
+                val cx = column./(_.rect.x).min
+                val cr = column./(p => p.rect.x + p.rect.width).max
+                val cy = column./(_.rect.y).min
+                val bottom = (column ++ map.$)./(p => p.rect.y + p.rect.height).max
+                val room = height * 45 / 100 + extra
+                val capPx = max(11.0, height / 70.0) * room / (height * 45 / 100)
+                val (placed, used) = regrid(room, cx, cr - cx, r.y + bar, capPx)
+                val y0 = r.y + bar + used
+                def along(v : Int) = y0 + ((v - cy) * 1.0 * (bottom - y0) / max(1, bottom - cy)).round.toInt
+                l./{
+                    case p if p.name == "court" => p.copy(rect = Rect(cx, r.y, cr - cx, bar))
+                    case p if placed.contains(p.name) => placed(p.name)
+                    case p if column.contains(p) => p.copy(rect = Rect(p.rect.x, along(p.rect.y), p.rect.width, along(p.rect.y + p.rect.height) - along(p.rect.y)))
+                    case p if p.name.startsWith("map-small") => p.copy(rect = Rect(p.rect.x, r.y, p.rect.width, p.rect.y + p.rect.height - r.y))
+                    case p => p
+                }
+            }
+            else if (courtSideways) {
                 // The court is left of the panels at the top (16:9 and 16:10): folded, it is a narrow tab on the
                 // left, the panels run across the top from it, and the panes under both start under them
                 // wide enough for two columns of the tab's text, running down
