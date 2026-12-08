@@ -4052,6 +4052,11 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         // the menus can be pinched larger; a game has its own zoom
         dom.document.querySelector("meta[name=viewport]").setAttribute("content", "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no")
 
+        // iOS Safari ignores user-scalable=no: a pinch anywhere but the board (which takes its own pinch, PanZoom) would
+        // zoom the whole page, so two-finger moves and Safari's gestures are stopped here (2026-12-08)
+        scalajs.js.Dynamic.global.document.addEventListener("touchmove", ({ (e : dom.TouchEvent) => if (e.touches.length > 1) e.preventDefault() } : scalajs.js.Function1[dom.TouchEvent, Unit]), scalajs.js.Dynamic.literal(passive = false))
+        scalajs.js.Dynamic.global.document.addEventListener("gesturestart", ({ (e : dom.Event) => e.preventDefault() } : scalajs.js.Function1[dom.Event, Unit]), scalajs.js.Dynamic.literal(passive = false))
+
         history.nuke()
 
         // Bots that play by other rules (Northgard's Robotos) add their options; every client derives them the same way

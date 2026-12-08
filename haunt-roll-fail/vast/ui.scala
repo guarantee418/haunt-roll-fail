@@ -252,6 +252,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         |(new Scene($(background), game.board.width*308, game.board.height*308, Margins(-200, -200, -200, -200)))
     }
 
+    override def zoomMin : Double = -1200
+    override def zoomMax : Double = 1200
+
     override def adjustCenterZoomX() {
         zoomBase = zoomBase.clamp(-1200, 1200)
         dX = dX.clamp(-game.board.width*308 / 2 + 308 * 3 / 2, game.board.width*308 / 2 - 308 * 3 / 2)

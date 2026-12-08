@@ -429,6 +429,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
     titleImage.context.fillText(title, 600, 80)
 
     val map : CanvasPane = new CanvasPaneX(newPane("map-small", Content), 2/2, Inside)(resources) {
+        // pinch, wheel and drag zoom and pan the map, as on every game's board (PanZoom in grey.scala, 2026-12-08)
+        override def panZoom = true
+        override def zoomMax : Double = 990*2
+
         object regions {
             val centers = Map[System, XY](
                 System(1, Gate) -> XY(1300, 550),

@@ -261,6 +261,40 @@ trait GreyUI { gui : Gaming =>
                 pane.attach.parent.style.cursor = "default"
             }
         }
+
+        // A board (Arcs' map) takes the shared pinch, wheel and drag (PanZoom, below), in place of the handlers above,
+        // which other panes keep (Arcs' court scrolls with the wheel)
+        def panZoom : Boolean = false
+        def zoomMin : Double = -990
+        def zoomMax : Double = 990
+
+        if (panZoom)
+            new PanZoom(pane.attach.parent) {
+                def zoomBase = CanvasPaneX.this.zoomBase
+                def zoomBase_=(z : Double) { CanvasPaneX.this.zoomBase = z }
+                def dX = CanvasPaneX.this.dX
+                def dX_=(d : Double) { CanvasPaneX.this.dX = d }
+                def dY = CanvasPaneX.this.dY
+                def dY_=(d : Double) { CanvasPaneX.this.dY = d }
+
+                def zoomMin = CanvasPaneX.this.zoomMin
+                def zoomMax = CanvasPaneX.this.zoomMax
+
+                def scene(c : XY, zoom : Double, dx : Double, dy : Double) : |[XY] = lastScene./{ scene =>
+                    val r = node.getBoundingClientRect()
+                    val k = dom.window.devicePixelRatio
+                    scene.toSceneCoordinates((c.x - r.left) * k, (c.y - r.top) * k, (cachedBitmap.node.clientWidth * k * upscale).~, (cachedBitmap.node.clientHeight * k * upscale).~, zoom, dx, dy)
+                }
+
+                def redraw() { draw() }
+
+                def pick(c : XY)(f : ($[Any], XY) => Unit) = scene(c, zoom, dX, dY).foreach { xy => lastScene.foreach(s => f(s.pick(xy), xy)) }
+
+                def tap(c : XY) { lastInteraction = hrf.HRF.uptime() ; pick(c)(processTargetClick) }
+                override def hover(c : XY) { pick(c)(processHighlight) ; draw() }
+                override def press(c : XY) { pick(c)(processHighlight) ; draw() }
+                override def interacted() { lastInteraction = hrf.HRF.uptime() }
+            }.attach()
     }
 
     trait GUI extends GameUI {
@@ -819,4 +853,158 @@ trait GreyUI { gui : Gaming =>
             dom.window.onresize = e => resize()
         }
     }
+}
+
+
+// Pan and zoom on a board, the same in every game (asked for on 2026-12-08: pinch on phones, wheel or trackpad on computers,
+// no buttons; Northgard's own handlers, made shared): dragging (a mouse or one finger) pans, the wheel zooms around the cursor
+// (a trackpad pinch comes as a wheel event with Ctrl held), and two fingers pinch-zoom and pan together. The view is the game
+// UI's own state (zoomBase, a power of 1.0007, and dX, dY), so a reload always starts from the default view.
+// `scene` turns a screen point (client coordinates) into board coordinates for a zoom and offset; a tap that didn't drag or
+// pinch goes to `tap`, a mouse moving over the board to `hover`, and a press to `press`
+abstract class PanZoom(val node : dom.html.Element) {
+    def zoomBase : Double
+    def zoomBase_=(z : Double) : Unit
+    def dX : Double
+    def dX_=(d : Double) : Unit
+    def dY : Double
+    def dY_=(d : Double) : Unit
+
+    def zoomMin : Double
+    def zoomMax : Double
+
+    def zoom = math.pow(1.0007, zoomBase)
+
+    def scene(c : XY, zoom : Double, dx : Double, dy : Double) : Option[XY]
+    def redraw() : Unit
+    def tap(c : XY) : Unit
+    def hover(c : XY) : Unit = {}
+    def press(c : XY) : Unit = {}
+    def interacted() : Unit = {}
+
+    // Change the zoom keeping the board point under `from` under `to`
+    def zoomAt(from : XY, to : XY, base : Double) {
+        scene(from, zoom, dX, dY).foreach { p =>
+            zoomBase = math.max(zoomMin, math.min(zoomMax, base))
+            scene(to, zoom, 0, 0).foreach { q =>
+                dX = q.x - p.x
+                dY = q.y - p.y
+            }
+        }
+        interacted()
+        redraw()
+    }
+
+    val pointers = scala.collection.mutable.Map[Double, XY]()
+
+    var down : Option[XY] = None
+    var grabbed : Option[XY] = None
+    var dragged = false
+
+    def center = XY(pointers.values.map(_.x).sum / pointers.size, pointers.values.map(_.y).sum / pointers.size)
+    def spread = { val c = center ; pointers.values.map(p => math.sqrt((p.x - c.x) * (p.x - c.x) + (p.y - c.y) * (p.y - c.y))).sum / pointers.size }
+
+    def regrab() {
+        grabbed = if (pointers.size == 1) scene(pointers.values.head, zoom, dX, dY) else None
+    }
+
+    def attach() {
+        // the board takes every touch, so a pinch on it never zooms the page
+        node.style.touchAction = "none"
+
+        node.onpointerdown = (e : dom.PointerEvent) => {
+            val c = XY(e.clientX, e.clientY)
+            pointers(e.pointerId) = c
+
+            // keep getting the moves and the release when the pointer leaves the board
+            try { node.setPointerCapture(e.pointerId) } catch { case _ : Throwable => }
+
+            if (pointers.size == 1) {
+                down = Some(c)
+                dragged = false
+                press(c)
+            }
+            else
+                dragged = true
+
+            regrab()
+        }
+
+        node.onpointermove = (e : dom.PointerEvent) => {
+            val c = XY(e.clientX, e.clientY)
+
+            if (pointers.contains(e.pointerId)) {
+                val before = (center, spread)
+
+                pointers(e.pointerId) = c
+
+                if (pointers.size == 1) {
+                    if (down.exists(d => math.abs(d.x - c.x) + math.abs(d.y - c.y) > 6))
+                        dragged = true
+
+                    if (dragged) {
+                        grabbed.foreach { g =>
+                            scene(c, zoom, 0, 0).foreach { q =>
+                                dX = q.x - g.x
+                                dY = q.y - g.y
+                            }
+                        }
+
+                        node.style.cursor = "grabbing"
+
+                        interacted()
+                        redraw()
+                    }
+                }
+                else {
+                    val (c0, s0) = before
+                    val s1 = spread
+
+                    if (s0 > 8 && s1 > 8)
+                        zoomAt(c0, center, zoomBase + math.log(s1 / s0) / math.log(1.0007))
+                }
+            }
+            else
+            if (e.pointerType == "mouse")
+                hover(c)
+        }
+
+        def release(e : dom.PointerEvent) {
+            pointers.remove(e.pointerId)
+
+            if (pointers.isEmpty) {
+                down = None
+                node.style.cursor = "default"
+            }
+
+            regrab()
+        }
+
+        node.onpointerup = (e : dom.PointerEvent) => release(e)
+        node.onpointercancel = (e : dom.PointerEvent) => release(e)
+        node.onpointerout = null
+
+        // a click that ended a drag or a pinch doesn't pick anything
+        node.onclick = (e : dom.MouseEvent) => {
+            if (dragged.not)
+                tap(XY(e.clientX, e.clientY))
+
+            dragged = false
+        }
+
+        node.ontouchstart = null
+        node.ontouchmove = (e : dom.TouchEvent) => e.preventDefault()
+
+        // wheel up zooms in; a trackpad pinch comes as a wheel event with Ctrl held
+        node.onwheel = (e : dom.WheelEvent) => {
+            e.preventDefault()
+
+            val lines = if (e.deltaMode == 1) 40.0 else if (e.deltaMode == 2) 800.0 else 1.0
+            val k = if (e.ctrlKey) 8.0 else 1.0
+            val c = XY(e.clientX, e.clientY)
+
+            zoomAt(c, c, zoomBase - math.max(-300.0, math.min(300.0, e.deltaY * lines * k)))
+        }
+    }
+
 }
