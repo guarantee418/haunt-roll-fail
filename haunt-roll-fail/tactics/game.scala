@@ -3321,7 +3321,18 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     // COMMANDERS
 
-    def unlocked(f : Faction, a : Ability) = (commanders && commanderOf.get(f).exists(c => c.tiers.take(tiersOf.getOrElse(f, 0)).exists(_.ability == a))) || (brigades && brigadeOf.get(f).exists(_.abilities.has(a)))
+    def unlocked(f : Faction, a : Ability) = (unlockFrom != 2 && commanders && commanderOf.get(f).exists(c => c.tiers.take(tiersOf.getOrElse(f, 0)).exists(_.ability == a))) || (unlockFrom != 1 && brigades && brigadeOf.get(f).exists(_.abilities.has(a)))
+
+    // 0: what the Commander and the Lost Brigade unlock; 2: the Lost Brigade's alone, while `brigadeBrings` asks
+    private var unlockFrom = 0
+
+    // whether the Lost Brigade picked brings that unit, its own or through an ability (the M2HB .50 cal Heavy Machine Gun Bunker's MG Bunker),
+    // so a unit's info shows the card it came from (2026-12-08: the Lost Brigade's MG Bunker was shown as the Commander's); display only
+    def brigadeBrings(f : Faction, t : UnitType) : Boolean = brigadeUnit(f, t) || (brigades && brigadeOf.contains(f) && {
+        unlockFrom = 2
+        try calledIn(f).has(t) || (t == MGBunker && (unlocked(f, FestungBunkers) || unlocked(f, PanzerpioneerCallIn) || unlocked(f, PanzerpioneerCallInFree)))
+        finally unlockFrom = 0
+    })
 
     // a unit a Lost Brigade brings (OKW: spawned from the Spawn Area only, not next to a Tier Building)
     def brigadeUnit(f : Faction, t : UnitType) = brigades && brigadeOf.get(f).exists(_.unit.has(t))
