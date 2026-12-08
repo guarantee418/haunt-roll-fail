@@ -153,9 +153,25 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                     }
                 }
 
+                // the Doctrine card and the Lost Vaults artifacts still to unearth, past the court cards, seen by scrolling sideways
+                extras.indexed.foreach { (x, i) =>
+                    val id = x match { case c : CourtCard => c.id ; case s : String => s }
+                    // the base Doctrine card prints Zeal at the top: turned over for Wisdom, as on the table
+                    val image = (id == "doctrine" && game.doctrine.has(Wisdom)).?(new RawImageTurned(img(id), 2)).|(new RawImage(img(id)))
+                    cards.add(Sprite($(ImageRect(image, Rectangle(0, 0, card.width, card.height), 1.0)), $(Rectangle(0, 0, card.width, card.height)), x.is[CourtCard].$(x)))(width + gap + (card.width + d) * i, 0)
+                }
+
                 |(new Scene($(cards), width, height, margins))
             }
         }
+
+        def doctrineCard : |[String] = game.doctrine./(s => campaign.?("f08-22" + (s == Zeal).?("a").|("b")).|("doctrine"))
+
+        def extras : $[Any] = doctrineCard.$ ++ game.vaults.??(ArtifactRow.$)
+
+        val gap = card.width / 3
+
+        def extraWidth = extras.any.??(gap + (card.width + d) * extras.num - d)
 
         def processHighlight(target : $[Any], xy : XY) {
         }
@@ -172,15 +188,19 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                 return
             }
 
-            dY -= zoomBase * 2.5
+            val maxY = campaign.??((card.height + d) * game.market./(_.num - 1).max)
+
+            // the wheel scrolls up and down through a campaign's stacked court cards, else sideways to the Doctrine card and artifacts
+            if (maxY > 0)
+                dY -= zoomBase * 2.5
+            else
+                dX -= zoomBase * 2.5
 
             zoomBase = 0
 
-            val maxY = campaign.??((card.height + d) * game.market./(_.num - 1).max)
-
             dY = dY.clamp(0, maxY)
 
-            dX = 0
+            dX = dX.clamp(-extraWidth, 0)
         }
 
         dY = card.height / 2 * 0
@@ -1157,6 +1177,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
             case _ => None
         }) ~ Spymasters.on(c)./(u => Image(u.faction.short + "-agent", styles.tokenTop)).merge).pointer.onClick.param(c)).merge
 
+        // artifacts held (Lost Vaults heirlooms and unearthed ones, the Lightbringer's Last Testament), tapped to open
+        val artifacts = f.loyal.$.of[ArtifactCard]./(c => ((c.elem ~ (Image("keys-" + c.keys, styles.tokenTop))).div(xstyles.smaller75)(styles.hand)).pointer.onClick.param(c)).merge
+
         // a card played as another suit can have more pips than that suit's plaques show (Aggression has none for 4)
         def pipsPlaque(suit : Suit, n : Int) = suit.name + "-pips-" + n.clamp(1, (suit == Aggression).?(3).|(4))
 
@@ -1190,7 +1213,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
 
         val seized = game.seized.%(_ == f)./(_ => "Seized Initative".hl.div(styles.title)(xstyles.smaller50)).||((game.factions(0) == f && game.seized.none).?("Initative".hl.div(styles.title)(xstyles.smaller50))).|(Empty)
 
-        val content = ((title ~ powerHand ~ leader ~ fate ~ failed ~ favors ~ abilities ~ lores ~ subtitles ~ outrage ~ keys ~ res ~ flagship ~ loyal ~ trophies ~ captives).div ~ "~".txt.div(xstyles.hidden) ~ play).div(styles.statusUpper)(xlo.flexVX)(ExternalStyle("hide-scrollbar")).pointer.onClick.param(f) ~
+        val content = ((title ~ powerHand ~ leader ~ fate ~ failed ~ favors ~ abilities ~ lores ~ subtitles ~ outrage ~ keys ~ res ~ flagship ~ loyal ~ artifacts ~ trophies ~ captives).div ~ "~".txt.div(xstyles.hidden) ~ play).div(styles.statusUpper)(xlo.flexVX)(ExternalStyle("hide-scrollbar")).pointer.onClick.param(f) ~
             play.div(styles.play)
 
         container.replaceCached(content.toString, fixActionElem(content), resources, {
