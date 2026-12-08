@@ -399,6 +399,20 @@ case object HideSystemControl extends SystemControlOption {
     val valueOn = "Off".hlb
 }
 
+// Local games with more than one human player: a "Pass to <color>" screen hides the action pane (hand and choices) whenever another
+// player on the device is asked, until that player taps it (ask in arcs/ui.scala), as Root's and Northgard's (2026-12-08)
+trait PassScreenOption extends hrf.Setting with OneOfGroup {
+    val group = "Pass and Play"
+}
+
+case object ShowPassScreen extends PassScreenOption {
+    val valueOn = "Pass Screen".hlb ~ " (Local Games: Hand Hidden Until the Next Player Taps)".hl
+}
+
+case object NoPassScreen extends PassScreenOption {
+    val valueOn = "Off".hlb
+}
+
 // Hovering a card that can be chosen shows it large (CardPreview in arcs/ui.scala; a mouse, or a finger held on it), or not; as Northgard's
 trait CardPreviewOption extends hrf.Setting with OneOfGroup {
     val group = "Card Preview"
@@ -756,11 +770,12 @@ trait CommonMeta extends MetaGame {
         $(MoveCounterSetting, MoveClassic) ++
         $(ShowSystemControl, HideSystemControl) ++
         $(ShowCardPreview, NoCardPreview) ++
+        $(ShowPassScreen, NoPassScreen) ++
         $(UnsortedCards, SortBySuitCards, SortByValueCards) ++
         $(AutoFactionPanes, HorizontalFactionPanes, VerticalFactionPanes) ++
         $(AutoLogPane, ExpandedLogPane)
 
-    override def settingsDefaults = super.settingsDefaults ++ $(StarStarports, AutoEndOfTurn, ConfirmEndOfRound, AutoDiceRolls, StandardShipsSize, StackedShips, MoveCounterSetting, ShowSystemControl, ShowCardPreview, UnsortedCards, AutoFactionPanes, AutoLogPane)
+    override def settingsDefaults = super.settingsDefaults ++ $(StarStarports, AutoEndOfTurn, ConfirmEndOfRound, AutoDiceRolls, StandardShipsSize, StackedShips, MoveCounterSetting, ShowSystemControl, ShowCardPreview, ShowPassScreen, UnsortedCards, AutoFactionPanes, AutoLogPane)
 
     override def tips = super.tips ++ $(
         "You can change Starport token shape in the settings.",

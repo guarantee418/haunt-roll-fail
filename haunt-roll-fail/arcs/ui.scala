@@ -2120,7 +2120,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
         val newer = game.notifications
         val older = shown
 
-        shown = game.notifications
+        // In pass and play, only the notifications of the player holding the device are marked as shown
+        shown = passing.?(shown ++ newer.diff(older).%(_.factions.intersect(self).any)).|(game.notifications)
 
         val display = newer.diff(older).%(_.factions.intersect(self).any)./~(n => convertActions(self.single, n.infos)).some./~(_ :+ ZOption(Empty, Break))
 
@@ -2160,7 +2161,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
         lastActions = $
         lastThen = null
 
-        showNotifications(self)
+        // In pass and play, every human player on the device is self, so notifications wait for each one's own turn
+        showNotifications(passing.?($[F]()).|(self))
 
         val m =
             if (factions.single.any && message == Empty) {
@@ -2188,16 +2190,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
         lastActions = actions
         lastThen = then
 
-        showNotifications(faction.$)
-
-        keys = actions./~(a => a.as[Key] || a.unwrap.as[Key])
-
-        keys ++= actions.of[SoftKeys].%(_.isSoft)./~(game.performContinue(None, _, false).continue match {
-            case Ask(f, l) if faction.has(f) => l./~(a => a.as[Key] || a.unwrap.as[Key])
-            case _ => $()
-        })
-
-        updateStatus()
+        // the map's highlights wait for the pass screen too (they show the choices)
+        keys = $
 
         lazy val choice = actions./~{
             case _ : Info => None
@@ -2234,6 +2228,22 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
             scalajs.js.timers.setTimeout(0) { then(choice(0)) }
             return
         }
+
+        if (passing && game.isOver.not && faction.exists(f => passedTo.has(f).not)) {
+            passTo(faction.get, () => ask(faction, actions0, then))
+            return
+        }
+
+        showNotifications(faction.$)
+
+        keys = actions./~(a => a.as[Key] || a.unwrap.as[Key])
+
+        keys ++= actions.of[SoftKeys].%(_.isSoft)./~(game.performContinue(None, _, false).continue match {
+            case Ask(f, l) if faction.has(f) => l./~(a => a.as[Key] || a.unwrap.as[Key])
+            case _ => $()
+        })
+
+        updateStatus()
 
         val sorted = actions.sortWith { (aa, bb) =>
             val a = aa @@ {
@@ -2407,6 +2417,32 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                     e.preventDefault()
             }) : scalajs.js.Function1[dom.Event, Unit], opts)
         }
+    }
+
+    // Pass and play: in a local game with several human players, the action pane (hand and choices) and the notifications are hidden
+    // behind a "Pass to <color>" screen each time another of them is asked, until that player taps it; Root's and Northgard's (2026-12-08)
+    def passing = callbacks.hotseat && callbacks.settings.has(NoPassScreen).not
+
+    var passedTo : |[F] = None
+
+    def passTo(f : F, reveal : () => Unit) {
+        lastActions = $
+        lastThen = null
+        keys = $
+
+        clearOverlay()
+        updateStatus()
+
+        preasker.zask($)(resources)
+        asker.zask($(
+            ZOption(Div("Pass to " ~ factionElem(f))(xlo.fullwidth), Div("Only this player should look. Their hand and choices stay hidden until they tap below.", ZBasic.info)(xlo.fullwidth)),
+            ZBasic(Empty, "Show Hand and Choices".hlb, () => {
+                passedTo = |(f)
+                reveal()
+            })
+        ))(resources)
+        postasker.zask($)(resources)
+        hideSwitches()
     }
 
     override def fixActionElem(e : Elem) : Elem = e @@ {
