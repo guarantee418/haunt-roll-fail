@@ -1538,6 +1538,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     var voided : $[System] = $
     var voidChapter : Int = -1
     var vaultsPlaced : Boolean = false
+    // SetupAfterVoxReveal, from the start or switched on in a running game (SetupAfterVoxRevealAction)
+    var voxSetupFixed : Boolean = options.has(SetupAfterVoxReveal)
+    def setupAfterVox = voxSetupFixed
     var chaoticChapter : Int = -1
     var cordialSuit : |[Resource] = None
     var cordialAsked : Boolean = false
@@ -2236,6 +2239,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         g.warProfiteering = this.warProfiteering
         g.archived = this.archived
         g.fatedDone = this.fatedDone
+        g.voxSetupFixed = this.voxSetupFixed
         g.prophecy = this.prophecy
         g.writ = this.writ
         g.politics = this.politics
