@@ -64,7 +64,7 @@ object TurnReasons {
     // the player's current Fate, else their last one (between acts), else their leader
     def nameOf(f : Faction)(implicit game : Game) : |[String] = f.fates.lastOption./(_.name).orElse(f.past.lastOption./(_.name)).orElse(f.leader./(_.name))
 
-    def side(f : Faction)(implicit game : Game) : String = f.short + nameOf(f)./(n => ":" + n.replace('/', ' ').replace(':', ' ').replace('\t', ' ').trim.split(' ').%(_.nonEmpty).mkString("_")).%(_ != ":").|("")
+    def side(f : Faction)(implicit game : Game) : String = f.short + nameOf(f)./(n => ":" + n.replace('/', ' ').replace(':', ' ').replace('\t', ' ').trim.split(' ').toList.%(_.nonEmpty).mkString("_")).%(_ != ":").|("")
 
     def of(game : Game, f : Faction, actions : $[Any]) : String = {
         implicit val g = game
