@@ -493,6 +493,18 @@
                 font-weight: bold;
             }
 
+            /* My Online Games' game filters, one per game title with games going (onlineGame in hrf.scala; 2026-12-08) */
+            .hrf-filters { display: flex; flex-wrap: wrap; width: 100%; box-sizing: border-box; margin: 0.4ex 0 1ex 0; padding: 0 1px 1px 0; }
+            .hrf-filter { flex: 1 1 4.5em; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 0.7ex; min-height: 40px; padding: 0.5ex 1ex; margin: 0 -1px -1px 0; border: 1px solid #5a5a5a; border-radius: 0; background-color: #161616; color: #c4c4c4; }
+            .hrf-filter:hover { background-color: #202020; }
+            .hrf-filter-on { color: #f3e7c6; background-color: #2e2e2e; box-shadow: inset 0 -3px 0 #f3e7c6; }
+            .hrf-filter.hrf-my-turn { outline: none; border-radius: 0; background-color: #2b2410; box-shadow: inset 0 0 0 2px #f5c542; }
+            .hrf-filter-on.hrf-my-turn { background-color: #3a3016; box-shadow: inset 0 0 0 2px #f5c542, inset 0 -5px 0 #f5c542; }
+            .hrf-filter-emblem { height: 4.2ex; width: 4.2ex; object-fit: contain; }
+            .hrf-filter-n { color: #8c8c8c; }
+            /* the Root cat fills its picture, so it looked bigger than the round emblems (2026-12-08) */
+            .hrf-filter-emblem-root { height: 3.4ex; width: 3.4ex; }
+
             /* a finished game's winners in Completed Games (myGame in hrf.scala) */
             .hrf-winner {
                 color: #f5c542;

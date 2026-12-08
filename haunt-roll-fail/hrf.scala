@@ -825,6 +825,51 @@ class HRFUI(implicit resources : Resources) {
             ZBasic(" ", "Back", () => topMenu())))
     }
 
+    // /play/new-game, opened by My Online Games' "Start a New Online Game" (2026-12-08, asked for: a page like the home page):
+    // each game a card like the home page's, opening its own new online game; Cyclades and Arcs a choice of edition first, and
+    // Root its Advanced Setup, as players start (owner, 2026-11-23)
+    def newGameMenu(pick : |[String] = None) {
+        val title = "Start a New Online Game".hh(xstyles.larger110)(ExternalStyle("consolas"))
+        def emblems(l : $[String]) : Elem = Div(l./(i => Image(i, $(ExternalStyle("home-emblem")), |("")) : Elem).merge, ExternalStyle("home-emblems"))
+        def go(m : MetaGame) = () => dom.document.location.assign("/play/" + m.name + "/online/new")
+        def card(name : Elem, l : $[String], about : String, onClick : () => Unit) =
+            ZBasic(title, Div(emblems(l) ~ Div(name, ExternalStyle("home-name")) ~ Div(about, ExternalStyle("home-about")), ExternalStyle("home-in")), onClick, ZBasic.choice.but(xstyles.thumargin) :+ ExternalStyle("home-card"))
+        def named(m : MetaGame, name : String) : Elem = name.spn(xstyles.larger110)(ExternalStyle(m.titleFont.|("")))
+        val back = ZBasic(" ", "Back", () => if (pick.any) newGameMenu() else dom.document.location.assign("/play/my-games"))
+
+        pick match {
+            case Some("cyclades") =>
+                action.asker.zask($(
+                    card(named(cyclades.Meta, "Cyclades: Standard"), $("home-poseidon", "home-ares", "home-zeus", "home-athena"), "The original game: bid for the gods' favor, first to two Metropolises", go(cyclades.Meta)),
+                    card(named(cycladesle.Meta, "Cyclades: Legendary Edition"), $("home-le-zeus", "home-le-hera", "home-le-poseidon", "home-le-ares"), "Heroes, Hera and Creatures, first to three Metropolises; teams and 2 players", go(cycladesle.Meta)),
+                    back))
+            case Some("arcs") =>
+                action.asker.zask($(
+                    card(named(arcs.Meta, "Arcs: Base Game"), $("home-arcs-anarchist", "home-arcs-warrior", "home-arcs-agitator", "home-arcs-noble"), "A single game of the Reach: leaders, the Court, ambitions and war", go(arcs.Meta)),
+                    card(named(arcs.MetaBR, "Arcs: Campaign"), $("home-arcs-steward", "home-arcs-admiral", "home-arcs-believer", "home-arcs-partisan"), "The Blighted Reach: each player follows a Fate through the Empire's fall", go(arcs.MetaBR)),
+                    back))
+            case _ =>
+                action.asker.zask(
+                    $(ZOption(title, Div("Pick a game to set up a new online game and invite players.", ExternalStyle("home-lead")))) ++
+                    HRF.menuMetas.%(_ != cycladesle.Meta).sortBy(_.label.toLowerCase)./(m =>
+                        if (m == root.Meta)
+                            card(named(m, "Root: Advanced Setup"), $("home-mc", "home-ed", "home-wa", "home-vb"), "Woodland factions fight for the forest", go(root.MetaAdset))
+                        else if (m == pincer.Meta)
+                            card(metaLabel(m), $("home-musketeer", "home-cavalry", "home-cannon", "home-frigate"), "Colonial powers trade, build and wage a gentleman's war", go(m))
+                        else if (m == tactics.Meta)
+                            card(metaLabel(m), $("home-us", "home-wehrmacht", "home-british", "home-soviet"), "Squads and armor fight for ground, munitions and fuel", go(m))
+                        else if (m == cyclades.Meta)
+                            card(metaLabel(m), $("home-poseidon", "home-ares", "home-zeus", "home-athena"), "Greek cities bid for the gods' favor: the original game or the Legendary Edition", () => newGameMenu(|("cyclades")))
+                        else if (m == arcs.Meta)
+                            card(metaLabel(m), $("home-arcs-anarchist", "home-arcs-warrior", "home-arcs-agitator", "home-arcs-noble"), "Leaders vie for power across the Reach: the base game or the campaign", () => newGameMenu(|("arcs")))
+                        else if (m == oath.Meta)
+                            card(metaLabel(m), $("home-arcane", "home-discord", "home-hearth", "home-order"), "Exiles scheme, campaign and rewrite the Oath that rules the land", go(m))
+                        else
+                            card(metaLabel(m), $("home-wolf", "home-stag", "home-bear", "home-raven"), "Viking clans explore, build and conquer", go(m))
+                    ) :+ back)
+        }
+    }
+
     def rootLabel(m : MetaGame) : Elem = (m match {
         case root.MetaAdset => "Advanced Setup"
         case root.MetaMirror => "Mirror"
@@ -846,7 +891,10 @@ class HRFUI(implicit resources : Resources) {
     HRF.param("meta")./~(mn => HRF.metas.%(_.name == mn).single)./{m =>
         new HRFMetaUI(this, m, 800)(resources).withMeta()
     }.|{
-        HRF.param("meta").filter(p => (p == "my-games" || p == "account") && HRF.server.any && HRF.offline.not) match {
+        HRF.param("meta").filter(p => (p == "my-games" || p == "account" || p == "new-game") && HRF.server.any && HRF.offline.not) match {
+            case Some("new-game") =>
+                dom.document.title = "Start a New Online Game"
+                newGameMenu()
             case Some(p) =>
                 val site = new HRFMetaUI(this, root.Meta, 0)(resources)
                 site.siteWide = true
@@ -2987,6 +3035,24 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
     // the main menu's My Online Games and My Account (/play/my-games, /play/account): every game's, Back to the main menu
     var siteWide = false
 
+    // the game title the player's games are filtered to (My Online Games' buttons at the top, 2026-12-08, asked for): None is All;
+    // My Online Games remembers it in the browser, a game's own Play Online starts on that game
+    val onlineFilterKey = "hrf.online-filter"
+    var onlineFilter : |[|[String]] = None
+
+    // each game title's games together, its modes too (Root's Advanced Setup and Mirror, Northgard's Adset, Arcs' campaign,
+    // Cyclades' Legendary Edition), with a short name and one of its home page emblems
+    case class GameTitle(key : String, label : String, emblem : String)
+    val gameTitles = $(
+        GameTitle("root", "Root", "home-mc"),
+        GameTitle("nort", "Northgard", "home-wolf"),
+        GameTitle("arcs", "Arcs", "home-arcs-noble"),
+        GameTitle("tactics", "Company of Heroes", "home-us"),
+        GameTitle("pincer", "Pincer", "home-musketeer"),
+        GameTitle("cyclades", "Cyclades", "home-zeus"),
+        GameTitle("oath", "Oath", "home-order"))
+    def gameTitleOf(name : String) : GameTitle = gameTitles.find(t => name == t.key || name.startsWith(t.key)).|(GameTitle(name, HRF.metas.find(_.name == name)./(_.label).|(name), ""))
+
     def onlineGame(tour : |[$[$[String]]] = None, mine : |[$[$[String]]] = None, doneOpen : Boolean = false, held : |[$[String]] = None, fetch : Boolean = true, unrankedOpen : |[Boolean] = None) {
         val prefix = meta.settingsKey + ".online.game."
         val l = Local.list(prefix)./(_.drop(prefix.length).split('.'))./(l => l(0) -> l(1).toDouble).sortBy(-_._2)
@@ -3083,45 +3149,70 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             val against = r.lift(10).|("").trim.some./(" against " + _).|("")
             val turn = myTurn(r)
             // (a finished unranked game in Completed Games says so)
-            val sub = turn.?(Span(Text("Your turn"), $(ExternalStyle("hrf-my-turn-tag"))) ~ " · ".txt).|(Empty) ~ ((r(4) == "1" && unranked(r)).??("Unranked · ") + other + "as " + r(3) + against).txt
+            val sub = turn.?(Span(Text("Your turn"), $(ExternalStyle("hrf-my-turn-tag"))) ~ " · ".txt).|(Empty) ~ (other + "as " + r(3) + against).txt
             // a finished game's winners, the server's twelfth field, and the thirteenth "1" when the player won (2026-11-25, asked for)
             val won = r.lift(12).has("1")
             val winners = (r(4) == "1").??(r.lift(11).|("").trim.some./(w => Div(Span(Text(won.?("🏆 You won").|("🏆 Won by " + w)), $(ExternalStyle("hrf-winner"))) ~ won.??(" · " + w).txt, $(xstyles.smaller75))))
-            ZOption(group, (Link(HRF.server.get + "/play/" + r(0) + "/" + r(2), r(1).but("")./(_.hh).|(label.hh) ~ overviewOf(r) ~ sub.spn(xstyles.smaller75) ~ winners.|(Empty), $(xstyles.link, xlo.fullwidth, xlo.fullheight)) ~ Image("external-link")(xstyles.explain)(xstyles.clickThrough)).div(ZBasic.choice ++ turn.$(ExternalStyle("hrf-my-turn"))))
+            ZOption(group, (Link(HRF.server.get + "/play/" + r(0) + "/" + r(2), (unranked(r).not.??("🏅 ") + r(1).but("").|(label)).hh ~ overviewOf(r) ~ sub.spn(xstyles.smaller75) ~ winners.|(Empty), $(xstyles.link, xlo.fullwidth, xlo.fullheight)) ~ Image("external-link")(xstyles.explain)(xstyles.clickThrough)).div(ZBasic.choice ++ turn.$(ExternalStyle("hrf-my-turn"))))
         }
 
         val tourSecrets = tour.|($)./(_(3)).toSet
         val myGames = mine.|($).%(r => tourSecrets.contains(r(2)).not)
-        // the games waiting on the player first, each part in the server's order (newest first)
-        val active = myGames.%(_(4) != "1").%(r => unranked(r).not).sortBy(r => myTurn(r).?(0).|(1))
         // every finished game, ranked or not (2026-11-21, asked for)
         val done = myGames.%(_(4) == "1")
-        // the unranked ones still going, those waiting on the player first
-        val fan = myGames.%(_(4) != "1").%(unranked).sortBy(r => myTurn(r).?(0).|(1))
-        val fanTurns = fan.%(myTurn).num
-        val fanOpen = unrankedOpen.|(fanTurns > 0)
         val names = myGames./(_(3)).distinct
 
         def folder(open : Boolean, label : String, turns : Int, toggle : () => Unit) =
             ZBasic(" ", ((open.?("▾ ").|("▸ ") + label).hh ~ (turns > 0).?(" · ".txt ~ Span(Text("Your turn" + (turns > 1).??(" (" + turns + ")")), $(ExternalStyle("hrf-my-turn-tag")))).|(Empty)).div($(xlo.fullwidth, xlo.fullheight)), toggle)
 
-        // Your Active Games (the ranked ones still going) fold like the folders under them: open unless the player folded
-        // them, remembered in the browser (Folds; asked for on 2026-11-28)
-        val activeKey = "online.active-folded"
-        val activeOpen = Folds.isOpen(activeKey).not
-        val activeTurns = active.%(myTurn).num
+        // the buttons at the top, one a game title the player has games going in, when there are two or more (2026-12-08, asked for:
+        // they replaced the Your Active Games and Unranked Games folders): a title with a game waiting on the player is highlighted
+        // as that game is; the list, Completed Games and Start a New Online Game show the title picked, or every one with All
+        val going = myGames.%(_(4) != "1")
+        val goingTitles = gameTitles.%(t => going.exists(r => gameTitleOf(r(0)) == t)) ++ going./(r => gameTitleOf(r(0))).distinct.%(t => gameTitles.has(t).not)
+        if (onlineFilter.none)
+            onlineFilter = |(siteWide.?(try { Local.get(onlineFilterKey, "").some } catch { case _ : Throwable => None }).|(|(gameTitleOf(meta.name).key)))
+        val filter = onlineFilter.get.%(k => goingTitles.exists(_.key == k) && goingTitles.num > 1)
+        def shown(name : String) = filter.forall(_ == gameTitleOf(name).key)
+        def pick(k : |[String]) {
+            onlineFilter = |(k)
+            if (siteWide) try { Local.set(onlineFilterKey, k.|("")) } catch { case _ : Throwable => }
+            onlineGame(tour, mine, doneOpen, held, false, unrankedOpen)
+        }
+
+        val filterRow : $[ZOption] = (goingTitles.num > 1).??({
+            def chip(key : String, icon : String, label : String, n : Int, turns : Int, on : Boolean) : Elem =
+                Parameter(key, OnClick(Div(
+                    icon.any.?(Image(icon, $(ExternalStyle("hrf-filter-emblem"), ExternalStyle("hrf-filter-emblem-" + key)), |("")) : Elem).|(Empty) ~
+                    icon.isEmpty.?(Span(Text(label), $(ExternalStyle("hrf-filter-label"))) : Elem).|(Empty) ~
+                    Span(Text(" " + n), $(ExternalStyle("hrf-filter-n"))),
+                    $(ExternalStyle("hrf-filter")) ++ on.$(ExternalStyle("hrf-filter-on")) ++ (turns > 0).$(ExternalStyle("hrf-my-turn")) ++ $(xlo.pointer))))
+            val chips = chip("", "", "All", going.num, 0, filter.none) +: goingTitles./{ t =>
+                val g = going.%(r => gameTitleOf(r(0)) == t)
+                chip(t.key, t.emblem, t.label, g.num, g.%(myTurn).num, filter.has(t.key))
+            }
+            $(ZOption(Empty, Div(chips.merge, $(ExternalStyle("hrf-filters"))), {
+                case "" => pick(None)
+                case k : String => pick(|(k))
+            }))
+        })
+
+        // the games still going, ranked and unranked together, those waiting on the player first; a ranked one has a trophy before
+        // its name (2026-12-08, asked for, in place of the Unranked Games folder)
+        val list = going.%(r => shown(r(0))).sortBy(r => myTurn(r).?(0).|(1))
+        val doneShown = done.%(r => shown(r(0)))
+        val listHead = ("Your Active Games" + (names.num == 1).??(" · " + names.head) + filter./(k => " · " + goingTitles.find(_.key == k)./(_.label).|(k)).|("") + " (" + list.num + ")").hl
 
         val myGameRows =
-            active.any.$(folder(activeOpen, "Your Active Games" + (names.num == 1).??(" · " + names.head) + " (" + active.num + ")", activeTurns, () => { Folds.toggle(activeKey) ; onlineGame(tour, mine, doneOpen, held, false, unrankedOpen) })) ++
-            activeOpen.??(active./(r => myGame(" ".spn, r))) ++
-            (myGames.any && active.none).$(ZOption("Your Active Games".hl, Div("None right now.".txt, ZBasic.info))) ++
-            fan.any.$(folder(fanOpen, "Unranked Games (" + fan.num + ")", fanTurns, () => onlineGame(tour, mine, doneOpen, held, false, |(fanOpen.not)))) ++
-            fanOpen.??(fan.any.$(ZOption(" ".spn, Div("Games with bots, content not approved for ranked play, or picked as Unranked count toward no rating.".txt, ZBasic.info))) ++ fan./(r => myGame(" ".spn, r))) ++
-            done.any.$(folder(doneOpen, "Completed Games (" + done.num + ")", 0, () => onlineGame(tour, mine, doneOpen.not, held, false, unrankedOpen))) ++
-            doneOpen.??(done./(r => myGame(" ".spn, r)))
+            filterRow ++
+            list./(r => myGame(listHead, r)) ++
+            (myGames.any && list.none).$(ZOption(listHead, Div("None right now.".txt, ZBasic.info))) ++
+            list.exists(unranked).$(ZOption(" ".spn, Div("🏅 marks a ranked game. Games with bots, content not approved for ranked play, or picked as Unranked count toward no rating.".txt, ZBasic.info))) ++
+            doneShown.any.$(folder(doneOpen, "Completed Games (" + doneShown.num + ")", 0, () => onlineGame(tour, mine, doneOpen.not, held, false, unrankedOpen))) ++
+            doneOpen.??(doneShown./(r => myGame(" ".spn, r)))
 
         // highlighted like the active games while it waits on the player (the server's seventh field; 2026-11-21)
-        val tournamentGames = tour.|($)./{ r =>
+        val tournamentGames = tour.|($).%(_ => shown("root"))./{ r =>
             val turn = r.lift(6).has("1")
             val sub = turn.?(Span(Text("Your turn"), $(ExternalStyle("hrf-my-turn-tag"))) ~ " · ".txt).|(Empty) ~ ("as " + r(4) + " against " + r(5)).txt
             // (the map and factions, the server's eighth field, once a player's client has reported them: the draft picks the map)
@@ -3203,16 +3294,11 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         }
 
         // My Online Games: a new game is started on its game's own Play Online; a device holding no name has no games to list
-        // (the games to start one of are in a folder, folded until opened, remembered in the browser; 2026-11-28, asked for)
-        val newKey = "online.new-open"
-        val newOpen = Folds.isOpen(newKey)
-        // (Root's is an Advanced Setup game, as players start (owner, 2026-11-23))
-        val newGames = HRF.menuMetas./(m => (m == root.Meta).?((root.MetaAdset : MetaGame, "Root: Advanced Setup")).|((m, m.label)))
         val siteRows : $[ZOption] = siteWide.??(
             (held.exists(_.none) && mine.forall(_.none)).$(ZOption("My Online Games".hl, Div(("This device isn't signed in, so it has no games to list. The name you type when you join an online game is claimed for this device; played on another device? " ~ "Sign in".hl ~ " above.").spn, ZBasic.info))) ++
             (held.exists(_.any) && mine.forall(_.none) && tour.none).$(ZOption("Your Active Games".hl, Div("No online games yet.".txt, ZBasic.info))) ++
-            newGames.any.$(folder(newOpen, "Start a New Online Game (" + newGames.num + ")", 0, () => { Folds.toggle(newKey) ; onlineGame(tour, mine, doneOpen, held, false, unrankedOpen) })) ++
-            newOpen.??(newGames./{ case (m, label) => ZBasic(" ", label.hh, () => dom.document.location.assign("/play/" + m.name + "/online/new")) }))
+            // a button opening its own page of the games, like the home page (/play/new-game, newGameMenu; 2026-12-08, asked for)
+            $(ZBasic(" ", "Start a New Online Game".hh, () => dom.document.location.assign("/play/new-game"))))
 
         ui.action.asker.zask(
             siteWide.not.??(meta.recommendedVersion.but("")./(v => ZBasic("This version is currently under development or testing.".styled(xstyles.error) ~ Break ~ "If you are not feeling adventurous, please use the following version instead:".styled(xstyles.warning), v.styled(xstyles.link).styled(xstyles.larger125), () => {
@@ -3225,13 +3311,15 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             siteWide.not.??(ZBasic(meta.label.hl, "New Online Game".hl.styled(xstyles.larger110), () => {
                 goOnlineNew()
             }).?.$) ++
-            accountRows ++
+            // the account row at the bottom of My Online Games, above Back (2026-12-08, asked for); on a game's own Play Online at the top
+            siteWide.not.??(accountRows) ++
             discordRows ++
             tournamentGames ++
             myGameRows ++
             // (the Recent Games list, every online game this browser opened, was removed on 2026-11-20, asked for: the player's own
             // games are under Your Active Games; a game's links menu is still at /play/<meta>/online/lobby/<lobby>)
             siteRows ++
+            siteWide.??(accountRows) ++
             ZBasic("  ", "Archived Games".hh, () => {
                 goOnlineArchive()
             }).?.$.%(_ => siteWide.not && games.exists(_.status.has("archived"))) ++

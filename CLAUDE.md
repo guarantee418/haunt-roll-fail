@@ -494,9 +494,15 @@ cd haunt-roll-fail && sbt fullOptJS
   go on (finished ones go to Completed Games, marked "Unranked"; open by default while one waits on the player; 2026-11-21): the turn report adds a fifth line "fan" (`Runner.run`'s
   `unranked`), kept in `turns.tsv`'s fifth field (`Turns.fan`), and a finished game's result says it ("X:fan"); `/my-games` gives it as
   the tenth field. A game nobody has opened since that was deployed stays under Your Active Games until a player opens it.
-  Your Active Games is a folder too, "Your Active Games (n)" with "Your turn (n)" beside it, open until the player folds it
-  (remembered in the browser, `Folds` key `online.active-folded`), and My Online Games' "Start a new online game" buttons are one
-  folder, "Start a New Online Game (n)", with each game inside, folded until opened (`online.new-open`; both 2026-11-28, asked for).
+  Since 2026-12-08 (asked for) the games still going, ranked and unranked, are one list, "Your Active Games", with a 🏅 before a
+  ranked game's name (the Unranked Games and Active folders are gone), and above it, when the player has games going in two titles or
+  more, a boxy row of cells, one for each title (its home page emblem and count, no name, after an "All"), a cell highlighted gold like a game row
+  when one of its games waits on the player; picking one shows only that title's games, Completed Games and Start a New Online Game
+  (`onlineFilter`, `gameTitles`, `gameTitleOf` in `hrf.scala`; each title's modes together; My Online Games remembers the pick as
+  `hrf.online-filter`, a game's own Play Online starts on that game). "Start a New Online Game" is a button opening its own page,
+  `/play/new-game` (`newGameMenu` in `hrf.scala`), the games as cards like the home page's, each opening its own new online game (Root's
+  Advanced Setup; Cyclades and Arcs a choice of edition first); it was a folder from 2026-11-28 (2026-12-08, asked for). The account row
+  is at the bottom of My Online Games, above Back, and the Root cat in the filter cells is a little smaller (`hrf-filter-emblem-root`).
 - The main page (`/play`) lists the games alphabetically by label (`topMenu` sorts `HRF.menuMetas`; 2026-12-05, asked for).
 - The main page (`/play`) has "My Online Games" and "My Account" above About (`topMenu` in `hrf.scala`; asked for on 2026-11-22),
   each its own page, `/play/my-games` and `/play/account` (served like a meta's page, `data-meta` naming them, and shown by a Root
