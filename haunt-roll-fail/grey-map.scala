@@ -93,149 +93,40 @@ trait GreyMapUI extends GreyUI { self : Gaming =>
             resources.images.incomplete = $
         }
 
-        var moving = false
-        var moved = false
-        var movingFrom : |[XY] = None
+        // The board's zoom range (zoomBase, a power of 1.0007); adjustCenterZoomX clamps it too
+        def zoomMin : Double = -990
+        def zoomMax : Double = 990
 
-        mapSmall.attach.parent.onpointerdown = (e) => {
-            if (e.isPrimary) {
-                val offsetX = e.offsetX * dom.window.devicePixelRatio
-                val offsetY = e.offsetY * dom.window.devicePixelRatio
+        // Pinch, wheel and drag on the board (PanZoom in grey.scala), the same in every game
+        object mapControl extends PanZoom(mapSmall.attach.parent) {
+            def zoomBase = MapGUI.this.zoomBase
+            def zoomBase_=(z : Double) { MapGUI.this.zoomBase = z }
+            def dX = MapGUI.this.dX
+            def dX_=(d : Double) { MapGUI.this.dX = d }
+            def dY = MapGUI.this.dY
+            def dY_=(d : Double) { MapGUI.this.dY = d }
 
-                val width = mapBitmap.node.clientWidth * dom.window.devicePixelRatio * upscale
-                val height = mapBitmap.node.clientHeight * dom.window.devicePixelRatio * upscale
+            def zoomMin = MapGUI.this.zoomMin
+            def zoomMax = MapGUI.this.zoomMax
 
-                lastScene.foreach { scene =>
-                    mapSmall.attach.parent.style.cursor = "grab"
-
-                    val xy = scene.toSceneCoordinates(offsetX, offsetY, width.~, height.~, zoom, dX, dY)
-
-                    processHighlight(scene.pick(xy), xy)
-
-                    drawMap()
-
-                    moving = true
-                    moved = false
-                    movingFrom = |(xy)
-                }
-            }
-        }
-
-        mapSmall.attach.parent.onpointermove = (e) => {
-            if (e.isPrimary) {
-                val offsetX = e.offsetX * dom.window.devicePixelRatio
-                val offsetY = e.offsetY * dom.window.devicePixelRatio
-
-                val width = mapBitmap.node.clientWidth * dom.window.devicePixelRatio * upscale
-                val height = mapBitmap.node.clientHeight * dom.window.devicePixelRatio * upscale
-
-                lastScene.foreach { scene =>
-                    if (moving) {
-                        val xy = scene.toSceneCoordinates(offsetX, offsetY, width.~, height.~, zoom, 0, 0)
-
-                        val movingTo = xy
-
-                        dX = movingTo.x - movingFrom.get.x
-                        dY = movingTo.y - movingFrom.get.y
-
-                        moved = true
-                    }
-                    else {
-                        mapSmall.attach.parent.style.cursor = "default"
-
-                        val xy = scene.toSceneCoordinates(offsetX, offsetY, width.~, height.~, zoom, dX, dY)
-
-                        processHighlight(scene.pick(xy), xy)
-                    }
-
-                    drawMap()
-                }
+            def scene(c : XY, zoom : Double, dx : Double, dy : Double) : |[XY] = lastScene./{ scene =>
+                val r = node.getBoundingClientRect()
+                val k = dom.window.devicePixelRatio
+                scene.toSceneCoordinates((c.x - r.left) * k, (c.y - r.top) * k, (node.clientWidth * k * upscale).~, (node.clientHeight * k * upscale).~, zoom, dx, dy)
             }
 
+            def redraw() { drawMap() }
+
+            def pick(c : XY)(f : ($[Any], XY) => Unit) = scene(c, zoom, dX, dY).foreach { xy => lastScene.foreach(s => f(s.pick(xy), xy)) }
+
+            def tap(c : XY) { pick(c)(processTargetClick) }
+            override def hover(c : XY) { pick(c)(processHighlight) }
+            override def press(c : XY) { pick(c)(processHighlight) }
         }
 
-        mapSmall.attach.parent.onpointerup = (e) => {
-            if (e.isPrimary) {
-                val offsetX = e.offsetX * dom.window.devicePixelRatio
-                val offsetY = e.offsetY * dom.window.devicePixelRatio
+        mapControl.attach()
 
-                val width = mapBitmap.node.clientWidth * dom.window.devicePixelRatio * upscale
-                val height = mapBitmap.node.clientHeight * dom.window.devicePixelRatio * upscale
-
-                moving = false
-
-                mapSmall.attach.parent.style.cursor = "default"
-            }
-        }
-
-        mapSmall.attach.parent.onclick = (e) => {
-            val offsetX = e.offsetX * dom.window.devicePixelRatio
-            val offsetY = e.offsetY * dom.window.devicePixelRatio
-
-            val width = mapBitmap.node.clientWidth * dom.window.devicePixelRatio * upscale
-            val height = mapBitmap.node.clientHeight * dom.window.devicePixelRatio * upscale
-
-            lastScene.foreach { scene =>
-                val xy = scene.toSceneCoordinates(offsetX, offsetY, width.~, height.~, zoom, dX, dY)
-
-                if (moved.not)
-                    processTargetClick(scene.pick(xy), xy)
-
-                moving = false
-                moved = false
-
-                mapSmall.attach.parent.style.cursor = "default"
-            }
-        }
-
-        mapSmall.attach.parent.onpointerout = (e) => {
-            if (e.isPrimary) {
-                moving = false
-                moved = false
-
-                mapSmall.attach.parent.style.cursor = "default"
-            }
-        }
-
-        var zoomFrom : Double = 1.0
-        var touchFrom : $[XY] = $
-
-        mapSmall.attach.parent.ontouchmove = (e) => {
-            lastScene.foreach { scene =>
-                val touchTo = e.targetTouches.iterator.$./(t => XY(t.clientX, t.clientY))
-
-                def expanse(l : $[XY]) = {
-                    val cx = l./(_.x).sum / l.num
-                    val cy = l./(_.y).sum / l.num
-
-                    math.sqrt(l./(p => (p.x - cx)*(p.x - cx) + (p.y - cy)*(p.y - cy)).sum)
-                }
-
-                if (touchTo.num != touchFrom.num) {
-                    touchFrom = touchTo
-                    zoomFrom = zoomBase
-                }
-                else {
-                    if (expanse(touchTo) > 16)
-                        zoomBase = zoomFrom - math.log(expanse(touchFrom) / expanse(touchTo)) / math.log(1.0007)
-
-                    drawMap()
-                }
-            }
-        }
-
-        mapSmall.attach.parent.ontouchstart = (e) => {
-            touchFrom = e.targetTouches.iterator.$./(t => XY(t.clientX, t.clientY))
-            zoomFrom = zoomBase
-        }
-
-        mapSmall.attach.parent.onwheel = (e) => {
-            lastScene.foreach { scene =>
-                zoomBase += e.deltaY
-
-                drawMap()
-            }
-        }
+        def moved = mapControl.dragged
 
         mapSmall.attach.parent.oncontextmenu = (e) => {
             e.preventDefault()
@@ -251,11 +142,6 @@ trait GreyMapUI extends GreyUI { self : Gaming =>
 
                 if (moved.not)
                     processRightClick(scene.pick(xy), xy)
-
-                moving = false
-                moved = false
-
-                mapSmall.attach.parent.style.cursor = "default"
             }
         }
     }

@@ -1721,6 +1721,14 @@ server. No session can reach the server, and none needs to.
   a hash of `hrf-opt.js`, `clientVersion` in `GoodGame.scala`) when the game starts, and again before each turn report and each time the
   page comes back into view, and reloads when it has changed, sending no report from the old code (`ClientVersion` in `journal.scala`).
   Nothing is lost, as the moves are on the server; a server-only deploy changes no fingerprint, so it reloads nothing.
+- Every game's board zooms and pans the same way (2026-12-08, asked for: pinch on phones, the wheel or a trackpad on computers,
+  no buttons): `PanZoom` in `grey.scala` (Northgard's handlers made shared), used by `MapGUI` (`mapControl`, `zoomMin` and `zoomMax`
+  in `grey-map.scala`; Northgard, Pincer, Company of Heroes, Cyclades and the rest), by `CanvasPaneX` panes that set `panZoom`
+  (Arcs' map), and by Root's map (`mapPanZoom`, `viewZoomBase`, `viewDX`, `viewDY` and `viewTransform` in `root/ui.scala`, folded
+  into `mapTransform`, so taps still pick; up to four times, the map kept in view). A tap that dragged or pinched picks nothing.
+  The view is kept only in the page, so a reload shows the whole board again. Northgard keeps its zoom and arrow buttons.
+  `startGame` in `hrf.scala` stops two-finger moves and Safari's gestures elsewhere on a game's page, as iOS ignores
+  `user-scalable=no` and a pinch zoomed the whole page.
 - `good-game` wraps static files in `encodeResponse`, so the 8 MB client is
   sent gzipped (about 2.5 MB).
 - In a Northgard game the tab's icon is the player's clan emblem (`clan/<clan>.webp`, the clan picker's; in Adset the clan the seat

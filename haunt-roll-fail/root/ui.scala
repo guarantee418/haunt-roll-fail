@@ -859,6 +859,31 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
     // Where the map was last drawn in the canvas: x and y offset, scale, margins, canvas width in pixels
     var mapTransform = (0.0, 0.0, 1.0, 0.0, 0.0, 1.0)
 
+    // The player's view of the map (2026-12-08, asked for: zoom on every game's board, pinch on phones and the wheel or a
+    // trackpad on computers): its zoom (a power of 1.0007, from the whole map up to four times) and how far the map is
+    // moved, in map coordinates. Kept only in the page, so a reload shows the whole map again. `mapFit` is where the whole map
+    // goes in the canvas (x and y offset, scale, canvas width and height), from the last drawing
+    var viewZoomBase = 0.0
+    var viewDX = 0.0
+    var viewDY = 0.0
+    var mapFit = (0.0, 0.0, 1.0, 1.0, 1.0)
+
+    def viewZoom = math.pow(1.0007, viewZoomBase)
+
+    // The map drawn at zoom z moved by (dx, dy): canvas x and y offsets and scale
+    def viewTransform(z : Double, dx : Double, dy : Double) = {
+        val (tx, ty, sc, bw, bh) = mapFit
+        (z * tx + bw / 2 * (1 - z) + z * sc * dx, z * ty + bh / 2 * (1 - z) + z * sc * dy, z * sc)
+    }
+
+    // Keeps the map in view: moved at most as far as the zoom lets its edge reach the pane's edge
+    def clampView() {
+        viewZoomBase = viewZoomBase.clamp(0.0, mapPanZoom.zoomMax)
+        val k = 1 - 1 / viewZoom
+        viewDX = viewDX.clamp(-mp.width / 2 * k, mp.width / 2 * k)
+        viewDY = viewDY.clamp(-mp.height / 2 * k, mp.height / 2 * k)
+    }
+
     // The card piles drawn on the map, in map coordinates, for taps
     var pileTargets : $[(Double, Double, Double, Double, Any)] = $
 
@@ -1046,12 +1071,12 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
         p.lift(3).exists(_ > 64)
     }
 
-    map.node.onclick = (e : dom.MouseEvent) => {
+    def mapTap(cx : Double, cy : Double) {
         val rect = map.node.getBoundingClientRect()
         val (tx, ty, sc, dw, dh, bw) = mapTransform
         val k = bw / rect.width
-        val x = ((e.clientX - rect.left) * k - tx) / sc - dw
-        val y = ((e.clientY - rect.top) * k - ty) / sc - dh
+        val x = ((cx - rect.left) * k - tx) / sc - dw
+        val y = ((cy - rect.top) * k - ty) / sc - dh
 
         // Tapping a card pile, a landmark or a hireling's piece first, then a clearing, then a forest a choice is about,
         // then the water: a tap on a clearing never shows the water's info, even with no choice about it, as the river runs
@@ -1071,15 +1096,54 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
         }
     }
 
-    map.node.onmousemove = (e : dom.MouseEvent) => {
+    def mapHover(cx : Double, cy : Double) {
         val rect = map.node.getBoundingClientRect()
         val (tx, ty, sc, dw, dh, bw) = mapTransform
         val k = bw / rect.width
-        val x = ((e.clientX - rect.left) * k - tx) / sc - dw
-        val y = ((e.clientY - rect.top) * k - ty) / sc - dh
+        val x = ((cx - rect.left) * k - tx) / sc - dw
+        val y = ((cy - rect.top) * k - ty) / sc - dh
 
         map.node.style.cursor = clearingAt(x, y).orElse(forestAt(x, y)).exists(tappable.has).?("pointer").|("default")
     }
+
+    // Pinch, wheel and drag on the map (PanZoom in grey.scala, the same in every game); a tap that didn't move the map
+    // picks as before. Redrawn at most once a frame, as the map takes a while to draw
+    var viewDrawPending = false
+
+    object mapPanZoom extends PanZoom(map.node) {
+        def zoomBase = viewZoomBase
+        def zoomBase_=(z : Double) { viewZoomBase = z }
+        def dX = viewDX
+        def dX_=(d : Double) { viewDX = d }
+        def dY = viewDY
+        def dY_=(d : Double) { viewDY = d }
+
+        def zoomMin : Double = 0
+        def zoomMax : Double = math.log(4) / math.log(1.0007)
+
+        def scene(c : XY, zoom : Double, dx : Double, dy : Double) : |[XY] = {
+            val rect = node.getBoundingClientRect()
+            val (_, _, _, dw, dh, bw) = mapTransform
+            val (tx, ty, sc) = viewTransform(zoom, dx, dy)
+            val k = bw / rect.width.max(1)
+            |(XY(((c.x - rect.left) * k - tx) / sc - dw, ((c.y - rect.top) * k - ty) / sc - dh))
+        }
+
+        def redraw() {
+            if (viewDrawPending.not) {
+                viewDrawPending = true
+                dom.window.requestAnimationFrame { (_ : Double) =>
+                    viewDrawPending = false
+                    drawMap()
+                }
+            }
+        }
+
+        def tap(c : XY) { mapTap(c.x, c.y) }
+        override def hover(c : XY) { mapHover(c.x, c.y) }
+    }
+
+    mapPanZoom.attach()
 
     // Clearings on the map choose (asked for on 2026-11-26): a clearing a current choice is about is outlined, and tapping it
     // takes that choice, as its button would; when several choices are about it, it is marked and the next button carries on with it.
@@ -1421,18 +1485,21 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
         val dh = d
 
         if (bitmap.height < bitmap.width || true) {
-            if ((dw + mp.width + dw) * bitmap.height < bitmap.width * (dh + mp.height + dh)) {
-                g.translate((bitmap.width - (dw + mp.width + dw) * bitmap.height / (dh + mp.height + dh)) / 2, 0)
-                g.scale(1.0 * bitmap.height / (dh + mp.height + dh), 1.0 * bitmap.height / (dh + mp.height + dh))
+            if ((dw + mp.width + dw) * bitmap.height < bitmap.width * (dh + mp.height + dh))
+                mapFit = ((bitmap.width - (dw + mp.width + dw) * bitmap.height / (dh + mp.height + dh)) / 2, 0.0, 1.0 * bitmap.height / (dh + mp.height + dh), bitmap.width.toDouble, bitmap.height.toDouble)
+            else
+                mapFit = (0.0, (bitmap.height - (dh + mp.height + dh) * bitmap.width / (dw + mp.width + dw)) / 2, 1.0 * bitmap.width / (dw + mp.width + dw), bitmap.width.toDouble, bitmap.height.toDouble)
 
-                mapTransform = ((bitmap.width - (dw + mp.width + dw) * bitmap.height / (dh + mp.height + dh)) / 2, 0.0, 1.0 * bitmap.height / (dh + mp.height + dh), dw.toDouble, dh.toDouble, bitmap.width.toDouble)
-            }
-            else {
-                g.translate(0, (bitmap.height - (dh + mp.height + dh) * bitmap.width / (dw + mp.width + dw)) / 2)
-                g.scale(1.0 * bitmap.width / (dw + mp.width + dw), 1.0 * bitmap.width / (dw + mp.width + dw))
+            // the player's zoom and pan over the whole map
+            clampView()
 
-                mapTransform = (0.0, (bitmap.height - (dh + mp.height + dh) * bitmap.width / (dw + mp.width + dw)) / 2, 1.0 * bitmap.width / (dw + mp.width + dw), dw.toDouble, dh.toDouble, bitmap.width.toDouble)
-            }
+            val (tx, ty, sc) = viewTransform(viewZoom, viewDX, viewDY)
+
+            g.translate(tx, ty)
+            g.scale(sc, sc)
+
+            mapTransform = (tx, ty, sc, dw.toDouble, dh.toDouble, bitmap.width.toDouble)
+
             g.translate(dw, dh)
         }
         else {
