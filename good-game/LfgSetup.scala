@@ -445,9 +445,22 @@ object LfgSetup {
     // mode and cards; the panel lists the rest (Leaders and Lore, Beyond the Reach, the setup toggles). Both modes share /arcs, and
     // Discord can't hide an option by mode, so the options one mode skips say so
     def isArcs(meta : String) = meta == Lfg.arcs.meta || meta == Lfg.arcsCampaign.meta
+    // ARCS COURT (2026-12-08): a Reach Politics card shuffles in a set from "the other Court deck", so it goes with either deck; the post
+    // says which deck is played and what the Politics brings in from the other one (arcs/meta.scala, ReachPoliticsOption)
+    val arcsPolitics = List("ChaoticPolitics" -> "6 Vox", "CorruptPolitics" -> "5 Relic", "CordialPolitics" -> "5 Psionic",
+        "BloodyPolitics" -> "5 Weapon", "PragmaticPolitics" -> "5 Material", "ConnivingPolitics" -> "5 Fuel")
+    def arcsCourtLine(meta : String, options : List[String]) : String = if (meta != Lfg.arcs.meta) "" else {
+        val second = options.contains("ReachCourtDeck")
+        val deck = if (second) "Beyond the Reach's second deck" else "the base game's"
+        val other = if (second) "the base game's" else "the second deck's"
+        arcsPolitics.find(p => options.contains(p._1)).map { case (_, set) =>
+            "🃏 Court: " + deck + ", with " + other + " " + set + " cards shuffled in\n"
+        }.orElse(if (options.contains("RandomReachPolitics")) Some("🃏 Court: " + deck + ", with a random Politics' set from " + other + " shuffled in\n") else None)
+        .getOrElse(if (second) "🃏 Court: " + deck + "\n" else "")
+    }
     val arcsRanked = ("ranked", "Ranked or unranked (ranked if not given)", rankingSection)
     val arcsCommand = List(arcsRanked, ("setup_card", "Base game only: the setup card, for the player count", "Setup Card"),
-        ("politics", "Base game only: the Reach Politics", "Reach Politics"), ("feature", "Base game only: the Reach Feature", "Reach Feature"))
+        ("politics", "Base game only: the Reach Politics (brings in cards from the other Court deck)", "Reach Politics"), ("feature", "Base game only: the Reach Feature", "Reach Feature"))
     // (the campaign mode, Full Campaign or No Fate, is picked on the panel, first, since 2026-12-07: the owner's ask)
     val arcsCampaignCommand = List(arcsRanked,
         ("cards", "Campaign only: the updated (kit) or original campaign cards", "Campaign Cards"))
@@ -626,6 +639,7 @@ object LfgSetup {
             (if (d.invited.isEmpty) "" else "✉️ Invite-only: " + d.invited.map(Lfg.mention).mkString(", ") + " (pinged instead of the role)\n") +
             (if (d.inviteRole.isEmpty) "" else "📣 Invited role: <@&" + d.inviteRole + "> (pinged instead of the Root role; only its members can join)\n") +
             summary(s.c, d.picked, s.actual) +
+            arcsCourtLine(kind.meta, s.actual) +
             (if (d.note.nonEmpty) "**" + d.note + "**\n" else "") +
             (if (isTactics(kind.meta))
             "Ranked or unranked, the map, the game length and the rules are as given with /" + kind.command + " (or the site's defaults). Pick the Commanders, the Lost Brigades, the 3rd printing's additions and the map options" + more +

@@ -8,6 +8,9 @@ Beyond the Reach is Leder Games' set of kits for the Arcs base game. The cards h
   - Reach Leaders (`ReachLeaders`, which adds leaders 17 to 26 to the Leaders and Lore draft)
   - Lost Vaults Setup (`LostVaultsSetup`, not with Leaders and Lore)
 - "Reach Politics": None, Random, or one of the six cards
+  - Each card scraps random cards from the Court deck played and shuffles in a set from "the other Court deck", as printed, so it goes
+    with either deck: the second deck's set with the base Court, the base game's with Second Court Deck (`Politics.otherDeck`). The
+    heading's ? and each card's ? say so, and an LFG post adds a "Court:" line (`LfgSetup.arcsCourtLine`; 2026-12-08).
 - "Reach Feature": None, Random, or one of the four cards
 
 None of it is offered with the campaign.

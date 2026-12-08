@@ -201,6 +201,7 @@ trait ReachOption extends GameOption with ToggleOption with ImportantOption {
 
 case object ReachCourtDeck extends ReachOption {
     val valueOn = "Second Court Deck".hh
+    override val explain = $[Elem]("The Court is Beyond the Reach's deck in place of the base game's. A Reach Politics card shuffles in a set from the other deck: from the base game's with this on, from this one with it off.".txt)
 }
 
 case object ReachLeaders extends ReachOption {
@@ -213,19 +214,27 @@ case object LostVaultsSetup extends ReachOption {
     override def blocked(all : $[BaseOption]) = super.blocked(all) ++ $($(LeadersAndLore))
 }
 
+// Each Politics card scraps cards from the Court deck played and shuffles in a set from "the other Court deck" (the printed cards), so
+// it goes with either deck: the second deck's set with the base Court, the base game's with Second Court Deck (Politics.otherDeck).
+// The setup says so (explain, groupInfo), and so does an LFG post (LfgSetup.arcsCourtLine); 2026-12-08, Garrett asked whether the two
+// choices clash
 trait ReachPoliticsOption extends GameOption with OneOfGroup with ImportantOption with Effect {
     val group = "Reach Politics".hh
     override def blocked(all : $[BaseOption]) : $[$[BaseOption]] = all.of[CampaignOption]./($(_))
+    // the set it brings in from the other Court deck, and how many Court cards it scraps first
+    def brings : String = ""
+    def scraps : Int = 5
+    override val explain : $[Elem] = (brings != "").$("Scraps " ~ scraps.hlb ~ " random Court cards, then shuffles in the " ~ brings.hh ~ " cards of the other Court deck: the second deck's, or the base game's with " ~ "Second Court Deck".hh ~ ".")
 }
 
 case object NoReachPolitics extends ReachPoliticsOption { val valueOn = "None".hh }
 case object RandomReachPolitics extends ReachPoliticsOption { val valueOn = "Random".hh }
-case object ChaoticPolitics extends ReachPoliticsOption { val valueOn = "Chaotic".hh }
-case object CorruptPolitics extends ReachPoliticsOption { val valueOn = "Corrupt".hh }
-case object CordialPolitics extends ReachPoliticsOption { val valueOn = "Cordial".hh }
-case object BloodyPolitics extends ReachPoliticsOption { val valueOn = "Bloody".hh }
-case object PragmaticPolitics extends ReachPoliticsOption { val valueOn = "Pragmatic".hh }
-case object ConnivingPolitics extends ReachPoliticsOption { val valueOn = "Conniving".hh }
+case object ChaoticPolitics extends ReachPoliticsOption { val valueOn = "Chaotic".hh ; override def brings = "6 Vox" ; override def scraps = 6 }
+case object CorruptPolitics extends ReachPoliticsOption { val valueOn = "Corrupt".hh ; override def brings = "5 Relic" }
+case object CordialPolitics extends ReachPoliticsOption { val valueOn = "Cordial".hh ; override def brings = "5 Psionic" }
+case object BloodyPolitics extends ReachPoliticsOption { val valueOn = "Bloody".hh ; override def brings = "5 Weapon" }
+case object PragmaticPolitics extends ReachPoliticsOption { val valueOn = "Pragmatic".hh ; override def brings = "5 Material" }
+case object ConnivingPolitics extends ReachPoliticsOption { val valueOn = "Conniving".hh ; override def brings = "5 Fuel" }
 
 trait ReachFeatureOption extends GameOption with OneOfGroup with ImportantOption with Effect {
     val group = "Reach Feature".hh
@@ -498,6 +507,15 @@ object Meta extends CommonMeta {
 
     override def lfgPlayers = $(2, 3, 4, 5)
     override def lfgOptions : $[O] = $(RandomPlayerOrder, RankedGame)
+
+    // the Reach Politics heading's ?: the cards go with either Court deck
+    override def groupInfo(o : O) = o match {
+        case _ : ReachPoliticsOption => $[Elem](
+            "Each Reach Politics card scraps random cards from the Court deck played and shuffles in a set of cards from the other Court deck.".txt,
+            "With the base game's Court, the set comes from Beyond the Reach's second deck; with ".txt ~ "Second Court Deck".hh ~ " on, from the base game's.".txt,
+            "So every Politics card goes with either deck, as printed.".txt)
+        case _ => $
+    }
 
     override def validateFactionSeatingOptions(factions : $[Faction], options : $[O]) = None ||
         (options.of[SetupCardOption].none).?(ErrorResult("Select a Setup Card")) |

@@ -370,7 +370,7 @@ official content (2026-12-05, asked for from the kits' Dropbox folder; art cut b
 second Court deck (`ReachCourtDeck`, `game-reach-court.scala`), leaders 17 to 26 (`ReachLeaders` adds them to the Leaders and
 Lore draft, `game-leaders.scala`), the Fated Leaders' support cards, the 11 artifacts and the Last Testament and the Lost Vaults
 setup (`LostVaultsSetup`: two leaders and a family heirloom, then Search the Archives; `game-reach-vaults.scala`), and the six
-Reach Politics and four Reach Features (one-of-group setup sections with None and Random, `game-reach-politics.scala`). New
+Reach Politics and four Reach Features (one-of-group setup sections with None and Random, `game-reach-politics.scala`); a Politics card brings its set in from "the other Court deck", so it goes with either deck, which the setup's ? and an LFG post's "Court:" line say, `arcsCourtLine` in `good-game/LfgSetup.scala`, 2026-12-08. New
 locations extend `ReachCourtLocation` and the like so the tracker's `-->` works on them (`game.scala`). `arcs/RULES-REACH.md`
 has the readings and how to test (`arcs.BaseGameHost` with `ARCS_PLAYERS`, `ARCS_OPTIONS`, `ARCS_GAMES`, `ARCS_ECHO`). The base game takes
 two players (2026-12-06, asked for; the campaign stays 3 or 4), after hrf.im's: the four 2-player setup cards (`Setup2PFrontiers`,
