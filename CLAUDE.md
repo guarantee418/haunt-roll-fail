@@ -498,7 +498,7 @@ cd haunt-roll-fail && sbt fullOptJS
   ranked game's name (the Unranked Games and Active folders are gone), and above it, when the player has games going in two titles or
   more, a boxy row of cells, one for each title (its home page emblem and count, no name, after an "All"), a cell highlighted gold like a game row
   when one of its games waits on the player; picking one shows only that title's games, Completed Games and Start a New Online Game
-  (`onlineFilter`, `gameTitles`, `gameTitleOf` in `hrf.scala`; each title's modes together; My Online Games remembers the pick as
+  (`onlineFilter`, `gameTitles`, `gameTitleOf` in `hrf.scala`; the page is headed "My Online Games"; each title's modes together; My Online Games remembers the pick as
   `hrf.online-filter`, a game's own Play Online starts on that game). "Start a New Online Game" is a button opening its own page,
   `/play/new-game` (`newGameMenu` in `hrf.scala`), the games as cards like the home page's, each opening its own new online game (Root's
   Advanced Setup; Cyclades and Arcs a choice of edition first); it was a folder from 2026-11-28 (2026-12-08, asked for). The account row

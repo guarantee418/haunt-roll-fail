@@ -3301,6 +3301,8 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             $(ZBasic(" ", "Start a New Online Game".hh, () => dom.document.location.assign("/play/new-game"))))
 
         ui.action.asker.zask(
+            // a plain heading at the top of My Online Games (2026-12-08, asked for), like the new game page's
+            siteWide.??($(ZOption("My Online Games".hh(xstyles.larger110)(ExternalStyle("consolas")), Empty))) ++
             siteWide.not.??(meta.recommendedVersion.but("")./(v => ZBasic("This version is currently under development or testing.".styled(xstyles.error) ~ Break ~ "If you are not feeling adventurous, please use the following version instead:".styled(xstyles.warning), v.styled(xstyles.link).styled(xstyles.larger125), () => {
                 val l = dom.document.location
                 val search = ("version=" + v) +: l.search.drop(1).split('&').$.%(_.startsWith("version").not).but("")
