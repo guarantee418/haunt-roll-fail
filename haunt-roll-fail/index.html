@@ -493,6 +493,17 @@
                 font-weight: bold;
             }
 
+            /* My Online Games' game filters, one per game title with games going (onlineGame in hrf.scala; 2026-12-08) */
+            .hrf-filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8ex; width: 100%; margin: 0.4ex 0 1ex 0; }
+            .hrf-filter { display: inline-flex; align-items: center; gap: 0.7ex; min-height: 36px; padding: 0.4ex 1.4ex; border: 1px solid #5a5a5a; border-radius: 2ex; background-color: #161616; color: #c4c4c4; }
+            .hrf-filter:hover { border-color: #9a9a9a; }
+            .hrf-filter-on { border-color: #f3e7c6; color: #f3e7c6; background-color: #262626; }
+            .hrf-filter-on.hrf-my-turn { border-color: #f5c542; }
+            .hrf-filter.hrf-my-turn { border: 1px solid #f5c542; }
+            .hrf-filter-emblem { height: 3ex; width: 3ex; object-fit: contain; }
+            .hrf-filter-n { color: #8c8c8c; }
+            .hrf-filter-turn { white-space: nowrap; }
+
             /* a finished game's winners in Completed Games (myGame in hrf.scala) */
             .hrf-winner {
                 color: #f5c542;
