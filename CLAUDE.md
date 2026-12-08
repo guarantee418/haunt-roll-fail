@@ -393,7 +393,7 @@ of its own): the colors by their glyphs (`pick:arcs:` and `pick:arcs-br:`), the 
 the campaign's by their cards' art, the Reach Politics as their names on the cards' stars. `/arcs` in the LFG channel (its `mode` the base game, 2 to 5, or the Blighted Reach campaign, 3 or 4, `Lfg.arcs` and `Lfg.arcsCampaign`;
 the command sets ranked and the base game's setup card, Reach Politics and Reach Feature or the campaign's mode and cards, the panel the rest,
 `arcsCommand`, `arcsCampaignCommand`, `arcsPanel` in `LfgSetup.scala`, and MetaBR's `lfgPlayers`; 2026-12-05, asked for: it took Root's map and
-deck options; a color picked on Join, Pink in a game of any size since 2026-12-07, `arcsPicks` in `good-game/Lfg.scala`), turn pings in #arcs-games through the Quartermaster (`arcs-turns`, led by 🚀),
+deck options; a color picked on Join, Pink in a game of any size since 2026-12-07 (a purple circle 🟣 in the posts and pings since 2026-12-08, as the owner disliked the pink heart), `arcsPicks` in `good-game/Lfg.scala`), turn pings in #arcs-games through the Quartermaster (`arcs-turns`, led by 🚀),
 game updates in #arcs-announcements as the Archivist (`arcs-announce <name>`), the Roast Me heckler the Agitator (avatars
 `arcs-quartermaster.png`, `arcs-archivist.png`, `heckler-arcs.png`, by `tools/webhook-avatars.py`), its court cards, leaders, lore and
 Fates in `/card`; the category "Arcs: Conflict and Collapse in the Reach" is private to the `arcs` role (owner's choices).

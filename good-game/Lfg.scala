@@ -144,7 +144,8 @@ object Lfg {
 
     // ARCS (2026-12-05): its players are its colors, 2 to 5 (2 since 2026-12-06), Pink in any of them (2026-12-07, the owner's ask; it was only the fifth); the
     // setup card must be one for the player count (each option's counts from the site's catalog, MetaGame.lfgPlayersFor)
-    val arcsPicks = Picks("color", "Pick a color", List(Side("R", "Red", "🔴"), Side("Y", "Yellow", "🟡"), Side("B", "Blue", "🔵"), Side("W", "White", "⚪"), Side("P", "Pink", "🩷")),
+    // Pink is the purple circle (2026-12-08: the owner disliked the pink heart; Unicode has no pink circle, and no Arcs color is purple)
+    val arcsPicks = Picks("color", "Pick a color", List(Side("R", "Red", "🔴"), Side("Y", "Yellow", "🟡"), Side("B", "Blue", "🔵"), Side("W", "White", "⚪"), Side("P", "Pink", "🟣")),
         List(("Random", "Random color", List("R", "Y", "B", "W", "P"))),
         check = (ss, options) =>
             LfgSetup.catalog("arcs").toList.flatMap(c => options.flatMap(c.byName.get)).find(o => o.ns.nonEmpty && !o.ns.contains(ss.size)).map(o => o.label + " is for " + o.ns.toList.sorted.mkString(" or ") + " players."))
