@@ -1156,6 +1156,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 game.lastRollGroups./{ case (who, x, out) => Div(who ~ x.any.?(": ".txt ~ x./(_.elem).merge).|(Empty) ~ (out != Empty).?(Div(out, styles.rollOutcome)).|(Empty)) }.merge).|(Empty)
             showOverlay(overlayScrollX(Div(Div("The Damage Die".hlb, styles.title) ~ last ~
                 Div("The game info box shows the dice of the latest roll, a line for each who rolled them: at the start, each team's first player roll; in a Damage Phase, each faction's HE dice, then each target's Defense Dice, under the unit's name. Only the color of a face counts; the symbol on it is just its name.".txt) ~
+                Div(Tutorial.damageDie ~ ": an animated walkthrough of one roll, face by face and unit by unit.".txt) ~
                 Div("The six faces".hlb) ~
                 face(FaceHE, "green, a crit: 2 for an HE die, 1 saved for a Defense Die.") ~
                 face(FaceSpeed, "green, the same as the High Explosive face.") ~

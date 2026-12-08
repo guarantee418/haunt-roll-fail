@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Damage Die, step by step</title>
+<meta name="claude:search" content="A step-by-step animated walkthrough of one Damage Phase roll in the Company of Heroes board game: the Damage Die faces, what HE dice are worth, and how each unit's Defense Dice save hits. Press Next to roll the dice and watch hits turn into damage, like a slow-motion replay of a dice roll.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a patient field-manual instructor, plain words, one step at a time
+   IDEA: a dice tray on an olive field table, replaying one roll in slow motion
+   PICTURE: the real Damage Die faces tumbling in, then lit by colour with their value
+   COLOUR and TYPE: olive drab and canvas, die colours green/black/red as the only accents; Barlow Condensed + Barlow
+   LAYOUT: step title, big tray, short explanation, a running sum, Back/Next fixed under it */
+:root{color-scheme:light dark;--bg:light-dark(#e9e4d2,#1d2117);--card:light-dark(#f7f3e6,#2a2f22);--ink:light-dark(#1d2117,#ece6d2);--mut:light-dark(#5b5f4c,#a9ac94);--line:light-dark(#cfc8af,#3d4432);--olive:#4b5a2a;--g:#2f9e44;--k:#1d1d1d;--r:#c92a2a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+main{max-width:860px;margin:0 auto;padding:20px max(4vw,14px) 40px}
+h1{font:700 clamp(26px,5vw,38px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--mut);margin:0 0 16px;font-size:15px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:14px}.bar i{display:block;height:100%;background:var(--olive);transition:width .3s}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px clamp(14px,3vw,26px);min-height:420px}
+.kick{font:600 14px "Barlow Condensed",sans-serif;color:var(--mut)}
+h2{font:700 clamp(22px,4vw,30px)/1.1 "Barlow Condensed",sans-serif;margin:2px 0 12px;text-wrap:balance}
+.tray{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:center;padding:18px 10px;background:light-dark(#d8d1b8,#161a11);border-radius:12px;min-height:130px;margin:6px 0 14px}
+.die{display:flex;flex-direction:column;align-items:center;gap:6px}
+.face{width:64px;height:64px;border-radius:12px;background:#fff;box-shadow:0 4px 0 #0004,0 0 0 3px transparent;display:grid;place-items:center;transition:box-shadow .3s}
+.face img{width:56px;height:56px;border-radius:8px}
+.die.g .face{box-shadow:0 4px 0 #0004,0 0 0 4px var(--g)}.die.k .face{box-shadow:0 4px 0 #0004,0 0 0 4px var(--k)}.die.r .face{box-shadow:0 4px 0 #0004,0 0 0 4px var(--r)}
+:root[data-theme=dark] .die.k .face,.dk .die.k .face{box-shadow:0 4px 0 #0004,0 0 0 4px #9a9a9a}
+.val{font:700 15px "Barlow Condensed",sans-serif;padding:1px 9px;border-radius:20px;color:#fff;opacity:0;transform:translateY(-6px);transition:.3s}
+.die.show .val{opacity:1;transform:none}.die.g .val{background:var(--g)}.die.k .val{background:#333}.die.r .val{background:var(--r)}
+.rolling .face{animation:tumble .5s ease-in-out infinite}
+@keyframes tumble{0%{transform:rotate(0) translateY(0)}30%{transform:rotate(120deg) translateY(-14px)}60%{transform:rotate(250deg) translateY(4px)}100%{transform:rotate(360deg)}}
+.lab{font:600 13px Barlow;color:var(--mut);text-align:center;width:100%;margin-top:-4px}
+.ledger{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:0 0 12px}
+.cell{border:1px solid var(--line);border-radius:10px;padding:8px 10px;opacity:.25;transition:opacity .35s}
+.cell.on{opacity:1}.cell b{display:block;font:700 26px/1 "Barlow Condensed";}.cell span{font-size:13px;color:var(--mut)}
+.cell.bad b{color:var(--r)}.cell.good b{color:var(--g)}
+.hp{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 12px}.hp i{width:26px;height:26px;border-radius:50%;background:var(--g);transition:.35s;display:block}.hp i.x{background:var(--line);transform:scale(.7)}
+.stamp{display:inline-block;font:700 22px "Barlow Condensed";color:var(--r);border:3px solid var(--r);padding:0 12px;border-radius:6px;transform:rotate(-4deg);opacity:0;transition:.3s}
+.stamp.on{opacity:1}
+p{margin:0 0 10px;max-width:68ch}.note{font-size:14px;color:var(--mut)}
+.key{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:4px 0 12px}
+.key div{display:flex;gap:10px;align-items:center}.key .face{width:46px;height:46px;flex:none}.key .face img{width:40px;height:40px}
+.nav{display:flex;gap:10px;margin-top:14px;align-items:center}
+button{font:600 17px Barlow;min-height:48px;padding:0 22px;border-radius:10px;border:2px solid var(--olive);background:transparent;color:var(--ink);cursor:pointer}
+button.pri{background:var(--olive);color:#fff;flex:1}button:disabled{opacity:.35;cursor:default}button:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.count{color:var(--mut);font-size:14px;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.rolling .face{animation:none}*{transition:none!important}}
+</style></head><body><main>
+<h1>The Damage Die, step by step</h1>
+<p class="sub">One real Damage Phase, from a US Forces against Wehrmacht game on Across the Don, round 4, replayed slowly. Press Next and each step plays out; Back replays the one before. The arrow keys work too.</p>
+<div class="bar"><i id="bar"></i></div>
+<section class="step" id="step" aria-live="polite"></section>
+<div class="nav"><button id="back">Back</button><button class="pri" id="next">Next</button><span class="count" id="count"></span></div>
+</main>
+<script>
+{
+const F={ai:"images/face/faceai.webp",ap:"images/face/faceap.webp",he:"images/face/facehe.webp",fl:"images/face/faceflame.webp",sp:"images/face/facespeed.webp",sx:"images/face/facespent.webp"};
+const C={ai:"k",ap:"k",he:"g",fl:"r",sp:"g",sx:"r"};
+const N={ai:"Infantry (Anti-Infantry)",ap:"Tank (Armor Piercing)",he:"Explosion (High Explosive)",fl:"Blood splat (Flame)",sp:"Running man (Speed)",sx:"Crossed-out (Spent Speed)"};
+const face=k=>`<div class="face"><img src="${F[k]}" alt="${N[k]}"></div>`;
+// HE: green 2, black 1, red 0. Defense: green or black saves 1, red 0.
+const heV=k=>C[k]=="g"?2:C[k]=="k"?1:0, defV=k=>C[k]=="r"?0:1;
+const dice=(l,mode)=>`<div class="tray" data-mode="${mode}">${l.map(k=>`<div class="die" data-k="${k}">${face(k)}<span class="val"></span></div>`).join('')}</div>`;
+const cells=l=>`<div class="ledger">${l.map(([v,t,c],i)=>`<div class="cell ${c||''}" data-i="${i}"><b>${v}</b><span>${t}</span></div>`).join('')}</div>`;
+const hp=(n,lost)=>`<div class="hp" data-lost="${lost}">${Array.from({length:n},()=>'<i></i>').join('')}</div>`;
+const unit=(o)=>({kick:o.kick||"Each unit, one at a time",title:o.name,anim:1,html:
+ `<p>${o.why}</p>`+(o.def.length?dice(o.def,"def"):`<div class="tray"><p class="lab">No Defense Dice: nothing to roll, nothing saved.</p></div>`)+
+ cells([[o.hits,"hits on it"],[o.saved,"saved by its dice","good"]].concat(o.flame?[[o.flame,"Flame, never saved","bad"]]:[]).concat([[o.dmg,"damage taken","bad"]]))+
+ (o.hp?hp(o.hp,o.dmg):"")+`<span class="stamp">${o.end}</span>`+(o.after?`<p class="note">${o.after}</p>`:"")});
+const S=[
+{kick:"Start here",title:"When does this happen?",html:`<p>Every round has three phases: <b>Maneuver</b> (move), <b>Damage</b> (fire) and <b>Supply</b> (income and buying).</p><p>In the <b>Damage Phase</b> every unit that can fire picks <b>one</b> enemy target and puts all its attack dice on it. Most attack dice just land: each one is a hit. <b>HE</b> (High Explosive) dice are different: they are <b>rolled</b>, and the roll decides how many hits they are worth.</p><p>Then every unit that was shot at rolls its <b>Defense Dice</b> to try to cancel hits. What's left is damage. In the game, the info box beside the map shows the HE rolls on top, then each target's defense under it. This page walks through one of those rolls.</p>`},
+{kick:"The one rule that matters",title:"Only the colour of a face counts",html:`<p>There is one white die with six faces. The picture on a face is just its name. Look only at its <b>colour</b>:</p><div class="key">${["he","sp","ai","ap","fl","sx"].map(k=>`<div class="die ${C[k]}">${face(k)}<span><b>${C[k]=="g"?"Green":C[k]=="k"?"Black":"Red"}</b> · ${N[k]}</span></div>`).join('')}</div>${cells([["2","green on an HE die","good"],["1","black on an HE die"],["0","red on an HE die","bad"]])}<p>On a <b>Defense Die</b> it's simpler: <b>green or black saves 1 hit, red saves nothing.</b></p><p class="note">So the blood splat is not blood and the tank doesn't mean tanks: they're just a red face and a black face.</p>`,anim:2},
+{kick:"Step 1: the HE rolls",title:"US Forces roll 2 HE dice",anim:1,html:`<p>The US units with HE attacks rolled two dice between them.</p>${dice(["fl","ai"],"he")}${cells([["0","blood splat: red, a miss","bad"],["1","infantryman: black, 1 hit"],["1","total: worth 1 hit","good"]])}<p class="note">That 1 hit goes onto whichever enemy unit those HE dice were aimed at.</p>`},
+{kick:"Step 1: the HE rolls",title:"Wehrmacht roll 3 HE dice",anim:1,html:`<p>The Wehrmacht's HE units rolled three dice.</p>${dice(["he","ap","ap"],"he")}${cells([["2","explosion: green, a crit","bad"],["1","tank: black, 1 hit"],["1","tank: black, 1 hit"],["4","total: worth 4 hits","bad"]])}<p class="note">Those 4 hits land on the US units, added to the plain attack dice they already took.</p>`},
+{kick:"Step 2: adding it up",title:"How many hits does a unit take?",html:`<p>For each target the game adds up:</p><p>• every plain attack die put on it (Anti-Infantry, Armor Piercing), <b>1 hit each</b>, as long as that kind of die can hurt that kind of unit;<br>• what the HE dice aimed at it were worth;<br>• <b>Flame</b>, kept apart, because Flame can never be saved.</p><p>Then the target rolls <b>one Defense Die for each attack die it resists</b> (its Building Board shows which), plus extra dice for cover, buildings and upgrades. Infantry out in the open often rolls none at all.</p>${cells([["hits","from attack dice and HE"],["− saved","green or black Defense Dice","good"],["+ Flame","always lands","bad"],["= damage","off its health","bad"]])}`,anim:2},
+unit({name:"MG42 Team",why:"Shot with 2 hits and 1 Flame. It had nothing to resist them, so it rolls no Defense Dice.",def:[],hits:2,saved:0,flame:1,dmg:3,end:"Destroyed",after:"2 hits + 1 Flame = 3 damage, enough to destroy it."}),
+unit({name:"Grenadiers",why:"2 hits on it, and it gets 1 Defense Die. It rolls the running man: green, so 1 hit is saved.",def:["sp"],hits:2,saved:1,dmg:1,hp:4,end:"Survives · 3 health left",after:"2 hits − 1 saved = 1 damage. It had 4 health, so 3 are left (the green hearts)."}),
+unit({name:"Riflemen",why:"2 hits and no Defense Dice, so both hits are damage.",def:[],hits:2,saved:0,dmg:2,end:"Destroyed"}),
+unit({name:"Grenadiers 2",why:"Also 2 hits and no Defense Dice. Both land.",def:[],hits:2,saved:0,dmg:2,end:"Destroyed"}),
+unit({name:"Riflemen 2",why:"3 hits and no Defense Dice: 3 damage.",def:[],hits:3,saved:0,dmg:3,end:"Destroyed"}),
+unit({name:"M8 Greyhound",why:"A lot of fire on it: 8 hits. It rolls 8 Defense Dice. Count only the colours: 1 green and 3 black save 4. The 4 red faces save nothing.",def:["fl","sp","ai","ap","sx","sx","sx","ai"],hits:8,saved:4,dmg:4,end:"Destroyed",after:"8 hits − 4 saved = 4 damage, enough to destroy it."}),
+{kick:"Cheat sheet",title:"The whole thing in four lines",html:`<p><b>1.</b> In the Damage Phase every unit shoots one target. Plain attack dice are 1 hit each.</p><p><b>2.</b> HE dice are rolled: <span style="color:var(--g);font-weight:700">green 2</span>, <b>black 1</b>, <span style="color:var(--r);font-weight:700">red 0</span>. Ignore the pictures.</p><p><b>3.</b> Each target rolls its Defense Dice: green or black saves 1 hit, red saves nothing. Flame is never saved.</p><p><b>4.</b> Hits − saved (+ Flame) = damage. Damage that reaches the unit's health destroys it, and the other team scores 1 VP.</p><p class="note">In the game, tap the dice in the info box beside the map any time to see this roll's breakdown again.</p>`}
+];
+let i=0,timers=[];
+const el=id=>document.getElementById(id);
+function clear(){timers.forEach(clearTimeout);timers=[]}
+const at=(ms,f)=>timers.push(setTimeout(f,ms));
+function render(){
+ clear();const s=S[i];
+ el('step').innerHTML=`<div class="kick">${s.kick}</div><h2>${s.title}</h2>${s.html}`;
+ el('bar').style.width=((i+1)/S.length*100)+'%';el('count').textContent=`${i+1} of ${S.length}`;
+ el('back').disabled=i==0;el('next').textContent=i==S.length-1?'Start over':'Next';
+ const st=el('step'),cs=[...st.querySelectorAll('.cell')];
+ if(s.anim==2){cs.forEach((c,n)=>at(300+n*350,()=>c.classList.add('on')));return}
+ if(!s.anim){cs.forEach(c=>c.classList.add('on'));return}
+ const tray=st.querySelector('.tray[data-mode]'),ds=tray?[...tray.querySelectorAll('.die')]:[];
+ let t=200;
+ if(ds.length){tray.classList.add('rolling');t=1300;at(t,()=>tray.classList.remove('rolling'));
+  ds.forEach((d,n)=>at(t+300+n*450,()=>{const k=d.dataset.k,he=tray.dataset.mode=="he";d.classList.add(C[k],'show');
+   d.querySelector('.val').textContent=he?(heV(k)? '+'+heV(k)+' hit'+(heV(k)>1?'s':''):'miss'):(defV(k)?'saves 1':'no save')}));
+  t+=300+ds.length*450}
+ cs.forEach((c,n)=>at(t+200+n*500,()=>c.classList.add('on')));t+=200+cs.length*500;
+ const h=st.querySelector('.hp');if(h){const lost=+h.dataset.lost,is=[...h.children];for(let n=0;n<lost;n++)at(t+n*300,()=>is[is.length-1-n].classList.add('x'));t+=lost*300}
+ const sp=st.querySelector('.stamp');if(sp)at(t+200,()=>sp.classList.add('on'));
+}
+el('next').onclick=()=>{i=i==S.length-1?0:i+1;render()};
+el('back').onclick=()=>{if(i>0){i--;render()}};
+document.addEventListener('keydown',e=>{if(e.key=='ArrowRight')el('next').click();if(e.key=='ArrowLeft')el('back').click()});
+render();
+}
+</script></body></html>
