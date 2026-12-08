@@ -1167,6 +1167,16 @@ case object GloryCollectFirst extends GameOption with ToggleOption {
     def valueOn = "Glory of the Clan may collect first".txt
 }
 
+// Hidden Ways is a move: units it brings into a creature's territory may attack it, as a Move card's do (Garrett, 2026-12-08: his
+// units went into a Wolf's territory and no fight was offered, as the card went straight to the clan fights). In games with this
+// hidden option, given to every new game (Meta.mandatoryFor), it ends like a Move (MoveEndAction: the creatures to attack are
+// declared, a Fallen Valkyrie must be fought); older games keep going straight to CombatsAction. A running game can be switched
+// over with HiddenWaysCreaturesAction(X)
+case object HiddenWaysCreatures extends GameOption with ToggleOption {
+    val group = "Development cards".txt
+    def valueOn = "Hidden Ways may attack creatures".txt
+}
+
 case object PCOneUpgrade extends GameOption with ToggleOption {
     val group = "PC version".txt
     def valueOn = "One upgrade per Build".txt

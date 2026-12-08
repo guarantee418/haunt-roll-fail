@@ -170,6 +170,10 @@ object CardsExpansion extends Expansion {
     def callToWarCaps(f : Faction)(implicit game : Game) : $[Cap] =
         recruitable(f).%(t => game.board.adjacent(t).exists { case (o, _) => game.present(o).exists(game.enemy(f, _)) })./(t => Cap(t.anchor, 1))
 
+    // Hidden Ways ends like a Move (HiddenWaysCreatures): the creatures its units meet may be attacked
+    def hiddenEnd(f : Faction, then : ForcedAction)(implicit game : Game) : ForcedAction =
+        if (game.options.has(HiddenWaysCreatures)) MoveEndAction(f, MoveEffect(0), then) else CombatsAction(f, MoveEffect(0), then)
+
     def hiddenSources(f : Faction)(implicit game : Game) = MapExpansion.moveSources(f).%(t => hiddenTargets(f, t).any)
 
     // Open territories, not with a Fallen Valkyrie, held by a teammate or the Swamp
@@ -474,7 +478,7 @@ object CardsExpansion extends Expansion {
 
             f.log("moved", MoveOneLynxLabel(n, chief).elem, "from", from, "to", to)
 
-            Then(CombatsAction(f, MoveEffect(0), then))
+            Then(hiddenEnd(f, then))
 
         case HiddenUnitsAction(f, from, to, n, kaija, chief, then) =>
             val src = game.board.territory(from)
@@ -494,7 +498,7 @@ object CardsExpansion extends Expansion {
             if (enemy.any)
                 game.combats :+= dst.anchor
 
-            Then(CombatsAction(f, MoveEffect(0), then))
+            Then(hiddenEnd(f, then))
 
         // BRIBERY
         case BriberyFromAction(f, from, g, then) =>

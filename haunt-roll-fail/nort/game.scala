@@ -539,6 +539,11 @@ case class PCHallSafeAction(then : ForcedAction) extends ForcedAction with SkipV
 case class PCMinePerMineAction(then : ForcedAction) extends ForcedAction with SkipValidate
 // Switches a running game to GloryCollectFirst (an hrf-games fix)
 case class GloryCollectFirstAction(then : ForcedAction) extends ForcedAction with SkipValidate
+// Switches a running game to HiddenWaysCreatures (an hrf-games fix)
+case class HiddenWaysCreaturesAction(then : ForcedAction) extends ForcedAction with SkipValidate
+// An hrf-games fix: offers f the creature fight a Hidden Ways move into area missed in a game without HiddenWaysCreatures,
+// as after a Move (attack or not, Brand's step 1, food), then goes on with then
+case class MissedCreatureFightAction(f : Faction, area : AreaRef, then : ForcedAction) extends ForcedAction with SkipValidate
 // Switches a running game to BuildOrUpgrade (an hrf-games fix)
 case class BuildOrUpgradeAction(then : ForcedAction) extends ForcedAction with SkipValidate
 // Switches a running game to PCOneUpgrade (an hrf-games fix)
@@ -2635,6 +2640,20 @@ object CommonExpansion extends Expansion {
                 game.addOption(GloryCollectFirst)
 
             Then(then)
+
+        case HiddenWaysCreaturesAction(then) =>
+            if (game.options.has(HiddenWaysCreatures).not)
+                game.addOption(HiddenWaysCreatures)
+
+            Then(then)
+
+        case MissedCreatureFightAction(f, area, then) =>
+            val t = game.board.territory(area)
+
+            if (game.present(t) == $(f) && game.creaturesIn(t).any)
+                Then(CreatureDeclareAction(f, MoveEffect(0), $(t.anchor), then))
+            else
+                Then(then)
 
         case BuildOrUpgradeAction(then) =>
             if (game.options.has(BuildOrUpgrade).not)
