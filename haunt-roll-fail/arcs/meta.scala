@@ -399,6 +399,19 @@ case object HideSystemControl extends SystemControlOption {
     val valueOn = "Off".hlb
 }
 
+// Hovering a card that can be chosen shows it large (CardPreview in arcs/ui.scala; a mouse, or a finger held on it), or not; as Northgard's
+trait CardPreviewOption extends hrf.Setting with OneOfGroup {
+    val group = "Card Preview"
+}
+
+case object ShowCardPreview extends CardPreviewOption {
+    val valueOn = "On Hover".hlb ~ " (Cards You Can Choose)".hl
+}
+
+case object NoCardPreview extends CardPreviewOption {
+    val valueOn = "Off".hlb
+}
+
 
 trait FactionPanesOption extends hrf.Setting with OneOfGroup {
     val group = "Player Panes"
@@ -742,11 +755,12 @@ trait CommonMeta extends MetaGame {
         $(StackedShips, SeparateShips) ++
         $(MoveCounterSetting, MoveClassic) ++
         $(ShowSystemControl, HideSystemControl) ++
+        $(ShowCardPreview, NoCardPreview) ++
         $(UnsortedCards, SortBySuitCards, SortByValueCards) ++
         $(AutoFactionPanes, HorizontalFactionPanes, VerticalFactionPanes) ++
         $(AutoLogPane, ExpandedLogPane)
 
-    override def settingsDefaults = super.settingsDefaults ++ $(StarStarports, AutoEndOfTurn, ConfirmEndOfRound, AutoDiceRolls, StandardShipsSize, StackedShips, MoveCounterSetting, ShowSystemControl, UnsortedCards, AutoFactionPanes, AutoLogPane)
+    override def settingsDefaults = super.settingsDefaults ++ $(StarStarports, AutoEndOfTurn, ConfirmEndOfRound, AutoDiceRolls, StandardShipsSize, StackedShips, MoveCounterSetting, ShowSystemControl, ShowCardPreview, UnsortedCards, AutoFactionPanes, AutoLogPane)
 
     override def tips = super.tips ++ $(
         "You can change Starport token shape in the settings.",
