@@ -77,14 +77,19 @@ package object elem {
         object fund extends CustomStyle(height("2.6ex"), vertical.align("middle"), margin("0.2ex"))
         object figureLine extends CustomStyle(margin.left("1ex"), margin.right("1ex"))
 
-        object card extends CustomStyle(display("block"), width("14.88ex"), height("20.78ex"))
-        object leaderCard extends CustomStyle(display("block"), width("14.88ex"), height("25.50ex"))
-        object courtCard extends CustomStyle(display("block"), width("20.00ex"), height("27.93ex"))
+        // At most a third of the action pane (--arcs-hand-five, handFive in ui.scala) less each card's frame and margins, so three fit on a line
+        object card extends CustomStyle(display("block"), width("min(14.88ex, calc(var(--arcs-hand-five, 100vw) - 3.2vmin))"), SimpleCSSRule("aspect-ratio", "14.88 / 20.78"), height("auto"))
+        object leaderCard extends CustomStyle(display("block"), width("min(14.88ex, calc(var(--arcs-hand-five, 100vw) - 3.2vmin))"), SimpleCSSRule("aspect-ratio", "14.88 / 25.50"), height("auto"))
+        object courtCard extends CustomStyle(display("block"), width("min(20.00ex, calc(1.344 * var(--arcs-hand-five, 100vw) - 3.2vmin))"), SimpleCSSRule("aspect-ratio", "20.00 / 27.93"), height("auto"))
         object fateCard extends CustomStyle(display("block"), width("22.32ex"), height("37.75ex"))
         object setupCard extends CustomStyle(display("block"), width("50ex"))
         object card0 extends CustomStyle(padding("5px"), padding("0.0vmin"), margin("0px"), margin("0.0vmin"), border.color("transparent"), border.style("solid"), border.width("0.3vmin"))
         object cardX extends CustomStyle(padding("5px"), padding("0.5vmin"), margin("8px"), margin("0.8vmin"), border.color("transparent"), border.style("solid"), border.width("0.3vmin"))
         object cardI extends CustomStyle(margin("1.2ex"), outline.width("0.8ex"))
+
+        // The buttons under the action pane (Played Action Cards, Map Readout, Settings, Main Menu ...) side by side, three to a row, as Northgard's
+        // (two to a row when a third of the pane is narrower than about 9em)
+        object menuRowButton extends CustomStyle(display("inline-flex"), width("clamp(calc(33.333% - 1.6ex), calc((9em - 33.333%) * 10000), calc(50% - 1.6ex))"), justify.content("center"), align.items("center"), vertical.align("top"), text.align("center"), box.sizing("border-box"), min.height("4.6ex"))
 
         object inline extends CustomStyle(display("inline-block"))
         object nomargin extends CustomStyle(margin("0"))

@@ -1720,8 +1720,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
             BasicPane("court", 18*(4 + campaign.??(1)), 26*(1 + campaign.??(1)*0.0620), Priorities(top = 3, right = 3, maxXscale = 1.0, maxYscale = 1.0, grow = -2)),
             BasicPane("log", 38, 16 + callbacks.settings.has(ExpandedLogPane).??(32), Priorities(right = 1)),
             BasicPane("map-small", 71, 50, Priorities(top = 2, left = 1, right = -1, grow = 11, maxYscale = 4.0, maxXscale = 4.0)),
-            BasicPane("action-a", 64, 36, Priorities(bottom = 1, right = 3, grow = 1, maxYscale = 2.0, maxXscale = 2.0)),
-            BasicPane("action-b", 50, 47, Priorities(bottom = 1, right = 3, grow = 1, maxXscale = 1.2)),
+            // the action pane's text half as large again (two thirds of the width in its units), as Northgard's (2026-12-08)
+            BasicPane("action-a", 64/1.5, 36, Priorities(bottom = 1, right = 3, grow = 1, maxYscale = 2.0, maxXscale = 2.0)),
+            BasicPane("action-b", 50/1.5, 47, Priorities(bottom = 1, right = 3, grow = 1, maxXscale = 1.2)),
             // BasicPane("action-c", 60, 40, Priorities(bottom = 1, right = 3, grow = 1)),
         ).++(
             sideAmbitions.?(BasicPane("ambitions", 16, 60, Priorities(right = -1, left = 1, grow = -4, maxXscale = 1.0)))
@@ -1781,11 +1782,30 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
         case f => $(f)
     },
     x => x,
-    ff => ff :+ Fit("map-small-overlay", ff./(_.x).min, ff./(_.y).min, ff./(_.right).max - ff./(_.x).min, ff./(_.bottom).max - ff./(_.y).min))
+    // The overlay (cards opened full size, readouts, notifications) covers the map, as in Root and Northgard, so the choices and the hand
+    // stay in sight (it covered the whole screen until 2026-12-08)
+    ff => ff ++ ff.%(_.name == "map-small")./(_.copy(name = "map-small-overlay")))
+
+    // Cards (styles.card and the others) at most a third of the action pane, so three fit on a line; never larger than before.
+    // Northgard's handFive (2026-12-08)
+    def handFive(l : $[PanePlacement]) {
+        val root = dom.document.documentElement.asInstanceOf[dom.html.Element].style
+        l.find(_.name == "action") match {
+            case Some(p) => root.setProperty("--arcs-hand-five", math.max(40, ((p.rect.width - 24) / 3.0).floor.toInt) + "px")
+            case None => root.removeProperty("--arcs-hand-five")
+        }
+    }
+
+    override def layout(width : Int, height : Int)(onLayout : $[PanePlacement] => Unit) {
+        super.layout(width, height)(l => {
+            handFive(l)
+            onLayout(l)
+        })
+    }
 
     val settingsKey = Meta.settingsKey
 
-    def layoutKey = "v" + 5 + "." +
+    def layoutKey = "v" + 6 + "." +
         campaign.?("campaign.").|("base.") +
         callbacks.settings.has(VerticalFactionPanes).??("factions-vertical.") +
         callbacks.settings.has(HorizontalFactionPanes).??("factions-horizontal.") +
@@ -2038,13 +2058,11 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
 
         sorted.any.??($(ZOption(Empty, Break)) ++ convertActions(self.of[Faction], sorted)) ++
             (options.has(DebugInterface)).$(ZBasic(Break ~ Break, "Action Cards Discard Pile".hh, () => { onClick("discard") }).copy(clear = false)) ++
-            $(ZBasic(Break ~ Break, "Played Action Cards".hh, (game.seen.any || options.has(DebugInterface)).??(() => { onClick("seen") })).copy(clear = false)) ++
             $(ZBasic(Break ~ Break, "Court: ".hh ~
                 " Discard " ~ game.discourt.some./(_.num)./(n => n.hlb ~ " card".s(n)).|("empty") ~
                 ", Deck " ~ game.court.some./(_.num)./(n => n.hlb ~ " card".s(n)).|("empty"),
                 (game.discourt.any || options.has(DebugInterface)).??(() => { onClick("discourt") })).copy(clear = false)
             ) ++
-            $(ZBasic(Break ~ Break, "Map Readout".hh, () => { onClick("readout") }).copy(clear = false)) ++
             (currentGame.isOver && hrf.HRF.flag("replay").not).$(
                 ZBasic(Break ~ Break ~ Break, "Save Replay As File".hh, () => {
                     showOverlay(overlayScrollX("Saving Replay...".hl.div).onClick, null)
@@ -2072,20 +2090,28 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
             ) ++
             $(ZBasic(Break ~ Break ~ Break, "Notifications".spn, () => { onClick("notifications", self) }).copy(clear = false)).%(_ => self.any || game.isOver).%(_ => false) ++
             $(ZBasic(Break, tip.|(Empty).spn, () => { tip = randomTip() }, ZBasic.infoch).copy(clear = false)).%(_ => callbacks.settings.has(hrf.HideTips).not) ++
-            $(ZBasic(Break, "Settings".spn, () => {
-                tip = randomTip()
-                val old = callbacks.settings.of[FactionPanesOption] ++ callbacks.settings.of[LogPaneOption]
-                callbacks.editSettings {
-                    val neu = callbacks.settings.of[FactionPanesOption] ++ callbacks.settings.of[LogPaneOption]
-                    if (old != neu)
-                        resize()
-                    else
-                        updateStatus()
-                }
-            }).copy(clear = false)) ++
-            $(ZBasic(Break, "Report a Bug".spn, () => { callbacks.reportBug() }).copy(clear = false)).%(_ => callbacks.canReportBug) ++
-            $(ZBasic(Break, "Main Menu".spn, () => { callbacks.returnToTitle() }).copy(clear = false)).%(_ => callbacks.canReturnToTitle) ++
-            $(ZBasic(Break, "My Online Games".spn, () => { callbacks.myGames() }).copy(clear = false)).%(_ => callbacks.canMyGames)
+            // On one row, three to a row (menuRowButton), all under one heading so they aren't spaced apart, as Northgard's (2026-12-08)
+            {
+                val row = $(xstyles.choice, xstyles.xx, xstyles.chm, xstyles.chp, styles.menuRowButton, xlo.pointer)
+                val rowInfo = $(xstyles.info, xstyles.xx, xstyles.chm, xstyles.chp, styles.menuRowButton)
+                def b(t : Elem, click : () => Unit) = ZBasic(Break ~ Break, t, click, (click != null).?(row).|(rowInfo)).copy(clear = false)
+                $(b("Played Action Cards".spn, (game.seen.any || options.has(DebugInterface)).??(() => { onClick("seen") }))) ++
+                $(b("Map Readout".spn, () => { onClick("readout") })) ++
+                $(b("Settings".spn, () => {
+                    tip = randomTip()
+                    val old = callbacks.settings.of[FactionPanesOption] ++ callbacks.settings.of[LogPaneOption]
+                    callbacks.editSettings {
+                        val neu = callbacks.settings.of[FactionPanesOption] ++ callbacks.settings.of[LogPaneOption]
+                        if (old != neu)
+                            resize()
+                        else
+                            updateStatus()
+                    }
+                })) ++
+                $(b("Report a Bug".spn, () => { callbacks.reportBug() })).%(_ => callbacks.canReportBug) ++
+                $(b("Main Menu".spn, () => { callbacks.returnToTitle() })).%(_ => callbacks.canReturnToTitle) ++
+                $(b("My Online Games".spn, () => { callbacks.myGames() })).%(_ => callbacks.canMyGames)
+            }
     }
 
     var shown : $[Notification] = $
@@ -2094,7 +2120,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
         val newer = game.notifications
         val older = shown
 
-        shown = game.notifications
+        // In pass and play, only the notifications of the player holding the device are marked as shown
+        shown = passing.?(shown ++ newer.diff(older).%(_.factions.intersect(self).any)).|(game.notifications)
 
         val display = newer.diff(older).%(_.factions.intersect(self).any)./~(n => convertActions(self.single, n.infos)).some./~(_ :+ ZOption(Empty, Break))
 
@@ -2134,7 +2161,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
         lastActions = $
         lastThen = null
 
-        showNotifications(self)
+        // In pass and play, every human player on the device is self, so notifications wait for each one's own turn
+        showNotifications(passing.?($[F]()).|(self))
 
         val m =
             if (factions.single.any && message == Empty) {
@@ -2154,22 +2182,16 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
     var keys = $[Key]()
 
     override def ask(faction : |[F], actions0 : $[UserAction], then : UserAction => Unit) {
+        CardPreview.reset()
+
         // Movement: Classic shows the old list of every combination in place of the counter
         val actions = callbacks.settings.has(MoveClassic).?(actions0.%(a => a.unwrap.is[MoveCounterPart].not || a.unwrap.is[MoveExplodeAction])./~{ case e : MoveExplodeAction => e.all ; case a => $(a) }).|(actions0)
 
         lastActions = actions
         lastThen = then
 
-        showNotifications(faction.$)
-
-        keys = actions./~(a => a.as[Key] || a.unwrap.as[Key])
-
-        keys ++= actions.of[SoftKeys].%(_.isSoft)./~(game.performContinue(None, _, false).continue match {
-            case Ask(f, l) if faction.has(f) => l./~(a => a.as[Key] || a.unwrap.as[Key])
-            case _ => $()
-        })
-
-        updateStatus()
+        // the map's highlights wait for the pass screen too (they show the choices)
+        keys = $
 
         lazy val choice = actions./~{
             case _ : Info => None
@@ -2207,6 +2229,22 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
             return
         }
 
+        if (passing && game.isOver.not && faction.exists(f => passedTo.has(f).not)) {
+            passTo(faction.get, () => ask(faction, actions0, then))
+            return
+        }
+
+        showNotifications(faction.$)
+
+        keys = actions./~(a => a.as[Key] || a.unwrap.as[Key])
+
+        keys ++= actions.of[SoftKeys].%(_.isSoft)./~(game.performContinue(None, _, false).continue match {
+            case Ask(f, l) if faction.has(f) => l./~(a => a.as[Key] || a.unwrap.as[Key])
+            case _ => $()
+        })
+
+        updateStatus()
+
         val sorted = actions.sortWith { (aa, bb) =>
             val a = aa @@ {
                 case YYSelectObjectAction(_, _, c : DeckCard, _, _) => Some(c)
@@ -2242,6 +2280,169 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
             keys = $
             then(a)
         })
+    }
+
+    // Hovering a card that can be chosen (an action card to lead or follow, a court card, a leader or lore to draft...) with a mouse, or
+    // holding a finger on it, shows it full screen over the map, as a tap on a card does, until the mouse leaves it or the finger
+    // lifts; Northgard's (2026-11-24), brought to Arcs on 2026-12-08. The "Card Preview" setting turns it off. A hold doesn't choose the card
+    override def convertActions(faction : |[F], actions : $[UserAction], then : UserAction => Unit = null) : $[ZOption] =
+        if (then == null)
+            super.convertActions(faction, actions, then)
+        else
+            actions./~(a => super.convertActions(faction, $(a), then)./(z => CardPreview.wrap(a, z)))
+
+    object CardPreview {
+        lazy val mouse = try { dom.window.matchMedia("(hover: hover) and (pointer: fine)").matches } catch { case _ : Throwable => false }
+
+        // The overlay shows a previewed card (and not one the player opened, which hide leaves alone)
+        var shown = false
+
+        // The cards that can be chosen now, by image, for a hold (the touch handlers find the card from the image touched)
+        var choosable = Map[String, String]()
+
+        def on = callbacks.settings.has(NoCardPreview).not
+
+        // The cards a choice can show: action cards, court cards (lore too), leaders and fates
+        def imageOf(o : Any) : |[String] = o @@ {
+            case c : DeckCard => Some(c.id)
+            case c : CourtCard => Some(c.id)
+            case c : Leader => Some(c.id)
+            case c : Fate => Some(c.id)
+            case _ => None
+        }
+
+        def wrap(a : UserAction, z : ZOption) : ZOption = (a @@ {
+            case v : ViewObject[_] => imageOf(v.obj)
+            case _ => None
+        }) match {
+            case Some(c) if z.over != null && z.out != null && z.click != null =>
+                listen()
+                choosable += c -> c
+                z.copy(
+                    over = x => { z.over(x) ; if (mouse) show(c) },
+                    out = x => { z.out(x) ; hide() },
+                    click = x => { hide() ; z.click(x) })
+            case _ => z
+        }
+
+        def show(c : String) {
+            if (on.not)
+                return
+
+            if (shown.not && overlayPane.visible)
+                return
+
+            showOverlay(overlayFitX(Image(c, styles.artwork)).onClick, x => { hide() ; onClick(x) })
+            shown = true
+        }
+
+        def hide() {
+            if (shown) {
+                shown = false
+                overlayPane.invis()
+                overlayPane.clear()
+            }
+        }
+
+        def reset() {
+            hide()
+            choosable = Map()
+        }
+
+        // Tap and hold
+        var timer : |[scalajs.js.timers.SetTimeoutHandle] = None
+        var held = false
+        var startX = 0.0
+        var startY = 0.0
+        var listening = false
+
+        def cancel() {
+            timer.foreach(scalajs.js.timers.clearTimeout)
+            timer = None
+        }
+
+        def listen() {
+            if (listening)
+                return
+
+            listening = true
+
+            val d = dom.document.asInstanceOf[scalajs.js.Dynamic]
+            val opts = scalajs.js.Dynamic.literal(capture = true, passive = false)
+
+            d.addEventListener("touchstart", ((e : dom.TouchEvent) => {
+                cancel()
+                held = false
+                val t = e.target.asInstanceOf[dom.Element]
+                if (on && e.touches.length == 1 && t != null && t.tagName == "IMG")
+                    choosable.get(t.getAttribute("data-source")).foreach { c =>
+                        startX = e.touches(0).clientX
+                        startY = e.touches(0).clientY
+                        timer = Some(scalajs.js.timers.setTimeout(450) {
+                            timer = None
+                            held = true
+                            show(c)
+                        })
+                    }
+            }) : scalajs.js.Function1[dom.TouchEvent, Unit], opts)
+
+            d.addEventListener("touchmove", ((e : dom.TouchEvent) => {
+                if (timer.any && e.touches.length > 0 && (math.abs(e.touches(0).clientX - startX) > 10 || math.abs(e.touches(0).clientY - startY) > 10))
+                    cancel()
+            }) : scalajs.js.Function1[dom.TouchEvent, Unit], opts)
+
+            val end = ((e : dom.TouchEvent) => {
+                cancel()
+                if (held) {
+                    hide()
+                    e.preventDefault()
+                    scalajs.js.timers.setTimeout(500) { held = false }
+                }
+            }) : scalajs.js.Function1[dom.TouchEvent, Unit]
+
+            d.addEventListener("touchend", end, opts)
+            d.addEventListener("touchcancel", end, opts)
+
+            // A hold isn't a tap: no click after it, and no long-press menu for the image
+            d.addEventListener("click", ((e : dom.Event) => {
+                if (held) {
+                    held = false
+                    e.preventDefault()
+                    e.stopPropagation()
+                }
+            }) : scalajs.js.Function1[dom.Event, Unit], opts)
+
+            d.addEventListener("contextmenu", ((e : dom.Event) => {
+                if (timer.any || held)
+                    e.preventDefault()
+            }) : scalajs.js.Function1[dom.Event, Unit], opts)
+        }
+    }
+
+    // Pass and play: in a local game with several human players, the action pane (hand and choices) and the notifications are hidden
+    // behind a "Pass to <color>" screen each time another of them is asked, until that player taps it; Root's and Northgard's (2026-12-08)
+    def passing = callbacks.hotseat && callbacks.settings.has(NoPassScreen).not
+
+    var passedTo : |[F] = None
+
+    def passTo(f : F, reveal : () => Unit) {
+        lastActions = $
+        lastThen = null
+        keys = $
+
+        clearOverlay()
+        updateStatus()
+
+        preasker.zask($)(resources)
+        asker.zask($(
+            ZOption(Div("Pass to " ~ factionElem(f))(xlo.fullwidth), Div("Only this player should look. Their hand and choices stay hidden until they tap below.", ZBasic.info)(xlo.fullwidth)),
+            ZBasic(Empty, "Show Hand and Choices".hlb, () => {
+                passedTo = |(f)
+                reveal()
+            })
+        ))(resources)
+        postasker.zask($)(resources)
+        hideSwitches()
     }
 
     override def fixActionElem(e : Elem) : Elem = e @@ {

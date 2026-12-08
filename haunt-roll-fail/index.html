@@ -1059,6 +1059,17 @@
 
             /* )} /* */
 
+            /* Arcs (base game and campaign): buttons at least a finger tall on touch screens, as Pincer's and Company of Heroes' below (2026-12-08) */
+            @media (pointer: coarse), (max-width: 700px) {
+                body[data-meta="arcs"] [class*="hrf-choice"][class*="hrf-thu"],
+                body[data-meta="arcs-br"] [class*="hrf-choice"][class*="hrf-thu"],
+                body[data-meta="arcs"] [class*="arcs-menuRowButton"],
+                body[data-meta="arcs-br"] [class*="arcs-menuRowButton"] {
+                    box-sizing: border-box;
+                    min-height: 44px;
+                }
+            }
+
             /* Pincer (body[data-meta] is set in hrf.scala): a plain face, readable text, larger touch targets, clear states */
             .pincer-ui {
                 font-family: "Avenir Next", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
