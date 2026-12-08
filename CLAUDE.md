@@ -494,7 +494,7 @@ cd haunt-roll-fail && sbt fullOptJS
   go on (finished ones go to Completed Games, marked "Unranked"; open by default while one waits on the player; 2026-11-21): the turn report adds a fifth line "fan" (`Runner.run`'s
   `unranked`), kept in `turns.tsv`'s fifth field (`Turns.fan`), and a finished game's result says it ("X:fan"); `/my-games` gives it as
   the tenth field. A game nobody has opened since that was deployed stays under Your Active Games until a player opens it.
-  Since 2026-12-08 (asked for) the games still going, ranked and unranked, are one list, "Your Active Games", with a 🏆 before a
+  Since 2026-12-08 (asked for) the games still going, ranked and unranked, are one list, "Your Active Games", with a 🏅 before a
   ranked game's name (the Unranked Games and Active folders are gone), and above it, when the player has games going in two titles or
   more, a boxy row of cells, one for each title (its home page emblem and count, no name, after an "All"), a cell highlighted gold like a game row
   when one of its games waits on the player; picking one shows only that title's games, Completed Games and Start a New Online Game

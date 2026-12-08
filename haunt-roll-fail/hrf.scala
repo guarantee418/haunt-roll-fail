@@ -3153,7 +3153,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             // a finished game's winners, the server's twelfth field, and the thirteenth "1" when the player won (2026-11-25, asked for)
             val won = r.lift(12).has("1")
             val winners = (r(4) == "1").??(r.lift(11).|("").trim.some./(w => Div(Span(Text(won.?("🏆 You won").|("🏆 Won by " + w)), $(ExternalStyle("hrf-winner"))) ~ won.??(" · " + w).txt, $(xstyles.smaller75))))
-            ZOption(group, (Link(HRF.server.get + "/play/" + r(0) + "/" + r(2), (unranked(r).not.??("🏆 ") + r(1).but("").|(label)).hh ~ overviewOf(r) ~ sub.spn(xstyles.smaller75) ~ winners.|(Empty), $(xstyles.link, xlo.fullwidth, xlo.fullheight)) ~ Image("external-link")(xstyles.explain)(xstyles.clickThrough)).div(ZBasic.choice ++ turn.$(ExternalStyle("hrf-my-turn"))))
+            ZOption(group, (Link(HRF.server.get + "/play/" + r(0) + "/" + r(2), (unranked(r).not.??("🏅 ") + r(1).but("").|(label)).hh ~ overviewOf(r) ~ sub.spn(xstyles.smaller75) ~ winners.|(Empty), $(xstyles.link, xlo.fullwidth, xlo.fullheight)) ~ Image("external-link")(xstyles.explain)(xstyles.clickThrough)).div(ZBasic.choice ++ turn.$(ExternalStyle("hrf-my-turn"))))
         }
 
         val tourSecrets = tour.|($)./(_(3)).toSet
@@ -3207,7 +3207,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             filterRow ++
             list./(r => myGame(listHead, r)) ++
             (myGames.any && list.none).$(ZOption(listHead, Div("None right now.".txt, ZBasic.info))) ++
-            list.exists(unranked).$(ZOption(" ".spn, Div("🏆 marks a ranked game. Games with bots, content not approved for ranked play, or picked as Unranked count toward no rating.".txt, ZBasic.info))) ++
+            list.exists(unranked).$(ZOption(" ".spn, Div("🏅 marks a ranked game. Games with bots, content not approved for ranked play, or picked as Unranked count toward no rating.".txt, ZBasic.info))) ++
             doneShown.any.$(folder(doneOpen, "Completed Games (" + doneShown.num + ")", 0, () => onlineGame(tour, mine, doneOpen.not, held, false, unrankedOpen))) ++
             doneOpen.??(doneShown./(r => myGame(" ".spn, r)))
 
