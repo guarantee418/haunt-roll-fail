@@ -344,6 +344,21 @@ object TurnPings {
         }
     }
 
+    // a faction's (or clan's) emoji, with a space after it, for its name in a game of that meta (2026-11-25, asked for): the report names
+    // the faction as the game shows it, so a Root faction is found by its label in the LFG catalog ("Vagabond (Thief)" by "Vagabond"), a
+    // clan by its first word ("Stag Clan"); none for a faction with no emoji. Also used by Royal Claim's tournament scores (Tournament.scores).
+    def factionIcon(meta : String, faction : String) : String = try {
+        if (nortMetas.contains(meta))
+            (Lfg.coreClans ++ Lfg.bloodClans).find(c => faction.toLowerCase.startsWith(c.toLowerCase + " ") || faction.equalsIgnoreCase(c)).map(Lfg.clanIcon).getOrElse("")
+        else if (rootMetas.contains(meta)) {
+            val name = faction.takeWhile(_ != '(').trim
+            LfgSetup.catalog(Lfg.root.meta).flatMap(_.options.find(o => o.name.startsWith("IncludeFaction(") && o.label.trim.equalsIgnoreCase(name)))
+                .map(o => LfgSetup.emojiText(o.name)).getOrElse("")
+        }
+        // Pincer's colors and Company of Heroes' factions by the emoji their LFG picks show (2026-11-27)
+        else Lfg.sideOf(meta, faction).map(_.emoji).filter(_.nonEmpty).map(_ + " ").getOrElse("")
+    } catch { case _ : Exception => "" }
+
     // FINAL SCORES (owner, 2026-11-25: "when a game ends, always have Command Warren post the final scores with a congratulation
     // message"): the first result a finished game's clients report (/report-result, Ranking.report) is posted in the game's thread by its
     // turns webhook (Command Warren for Root): the winners congratulated, mentioned when they can be pinged, then every seat's faction and
@@ -366,20 +381,7 @@ object TurnPings {
             if (seats.nonEmpty) {
                 val unit = if (rootMetas.contains(lobby.meta) || lobby.meta == "tactics") "VP" else if (lobby.meta.startsWith("nort")) "fame" else if (lobby.meta == "pincer") "Royal Seals" else if (lobby.meta.startsWith("arcs")) "Power" else "points"
                 def points(s : S) = if (s.score == "D") "dominance" else if (s.score.isEmpty) "" else s.score + " " + unit
-                // each seat's faction (or clan) emoji before its name (2026-11-25, asked for): the report names the faction as the game
-                // shows it, so a Root faction is found by its label in the LFG catalog ("Vagabond (Thief)" by "Vagabond"), a clan by its
-                // first word ("Stag Clan"); none for a faction with no emoji
-                def icon(s : S) : String = try {
-                    if (nortMetas.contains(lobby.meta))
-                        (Lfg.coreClans ++ Lfg.bloodClans).find(c => s.faction.toLowerCase.startsWith(c.toLowerCase + " ") || s.faction.equalsIgnoreCase(c)).map(Lfg.clanIcon).getOrElse("")
-                    else if (rootMetas.contains(lobby.meta)) {
-                        val name = s.faction.takeWhile(_ != '(').trim
-                        LfgSetup.catalog(Lfg.root.meta).flatMap(_.options.find(o => o.name.startsWith("IncludeFaction(") && o.label.trim.equalsIgnoreCase(name)))
-                            .map(o => LfgSetup.emojiText(o.name)).getOrElse("")
-                    }
-                    // Pincer's colors and Company of Heroes' factions by the emoji their LFG picks show (2026-11-27)
-                    else Lfg.sideOf(lobby.meta, s.faction).map(_.emoji).filter(_.nonEmpty).map(_ + " ").getOrElse("")
-                } catch { case _ : Exception => "" }
+                def icon(s : S) = factionIcon(lobby.meta, s.faction)
                 val winners = seats.filter(_.won)
                 val ids = winners.flatMap(w => mentionOf(w.user))
                 def who(s : S) = "**" + nameOf(lobby, s.user) + "**" + mentionOf(s.user).map(i => " (<@" + i + ">)").getOrElse("")
