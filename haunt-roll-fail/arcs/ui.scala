@@ -255,8 +255,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                     tokens.add(Sprite($(ImageRect(new RawImage(img(x)), Rectangle(0, 0, w, 139), 1.0)), $))(154 + (123 - w) / 2 + d * (2 * i - n + 1) / 2, line)
                 }
 
+                // the Doctrine marker, the size of an ambition marker, at the box's left, beside the declared markers
                 doctrineMarker(a)./ { id =>
-                    tokens.add(Sprite($(ImageRect(new RawImage(img(id)), Rectangle(-28, -28, 56, 56), 1.0)), $))(32, line - 18)
+                    tokens.add(Sprite($(ImageRect(new RawImage(img(id)), Rectangle(-62, -62, 124, 124), 1.0)), $))(77, line + 70)
                 }
 
                 // two players: the out-of-play planets' resources on the ambition, two to a row at the box's right
@@ -958,9 +959,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                         game.declared.get(a)./(l => l.indexed./{ (m, i) => marker(m, 154 + 120*(2*i - l.num + 1)/2 + x, y) })
                     }
 
-                    // the Doctrine markers, in each box's top left corner, left of its number
-                    $((Tycoon, 1766, 1252), (Tyrant, 2159, 1074), (Warlord, 2159, 1252), (Keeper, 2159, 1432), (Empath, 2159, 1612)).foreach { case (a, x, y) =>
-                        doctrineMarker(a).foreach(id => put(id, Rectangle(-23, -23, 46, 46), 1.0, x, y))
+                    // the Doctrine markers, the size of an ambition marker, at each box's left, beside the declared markers
+                    $((Tycoon, x1, 250+y1), (Tyrant, x2, 430+y2), (Warlord, x2, 608+y2), (Keeper, x2, 787+y2), (Empath, x2, 967+y2)).foreach { case (a, x, y) =>
+                        doctrineMarker(a).foreach(id => put(id, Rectangle(-56, -56, 112, 112), 1.0, x + 77, y + 62))
                     }
 
                     // two players: the out-of-play planets' resources on the ambitions, as on the cluster 4 panel
@@ -988,8 +989,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                 }
 
                 if (i == 4) {
-                    $((Tycoon, 461, 1615), (Tyrant, 684, 1437), (Warlord, 857, 1615), (Keeper, 1079, 1437), (Empath, 1251, 1615)).foreach { case (a, x, y) =>
-                        doctrineMarker(a).foreach(id => ambTokens.add(Sprite($(ImageRect(new RawImage(img(id)), Rectangle(-23, -23, 46, 46), 1.0)), $))(x, y))
+                    // the Doctrine markers, the size of an ambition marker, at each box's left, beside the declared markers
+                    $((Tycoon, 419, 1628), (Tyrant, 641, 1450), (Warlord, 813, 1628), (Keeper, 1035, 1450), (Empath, 1207, 1628)).foreach { case (a, x, y) =>
+                        doctrineMarker(a).foreach(id => ambTokens.add(Sprite($(ImageRect(new RawImage(img(id)), Rectangle(-56, -56, 112, 112), 1.0)), $))(x + 77, y + 62))
                     }
 
                     game.ambitionable.lift(0)./(m => ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(1100, 1280))
