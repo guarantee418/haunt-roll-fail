@@ -54,6 +54,14 @@ trait SetupCardOption extends GameOption with OneOfGroup {
     val count = $(2, 3, 4, 5)
 }
 
+// Random (2026-12-08, the owner's ask): offered for every player count, and replaced when the game is created by a card drawn among
+// those for its players (Meta.startOptions; the Discord LFG server draws it the same way, good-game/Lfg.scala), so a game only ever
+// has the drawn card, and an LFG post can change its player count without changing the card
+case object RandomSetupCard extends SetupCardOption {
+    val valueOn = "Random".hh
+    override val explain = $[Elem]("A setup card for the number of players is drawn at random when the game starts.".txt)
+}
+
 // the two-player setup cards (2026-12-06): Homelands and Mix Up 2 as hrf.im names them, Frontiers and Mix Up 1 read off the cards
 // (Board2Frontiers ... in game-base.scala)
 case object Setup2PFrontiers extends SetupCardOption {
@@ -484,6 +492,7 @@ object Meta extends CommonMeta {
         $(ReachCourtDeck, ReachLeaders, LostVaultsSetup) ++
         $(NoReachPolitics, RandomReachPolitics, ChaoticPolitics, CorruptPolitics, CordialPolitics, BloodyPolitics, PragmaticPolitics, ConnivingPolitics) ++
         $(NoReachFeature, RandomReachFeature, TheCurrent, LostVaultsFeature, PsionicStorm, TheVoid) ++
+        $(RandomSetupCard) ++
         $(Setup2PHomelands, Setup2PMixUp1, Setup2PMixUp2, Setup2PFrontiers) ++
         $(Setup3PMixUp, Setup3PFrontiers, Setup3PHomelands, Setup3PCoreConflict) ++
         $(Setup4PMixUp1, Setup4PMixUp2, Setup4PMixUp3, Setup4PFrontiers) ++
@@ -492,18 +501,18 @@ object Meta extends CommonMeta {
         RankingOption.all ++
         hiddenOptions
 
-    // a setup card for the player count and a random player order, and ranked (offered only online, online.scala); the Discord LFG
-    // games (good-game/Lfg.scala, /arcs; 2026-12-05) start from these
-    override def defaultsFor(n : Int, l : $[F]) : $[O] = {
-        val card : $[O] = n match {
-            case 2 => $(Setup2PHomelands)
-            case 3 => $(Setup3PMixUp)
-            case 4 => $(Setup4PMixUp1)
-            case 5 => $(Setup5PMixUp1)
-            case _ => $
-        }
-        card ++ $(RandomPlayerOrder, RankedGame)
-    }
+    // a random setup card (a Mix Up card for the player count until 2026-12-08) and a random player order, and ranked (offered only
+    // online, online.scala); the Discord LFG games (good-game/Lfg.scala, /arcs; 2026-12-05) start from these
+    override def defaultsFor(n : Int, l : $[F]) : $[O] = $(RandomSetupCard, RandomPlayerOrder, RankedGame)
+
+    // the cards Random draws from, those printed for the player count
+    def setupCards(n : Int) : $[SetupCardOption] = options.of[SetupCardOption].but(RandomSetupCard).%(_.count.has(n))
+
+    override def startOptions(options : $[O], players : Int) : $[O] =
+        options.has(RandomSetupCard).?(options./{
+            case RandomSetupCard => setupCards(players).shuffle.head
+            case o => o
+        }).|(options)
 
     override def lfgPlayers = $(2, 3, 4, 5)
     override def lfgOptions : $[O] = $(RandomPlayerOrder, RankedGame)

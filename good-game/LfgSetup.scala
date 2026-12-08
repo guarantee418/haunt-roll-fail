@@ -459,7 +459,7 @@ object LfgSetup {
         .getOrElse(if (second) "🃏 Court: " + deck + "\n" else "")
     }
     val arcsRanked = ("ranked", "Ranked or unranked (ranked if not given)", rankingSection)
-    val arcsCommand = List(arcsRanked, ("setup_card", "Base game only: the setup card, for the player count", "Setup Card"),
+    val arcsCommand = List(arcsRanked, ("setup_card", "Base game only: the setup card for the player count, or Random (drawn for the final count)", "Setup Card"),
         ("politics", "Base game only: the Reach Politics (brings in cards from the other Court deck)", "Reach Politics"), ("feature", "Base game only: the Reach Feature", "Reach Feature"))
     // (the campaign mode, Full Campaign or No Fate, is picked on the panel, first, since 2026-12-07: the owner's ask)
     val arcsCampaignCommand = List(arcsRanked,
