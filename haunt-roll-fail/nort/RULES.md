@@ -1425,7 +1425,7 @@ Check these against the rulebook when it is at hand.
   Remove or draw effect would bring it into the hand in place of a card
   (`AchievementsAside`, every new game since 2026-10-28; `takeCard` in `effects.scala`, `FactionState.aside`;
   a running older game can be switched over with `AchievementsAsideAction(X)`).
-- **Hidden Ways**: to any open territory, also an enemy one (then a fight).
+- **Hidden Ways**: to any open territory, also an enemy one (then a fight). Units it brings in with a creature may attack the creature, as after a Move card (hidden `HiddenWaysCreatures`, every new game since 2026-12-08; older games offered no creature fight).
 - **Bribery**: to any adjacent territory (Rough borders ignored) holding at
   most one other player; the moved units attack whoever is there.
 - **Teamwork**: two of Recruit 1, Move 1, Explore, Build, like Feast.
