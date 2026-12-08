@@ -72,6 +72,10 @@ object Tutorial {
     def transport : Elem = Hint("Transport", Image("status:transport", styles.iconOnly, "Transport"))
 
     def p(e : Elem) : Elem = e.div(styles.tutorialText)
+
+    // the animated walkthrough of one Damage Phase roll (webp2/tactics/damage-die.html; 2026-12-08, asked for: "broken down animations")
+    val damageDieUrl = "/hrf/webp2/tactics/damage-die.html"
+    def damageDie : Elem = Link(damageDieUrl, "The Damage Die, step by step".hh ~ " ↗", $(xstyles.link))
     def site(e : Elem) : Elem = ("On this site: ".hl ~ e).div(styles.tutorialText)(styles.tutorialSite)
 
     // Each lesson: its title and its paragraphs. The goal first, then the map, the round and its three phases in order, then the
@@ -115,6 +119,7 @@ object Tutorial {
             p("Damage dice".hl ~ ": each weapon shows its dice. " ~ "AI".hl ~ " (anti-infantry) is good against Infantry, " ~ "AP".hl ~ " (armor piercing) against vehicles. " ~ "HE".hl ~ " (high explosive) is rolled: a red face misses, black hits, green hits twice."),
             p("Defense Dice".hl ~ ": the target then rolls one Defense Die for each die its type resists, plus cover. Every black or green face saves one damage. Damage that gets through takes health off; a unit with none left is destroyed, giving the other side 1 " ~ vp ~ " VP."),
             p("Experience".hl ~ ": you gain 1 " ~ xp ~ " XP each round, 1 for each enemy unit you damage, and 1 for each of your own units lost. XP buys upgrades."),
+            site(Tutorial.damageDie ~ " plays one real Damage Phase step by step: the HE dice landing, what each face is worth, then each target's Defense Dice, saves and damage. Tap the dice in the info box beside the map, in any game, for the last roll's breakdown."),
         )),
         ("Supply: buying".txt, $(
             p("At the end of the round, Infantry on neutral Control Points capture them, and you collect your " ~ "income".hl ~ ": 1 " ~ mp ~ " Manpower, 1 " ~ mu ~ " Munitions and 1 " ~ fu ~ " Fuel, plus what your Control Points give, and their " ~ vp ~ " VP."),
