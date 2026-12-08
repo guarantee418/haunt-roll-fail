@@ -60,10 +60,11 @@ object Online {
 // a leader (base game) or a Fate (campaign), so the ping calls them by it, as Root's and Northgard's name the faction or clan (2026-12-08,
 // asked for); before that, the color alone
 object TurnReasons {
+    // (spaces as '_', as a turn report's reasons are space-separated; TurnPings.reasonOf puts them back)
     // the player's current Fate, else their last one (between acts), else their leader
     def nameOf(f : Faction)(implicit game : Game) : |[String] = f.fates.lastOption./(_.name).orElse(f.past.lastOption./(_.name)).orElse(f.leader./(_.name))
 
-    def side(f : Faction)(implicit game : Game) : String = f.short + nameOf(f)./(n => ":" + n.replace('/', ' ').replace(':', ' ').replace('\t', ' ').trim).%(_ != ":").|("")
+    def side(f : Faction)(implicit game : Game) : String = f.short + nameOf(f)./(n => ":" + n.replace('/', ' ').replace(':', ' ').replace('\t', ' ').trim.split(' ').%(_.nonEmpty).mkString("_")).%(_ != ":").|("")
 
     def of(game : Game, f : Faction, actions : $[Any]) : String = {
         implicit val g = game
