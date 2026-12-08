@@ -155,9 +155,76 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                     }
                 }
 
+                // the Doctrine card and the Lost Vaults artifacts still to unearth, past the court cards, seen by scrolling sideways,
+                // each group after a labeled divider, like Northgard's group titles
+                var x = width + d
+                extraGroups.foreach { case (label, l) =>
+                    cards.add(Sprite($(ImageRect(new CanvasImage(divider(label).canvas), Rectangle(0, 0, gap, card.height), 1.0)), $))(x, 0)
+                    x += gap + d
+
+                    l.foreach { c =>
+                        val id = c match { case c : CourtCard => c.id ; case s : String => s }
+                        // the base Doctrine card prints Zeal at the top: turned over for Wisdom, as on the table
+                        val image = (id == "doctrine" && game.doctrine.has(Wisdom)).?(new RawImageTurned(img(id), 2)).|(new RawImage(img(id)))
+                        cards.add(Sprite($(ImageRect(image, Rectangle(0, 0, card.width, card.height), 1.0)), $(Rectangle(0, 0, card.width, card.height)), c.is[CourtCard].$(c)))(x, 0)
+                        x += card.width + d
+                    }
+                }
+
                 |(new Scene($(cards), width, height, margins))
             }
         }
+
+        def doctrineCard : |[String] = game.doctrine./(s => campaign.?("f08-22" + (s == Zeal).?("a").|("b")).|("doctrine"))
+
+        val gap = card.width / 3
+
+        def extraGroups : $[(String, $[Any])] =
+            doctrineCard./(c => ("Doctrine · " + game.doctrine.get.name, $(c))).$ ++
+            (game.vaults && ArtifactRow.$.any).$(("Vault Artifacts · " + ArtifactRow.$.num, ArtifactRow.$))
+
+        def extraWidth = extraGroups.any.??(extraGroups./{ case (_, l) => l.num }.sum * (card.width + d) + extraGroups.num * (gap + d))
+
+        // a divider: a gold line down the middle, broken by its label, written bottom to top
+        var dividers = Map[String, Bitmap]()
+
+        def divider(label : String) = dividers.getOrElse(label, {
+            val b = new Bitmap(gap, card.height)
+            val g = b.context
+            val text = label.toUpperCase
+            g.font = "72px FMBolyarPro-900"
+            val tw = g.measureText(text).width
+            g.strokeStyle = "#b08d57"
+            g.lineWidth = 6
+            g.beginPath()
+            g.moveTo(gap / 2, 24)
+            g.lineTo(gap / 2, card.height / 2 - tw / 2 - 30)
+            g.moveTo(gap / 2, card.height / 2 + tw / 2 + 30)
+            g.lineTo(gap / 2, card.height - 24)
+            g.stroke()
+            g.translate(gap / 2, card.height / 2)
+            g.rotate(-math.Pi / 2)
+            g.fillStyle = "#e6d3a8"
+            g.textAlign = "center"
+            g.textBaseline = "middle"
+            g.fillText(text, 0, 0)
+            // the font loads only when first used: until it has, the label is drawn in a fallback face and not kept,
+            // and the row is drawn again once it has loaded
+            if (fontLoaded)
+                dividers += label -> b
+            else if (fontAsked.not) {
+                fontAsked = true
+                scalajs.js.Dynamic.global.document.fonts.applyDynamic("load")("72px FMBolyarPro-900").`then`({ (_ : Any) =>
+                    fontLoaded = true
+                    dividers = Map()
+                    draw()
+                } : scalajs.js.Function1[Any, Unit])
+            }
+            b
+        })
+
+        var fontAsked = false
+        var fontLoaded = false
 
         def processHighlight(target : $[Any], xy : XY) {
         }
@@ -174,15 +241,19 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                 return
             }
 
-            dY -= zoomBase * 2.5
+            val maxY = campaign.??((card.height + d) * game.market./(_.num - 1).max)
+
+            // the wheel scrolls up and down through a campaign's stacked court cards, else sideways to the Doctrine card and artifacts
+            if (maxY > 0)
+                dY -= zoomBase * 2.5
+            else
+                dX -= zoomBase * 2.5
 
             zoomBase = 0
 
-            val maxY = campaign.??((card.height + d) * game.market./(_.num - 1).max)
-
             dY = dY.clamp(0, maxY)
 
-            dX = 0
+            dX = dX.clamp(-extraWidth, 0)
         }
 
         dY = card.height / 2 * 0
@@ -1161,6 +1232,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
             case _ => None
         }) ~ Spymasters.on(c)./(u => Image(u.faction.short + "-agent", styles.tokenTop)).merge).pointer.onClick.param(c)).merge
 
+        // artifacts held (Lost Vaults heirlooms and unearthed ones, the Lightbringer's Last Testament), tapped to open
+        val artifacts = f.loyal.$.of[ArtifactCard]./(c => ((c.elem ~ (Image("keys-" + c.keys, styles.tokenTop))).div(xstyles.smaller75)(styles.hand)).pointer.onClick.param(c)).merge
+
         // a card played as another suit can have more pips than that suit's plaques show (Aggression has none for 4)
         def pipsPlaque(suit : Suit, n : Int) = suit.name + "-pips-" + n.clamp(1, (suit == Aggression).?(3).|(4))
 
@@ -1194,7 +1268,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
 
         val seized = game.seized.%(_ == f)./(_ => "Seized Initative".hl.div(styles.title)(xstyles.smaller50)).||((game.factions(0) == f && game.seized.none).?("Initative".hl.div(styles.title)(xstyles.smaller50))).|(Empty)
 
-        val content = ((title ~ powerHand ~ leader ~ fate ~ failed ~ favors ~ abilities ~ lores ~ subtitles ~ outrage ~ keys ~ res ~ flagship ~ loyal ~ trophies ~ captives).div ~ "~".txt.div(xstyles.hidden) ~ play).div(styles.statusUpper)(xlo.flexVX)(ExternalStyle("hide-scrollbar")).pointer.onClick.param(f) ~
+        val content = ((title ~ powerHand ~ leader ~ fate ~ failed ~ favors ~ abilities ~ lores ~ subtitles ~ outrage ~ keys ~ res ~ flagship ~ loyal ~ artifacts ~ trophies ~ captives).div ~ "~".txt.div(xstyles.hidden) ~ play).div(styles.statusUpper)(xlo.flexVX)(ExternalStyle("hide-scrollbar")).pointer.onClick.param(f) ~
             play.div(styles.play)
 
         container.replaceCached(content.toString, fixActionElem(content), resources, {
