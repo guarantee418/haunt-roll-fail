@@ -2004,6 +2004,8 @@ trait CommonMeta extends MetaGame {
         ImageAsset("p-starport-alt-damaged") ::
         ImageAsset("free-city") ::
         ImageAsset("free-city-damaged") ::
+        ImageAsset("vault-city") ::
+        ImageAsset("vault-city-damaged") ::
         ImageAsset("free-starport") ::
         ImageAsset("free-starport-damaged") ::
         ImageAsset("free-starport-alt") ::

@@ -826,6 +826,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
 
                     val a = p.piece match {
                         case Slot => $(ImageRect(img("city-empty"), 61, 61, 1.0 + 0.4 * selected.??(1)).copy(alpha = 0.4))
+                        // with Lost Vaults every Free city is a Vault, drawn as one (no Free city beside a Vault token)
+                        case City if p.faction == Free && game.vaults => $(ImageRect(img("vault-city" + status), 61, 61, 1.0 + 0.4 * selected.??(1)))
                         case City => $(ImageRect(img(prefix + "city" + game.seats.values.$.has(p).??("-seat") + status), 61, 61, 1.0 + 0.4 * selected.??(1)))
                         case Starport => $(ImageRect(img(prefix + starport + status), 61, 61, 1.0 + 0.4 * selected.??(1)))
                         case Ship => $(ImageRect(img(prefix + "ship" + status), 97, 71, shipScale + 0.4 * selected.??(1))) ++
@@ -929,8 +931,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
 
             game.voided.foreach(s => reachToken("token-void", s, 0, 0))
 
-            if (game.vaults)
-                systems.%(s => Free.at(s).cities.any).foreach(s => reachToken("token-vault", s, 70, -70))
+            // the Lost Vaults: each Vault is drawn as its own figure, in place of the Free city it is (pieces above)
 
             game.currentFlow.foreach { cw =>
                 ambTokens.add(Sprite($(ImageRect(new RawImage(img("token-current")), Rectangle(-60, -60, 120, 120), 1.0)), $), 1.0, 9)(width / 2, 560)

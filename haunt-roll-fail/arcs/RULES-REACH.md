@@ -109,7 +109,7 @@ These are the cases where the cards leave room for interpretation.
 
 ### Art
 
-- The map shows the Psionic Storm, The Void's covered systems, a marker on each Lost Vault and The Current.
+- The map shows the Psionic Storm, The Void's covered systems and The Current. A Lost Vault is drawn as its own figure (`vault-city`, a darker one once unearthed) in place of the Free city it is, as it showed a Free city with a Vault token beside it until 2026-12-08 (`arcs/tools/vault-figure.py`).
 
 - Lightbringer's Faithful cards use the kit's FL1 to FL6 art.
 - The campaign keeps its own Faithful cards.
