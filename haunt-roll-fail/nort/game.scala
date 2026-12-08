@@ -539,6 +539,8 @@ case class PCHallSafeAction(then : ForcedAction) extends ForcedAction with SkipV
 case class PCMinePerMineAction(then : ForcedAction) extends ForcedAction with SkipValidate
 // Switches a running game to GloryCollectFirst (an hrf-games fix)
 case class GloryCollectFirstAction(then : ForcedAction) extends ForcedAction with SkipValidate
+// Switches a running game to HiddenWaysCreatures (an hrf-games fix)
+case class HiddenWaysCreaturesAction(then : ForcedAction) extends ForcedAction with SkipValidate
 // Switches a running game to BuildOrUpgrade (an hrf-games fix)
 case class BuildOrUpgradeAction(then : ForcedAction) extends ForcedAction with SkipValidate
 // Switches a running game to PCOneUpgrade (an hrf-games fix)
@@ -2633,6 +2635,12 @@ object CommonExpansion extends Expansion {
         case GloryCollectFirstAction(then) =>
             if (game.options.has(GloryCollectFirst).not)
                 game.addOption(GloryCollectFirst)
+
+            Then(then)
+
+        case HiddenWaysCreaturesAction(then) =>
+            if (game.options.has(HiddenWaysCreatures).not)
+                game.addOption(HiddenWaysCreatures)
 
             Then(then)
 
