@@ -148,6 +148,7 @@ case class WarPropagandaDeckAction(self : Faction, c : GuildCard, then : ForcedA
 case class ReachVoxDoneAction(self : Faction, v : VoxCard, then : ForcedAction) extends ForcedAction
 case class TaxAllAction(self : Faction, l : $[Figure], then : ForcedAction) extends ForcedAction
 case class BuildEachStarportAction(self : Faction, then : ForcedAction) extends ForcedAction
+case class SetupAfterVoxRevealAction(then : ForcedAction) extends ForcedAction with SkipValidate
 case class RevealVoxAction(l : $[VoxCard], then : ForcedAction) extends ForcedAction
 
 
@@ -847,7 +848,24 @@ object ReachCourtExpansion extends Expansion {
                 }
             }
 
-            AdjustResourcesAction(then)
+            // before the players are set up there is nothing to adjust, and the adjustment would mark them as set up
+            if (game.setupAfterVox && game.chapter == 0 && factions.exists(f => f.adjust && systems.forall(f.at(_).none)))
+                then
+            else
+                AdjustResourcesAction(then)
+
+        // a running game whose opening Vox skipped the players' setup: puts back the setup of each player with no pieces on the map
+        case SetupAfterVoxRevealAction(then) =>
+            game.voxSetupFixed = true
+
+            if (game.chapter == 0)
+                factions.%(f => systems.forall(f.at(_).none)).foreach { f =>
+                    f.adjust = true
+
+                    f.log("had not set up yet")
+                }
+
+            then
 
         // VOX SECURED
         case GainCourtCardAction(f, v @ VoxCard(_, WarPropaganda), lane, main, then) =>
