@@ -59,7 +59,7 @@ import scala.concurrent.duration.Duration
 // "cyclades-turns <url>", or make-webhook ... | for cyclades-turns), threads in threads-cyclades.tsv, its pings led by a temple.
 // ARCS (2026-12-05): the same in #arcs-games, base game and campaign, through HRF_DISCORD_ARCS_TURNS_WEBHOOK or discord-arcs-turns-webhook
 // (the change "arcs-turns <url>", or make-webhook ... | for arcs-turns; the Quartermaster), threads in threads-arcs.tsv, its pings led
-// by a rocket and the player's color, with reasons from arcs/online.scala.
+// by a rocket and the player's color, then their leader or Fate once they have one (2026-12-08), with reasons from arcs/online.scala.
 object TurnPings {
     import GoodGame._
     import Backup.{rows, row}
@@ -573,9 +573,13 @@ object TurnPings {
         } }
         // PINCER AND COMPANY OF HEROES (2026-11-27, asked for): the game's icon, then the seat's color or faction emoji, and why
         if (sideReasons.contains(lobby.meta)) {
-            def side(f : String) = Lfg.sideOf(lobby.meta, f)
-            val mine = faction.orElse(seat).flatMap(side).map(_.emoji).filter(_.nonEmpty).map(_ + " ").getOrElse("")
-            val vs = other.map(o => side(o).map(x => (if (x.emoji.nonEmpty) x.emoji + " " else "") + "**" + x.label + "**").getOrElse("**" + o + "**"))
+            // (an Arcs side comes as "<color>:<leader or Fate>" once the player has one, arcs/online.scala; 2026-12-08, asked for: the ping
+            // calls them by it, as Root's and Northgard's name the faction, the color's emoji before it; before, the color alone)
+            def split(f : String) = f.split(":", 2).toList match { case c :: n :: _ if n.trim.nonEmpty => (c, Some(n.trim)) ; case c :: _ => (c, None) ; case _ => (f, None) }
+            def side(f : String) = Lfg.sideOf(lobby.meta, split(f)._1)
+            def named(f : String) = split(f)._2.map("**" + _ + "** ").getOrElse("")
+            val mine = faction.orElse(seat).flatMap(side).map(_.emoji).filter(_.nonEmpty).map(_ + " ").getOrElse("") + faction.map(named).getOrElse("")
+            val vs = other.map(o => side(o).map(x => (if (x.emoji.nonEmpty) x.emoji + " " else "") + "**" + split(o)._2.getOrElse(x.label) + "**").getOrElse("**" + split(o)._2.getOrElse(split(o)._1) + "**"))
             def by(word : String) = vs.map(" " + word + " " + _).getOrElse("")
             val words = (lobby.meta, tag) match {
                 case ("pincer", "setup") => "place your first colony"
