@@ -1062,9 +1062,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 Div(Image("token:" + row, styles.planeToken)) ~ Div(("Plane (3rd printing): unlocked once a game for 2 XP in the purchases, spawned for 2 Fuel").spn(styles.small))
             else if (Meta.boardRows.has(row))
                 Div(Image("row:" + row, styles.unitRow)) ~ Div(("Building Board: Tier " + t.tier + ", " + Tiers.name(f, t.tier)).spn(styles.small))
-            else if (t.commander && game.commanderOf.contains(f))
+            else if (t.commander && game.commanderOf.contains(f) && game.brigadeBrings(f, t).not)
                 Div(Image(game.commanderOf(f).image, styles.unitCard)) ~ Div(("From the Commander " + game.commanderOf(f).name).spn(styles.small))
-            else game.brigadeOf.get(f).%(_.unit.has(t))./(b => Div(Image(b.image, styles.unitCard)) ~ Div(("From the Lost Brigade " + b.name).spn(styles.small))).|(
+            else game.brigadeOf.get(f).%(b => game.brigadeBrings(f, t))./(b => Div(Image(b.image, styles.unitCard)) ~ Div(("From the Lost Brigade " + b.name).spn(styles.small))).|(
                 Div(Image("board:" + Tiers.board(f, max(1, t.tier)), styles.unitCard)) ~ Div(("Building Board: Tier " + max(1, t.tier) + ", " + Tiers.name(f, max(1, t.tier))).spn(styles.small)))
 
         val where : Elem = h./{ x =>
