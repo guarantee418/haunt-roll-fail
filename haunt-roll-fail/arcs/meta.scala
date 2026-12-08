@@ -1622,6 +1622,11 @@ trait CommonMeta extends MetaGame {
         ImageAsset("token-vault", "vault") ::
         ImageAsset("token-void", "void") ::
     $) ::
+    // the Doctrine markers on the ambitions: Lost Vaults, and the Believer's Ideals in the campaign (`doctrine-markers.py`)
+    ConditionalAssetsList((factions : $[F], options : $[O]) => true, "token")(
+        ImageAsset("doctrine-zeal") ::
+        ImageAsset("doctrine-wisdom") ::
+    $) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "f09")(
         ImageAsset("f09-01a") ::
         ImageAsset("f09-01b") ::
