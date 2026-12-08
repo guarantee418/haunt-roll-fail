@@ -3136,9 +3136,8 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             def chip(key : String, icon : String, label : String, n : Int, turns : Int, on : Boolean) : Elem =
                 Parameter(key, OnClick(Div(
                     icon.any.?(Image(icon, $(ExternalStyle("hrf-filter-emblem")), |("")) : Elem).|(Empty) ~
-                    Span(Text(label), $(ExternalStyle("hrf-filter-label"))) ~
-                    Span(Text(" " + n), $(ExternalStyle("hrf-filter-n"))) ~
-                    (turns > 0).?(Span(Text(" · Your turn" + (turns > 1).??(" (" + turns + ")")), $(ExternalStyle("hrf-my-turn-tag"), ExternalStyle("hrf-filter-turn"))) : Elem).|(Empty),
+                    icon.isEmpty.?(Span(Text(label), $(ExternalStyle("hrf-filter-label"))) : Elem).|(Empty) ~
+                    Span(Text(" " + n), $(ExternalStyle("hrf-filter-n"))),
                     $(ExternalStyle("hrf-filter")) ++ on.$(ExternalStyle("hrf-filter-on")) ++ (turns > 0).$(ExternalStyle("hrf-my-turn")) ++ $(xlo.pointer))))
             val chips = chip("", "", "All", going.num, 0, filter.none) +: goingTitles./{ t =>
                 val g = going.%(r => gameTitleOf(r(0)) == t)

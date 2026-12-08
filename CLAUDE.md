@@ -496,7 +496,7 @@ cd haunt-roll-fail && sbt fullOptJS
   the tenth field. A game nobody has opened since that was deployed stays under Your Active Games until a player opens it.
   Since 2026-12-08 (asked for) the games still going, ranked and unranked, are one list, "Your Active Games", with a 🏆 before a
   ranked game's name (the Unranked Games and Active folders are gone), and above it, when the player has games going in two titles or
-  more, a button for each title (its home page emblem, name and count, after an "All"), highlighted gold with "Your turn" like a game row
+  more, a boxy row of cells, one for each title (its home page emblem and count, no name, after an "All"), a cell highlighted gold like a game row
   when one of its games waits on the player; picking one shows only that title's games, Completed Games and Start a New Online Game
   (`onlineFilter`, `gameTitles`, `gameTitleOf` in `hrf.scala`; each title's modes together; My Online Games remembers the pick as
   `hrf.online-filter`, a game's own Play Online starts on that game). "Start a New Online Game (n)" stays a folder, folded until opened
