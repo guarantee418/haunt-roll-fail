@@ -137,6 +137,8 @@ trait MetaBase {
     def botOptions(seating : $[F], bots : Map[F, String]) : $[O] = $
     // The setup screen's options as the new game gets them: random choices (Root's Random map) are drawn here, once, before the game is created
     def startOptions(options : $[O]) : $[O] = options
+    // the same, knowing the number of players (Arcs' Random setup card is drawn among those for the players; 2026-12-08)
+    def startOptions(options : $[O], players : Int) : $[O] = startOptions(options)
     // Whether an option is listed on the setup screen with the current choices; used to show options only when they apply
     def optionShown(o : O, selected : $[O]) : Boolean = true
     // Whether a foldable section (BaseOption.fold) is shown open even when folded, e.g. while it holds a mistake to fix
@@ -486,7 +488,7 @@ trait MetaBots extends MetaBase {
                 case _ =>
                     val d = l.but(f)./(e => e -> defaultBot(e)).toMap
                     // as New Local Game starts (without startOptions a random map stayed unpicked, and the game failed to start)
-                    return (f, l, d, startOptions(state.actual))
+                    return (f, l, d, startOptions(state.actual, l.num))
             }
         }
 

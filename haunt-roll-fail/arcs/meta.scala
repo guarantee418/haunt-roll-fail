@@ -54,6 +54,14 @@ trait SetupCardOption extends GameOption with OneOfGroup {
     val count = $(2, 3, 4, 5)
 }
 
+// Random (2026-12-08, the owner's ask): offered for every player count, and replaced when the game is created by a card drawn among
+// those for its players (Meta.startOptions; the Discord LFG server draws it the same way, good-game/Lfg.scala), so a game only ever
+// has the drawn card, and an LFG post can change its player count without changing the card
+case object RandomSetupCard extends SetupCardOption {
+    val valueOn = "Random".hh
+    override val explain = $[Elem]("A setup card for the number of players is drawn at random when the game starts.".txt)
+}
+
 // the two-player setup cards (2026-12-06): Homelands and Mix Up 2 as hrf.im names them, Frontiers and Mix Up 1 read off the cards
 // (Board2Frontiers ... in game-base.scala)
 case object Setup2PFrontiers extends SetupCardOption {
@@ -201,6 +209,7 @@ trait ReachOption extends GameOption with ToggleOption with ImportantOption {
 
 case object ReachCourtDeck extends ReachOption {
     val valueOn = "Second Court Deck".hh
+    override val explain = $[Elem]("The Court is Beyond the Reach's deck in place of the base game's. A Reach Politics card shuffles in a set from the other deck: from the base game's with this on, from this one with it off.".txt)
 }
 
 case object ReachLeaders extends ReachOption {
@@ -213,19 +222,27 @@ case object LostVaultsSetup extends ReachOption {
     override def blocked(all : $[BaseOption]) = super.blocked(all) ++ $($(LeadersAndLore))
 }
 
+// Each Politics card scraps cards from the Court deck played and shuffles in a set from "the other Court deck" (the printed cards), so
+// it goes with either deck: the second deck's set with the base Court, the base game's with Second Court Deck (Politics.otherDeck).
+// The setup says so (explain, groupInfo), and so does an LFG post (LfgSetup.arcsCourtLine); 2026-12-08, Garrett asked whether the two
+// choices clash
 trait ReachPoliticsOption extends GameOption with OneOfGroup with ImportantOption with Effect {
     val group = "Reach Politics".hh
     override def blocked(all : $[BaseOption]) : $[$[BaseOption]] = all.of[CampaignOption]./($(_))
+    // the set it brings in from the other Court deck, and how many Court cards it scraps first
+    def brings : String = ""
+    def scraps : Int = 5
+    override val explain : $[Elem] = (brings != "").$("Scraps " ~ scraps.hlb ~ " random Court cards, then shuffles in the " ~ brings.hh ~ " cards of the other Court deck: the second deck's, or the base game's with " ~ "Second Court Deck".hh ~ ".")
 }
 
 case object NoReachPolitics extends ReachPoliticsOption { val valueOn = "None".hh }
 case object RandomReachPolitics extends ReachPoliticsOption { val valueOn = "Random".hh }
-case object ChaoticPolitics extends ReachPoliticsOption { val valueOn = "Chaotic".hh }
-case object CorruptPolitics extends ReachPoliticsOption { val valueOn = "Corrupt".hh }
-case object CordialPolitics extends ReachPoliticsOption { val valueOn = "Cordial".hh }
-case object BloodyPolitics extends ReachPoliticsOption { val valueOn = "Bloody".hh }
-case object PragmaticPolitics extends ReachPoliticsOption { val valueOn = "Pragmatic".hh }
-case object ConnivingPolitics extends ReachPoliticsOption { val valueOn = "Conniving".hh }
+case object ChaoticPolitics extends ReachPoliticsOption { val valueOn = "Chaotic".hh ; override def brings = "6 Vox" ; override def scraps = 6 }
+case object CorruptPolitics extends ReachPoliticsOption { val valueOn = "Corrupt".hh ; override def brings = "5 Relic" }
+case object CordialPolitics extends ReachPoliticsOption { val valueOn = "Cordial".hh ; override def brings = "5 Psionic" }
+case object BloodyPolitics extends ReachPoliticsOption { val valueOn = "Bloody".hh ; override def brings = "5 Weapon" }
+case object PragmaticPolitics extends ReachPoliticsOption { val valueOn = "Pragmatic".hh ; override def brings = "5 Material" }
+case object ConnivingPolitics extends ReachPoliticsOption { val valueOn = "Conniving".hh ; override def brings = "5 Fuel" }
 
 trait ReachFeatureOption extends GameOption with OneOfGroup with ImportantOption with Effect {
     val group = "Reach Feature".hh
@@ -475,6 +492,7 @@ object Meta extends CommonMeta {
         $(ReachCourtDeck, ReachLeaders, LostVaultsSetup) ++
         $(NoReachPolitics, RandomReachPolitics, ChaoticPolitics, CorruptPolitics, CordialPolitics, BloodyPolitics, PragmaticPolitics, ConnivingPolitics) ++
         $(NoReachFeature, RandomReachFeature, TheCurrent, LostVaultsFeature, PsionicStorm, TheVoid) ++
+        $(RandomSetupCard) ++
         $(Setup2PHomelands, Setup2PMixUp1, Setup2PMixUp2, Setup2PFrontiers) ++
         $(Setup3PMixUp, Setup3PFrontiers, Setup3PHomelands, Setup3PCoreConflict) ++
         $(Setup4PMixUp1, Setup4PMixUp2, Setup4PMixUp3, Setup4PFrontiers) ++
@@ -483,21 +501,30 @@ object Meta extends CommonMeta {
         RankingOption.all ++
         hiddenOptions
 
-    // a setup card for the player count and a random player order, and ranked (offered only online, online.scala); the Discord LFG
-    // games (good-game/Lfg.scala, /arcs; 2026-12-05) start from these
-    override def defaultsFor(n : Int, l : $[F]) : $[O] = {
-        val card : $[O] = n match {
-            case 2 => $(Setup2PHomelands)
-            case 3 => $(Setup3PMixUp)
-            case 4 => $(Setup4PMixUp1)
-            case 5 => $(Setup5PMixUp1)
-            case _ => $
-        }
-        card ++ $(RandomPlayerOrder, RankedGame)
-    }
+    // a random setup card (a Mix Up card for the player count until 2026-12-08) and a random player order, and ranked (offered only
+    // online, online.scala); the Discord LFG games (good-game/Lfg.scala, /arcs; 2026-12-05) start from these
+    override def defaultsFor(n : Int, l : $[F]) : $[O] = $(RandomSetupCard, RandomPlayerOrder, RankedGame)
+
+    // the cards Random draws from, those printed for the player count
+    def setupCards(n : Int) : $[SetupCardOption] = options.of[SetupCardOption].but(RandomSetupCard).%(_.count.has(n))
+
+    override def startOptions(options : $[O], players : Int) : $[O] =
+        options.has(RandomSetupCard).?(options./{
+            case RandomSetupCard => setupCards(players).shuffle.head
+            case o => o
+        }).|(options)
 
     override def lfgPlayers = $(2, 3, 4, 5)
     override def lfgOptions : $[O] = $(RandomPlayerOrder, RankedGame)
+
+    // the Reach Politics heading's ?: the cards go with either Court deck
+    override def groupInfo(o : O) = o match {
+        case _ : ReachPoliticsOption => $[Elem](
+            "Each Reach Politics card scraps random cards from the Court deck played and shuffles in a set of cards from the other Court deck.".txt,
+            "With the base game's Court, the set comes from Beyond the Reach's second deck; with ".txt ~ "Second Court Deck".hh ~ " on, from the base game's.".txt,
+            "So every Politics card goes with either deck, as printed.".txt)
+        case _ => $
+    }
 
     override def validateFactionSeatingOptions(factions : $[Faction], options : $[O]) = None ||
         (options.of[SetupCardOption].none).?(ErrorResult("Select a Setup Card")) |

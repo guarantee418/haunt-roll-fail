@@ -1451,7 +1451,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
 
             val journal = new MemoryJournal[meta.gaming.ExternalAction](meta)
 
-            startGame(factions, difficulties, meta.startOptions(options.actual), $, journal, meta.randomGameName(), () => Map(), NoSwitches)
+            startGame(factions, difficulties, meta.startOptions(options.actual, factions.num), $, journal, meta.randomGameName(), () => Map(), NoSwitches)
         }
         else
             if (hrf.HRF.flag("fastsetup"))
@@ -2660,7 +2660,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
 
                         val journal = new MemoryJournal[meta.gaming.ExternalAction](meta)
 
-                        startGame(seating, difficulties, options, $, journal, meta.randomGameName(), () => Map(), NoSwitches)
+                        startGame(seating, difficulties, meta.startOptions(options, seating.num), $, journal, meta.randomGameName(), () => Map(), NoSwitches)
                     })).? ++
                     ff.diff(factions)./(f => ZOption(Div(meta.factionGroup(f).|("Factions".txt)), OnClick(Div(Text(meta.factionName(f)), ZBasic.infoch)), _ => {
                         factions :+= f
@@ -3714,7 +3714,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             def goStart() {
                 history.destroy(pages.length - 1 + picked.??(1))
 
-                val started = meta.startOptions(botsUnranked(options.actual))
+                val started = meta.startOptions(botsUnranked(options.actual), seating.num)
 
                 if (online)
                     arrangeOnlineGame(seating, difficulties, started, Map(), notes, false, meta.randomGameName(), HRF.now(), $(meta.start), None, g => {})

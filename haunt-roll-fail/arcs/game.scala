@@ -1634,6 +1634,11 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         case 5 if options.has(Setup5PFrontiers) => Board5Frontiers
         case 5 if options.has(Setup5PExtension) => Board5Extension
         case 5 if options.has(Setup5PEmpires) => Board5Empires
+        // (Random is drawn when the game is created, Meta.startOptions; a game started some other way gets the first card for its count)
+        case 2 => Board2Homelands
+        case 3 => Board3MixUp
+        case 4 => Board4MixUp1
+        case 5 => Board5MixUp1
     }
 
     var systems = board.systems

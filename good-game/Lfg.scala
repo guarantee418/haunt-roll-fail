@@ -414,6 +414,20 @@ object Lfg {
             (if (map != "AutumnMap" && o.contains("DefaultClearings")) o.filter(x => x != "DefaultClearings" && x != "NoClustersClearings") :+ "NoClustersClearings" else o).distinct
         }
 
+    // Arcs' Random setup card, drawn among the cards for the players as the client's startOptions (arcs/meta.scala) draws it (2026-12-08)
+    val arcsSetupCards = Map(
+        2 -> List("Setup2PFrontiers", "Setup2PMixUp1", "Setup2PHomelands", "Setup2PMixUp2"),
+        3 -> List("Setup3PMixUp", "Setup3PFrontiers", "Setup3PCoreConflict", "Setup3PHomelands"),
+        4 -> List("Setup4PMixUp1", "Setup4PMixUp2", "Setup4PMixUp3", "Setup4PFrontiers"),
+        5 -> List("Setup5PMixUp1", "Setup5PMixUp2", "Setup5PFrontiers", "Setup5PExtension", "Setup5PEmpires"))
+
+    def arcsStartOptions(options : List[String], players : Int) : List[String] =
+        if (!options.contains("RandomSetupCard")) options
+        else {
+            val card = scala.util.Random.shuffle(arcsSetupCards.getOrElse(players, Nil)).headOption
+            options.flatMap(x => if (x == "RandomSetupCard") card.toList else List(x))
+        }
+
     // (Pincer's and Company of Heroes' as their clients' randomGameName)
     def randomTitle(k : Kind) = if (k.game == "Pincer") {
         val n = scala.util.Random.shuffle(List("Empire", "Colonies", "Muskets", "Frigates", "Forts", "Trade", "Crowns", "Seals", "Honour", "Powder"))
@@ -524,7 +538,7 @@ object Lfg {
             seats.zip(p.players).zip(ranked).collect { case (((u, _), (_, name)), None) => "prename " + u.id + " " + clean(name) }.filter(_.split(' ').length > 2) ++
             List(
                 "seating " + order.mkString(" "),
-                "options " + (if (meta == root.meta) startOptions(gameOptions) else gameOptions).distinct.mkString(" "),
+                "options " + (if (meta == root.meta) startOptions(gameOptions) else if (meta == arcs.meta) arcsStartOptions(gameOptions, seats.size) else gameOptions).distinct.mkString(" "),
                 "server " + game
             )
 
@@ -621,7 +635,7 @@ object Lfg {
     def message(p : Post) : String = {
         val label = p.kind.label
         // the options its host chose
-        val picks = if (p.done || p.cancelled) "" else if (p.gather) p.start.map(StartTime.line).getOrElse("") + gatherLine(p) else LfgSetup.catalog(p.meta).map(c => LfgSetup.rankingLine(c, p.options) + LfgSetup.paceLine(c, p.options) + p.start.map(StartTime.line).getOrElse("") + LfgSetup.summary(c, p.chosen, p.options)).getOrElse("")
+        val picks = if (p.done || p.cancelled) "" else if (p.gather) p.start.map(StartTime.line).getOrElse("") + gatherLine(p) else LfgSetup.catalog(p.meta).map(c => LfgSetup.rankingLine(c, p.options) + LfgSetup.paceLine(c, p.options) + p.start.map(StartTime.line).getOrElse("") + LfgSetup.summary(c, p.chosen, p.options) + LfgSetup.arcsCourtLine(p.meta, p.options)).getOrElse("")
         val head = LfgSetup.emojiText(p.kind.emoji)
         val (text, bb) = p.game match {
             case Some(s) =>
