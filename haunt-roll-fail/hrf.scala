@@ -825,6 +825,51 @@ class HRFUI(implicit resources : Resources) {
             ZBasic(" ", "Back", () => topMenu())))
     }
 
+    // /play/new-game, opened by My Online Games' "Start a New Online Game" (2026-12-08, asked for: a page like the home page):
+    // each game a card like the home page's, opening its own new online game; Cyclades and Arcs a choice of edition first, and
+    // Root its Advanced Setup, as players start (owner, 2026-11-23)
+    def newGameMenu(pick : |[String] = None) {
+        val title = "Start a New Online Game".hh(xstyles.larger110)(ExternalStyle("consolas"))
+        def emblems(l : $[String]) : Elem = Div(l./(i => Image(i, $(ExternalStyle("home-emblem")), |("")) : Elem).merge, ExternalStyle("home-emblems"))
+        def go(m : MetaGame) = () => dom.document.location.assign("/play/" + m.name + "/online/new")
+        def card(name : Elem, l : $[String], about : String, onClick : () => Unit) =
+            ZBasic(title, Div(emblems(l) ~ Div(name, ExternalStyle("home-name")) ~ Div(about, ExternalStyle("home-about")), ExternalStyle("home-in")), onClick, ZBasic.choice.but(xstyles.thumargin) :+ ExternalStyle("home-card"))
+        def named(m : MetaGame, name : String) : Elem = name.spn(xstyles.larger110)(ExternalStyle(m.titleFont.|("")))
+        val back = ZBasic(" ", "Back", () => if (pick.any) newGameMenu() else dom.document.location.assign("/play/my-games"))
+
+        pick match {
+            case Some("cyclades") =>
+                action.asker.zask($(
+                    card(named(cyclades.Meta, "Cyclades: Standard"), $("home-poseidon", "home-ares", "home-zeus", "home-athena"), "The original game: bid for the gods' favor, first to two Metropolises", go(cyclades.Meta)),
+                    card(named(cycladesle.Meta, "Cyclades: Legendary Edition"), $("home-le-zeus", "home-le-hera", "home-le-poseidon", "home-le-ares"), "Heroes, Hera and Creatures, first to three Metropolises; teams and 2 players", go(cycladesle.Meta)),
+                    back))
+            case Some("arcs") =>
+                action.asker.zask($(
+                    card(named(arcs.Meta, "Arcs: Base Game"), $("home-arcs-anarchist", "home-arcs-warrior", "home-arcs-agitator", "home-arcs-noble"), "A single game of the Reach: leaders, the Court, ambitions and war", go(arcs.Meta)),
+                    card(named(arcs.MetaBR, "Arcs: Campaign"), $("home-arcs-steward", "home-arcs-admiral", "home-arcs-believer", "home-arcs-partisan"), "The Blighted Reach: each player follows a Fate through the Empire's fall", go(arcs.MetaBR)),
+                    back))
+            case _ =>
+                action.asker.zask(
+                    $(ZOption(title, Div("Pick a game to set up a new online game and invite players.", ExternalStyle("home-lead")))) ++
+                    HRF.menuMetas.%(_ != cycladesle.Meta).sortBy(_.label.toLowerCase)./(m =>
+                        if (m == root.Meta)
+                            card(named(m, "Root: Advanced Setup"), $("home-mc", "home-ed", "home-wa", "home-vb"), "Woodland factions fight for the forest", go(root.MetaAdset))
+                        else if (m == pincer.Meta)
+                            card(metaLabel(m), $("home-musketeer", "home-cavalry", "home-cannon", "home-frigate"), "Colonial powers trade, build and wage a gentleman's war", go(m))
+                        else if (m == tactics.Meta)
+                            card(metaLabel(m), $("home-us", "home-wehrmacht", "home-british", "home-soviet"), "Squads and armor fight for ground, munitions and fuel", go(m))
+                        else if (m == cyclades.Meta)
+                            card(metaLabel(m), $("home-poseidon", "home-ares", "home-zeus", "home-athena"), "Greek cities bid for the gods' favor: the original game or the Legendary Edition", () => newGameMenu(|("cyclades")))
+                        else if (m == arcs.Meta)
+                            card(metaLabel(m), $("home-arcs-anarchist", "home-arcs-warrior", "home-arcs-agitator", "home-arcs-noble"), "Leaders vie for power across the Reach: the base game or the campaign", () => newGameMenu(|("arcs")))
+                        else if (m == oath.Meta)
+                            card(metaLabel(m), $("home-arcane", "home-discord", "home-hearth", "home-order"), "Exiles scheme, campaign and rewrite the Oath that rules the land", go(m))
+                        else
+                            card(metaLabel(m), $("home-wolf", "home-stag", "home-bear", "home-raven"), "Viking clans explore, build and conquer", go(m))
+                    ) :+ back)
+        }
+    }
+
     def rootLabel(m : MetaGame) : Elem = (m match {
         case root.MetaAdset => "Advanced Setup"
         case root.MetaMirror => "Mirror"
@@ -846,7 +891,10 @@ class HRFUI(implicit resources : Resources) {
     HRF.param("meta")./~(mn => HRF.metas.%(_.name == mn).single)./{m =>
         new HRFMetaUI(this, m, 800)(resources).withMeta()
     }.|{
-        HRF.param("meta").filter(p => (p == "my-games" || p == "account") && HRF.server.any && HRF.offline.not) match {
+        HRF.param("meta").filter(p => (p == "my-games" || p == "account" || p == "new-game") && HRF.server.any && HRF.offline.not) match {
+            case Some("new-game") =>
+                dom.document.title = "Start a New Online Game"
+                newGameMenu()
             case Some(p) =>
                 val site = new HRFMetaUI(this, root.Meta, 0)(resources)
                 site.siteWide = true
@@ -3135,7 +3183,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         val filterRow : $[ZOption] = (goingTitles.num > 1).??({
             def chip(key : String, icon : String, label : String, n : Int, turns : Int, on : Boolean) : Elem =
                 Parameter(key, OnClick(Div(
-                    icon.any.?(Image(icon, $(ExternalStyle("hrf-filter-emblem")), |("")) : Elem).|(Empty) ~
+                    icon.any.?(Image(icon, $(ExternalStyle("hrf-filter-emblem"), ExternalStyle("hrf-filter-emblem-" + key)), |("")) : Elem).|(Empty) ~
                     icon.isEmpty.?(Span(Text(label), $(ExternalStyle("hrf-filter-label"))) : Elem).|(Empty) ~
                     Span(Text(" " + n), $(ExternalStyle("hrf-filter-n"))),
                     $(ExternalStyle("hrf-filter")) ++ on.$(ExternalStyle("hrf-filter-on")) ++ (turns > 0).$(ExternalStyle("hrf-my-turn")) ++ $(xlo.pointer))))
@@ -3246,16 +3294,11 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         }
 
         // My Online Games: a new game is started on its game's own Play Online; a device holding no name has no games to list
-        // (the games to start one of are in a folder, folded until opened, remembered in the browser; 2026-11-28, asked for)
-        val newKey = "online.new-open"
-        val newOpen = Folds.isOpen(newKey)
-        // (Root's is an Advanced Setup game, as players start (owner, 2026-11-23))
-        val newGames = HRF.menuMetas./(m => (m == root.Meta).?((root.MetaAdset : MetaGame, "Root: Advanced Setup")).|((m, m.label))).%((m, _) => shown(m.name))
         val siteRows : $[ZOption] = siteWide.??(
             (held.exists(_.none) && mine.forall(_.none)).$(ZOption("My Online Games".hl, Div(("This device isn't signed in, so it has no games to list. The name you type when you join an online game is claimed for this device; played on another device? " ~ "Sign in".hl ~ " above.").spn, ZBasic.info))) ++
             (held.exists(_.any) && mine.forall(_.none) && tour.none).$(ZOption("Your Active Games".hl, Div("No online games yet.".txt, ZBasic.info))) ++
-            newGames.any.$(folder(newOpen, "Start a New Online Game (" + newGames.num + ")", 0, () => { Folds.toggle(newKey) ; onlineGame(tour, mine, doneOpen, held, false, unrankedOpen) })) ++
-            newOpen.??(newGames./{ case (m, label) => ZBasic(" ", label.hh, () => dom.document.location.assign("/play/" + m.name + "/online/new")) }))
+            // a button opening its own page of the games, like the home page (/play/new-game, newGameMenu; 2026-12-08, asked for)
+            $(ZBasic(" ", "Start a New Online Game".hh, () => dom.document.location.assign("/play/new-game"))))
 
         ui.action.asker.zask(
             siteWide.not.??(meta.recommendedVersion.but("")./(v => ZBasic("This version is currently under development or testing.".styled(xstyles.error) ~ Break ~ "If you are not feeling adventurous, please use the following version instead:".styled(xstyles.warning), v.styled(xstyles.link).styled(xstyles.larger125), () => {
@@ -3268,13 +3311,15 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             siteWide.not.??(ZBasic(meta.label.hl, "New Online Game".hl.styled(xstyles.larger110), () => {
                 goOnlineNew()
             }).?.$) ++
-            accountRows ++
+            // the account row at the bottom of My Online Games, above Back (2026-12-08, asked for); on a game's own Play Online at the top
+            siteWide.not.??(accountRows) ++
             discordRows ++
             tournamentGames ++
             myGameRows ++
             // (the Recent Games list, every online game this browser opened, was removed on 2026-11-20, asked for: the player's own
             // games are under Your Active Games; a game's links menu is still at /play/<meta>/online/lobby/<lobby>)
             siteRows ++
+            siteWide.??(accountRows) ++
             ZBasic("  ", "Archived Games".hh, () => {
                 goOnlineArchive()
             }).?.$.%(_ => siteWide.not && games.exists(_.status.has("archived"))) ++
