@@ -417,8 +417,8 @@ object Tournament {
                     case _ =>
                         val where = t.title(c.n).split(' ').drop(2).mkString(" ")
                         val text = (if (ww.isEmpty) "Root Tournament " + c.n + ", " + where + " ended with no winner"
-                            else "🎉 **Congratulations to " + ww.map(tagged).mkString(" and ") + "** on a shared win at " + where + " of Root Tournament " + c.n) +
-                            ": the organizer picks who goes on." + scoresLine(ff)
+                            else "🎉 Congratulations to " + ww.map(boldTagged).mkString(" and ") + " on a shared win at **" + where + "** of **Root Tournament " + c.n + "**") +
+                            ". The organizer picks who goes on." + scoresLine(ff)
                         announce(text, c.n)
                         announce(text, c.n, t.id)
                 }
@@ -428,29 +428,35 @@ object Tournament {
 
     // CONGRATULATIONS (asked for on 2026-11-24): as each tournament game finishes, the announcements' webhook (the owner's "Royal Claim")
     // congratulates its winner, mentioning them, with every player's faction and final score, from the result the game reported
-    // ("W:" and "L:" sides, each seat "<user>/<faction>/<seat>/<players>/<score>", RankingSeat.token), best first, in seat order on ties
-    case class Final(name : String, faction : String, seat : Int, score : String) {
+    // ("W:" and "L:" sides, each seat "<user>/<faction>/<seat>/<players>/<score>", RankingSeat.token), winners first, best first, in seat
+    // order on ties. Laid out like Command Warren's final scores (TurnPings.finished; 2026-12-08, asked for: they were one run-on line):
+    // the winner, table and faction in bold in the headline, then a bold "Final scores" heading and a line per player, 🏆 for a winner,
+    // ▫️ for the others, the faction's emoji, "Name (Faction) · N VP"
+    case class Final(name : String, faction : String, seat : Int, score : String, won : Boolean = false) {
         def rank = if (score == "D") Int.MaxValue else score.toIntOption.getOrElse(-1)
         def points = if (score == "D") "dominance" else if (score.isEmpty) "" else score + " VP"
-        override def toString = display(name) + " (" + faction + ")" + (if (points.nonEmpty) " " + points else "")
+        override def toString = (if (won) "🏆 " else "▫️ ") + TurnPings.factionIcon("root", faction) + display(name) + " (" + faction + ")" + (if (points.nonEmpty) " · " + points else "")
     }
 
     def finals(t : Table, sides : String) : List[Final] =
-        sides.split(';').toList.filter(s => s.startsWith("W:") || s.startsWith("L:")).flatMap(_.drop(2).split(',').toList).map(_.split("/", -1).toList).collect {
-            case u :: faction :: seat :: _ :: score :: _ if t.users.contains(u) => Final(t.names(t.users.indexOf(u)), faction.replace('_', ' '), seat.toIntOption.getOrElse(99), score)
-        }.sortBy(x => (-x.rank, x.seat))
+        sides.split(';').toList.filter(s => s.startsWith("W:") || s.startsWith("L:")).flatMap(s => s.drop(2).split(',').toList.map(x => (s.startsWith("W:"), x.split("/", -1).toList))).collect {
+            case (w, u :: faction :: seat :: _ :: score :: _) if t.users.contains(u) => Final(t.names(t.users.indexOf(u)), faction.replace('_', ' '), seat.toIntOption.getOrElse(99), score, w)
+        }.distinctBy(_.name).sortBy(x => (!x.won, -x.rank, x.seat))
 
-    def scoresLine(ff : List[Final]) = if (ff.isEmpty) "" else "\nFinal scores: " + ff.mkString(" · ")
+    def scoresLine(ff : List[Final]) = if (ff.isEmpty) "" else "\n**Final scores**\n" + ff.mkString("\n")
 
-    // " playing the Marquise de Cat, 30 VP"
-    def winnerLine(k : String, ff : List[Final]) = ff.find(_.name == k).map(f => " playing the " + f.faction + (if (f.points.nonEmpty) ", " + f.points else "")).getOrElse("")
+    // " as the **Marquise de Cat**, with 30 VP"
+    def winnerLine(k : String, ff : List[Final]) = ff.find(_.name == k).map(f => " as the **" + f.faction + "**" + (if (f.points.nonEmpty) ", with " + f.points else "")).getOrElse("")
+
+    // a player in bold, with their mention after it
+    def boldTagged(k : String) = "**" + display(k) + "**" + discordId(k).map(i => " (<@" + i + ">)").orElse(discordOf(k).map(v => " (@" + v + ")")).getOrElse("")
 
     // the congratulation the announcements' webhook (Royal Claim) posts for a table's winner or the champion
     def congratulation(n : Int, id : String, k : String, ff : List[Final]) =
         if (id == finalId)
-            "🏆 **Congratulations to " + tagged(k) + ", the champion of Root Tournament " + n + "!** They won the final" + winnerLine(k, ff) + ", and their name is golden on the Rankings until the next champion." + scoresLine(ff)
+            "🏆 Congratulations to " + boldTagged(k) + ", the champion of **Root Tournament " + n + "**! They won the final" + winnerLine(k, ff) + ", and their name is golden on the Rankings until the next champion." + scoresLine(ff)
         else
-            "🎉 **Congratulations to " + tagged(k) + "**, winner of Table " + id + " of Root Tournament " + n + winnerLine(k, ff) + "! They go on to the final." + scoresLine(ff)
+            "🎉 Congratulations to " + boldTagged(k) + " on winning **Table " + id + "** of **Root Tournament " + n + "**" + winnerLine(k, ff) + "! They go on to the final." + scoresLine(ff)
 
     def win(n : Int, id : String, k : String, ff : List[Final] = Nil) {
         event("winner", n, id, k)
@@ -461,11 +467,11 @@ object Tournament {
         if (id == finalId) {
             event("champion", n, k)
             announce(congratulation(n, id, k, ff), n)
-            announce("**" + display(k) + " won the final and is the champion!**" + after, n, id)
+            announce("🏆 **" + display(k) + "** won the final" + winnerLine(k, ff) + " and is the champion!" + after, n, id)
         }
         else {
             announce(congratulation(n, id, k, ff), n)
-            announce("**" + display(k) + " won this table** and goes to the final." + after, n, id)
+            announce("🎉 **" + display(k) + "** won this table" + winnerLine(k, ff) + " and goes on to the final!" + after, n, id)
 
             if (c.heats.size == heatIds.size && c.heats.forall(_.winner.nonEmpty) && c.fin.isEmpty) {
                 val l = scala.util.Random.shuffle(c.heats.flatMap(_.winner))
