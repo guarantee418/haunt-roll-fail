@@ -35,6 +35,18 @@ case object LeadersAndLorePreset4 extends ObsoleteOption
 case object LeadersAndLorePreset5 extends ObsoleteOption
 case object LeadersAndLorePreset6 extends ObsoleteOption
 
+// Rules fixes, hidden, in every new game (Meta.mandatoryFor), so older games replay as they were played.
+trait RulesFix extends GameOption with ToggleOption {
+    val group = "Rules Fixes".hh
+    val valueOn = this.toString.hh
+}
+
+// A Tax Riots, Starport Strikes or Sweeping Protests revealed in the opening market (Second Court Deck) ended with a resource
+// adjustment, which marked every player as set up (FactionState.adjust), so nobody placed their starting pieces and the game went
+// on to the first chapter (2026-12-08, Gate against Keeper: Lost Vaults then put a Vault in every system). With it, a Vox revealed
+// before the players are set up asks for no adjustment (RevealVoxAction in game-reach-court.scala).
+case object SetupAfterVoxReveal extends RulesFix
+
 case object HostTest extends GameOption with ToggleOption {
     val group = "Host Test".hh
     val valueOn = "Host Test".hh
@@ -531,6 +543,10 @@ object Meta extends CommonMeta {
     // a random setup card (a Mix Up card for the player count until 2026-12-08) and a random player order, and ranked (offered only
     // online, online.scala); the Discord LFG games (good-game/Lfg.scala, /arcs; 2026-12-05) start from these
     override def defaultsFor(n : Int, l : $[F]) : $[O] = $(RandomSetupCard, RandomPlayerOrder, RankedGame)
+
+    // every new game gets the rules fixes; older games keep playing as they were
+    override def hiddenOptions : $[O] = $(SetupAfterVoxReveal)
+    override def mandatoryFor(n : Int, l : $[F]) : $[O] = $(SetupAfterVoxReveal)
 
     // the cards Random draws from, those printed for the player count
     def setupCards(n : Int) : $[SetupCardOption] = options.of[SetupCardOption].but(RandomSetupCard).%(_.count.has(n))

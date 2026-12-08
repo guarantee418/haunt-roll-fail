@@ -100,6 +100,13 @@ These are the cases where the cards leave room for interpretation.
   - A Vault can be the defender: a player with ships in its system can battle it, like a Free city in the campaign (raiding it takes one resource of the system). Destroying it provokes Outrage, as destroying any city does, and it goes back to the Free supply, not to the attacker's trophies.
   - When a player who controls a Vault's system is battled there, the Vault is one of the defender's pieces: the defender can assign building hits to it.
 
+- Tax Riots, Starport Strikes and Sweeping Protests revealed in the opening market (Second Court Deck) act before anyone has set up, so
+  they do nothing then. Until 2026-12-08 their reveal ended with a resource adjustment that marked every player as set up
+  (`FactionState.adjust`), so no player placed their starting pieces (Gate against Keeper: Lost Vaults then put a Vault in every system).
+  New games have the hidden `SetupAfterVoxReveal` (`Meta.mandatoryFor`), which skips that adjustment before setup; a running game is
+  repaired by putting `SetupAfterVoxRevealAction(<the step after the reveal>)` in its log, which gives back the setup of each player with
+  no pieces on the map.
+
 ### Art
 
 - The map shows the Psionic Storm, The Void's covered systems, a marker on each Lost Vault and The Current.
