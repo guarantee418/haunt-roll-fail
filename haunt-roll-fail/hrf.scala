@@ -3296,11 +3296,12 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         // My Online Games: a new game is started on its game's own Play Online; a device holding no name has no games to list
         val siteRows : $[ZOption] = siteWide.??(
             (held.exists(_.none) && mine.forall(_.none)).$(ZOption("My Online Games".hl, Div(("This device isn't signed in, so it has no games to list. The name you type when you join an online game is claimed for this device; played on another device? " ~ "Sign in".hl ~ " above.").spn, ZBasic.info))) ++
-            (held.exists(_.any) && mine.forall(_.none) && tour.none).$(ZOption("Your Active Games".hl, Div("No online games yet.".txt, ZBasic.info))) ++
-            // a button opening its own page of the games, like the home page (/play/new-game, newGameMenu; 2026-12-08, asked for)
-            $(ZBasic(" ", "Start a New Online Game".hh, () => dom.document.location.assign("/play/new-game"))))
+            (held.exists(_.any) && mine.forall(_.none) && tour.none).$(ZOption("Your Active Games".hl, Div("No online games yet.".txt, ZBasic.info))))
+            // (the "Start a New Online Game" button, opening /play/new-game, was taken off this page on 2026-12-08, asked for)
 
         ui.action.asker.zask(
+            // a plain heading at the top of My Online Games (2026-12-08, asked for), like the new game page's
+            siteWide.??($(ZOption("My Online Games".hh(xstyles.larger110)(ExternalStyle("consolas")), Empty))) ++
             siteWide.not.??(meta.recommendedVersion.but("")./(v => ZBasic("This version is currently under development or testing.".styled(xstyles.error) ~ Break ~ "If you are not feeling adventurous, please use the following version instead:".styled(xstyles.warning), v.styled(xstyles.link).styled(xstyles.larger125), () => {
                 val l = dom.document.location
                 val search = ("version=" + v) +: l.search.drop(1).split('&').$.%(_.startsWith("version").not).but("")
@@ -3319,14 +3320,15 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             // (the Recent Games list, every online game this browser opened, was removed on 2026-11-20, asked for: the player's own
             // games are under Your Active Games; a game's links menu is still at /play/<meta>/online/lobby/<lobby>)
             siteRows ++
-            siteWide.??(accountRows) ++
             ZBasic("  ", "Archived Games".hh, () => {
                 goOnlineArchive()
             }).?.$.%(_ => siteWide.not && games.exists(_.status.has("archived"))) ++
             ZBasic(" ", "Back", () => {
                 // metaMenu()
                 if (siteWide) dom.document.location.assign("/play") else history.popState()
-            }).?
+            }).? ++
+            // My Online Games: the account row last, under Back (2026-12-08, asked for)
+            siteWide.??(accountRows)
         )
 
         if (HRF.segments.startsWith($("online", "new")))
