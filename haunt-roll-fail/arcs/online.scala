@@ -56,9 +56,17 @@ object Online {
 }
 
 // WHY A SEAT IS ASKED, for its Discord turn ping (good-game/TurnPings.scala, reasonOf): "<tag>/<color>", and "/<other color>" for a
-// battle on another's turn; from the choices offered, the same on every client
+// battle on another's turn; from the choices offered, the same on every client. Each color is followed by ":<name>" once the player has
+// a leader (base game) or a Fate (campaign), so the ping calls them by it, as Root's and Northgard's name the faction or clan (2026-12-08,
+// asked for); before that, the color alone
 object TurnReasons {
+    // the player's current Fate, else their last one (between acts), else their leader
+    def nameOf(f : Faction)(implicit game : Game) : |[String] = f.fates.lastOption./(_.name).orElse(f.past.lastOption./(_.name)).orElse(f.leader./(_.name))
+
+    def side(f : Faction)(implicit game : Game) : String = f.short + nameOf(f)./(n => ":" + n.replace('/', ' ').replace(':', ' ').replace('\t', ' ').trim).%(_ != ":").|("")
+
     def of(game : Game, f : Faction, actions : $[Any]) : String = {
+        implicit val g = game
         val names = actions./~{ case p : Product => |(p.productPrefix) ; case _ => None }
         def has(prefixes : String*) = names.exists(n => prefixes.exists(n.startsWith))
         val others = actions./~{
@@ -83,8 +91,8 @@ object TurnReasons {
             else if (current) "turn"
             else "asked"
 
-        val versus = $("defend").has(tag).??(others.single./("/" + _.short).|(""))
-        tag + "/" + f.short + versus
+        val versus = $("defend").has(tag).??(others.single./("/" + side(_)).|(""))
+        tag + "/" + side(f) + versus
     }
 }
 
