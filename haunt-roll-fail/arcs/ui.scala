@@ -50,6 +50,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
     // own pane
     val sideAmbitions : Boolean = campaign || arity == 5
 
+    // the Doctrine marker on an ambition (Lost Vaults' markers, the Believer's Ideals in the campaign), drawn in the box's top left
+    // corner, left of its number, wherever the ambitions are; display only
+    def doctrineMarker(a : Ambition) : |[String] = game.doctrineMarkers.get(a)./(s => (s == Wisdom).?("doctrine-wisdom").|("doctrine-zeal"))
+
     def stars = callbacks.settings.has(StarStarports)
     def starport : String = callbacks.settings.has(StarStarports).?("starport-alt").|("starport")
 
@@ -249,6 +253,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                         case Revealed(f) => 139
                     }
                     tokens.add(Sprite($(ImageRect(new RawImage(img(x)), Rectangle(0, 0, w, 139), 1.0)), $))(154 + (123 - w) / 2 + d * (2 * i - n + 1) / 2, line)
+                }
+
+                doctrineMarker(a)./ { id =>
+                    tokens.add(Sprite($(ImageRect(new RawImage(img(id)), Rectangle(-28, -28, 56, 56), 1.0)), $))(32, line - 18)
                 }
 
                 // two players: the out-of-play planets' resources on the ambition, two to a row at the box's right
@@ -950,6 +958,11 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                         game.declared.get(a)./(l => l.indexed./{ (m, i) => marker(m, 154 + 120*(2*i - l.num + 1)/2 + x, y) })
                     }
 
+                    // the Doctrine markers, in each box's top left corner, left of its number
+                    $((Tycoon, 1766, 1252), (Tyrant, 2159, 1074), (Warlord, 2159, 1252), (Keeper, 2159, 1432), (Empath, 2159, 1612)).foreach { case (a, x, y) =>
+                        doctrineMarker(a).foreach(id => put(id, Rectangle(-23, -23, 46, 46), 1.0, x, y))
+                    }
+
                     // two players: the out-of-play planets' resources on the ambitions, as on the cluster 4 panel
                     $((Tycoon, 2040, 1320), (Warlord, 2430, 1320), (Keeper, 2430, 1500), (Empath, 2430, 1680)).foreach { case (a, x, y) =>
                         if (game.resources.has(AmbitionResources(a))) {
@@ -975,6 +988,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                 }
 
                 if (i == 4) {
+                    $((Tycoon, 461, 1615), (Tyrant, 684, 1437), (Warlord, 857, 1615), (Keeper, 1079, 1437), (Empath, 1251, 1615)).foreach { case (a, x, y) =>
+                        doctrineMarker(a).foreach(id => ambTokens.add(Sprite($(ImageRect(new RawImage(img(id)), Rectangle(-23, -23, 46, 46), 1.0)), $))(x, y))
+                    }
+
                     game.ambitionable.lift(0)./(m => ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(1100, 1280))
                     game.ambitionable.lift(1)./(m => ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(1220, 1280))
                     game.ambitionable.lift(2)./(m => ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(1340, 1280))
