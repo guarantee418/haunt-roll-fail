@@ -239,6 +239,9 @@ object Heckler {
         // the Propaganda War's casualty bulletins (Casualties.scala), for every Company of Heroes game, troll role or not
         if (fresh.nonEmpty)
             TurnPings.lobbyOf(game).filter(_.meta == "tactics").foreach(lobby => Casualties.report(game, lobby, fresh.sortBy(_._1).map(_._2)))
+        // the Herald's war reports (Herald.scala), for every Arcs game, troll role or not
+        if (fresh.nonEmpty)
+            TurnPings.lobbyOf(game).filter(l => l.meta == "arcs" || l.meta == "arcs-br").foreach(lobby => Herald.report(game, lobby, fresh.sortBy(_._1).map(_._2)))
         if (fresh.nonEmpty && roleName.nonEmpty && DiscordBot.configured)
             TurnPings.lobbyOf(game).filter(l => TurnPings.rootMetas.contains(l.meta) || TurnPings.nortMetas.contains(l.meta) || sideJests.contains(l.meta)).foreach { lobby =>
                 val nort = TurnPings.nortMetas.contains(lobby.meta)
@@ -249,8 +252,9 @@ object Heckler {
                 val table = TurnPings.table(game).nonEmpty
                 fresh.sortBy(_._1).take(3).foreach { case (_, tag :: seat :: rest) =>
                     val other = rest.headOption.getOrElse("")
-                    // Company of Heroes writes a space in a field as "_" (tactics/online.scala, "Rifle_Squad"; 2026-12-07)
-                    val where = if (lobby.meta == "tactics") rest.lift(1).getOrElse("").replace('_', ' ') else rest.lift(1).getOrElse("")
+                    // Company of Heroes writes a space in a field as "_" (tactics/online.scala, "Rifle_Squad"; 2026-12-07), and Arcs too (a system,
+                    // "Arrow_4"; 2026-12-09: the name was cut at its space)
+                    val where = if (lobby.meta == "tactics" || lobby.meta.startsWith("arcs")) rest.lift(1).getOrElse("").replace('_', ' ') else rest.lift(1).getOrElse("")
                     for { lines <- book.get(tag) ; user <- seats.get(seat) ; id <- TurnPings.mentionOf(user, table) }
                         Tournament.poster.execute { () =>
                             try {

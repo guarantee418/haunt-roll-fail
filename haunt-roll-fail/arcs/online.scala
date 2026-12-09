@@ -108,7 +108,8 @@ object TurnReasons {
 object Jests {
     def note(game : Game, tag : String, victim : Faction, other : |[Faction], what : String) {
         if (other.has(victim).not) {
-            val e = tag + "/" + victim.short + "/" + other./(_.short).|("") + "/" + what.replace('/', ' ')
+            // (spaces as '_': a turn report's jests are space-separated, and a system's name has one, "Arrow 4")
+            val e = tag + "/" + victim.short + "/" + other./(_.short).|("") + "/" + what.replace('/', ' ').replace(' ', '_')
             if (game.jests.lastOption.has(e).not)
                 game.jests :+= e
         }
@@ -118,9 +119,63 @@ object Jests {
         val all = game.jests
         all.zipWithIndex.drop(all.num - 12)./~ { case (e, i) =>
             e.split('/').toList match {
+                case tag :: "~" :: rest => |((i + 1) + ":" + (tag :: "~" :: rest).mkString("/"))
                 case tag :: v :: rest => game.setup.find(_.short == v)./(f => seat(f)).%(_.nonEmpty)./(s => (i + 1) + ":" + (tag :: s :: rest).mkString("/"))
                 case _ => None
             }
         }
+    }
+}
+
+// THE HERALD'S WAR REPORTS (2026-12-09, asked for: "space reports of successful raids, powerful intercepts, and unlucky skirmishes", like
+// Company of Heroes' Propaganda War): the Herald (the campaign Fate, the owner's pick) reports the Reach's notable battles, destroyed
+// cities and broken worlds in each online game's Discord thread (good-game/Herald.scala). Noted here as jests, numbered with the
+// Agitator's, so only the server posts, once; display only, no game records change. The server picks what is worth a report.
+//   herald/<attacker>/<defender if a player>/<system>#<defender>#<skirmish dice>#<their hits>#<assault dice>#<raid dice>#<own damage>
+//          #<intercept hits>#<hits dealt>#<bombardment>#<keys>#<attacker's ships>#<defender's ships>#<attacker's ships lost>
+//          #<defender's ships lost>#<resources, trophies and captives taken>#<court cards taken>
+//   razed/<attacker>/<owner if a player>/<system>#<owner>#<the planet's resources>, a city destroyed, provoking outrage
+//   broke/<Planet Breaker, or ~ for the Planet-Eater>//<system>, a world broken
+case class HeraldBattle(attacker : Faction, defender : Color, system : System, skirmish : Int, skirmishHits : Int, assault : Int, raid : Int,
+    own : Int, intercept : Int, dealt : Int, bombard : Int, keys : Int, attackerShips : Int, defenderShips : Int) {
+    var lostA = 0
+    var lostD = 0
+    var loot = 0
+    var cards = 0
+
+    def lost(l : $[Figure]) {
+        lostA += l.count(u => u.faction == attacker && u.piece == Ship)
+        lostD += l.count(u => u.faction == defender && u.piece == Ship)
+    }
+}
+
+object WarReports {
+    def note(game : Game, e : String) {
+        if (game.jests.lastOption.has(e).not)
+            game.jests :+= e
+    }
+
+    def clean(s : String) = s.replace('/', ' ').replace('#', ' ').replace(' ', '_')
+
+    def side(c : Color) = c match {
+        case f : Faction => f.short
+        case c => c.toString
+    }
+
+    def report(game : Game) {
+        game.heraldBattle.foreach { b =>
+            game.heraldBattle = None
+            val fields = $(clean(b.system.name), side(b.defender), b.skirmish, b.skirmishHits, b.assault, b.raid, b.own, b.intercept, b.dealt, b.bombard, b.keys,
+                b.attackerShips, b.defenderShips, b.lostA, b.lostD, b.loot, b.cards)
+            note(game, "herald/" + b.attacker.short + "/" + b.defender.as[Faction]./(_.short).|("") + "/" + fields.mkString("#"))
+        }
+    }
+
+    def razed(game : Game, f : Faction, owner : Color, s : System) {
+        note(game, "razed/" + f.short + "/" + owner.as[Faction]./(_.short).|("") + "/" + clean(s.name) + "#" + side(owner) + "#" + game.resources(s).distinct./(_.toString).mkString("-"))
+    }
+
+    def broke(game : Game, f : Color, s : System) {
+        note(game, "broke/" + f.as[Faction]./(_.short).|("~") + "//" + clean(s.name))
     }
 }

@@ -1718,6 +1718,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // the Agitator's jests (online.scala), display only
     var jests : $[String] = $
 
+    // the battle the Herald's war reports are about (online.scala, WarReports), display only
+    var heraldBattle : |[HeraldBattle] = None
+
     def viewHand(f : Faction) = f.hand./(ViewCardInfoAction(f, _))
     def viewLeaders(l : $[Leader]) = l./(ViewLeaderInfoAction(_))
     def viewLores(l : $[Lore]) = l./(ViewLoreInfoAction(_))

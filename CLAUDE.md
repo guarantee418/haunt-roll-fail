@@ -1461,6 +1461,15 @@ server. No session can reach the server, and none needs to.
   hecklers post. The events are the clients' jests (`tactics/online.scala`: `hit`, `destroyed` with the unit's kind, `ruined` and
   `phase`, all noted in `ApplyDamageAction`, spaces written "_"; the last 40 sent, the server keeping 48 a report), which `Heckler.jests`
   takes once each by number, so only the server posts, once, and a reload, replay or undo posts nothing old.
+- The Herald's war reports (2026-12-09, asked for: "space reports of successful raids, powerful intercepts, and unlucky skirmishes", Arcs'
+  counterpart of the Propaganda War): each notable battle of an online Arcs game (base game or campaign) gets a news report in its thread,
+  posted through the arcs-turns webhook as "The Herald" (the campaign Fate, the owner's pick; `arcs-herald.png`, `webhook-avatars.py herald`):
+  a raid taking 2 or more prizes or a court card, 3 or more intercept hits, a fleet of 2 or more ships wiped out, the attacker taking more
+  damage than it dealt, 3 or more skirmish dice with no hits, and always a city destroyed (with its outrage) and a world broken (Planet Breaker
+  or the Planet-Eater). Star Wars and Star Trek GIFs from GIPHY: always for a broken world (the Death Star destroying Alderaan), a city, a
+  wiped fleet and an attacker taking more damage; else one time in three (`good-game/Herald.scala`). The clients note the events as jests
+  (`WarReports` and `game.heraldBattle` in `arcs/online.scala`, tags `herald`, `razed`, `broke`), so display only; a jest's spaces are now
+  `_` (the Agitator's systems were cut at their space).
 - Announcements can carry pictures (2026-12-03, asked for: the Pincer Leaders and Lore cards): a line `image: <path>` in an
   `announcements/<name>.md` (a picture `/art` serves, so one `webp2/lfg/cards.tsv` lists, e.g. `image: pincer/images/leader/wade.webp`)
   puts it under its message as an embed, in grids of four, eight to a message (`posts` and `embeds` in `good-game/Announce.scala`).

@@ -25,6 +25,9 @@
 #   propaganda-war.png     Company of Heroes' "Propaganda War" (2026-12-07, the owner's pick: the casualty newsreel posts, a unit
 #                          destroyed with a WW2 GIF, good-game/Casualties.scala): the icon of the video game's Wehrmacht Terror
 #                          Doctrine ability Propaganda War, from the Company of Heroes wiki (tools/sources/propaganda-war.webp)
+#   arcs-herald.png        Arcs' "The Herald" (2026-12-09, the owner's pick: the war reports, good-game/Herald.scala): the starry
+#                          vortex of the Herald Fate card (webp2/arcs/images/fate/fate-he.webp; the card has no figure) with a
+#                          herald's long trumpet drawn across it, its banner in the Herald edicts' purple
 # Run from the repository root: python3 haunt-roll-fail/tools/webhook-avatars.py
 import math
 import os
@@ -182,6 +185,41 @@ def arcs():
     portrait(l + "leader15.webp", (220, 165, 700, 645), space, "heckler-arcs.png")
 
 
+def herald():
+    im, d = badge((34, 30, 30), (20, 18, 18))
+    card = Image.open("haunt-roll-fail/webp2/arcs/images/fate/fate-he.webp").convert("RGBA")
+    sky = card.crop((150, 140, 700, 690)).resize((S - 168, S - 168), Image.LANCZOS)
+    mask = Image.new("L", sky.size, 0)
+    ImageDraw.Draw(mask).ellipse((0, 0, sky.size[0] - 1, sky.size[1] - 1), fill=255)
+    im.paste(sky, (84, 84), mask)
+    t = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    q = ImageDraw.Draw(t)
+    # a herald's long trumpet, from the mouthpiece (left) to the bell (right), rising a little
+    x0, y0, x1, y1 = 230, 600, 700, 420
+    q.line((x0, y0, x1, y1), fill=GOLD_DARK, width=46)
+    q.line((x0, y0, x1, y1), fill=GOLD, width=30)
+    q.ellipse((x0 - 30, y0 - 30, x0 + 30, y0 + 30), fill=GOLD_DARK)
+    q.ellipse((x0 - 18, y0 - 18, x0 + 18, y0 + 18), fill=GOLD)
+    # the bell: a cone opening to the right
+    q.polygon([(x1 - 10, y1 - 22), (x1 + 120, y1 - 140), (x1 + 175, y1 + 5), (x1 + 10, y1 + 24)], fill=GOLD_DARK)
+    q.polygon([(x1, y1 - 12), (x1 + 118, y1 - 118), (x1 + 155, y1 - 6), (x1 + 6, y1 + 14)], fill=GOLD)
+    q.ellipse((x1 + 100, y1 - 150, x1 + 200, y1 + 20), fill=GOLD_DARK)
+    q.ellipse((x1 + 116, y1 - 128, x1 + 182, y1 + 0), fill=(60, 44, 20))
+    # its banner, hanging under the tube, in the Herald edicts' purple, a gold star on it
+    bx0, bx1 = 360, 560
+    by0 = lambda x: y0 + (y1 - y0) * (x - x0) / (x1 - x0) + 20
+    q.polygon([(bx0, by0(bx0)), (bx1, by0(bx1)), (bx1, by0(bx1) + 200), (460, by0(460) + 150), (bx0, by0(bx0) + 200)], fill=(112, 58, 120), outline=GOLD_DARK)
+    cx, cy, r = 460, by0(460) + 75, 46
+    pts = []
+    for i in range(10):
+        a = -math.pi / 2 + i * math.pi / 5
+        rr = r if i % 2 == 0 else r * 0.42
+        pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
+    q.polygon(pts, fill=GOLD)
+    im.alpha_composite(t)
+    save(im, "arcs-herald.png")
+
+
 def propaganda():
     # the Propaganda War ability's icon (Company of Heroes' Wehrmacht Terror Doctrine), 64 px, from the Company of Heroes wiki
     # (companyofheroes.fandom.com, File:Command Unlock Terror Doctrine Propaganda War.png; tools/sources/propaganda-war.webp), its
@@ -191,7 +229,7 @@ def propaganda():
 
 # with names (python3 webhook-avatars.py propaganda), only those are drawn again; the others' files are kept as they are
 import sys
-_all = [drum, radio, major, sergeant, cyclades, pincer, arcs, propaganda]
+_all = [drum, radio, major, sergeant, cyclades, pincer, arcs, propaganda, herald]
 for _f in _all:
     if len(sys.argv) < 2 or _f.__name__ in sys.argv[1:]:
         _f()
