@@ -615,6 +615,9 @@ object GoodGame {
                         val jests = l.lift(6).getOrElse("").split(" ").toList.map(_.filter(c => c.isLetterOrDigit || c == ':' || c == '/' || c == '_' || c == '-' || c == '#').take(120)).filter(_.nonEmpty).take(48)
                         if (allowed)
                             Heckler.jests(journalId, jests)
+                        // the eighth, "over": the game has ended (Turns.setFinished; 2026-12-09)
+                        if (allowed)
+                            Turns.setFinished(journalId, n.get, l.lift(7).exists(_.trim == "over"), execute(entries.filter(_.journalId === journalId).map(_.index).max.result).map(_ + 1).getOrElse(0))
                         plain(if (allowed) "ok" else "")
                     }
                 }
@@ -686,7 +689,8 @@ object GoodGame {
                             plain(seated.flatMap { case (u, k) =>
                                 ps.filter(_.userId == u).flatMap { p =>
                                     metaOf.get(p.journalId).filter(m => m.contains("meta") && m.contains("server")).map { m =>
-                                        val over = done.contains(m("server"))
+                                        // (a game with no result, one against a bot, is over once a client said it ended, Turns.finished)
+                                        val over = done.contains(m("server")) || Turns.finished(m("server"))
                                         val turn = !over && factionOf.get(p.journalId).flatMap(_.get(p.userId)).exists(f => Turns.asked(m("server")).contains(f))
                                         // the overview a client reported (Turns.overview), else the seats in their order and the options,
                                         // for the client to work one out (Meta.overviewLobby; 2026-11-22)
@@ -694,7 +698,7 @@ object GoodGame {
                                         val seats = m.get("seating").map(_.split(" ").toList).getOrElse(factionOf.get(p.journalId).map(_.values.toList.distinct).getOrElse(Nil))
                                         Backup.row(m("meta"), m.getOrElse("title", ""), p.secret, dd.getOrElse(k, k), if (over) "1" else "0", if (turn) "1" else "0",
                                             icons.mkString(" "), if (icons.isEmpty) seats.mkString(" ") else "", if (icons.isEmpty) m.getOrElse("options", "") else "",
-                                            if (botGames.contains(p.journalId) || (if (over) fanDone.contains(m("server")) else Turns.fan(m("server")))) "1" else "0",
+                                            if (botGames.contains(p.journalId) || (if (done.contains(m("server"))) fanDone.contains(m("server")) else Turns.fan(m("server")))) "1" else "0",
                                             othersOf(p.journalId, p.userId, m.get("seating").map(_.split(" ").toList).getOrElse(Nil)),
                                             if (over) winnersOf(p.journalId, m("server"), m("meta"), p.userId)._1 else "",
                                             if (over && winnersOf(p.journalId, m("server"), m("meta"), p.userId)._2) "1" else "0")
