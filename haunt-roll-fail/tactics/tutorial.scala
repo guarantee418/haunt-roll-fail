@@ -116,7 +116,7 @@ object Tutorial {
         ("Damage: firing".txt, $(
             p("In the Damage phase every unit that can fire picks " ~ "one target".hl ~ " it can see, in its range, and puts all its damage on it."),
             p("Machine guns first".hl ~ ": set-up machine guns fire before everyone else and " ~ "pin".hl ~ " the Infantry they hit. A pinned unit can't fire, and can't take or neutralize Control Points this round."),
-            p("Damage dice".hl ~ ": each weapon shows its dice. " ~ "AI".hl ~ " (anti-infantry) is good against Infantry, " ~ "AP".hl ~ " (armor piercing) against vehicles. " ~ "HE".hl ~ " (high explosive) is rolled: a red face misses, black hits, green hits twice."),
+            p("Damage dice".hl ~ ": each weapon shows its dice. " ~ "AI".hl ~ " (anti-infantry) is good against Infantry, " ~ "AP".hl ~ " (armor piercing) against vehicles. " ~ "HE".hl ~ " (high explosive) is rolled: a red face misses, black hits (the soldier, the tank and the running man), and only the green explosion hits twice."),
             p("Defense Dice".hl ~ ": the target then rolls one Defense Die for each die its type resists, plus cover. Every black or green face saves one damage. Damage that gets through takes health off; a unit with none left is destroyed, giving the other side 1 " ~ vp ~ " VP."),
             p("Experience".hl ~ ": you gain 1 " ~ xp ~ " XP each round, 1 for each enemy unit you damage, and 1 for each of your own units lost. XP buys upgrades."),
             site(Tutorial.damageDie ~ " plays one real Damage Phase step by step: the HE dice landing, what each face is worth, then each target's Defense Dice, saves and damage. Tap the dice in the info box beside the map, in any game, for the last roll's breakdown."),

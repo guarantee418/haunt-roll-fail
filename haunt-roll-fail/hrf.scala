@@ -3053,7 +3053,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         GameTitle("oath", "Oath", "home-order"))
     def gameTitleOf(name : String) : GameTitle = gameTitles.find(t => name == t.key || name.startsWith(t.key)).|(GameTitle(name, HRF.metas.find(_.name == name)./(_.label).|(name), ""))
 
-    def onlineGame(tour : |[$[$[String]]] = None, mine : |[$[$[String]]] = None, doneOpen : Boolean = false, held : |[$[String]] = None, fetch : Boolean = true, unrankedOpen : |[Boolean] = None) {
+    def onlineGame(tour : |[$[$[String]]] = None, mine : |[$[$[String]]] = None, doneOpen0 : |[Boolean] = None, held : |[$[String]] = None, fetch : Boolean = true, unrankedOpen : |[Boolean] = None) {
         val prefix = meta.settingsKey + ".online.game."
         val l = Local.list(prefix)./(_.drop(prefix.length).split('.'))./(l => l(0) -> l(1).toDouble).sortBy(-_._2)
         val games = l./{ case (lobby, time) => HRF.parseOnlineGame(lobby, time, Local.get(prefix + lobby + "." + time, "")) }
@@ -3064,7 +3064,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             var t = tour
             var m = mine
             var h = held
-            def again() = if (dom.document.location.pathname == at) onlineGame(t, m, doneOpen, h, false, unrankedOpen)
+            def again() = if (dom.document.location.pathname == at) onlineGame(t, m, doneOpen0, h, false, unrankedOpen)
 
             if (meta.tournament.any)
                 postF(HRF.server.get + "/tournament/mine", PlayerKey.get) { r =>
@@ -3169,7 +3169,9 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         // they replaced the Your Active Games and Unranked Games folders): a title with a game waiting on the player is highlighted
         // as that game is; the list, Completed Games and Start a New Online Game show the title picked, or every one with All
         val going = myGames.%(_(4) != "1")
-        val goingTitles = gameTitles.%(t => going.exists(r => gameTitleOf(r(0)) == t)) ++ going./(r => gameTitleOf(r(0))).distinct.%(t => gameTitles.has(t).not)
+        // every game title the player has played, finished games too, each counting all its games (2026-12-09, asked for: a title
+        // with only finished games had no button, so its finished games were hard to find)
+        val goingTitles = gameTitles.%(t => myGames.exists(r => gameTitleOf(r(0)) == t)) ++ myGames./(r => gameTitleOf(r(0))).distinct.%(t => gameTitles.has(t).not)
         if (onlineFilter.none)
             onlineFilter = |(siteWide.?(try { Local.get(onlineFilterKey, "").some } catch { case _ : Throwable => None }).|(|(gameTitleOf(meta.name).key)))
         val filter = onlineFilter.get.%(k => goingTitles.exists(_.key == k) && goingTitles.num > 1)
@@ -3177,8 +3179,10 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         def pick(k : |[String]) {
             onlineFilter = |(k)
             if (siteWide) try { Local.set(onlineFilterKey, k.|("")) } catch { case _ : Throwable => }
-            onlineGame(tour, mine, doneOpen, held, false, unrankedOpen)
+            onlineGame(tour, mine, None, held, false, unrankedOpen)
         }
+        // Completed Games starts open when a game title is picked, folded under All (2026-12-09)
+        val doneOpen = doneOpen0.|(filter.any)
 
         val filterRow : $[ZOption] = (goingTitles.num > 1).??({
             def chip(key : String, icon : String, label : String, n : Int, turns : Int, on : Boolean) : Elem =
@@ -3187,9 +3191,9 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                     icon.isEmpty.?(Span(Text(label), $(ExternalStyle("hrf-filter-label"))) : Elem).|(Empty) ~
                     Span(Text(" " + n), $(ExternalStyle("hrf-filter-n"))),
                     $(ExternalStyle("hrf-filter")) ++ on.$(ExternalStyle("hrf-filter-on")) ++ (turns > 0).$(ExternalStyle("hrf-my-turn")) ++ $(xlo.pointer))))
-            val chips = chip("", "", "All", going.num, 0, filter.none) +: goingTitles./{ t =>
-                val g = going.%(r => gameTitleOf(r(0)) == t)
-                chip(t.key, t.emblem, t.label, g.num, g.%(myTurn).num, filter.has(t.key))
+            val chips = chip("", "", "All", myGames.num, 0, filter.none) +: goingTitles./{ t =>
+                val g = myGames.%(r => gameTitleOf(r(0)) == t)
+                chip(t.key, t.emblem, t.label, g.num, g.%(_(4) != "1").%(myTurn).num, filter.has(t.key))
             }
             $(ZOption(Empty, Div(chips.merge, $(ExternalStyle("hrf-filters"))), {
                 case "" => pick(None)
@@ -3208,7 +3212,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             list./(r => myGame(listHead, r)) ++
             (myGames.any && list.none).$(ZOption(listHead, Div("None right now.".txt, ZBasic.info))) ++
             list.exists(unranked).$(ZOption(" ".spn, Div("🏅 marks a ranked game. Games with bots, content not approved for ranked play, or picked as Unranked count toward no rating.".txt, ZBasic.info))) ++
-            doneShown.any.$(folder(doneOpen, "Completed Games (" + doneShown.num + ")", 0, () => onlineGame(tour, mine, doneOpen.not, held, false, unrankedOpen))) ++
+            doneShown.any.$(folder(doneOpen, "Completed Games (" + doneShown.num + ")", 0, () => onlineGame(tour, mine, |(doneOpen.not), held, false, unrankedOpen))) ++
             doneOpen.??(doneShown./(r => myGame(" ".spn, r)))
 
         // highlighted like the active games while it waits on the player (the server's seventh field; 2026-11-21)
