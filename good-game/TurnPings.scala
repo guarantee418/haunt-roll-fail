@@ -231,7 +231,7 @@ object TurnPings {
         try { val gg = Ranking.recorded().flatMap(_.headOption).toSet ; synchronized { ended ++= gg } }
         catch { case e : Exception => println("Turn pings: results not read: " + e) }
 
-    def over(g : String) : Boolean = ended.contains(g) || {
+    def over(g : String) : Boolean = ended.contains(g) || Turns.finished(g) || {
         val r = run(entries.filter(_.journalId === g).filter(_.text like "%GameOver%").exists.result)
         if (r)
             ended += g
