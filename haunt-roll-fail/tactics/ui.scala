@@ -1163,9 +1163,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 Div(Tutorial.damageDie ~ ": an animated walkthrough of one roll, face by face and unit by unit.".txt) ~
                 Div("The six faces".hlb) ~
                 face(FaceHE, "green, a crit: 2 for an HE die, 1 saved for a Defense Die.") ~
-                face(FaceSpeed, "green, the same as the High Explosive face.") ~
+                game.secondEditionDie.not.?(face(FaceSpeed, "green, the same as the High Explosive face (the Tabletop Simulator die this game was started with; the 2nd edition die's running man is black).")).|(Empty) ~
                 face(FaceAI, "black, a hit: 1 for an HE die, 1 saved for a Defense Die.") ~
                 face(FaceAP, "black, the same as the Anti-Infantry face.") ~
+                game.secondEditionDie.?(face(FaceRunner, "black, the same as the Anti-Infantry face.")).|(Empty) ~
                 face(FaceFlame, "red, a miss: nothing for an HE die, nothing saved for a Defense Die.") ~
                 face(FaceSpent, "red, the same as the Flame face.") ~
                 Div("Why the dice are rolled".hlb) ~

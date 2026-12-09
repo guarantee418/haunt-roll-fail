@@ -20,6 +20,9 @@ played and the choices made.
   Full Game Rules, the twelve core Commanders (the Commanders choice, `DrawCommanders`, every new game since 2026-11-24): three drawn
   a player, tiers unlocked with XP, their call-ins (Priest, Easy Eight, Tiger, Assault Engineers, Osttruppen, Stormtroopers),
   Emplacements (MG Bunker, Pak 43), opening abilities and strikes, Smoke, drops and upgrades.
+- The Damage Die is the 2nd edition's in every new game since 2026-12-09 (hidden `SecondEditionDie`, `game.faceDie`): its running man
+  is black, a hit (`FaceRunner`, `face/facerunner`); older games roll the TTS mod's die, whose running man is green, a crit (`FaceSpeed`).
+  `TACTICS_OLD_DIE=1` in `tactics.Host` rolls the old die. The Speed Dice icons keep the green `facespeed` picture.
 - On the main `/play` menu since 2026-11-24 (`HRF.menuMetas`, its card in `topMenu` in `hrf.scala`). Its images are in
   `haunt-roll-fail/webp2/tactics/images/`, which the server serves as `/hrf/webp2/`; they were first committed to the repository root's
   `webp2/`, where the live site couldn't find them (404).
