@@ -81,7 +81,9 @@ object Heckler {
             if (troll) {
                 val v = voiceOf(meta)
                 val otters = v == crow && tag == "turn" && faction == "RF" && !reminder
-                val own = if (tag == "turn" && !reminder && faction != "RF" && scala.util.Random.nextBoolean()) (if (v == crow) factionTurns.get(faction) else if (v == ratatoskr) clanTurns.get(faction) else if (v == sergeant) tacticsTurns.get(faction.stripSuffix("2")) else None) else None
+                // (an Arcs player's own turn is mostly a lead; its side is "<color>:<leader or Fate>", spaces as '_', arcs/online.scala)
+                val ownTurn = tag == "turn" || (v == agitator && tag == "lead")
+                val own = if (ownTurn && !reminder && faction != "RF" && scala.util.Random.nextBoolean()) (if (v == crow) factionTurns.get(faction) else if (v == ratatoskr) clanTurns.get(faction) else if (v == sergeant) tacticsTurns.get(faction.stripSuffix("2")) else if (v == agitator) faction.split(":", 2).lift(1).map(_.replace('_', ' ').trim).flatMap(arcsTurns.get) else None) else None
                 val options = if (reminder) v.lines("reminder") else if (otters) otterLines else own.getOrElse(v.lines.getOrElse(tag, v.lines("turn")))
                 val line = pick(uid, options).replace("{name}", "<@" + uid + ">")
                 post(text + "\n" + line, persona(v) + (if (v == crow || v == ratatoskr) gifFor(if (reminder) "reminder" else if (otters) "otters" else tag, game, v).getOrElse("") else ""))
@@ -1506,33 +1508,106 @@ object Heckler {
             "{name}, your fleets have rusted at anchor. It's STILL your turn.")))
 
     // ARCS (2026-12-05, the owner's pick): the Agitator, a rabble-rouser of the Reach who stirs up the crowds against whoever is
-    // losing (heckler-arcs.png, a leader's portrait by webhook-avatars.py); the jabs mock the play, never the person
+    // losing (heckler-arcs.png, a leader's portrait by webhook-avatars.py); the jabs mock the play, never the person. Built out on
+    // 2026-12-09 (asked for: "build out the Arcs troll library and make it more thematic"): the Reach, the Imperial court, ambitions,
+    // initiative, cards, ships, agents, Outrage, the Blight; and on a player's own turn (lead or turn), half the time, their leader's or
+    // Fate's own lines (arcsTurns, by the name the reason carries, arcs/online.scala)
     val agitator = Voice("The Agitator", "lfg/webhooks/heckler-arcs.png", Map(
         "turn" -> List(
             "The Reach has been holding its breath, {name}. Mostly out of boredom. Your turn.",
             "{name}! The crowds are restless and so am I. Play a card. Any card. Please.",
             "Your turn, {name}. The other empires have drafted a speech for your funeral. Don't make them use it early.",
             "{name}, the initiative is yours. Try not to hand it straight back.",
-            "Comrades of the Reach! {name} is about to make a decision. Lower your expectations accordingly."),
+            "Comrades of the Reach! {name} is about to make a decision. Lower your expectations accordingly.",
+            "{name}, your actions await. Build, Move, Tax, Influence... or the old favourite, staring at your hand.",
+            "Your turn, {name}. Somewhere a Guild card is quietly hoping you won't notice it.",
+            "Citizens! Gather round! {name} has the floor. Bring snacks, this could take a while.",
+            "{name}, your agents are idling on the court cards. They've started unionising.",
+            "Your move, {name}. The gates are open, the fuel is cheap, and the ambitions are unguarded. Probably.",
+            "{name}! The Reach turns its many eyes upon you. Most of them are rolling.",
+            "Your turn, {name}. Remember: every empire falls. Yours just likes to get a head start.",
+            "{name}, your cities are waiting for orders. Your starports are waiting for a reason. Your rivals are waiting for a mistake.",
+            "The Reach is a big place, {name}. Try to do something in it.",
+            "{name}, it's your turn. The ambition markers are right there. They don't declare themselves.",
+            "Your turn, {name}. Tax something. Tax everything. The people expect to be robbed by someone, it may as well be you.",
+            "{name}, the stars are aligned, the cards are dealt, and the crowd is chanting. Unfortunately it's your rival's name.",
+            "Your turn, {name}. A flagship is not a strategy. Neither is hope.",
+            "{name}! Speeches are cheap, cards are not. Play one.",
+            "Your move, {name}. The Archivist is taking notes. Make them interesting."),
         "lead" -> List(
             "Lead a card, {name}. Something above a 1, ideally.",
             "{name}, you have the initiative. The Reach waits to see what you'll squander it on.",
-            "Your lead, {name}. The others are already planning how to copy it badly."),
+            "Your lead, {name}. The others are already planning how to copy it badly.",
+            "{name}, you lead the chapter. Administration, Aggression, Construction, Mobilization: pick a suit and pretend it was the plan.",
+            "The initiative is yours, {name}. Lead high and they'll pivot; lead low and they'll laugh. No pressure.",
+            "Lead, {name}! Or pass the initiative and become a footnote. Footnotes are a respected career.",
+            "{name}, the trick is yours to lead. Trick being the word everyone will use about it later.",
+            "Your lead, {name}. Declare an ambition while you're at it. The others certainly will.",
+            "{name}, lead something worth surpassing. Or at least worth copying.",
+            "The table falls silent, {name}. They're waiting for your lead. Some of them are taking bets.",
+            "Lead an Aggression, {name}. I need something to shout about.",
+            "{name}, leading a 7 is bold. Leading a 2 is a cry for help. Which will it be?",
+            "Your lead, {name}. Whoever holds the initiative writes history. Whoever loses it reads about it."),
         "follow" -> List(
             "Follow, {name}: surpass, copy or pivot. Or do what you always do and pivot into nothing.",
             "{name}, someone led. You get to follow. It's the part you're best at.",
-            "Surpass, copy or pivot, {name}. Choose wisely. Or at least choose."),
+            "Surpass, copy or pivot, {name}. Choose wisely. Or at least choose.",
+            "{name}, a card has been led. Surpass it and seize the initiative, or copy it and seize nothing.",
+            "Follow, {name}. Pivot face down if you must. We'll all pretend we didn't see you flinch.",
+            "{name}, the leader thinks that card was clever. Prove them wrong. Or prove them right, quietly.",
+            "Your follow, {name}. Copying is not theft in the Reach. It's just sad.",
+            "{name}, surpass it! Seize the initiative! The crowd demands drama, not a face-down 1.",
+            "Follow, {name}. The leader's card is on the table, staring at you. Stare back. Then play something.",
+            "{name}, a pivot is a revolution that forgot what it was for. Surpass instead.",
+            "Follow along, {name}. History is written by those who surpass. Footnotes by those who copy."),
         "defend" -> List(
             "{name}, your fleet is under fire. Assign the hits before they assign themselves.",
-            "Battle, {name}! Your ships want to know which of them gets to die for the cause."),
+            "Battle, {name}! Your ships want to know which of them gets to die for the cause.",
+            "{name}, the dice have spoken and they have harsh words. Pick which ships take them.",
+            "Incoming fire, {name}! Damaged ships still count as ships. Barely.",
+            "Your fleet is being shot at, {name}. The crowd cheers. For the other side, mostly.",
+            "{name}, the raiders want your cargo. Your ships want to live. Somebody's going home disappointed.",
+            "Battle, {name}! Hits, intercepts and a building on fire. A normal Tuesday in the Reach.",
+            "{name}, assign your damage. Choose wisely: your flagship has feelings.",
+            "Under attack, {name}! Your ships had plans. Now they have holes.",
+            "{name}, someone's rolled the red dice at you. Count the hits. Count your ships. Weep accordingly."),
         "summit" -> List(
             "The Summit, {name}. Smile, shake hands, and count your fingers afterwards.",
-            "{name}, diplomacy at the Summit. Try promising less than you can't deliver."),
-        "consent" -> List("The Regent wants your consent, {name}. Say no. It's more fun to watch."),
-        "council" -> List("The Imperial Council wants your choice, {name}. History will judge it. So will I."),
-        "discard" -> List("Too much stuff, {name}. Discard down. The Reach takes pity on no hoarder."),
-        "setup" -> List("Set up, {name}. Every empire starts somewhere. Yours starts late."),
-        "asked" -> List("{name}, the Reach needs you. Briefly, it hopes."),
+            "{name}, diplomacy at the Summit. Try promising less than you can't deliver.",
+            "{name}, the Summit is in session. Every handshake here comes with a knife. Bring your own.",
+            "Negotiate, {name}! Trade, promise, betray: in that order, if you're feeling traditional.",
+            "The Summit awaits, {name}. Nobody trusts you. That's a good start for a negotiation.",
+            "{name}, it's time to talk. Remember: a promise in the Reach is worth exactly one resource. Less if it's fuel."),
+        "consent" -> List(
+            "The Regent wants your consent, {name}. Say no. It's more fun to watch.",
+            "{name}, the Empire asks permission. Enjoy it. It won't ask twice.",
+            "Consent, {name}? To the Empire? The crowds are watching. They'll remember which way you voted.",
+            "{name}, the Regent smiles and asks nicely. That's how you know it's a trap.",
+            "Yes or no, {name}. The Imperial bureaucracy has a form for both. They lose both."),
+        "council" -> List(
+            "The Imperial Council wants your choice, {name}. History will judge it. So will I.",
+            "{name}, the Council convenes. Edicts, crises, ruinous decisions: pick your poison.",
+            "The Council awaits, {name}. The Empire has many problems. You're about to become one of them.",
+            "{name}, choose for the Imperial Council. The Reach has suffered worse decisions. Not many.",
+            "Council time, {name}. The robes are itchy, the chairs are uncomfortable, and the decisions are worse."),
+        "discard" -> List(
+            "Too much stuff, {name}. Discard down. The Reach takes pity on no hoarder.",
+            "{name}, your stockpile is overflowing. The Blight thanks you for the leftovers.",
+            "Discard, {name}. Somebody in the Reach will pick that up and use it better.",
+            "{name}, you can't keep everything. Ask any fallen empire.",
+            "Over the limit, {name}. Toss some cargo out the airlock. The pirates will collect it later."),
+        "setup" -> List(
+            "Set up, {name}. Every empire starts somewhere. Yours starts late.",
+            "{name}, pick your leader and lore. Choose carefully; they'll be blamed for everything.",
+            "Setup time, {name}. Place your cities, your starports, your hopes. Only one of those survives the chapter.",
+            "{name}, a new empire is born in the Reach. The other empires have already started circling.",
+            "Choose your Fate, {name}. It's chosen worse players than you. Not many.",
+            "{name}, the map is blank, the ships are fresh, and nobody hates you yet. Enjoy it."),
+        "asked" -> List(
+            "{name}, the Reach needs you. Briefly, it hopes.",
+            "{name}, somebody asked you something. The whole Reach is waiting for the answer.",
+            "A question for {name}! The crowd leans in. Try to sound decisive.",
+            "{name}, your input is required. The Archivist has the quill ready."),
         "intro-waiting" -> List("Welcome to the trolls, {name}! {game} has waited on you for {time}. Whole empires have risen and fallen in less."),
         "intro-pings" -> List("{name} needed {n} turn pings in {game}. The Quartermaster has started charging by the ping."),
         "intro-lost" -> List("I read the Archive's record of {game}, {name}: {score}, while {winner} won with {top}. The Reach remembers, and so do I."),
@@ -1540,26 +1615,288 @@ object Heckler {
         "reminder" -> List(
             "Still waiting, {name}. The Blight has spread two systems while you thought it over.",
             "{name}, your fleets have been idling at the gate so long they've opened a café. It's STILL your turn.",
-            "The crowds have gone home, {name}. Come back and give them something to shout about.")))
+            "The crowds have gone home, {name}. Come back and give them something to shout about.",
+            "{name}, the chapter has been on hold so long the Empire held an election. You lost.",
+            "Still your turn, {name}. Your agents have taken up knitting on the court cards.",
+            "{name}, the ambition markers are gathering dust. So is your flagship.",
+            "Hello? {name}? The Reach is still here. Mostly. Some of it fell into the Blight while we waited.",
+            "{name}, a whole Guild has formed, prospered and gone bankrupt waiting for your move.",
+            "Still waiting, {name}. The Imperial Council has scheduled a crisis just to pass the time.",
+            "{name}, your rivals have started drafting your obituary. It's very short. It's mostly about this turn.",
+            "Still nothing, {name}? The gates are rusting shut. Somebody tell the Gate Wraith it's not their doing.",
+            "{name}, the stars have moved. Literally. It's been that long.")))
+
+    // THE AGITATOR'S LEADER AND FATE LINES (2026-12-09): on the player's own turn (lead or turn), half the time, by the leader (base
+    // game) or Fate (campaign) their turn reason names (arcs/online.scala, TurnReasons.nameOf: "Red:Fuel_Drinker")
+    val arcsTurns : Map[String, List[String]] = Map(
+        // the base game's leaders, and Beyond the Reach's (leaders 17 to 26)
+        "Elder" -> List(
+            "The Elder speaks, {name}. Beloved, Just, and so very slow.",
+            "{name}, the Elder's people love you. Give them something to love besides a nap.",
+            "Your turn, Elder {name}. Wisdom comes with age. So does dawdling."),
+        "Mystic" -> List(
+            "The Mystic gazes into the void, {name}. The void is asking you to hurry up.",
+            "{name}, attuned to the psionics of the Reach. Not, apparently, to the clock.",
+            "Cryptic as ever, {name}. Even your own fleet doesn't know what you're doing."),
+        "Fuel Drinker" -> List(
+            "Your turn, Fuel Drinker {name}. Try to leave some fuel for the ships.",
+            "{name}, insatiable and lavish. The Reach's fuel reserves tremble.",
+            "The Fuel Drinker is thirsty again, {name}. When isn't it?"),
+        "Upstart" -> List(
+            "Ambitious and Callow, {name}. Mostly callow, from where I'm standing.",
+            "The Upstart is up, {name}. Try not to fall down this time.",
+            "{name}, every great empire started as an upstart. Most of them stayed one."),
+        "Rebel" -> List(
+            "The Rebel stirs, {name}. Committed, Disorganized, and gloriously out of formation.",
+            "{name}, a rebel without a plan is just a crowd. Lucky for you, I love a crowd.",
+            "Your turn, Rebel {name}. Overthrow something. Anything. Start with your hand."),
+        "Warrior" -> List(
+            "The Warrior's turn, {name}. Tactical, Violent, and the rivals know it.",
+            "{name}, a Warrior who doesn't lead Aggression is just a very angry tourist.",
+            "Your turn, Warrior {name}. The red dice are getting lonely."),
+        "Feastbringer" -> List(
+            "The Feastbringer sets the table, {name}. The guests are bringing knives.",
+            "{name}, generous to a fault. The fault being that your rivals are winning on your charity.",
+            "Your turn, Feastbringer {name}. Feed the Reach. Then eat it."),
+        "Demagogue" -> List(
+            "A fellow Demagogue! {name}, Bold and Paranoid, my favourite combination.",
+            "{name}, the crowds are yours. Don't waste them on a pivot.",
+            "Your turn, Demagogue {name}. They're not out to get you. Well. Some of them are."),
+        "Archivist" -> List(
+            "The Archivist consults the records, {name}. The records say: hurry up.",
+            "{name}, two relics and a library card. Terrifying.",
+            "Your turn, Archivist {name}. Read less, conquer more."),
+        "Overseer" -> List(
+            "The Overseer's turn, {name}. Ruthless, Hated, and working hard to stay that way.",
+            "{name}, everyone hates you. It's practically a strategy by now.",
+            "Your turn, Overseer {name}. Whip the Reach into shape. The Reach will remember the whip."),
+        "Corsair" -> List(
+            "The Corsair sails, {name}. Tricky, Wary, and eyeing everyone's cargo.",
+            "{name}, a corsair without a raid is just a sailor with a bad hat.",
+            "Your turn, Corsair {name}. Somewhere, a freighter just felt a chill."),
+        "Noble" -> List(
+            "The Noble deigns to play, {name}. Connected, Influential, Proud. Mostly Proud.",
+            "{name}, two psionics and a family tree. The court is impressed. The Reach is not.",
+            "Your turn, Noble {name}. Try not to stain the robes."),
+        "Anarchist" -> List(
+            "The Anarchist's turn, {name}. No cities, no masters, no plan.",
+            "{name}, Decentralized, Inspiring, Principled. Three words nobody uses about your score.",
+            "Your turn, Anarchist {name}. Smash the system. Any system. Pick one."),
+        "Shaper" -> List(
+            "The Shaper moves, {name}. Mythic, Ancient, and in no hurry whatsoever.",
+            "{name}, you shape worlds. Shape this turn into something, please.",
+            "Your turn, Shaper {name}. The Reach is clay. Your hands are trembling."),
+        "Agitator" -> List(
+            "Another Agitator! {name}, you're stealing my act. Do it better than I would.",
+            "{name}, a Firebrand and Irregular. The crowd loves you. I'm jealous.",
+            "Your turn, Agitator {name}. Rile them up. I'll handle the heckling."),
+        "Quartermaster" -> List(
+            "The Quartermaster's turn, {name}. Resilient, Greedy, and counting every crate.",
+            "{name}, you've hoarded enough fuel and weapons. Use them. That's the point.",
+            "Your turn, Quartermaster {name}. Inventory is not a victory condition."),
+        "Imperator" -> List(
+            "The Imperator rises, {name}. Empire Builder, Expansionist, and short on space.",
+            "{name}, an empire must expand or die. Yours is looking at its options.",
+            "Your turn, Imperator {name}. Build the Empire. Try to keep it this time."),
+        "Poet" -> List(
+            "The Poet takes the stage, {name}. Creative, Pretentious, and three stanzas too long.",
+            "{name}, your fleets are a sonnet. Mostly about losing.",
+            "Your turn, Poet {name}. Write something the rivals will have to read at your coronation."),
+        "Scavenger" -> List(
+            "The Scavenger rummages, {name}. Scrappy, Messy, and covered in other people's debris.",
+            "{name}, one empire's wreckage is your treasure. Go find some.",
+            "Your turn, Scavenger {name}. The rubble won't sort itself."),
+        "Oracle" -> List(
+            "The Oracle foresaw this turn, {name}. Pity you didn't foresee a better hand.",
+            "{name}, Prescient and Petulant. You saw it coming and sulked anyway.",
+            "Your turn, Oracle {name}. Tell us how this ends. Actually, don't. We can guess."),
+        "Brainbox" -> List(
+            "The Brainbox computes, {name}. Efficient, Rigid, and stuck in a loop.",
+            "{name}, you've calculated every outcome. Pick one before the heat death of the Reach.",
+            "Your turn, Brainbox {name}. The optimal play is a play. Any play."),
+        "Schemer" -> List(
+            "The Schemer plots, {name}. Crafty, Pompous, and fooling no one.",
+            "{name}, every scheme needs an execution. That's the part where you play a card.",
+            "Your turn, Schemer {name}. The rivals already know your plan. You told them. Loudly."),
+        "Lightbringer" -> List(
+            "The Lightbringer shines, {name}. The Faithful await a miracle. Or a move.",
+            "{name}, True Believer. Believe in yourself. Briefly. Then play.",
+            "Your turn, Lightbringer {name}. Spread the light. Not too thin."),
+        "Firebrand" -> List(
+            "The Firebrand's turn, {name}. The Reach Ablaze? It's barely smouldering.",
+            "{name}, fostering Outrage is a fine hobby. Turning it into Power is the job.",
+            "Your turn, Firebrand {name}. Light something. The crowd brought marshmallows."),
+        "Edenlord" -> List(
+            "The Edenlord tends the garden, {name}. Ecological Dominance, they call it. I call it weeding.",
+            "{name}, Righteous Fury looks great on you. Use it on someone.",
+            "Your turn, Edenlord {name}. Paradise won't conquer itself."),
+        "Profiteer" -> List(
+            "The Profiteer's turn, {name}. There's a Market for War, and you're the vendor.",
+            "{name}, Calculating as ever. Calculate a way to actually win.",
+            "Your turn, Profiteer {name}. Sell weapons to both sides. Then lose to both sides."),
+        // the Blighted Reach campaign's Fates, and the New Campaign kit's
+        "Steward" -> List(
+            "The Steward's turn, {name}. Consolidate Imperial power. Or at least consolidate your hand.",
+            "{name}, guardian of the Empire. The Empire would like a word about your performance.",
+            "Your turn, Steward {name}. Keep the Empire standing. It's wobbling."),
+        "Founder" -> List(
+            "The Founder's turn, {name}. A Commonwealth won't found itself.",
+            "{name}, every great nation has a founder. Every failed one too.",
+            "Your turn, Founder {name}. Build something worth joining."),
+        "Magnate" -> List(
+            "The Magnate counts the coins, {name}. Escape the Reach rich, or just escape it.",
+            "{name}, wealth beyond measure. Measure it anyway. It's not enough yet.",
+            "Your turn, Magnate {name}. Buy the Reach. Then leave it."),
+        "Advocate" -> List(
+            "The Advocate rises, {name}. The Overseers are watching. Prove yourself.",
+            "{name}, Guild Supremacy is a big word for a small stack of cards.",
+            "Your turn, Advocate {name}. Make your case. Make it quick."),
+        "Caretaker" -> List(
+            "The Caretaker's turn, {name}. The golems are hungry. So is the score track.",
+            "{name}, collecting the galaxy's knowledge, one relic at a time. Slowly.",
+            "Your turn, Caretaker {name}. Feed the golems before they feed on you."),
+        "Partisan" -> List(
+            "The Partisan's turn, {name}. A dominant power bloc needs members. Find some.",
+            "{name}, partisanship is easy. Winning is the hard part.",
+            "Your turn, Partisan {name}. Pick a side. Preferably a winning one."),
+        "Admiral" -> List(
+            "The Admiral's turn, {name}. Keep the monopoly on force. Use it, ideally.",
+            "{name}, the Navy's holdings await expansion. The Navy awaits orders.",
+            "Your turn, Admiral {name}. A fleet in port is just very expensive furniture."),
+        "Believer" -> List(
+            "The Believer's turn, {name}. Develop the Ideals of your Faith. The heathens are watching.",
+            "{name}, faith moves mountains. Ships would also be nice.",
+            "Your turn, Believer {name}. Preach. Then pray. Then play."),
+        "Pathfinder" -> List(
+            "The Pathfinder's turn, {name}. The Pilgrims are waiting to be delivered. Still.",
+            "{name}, you found the path. Now walk it, faster.",
+            "Your turn, Pathfinder {name}. The Pilgrims have started asking for directions from someone else."),
+        "Hegemon" -> List(
+            "The Hegemon's turn, {name}. Dominate the Reach. It's in the job title.",
+            "{name}, a Hegemon who shares power is just a very large neighbour.",
+            "Your turn, Hegemon {name}. The Reach isn't going to subjugate itself."),
+        "Planet Breaker" -> List(
+            "The Planet Breaker's turn, {name}. Break the worlds of the Reach. Gently, if you must.",
+            "{name}, worlds tremble at your name. Mostly from laughter.",
+            "Your turn, Planet Breaker {name}. Something round needs smashing."),
+        "Pirate" -> List(
+            "The Pirate's turn, {name}. Laugh at your rivals' folly. Try not to provide your own.",
+            "{name}, a pirate who doesn't raid is just a sailor with a parrot.",
+            "Your turn, Pirate {name}. The freighters are fat and the Empire is asleep."),
+        "Blight Speaker" -> List(
+            "The Blight Speaker's turn, {name}. The Ancient Intelligence is on line one.",
+            "{name}, gorge the Blight with bodies. Preferably not your own.",
+            "Your turn, Blight Speaker {name}. The Blight whispers. Mostly about your hand."),
+        "Pacifist" -> List(
+            "The Pacifist's turn, {name}. Reconcile with the Outraged. They're not in the mood.",
+            "{name}, peace is a fine strategy. Until the Warrior arrives.",
+            "Your turn, Pacifist {name}. Turn the other cheek. Both are bruised already."),
+        "Peacekeeper" -> List(
+            "The Peacekeeper's turn, {name}. Restrict the weapon supply. Good luck with the Profiteer.",
+            "{name}, keeping the peace in the Reach is like keeping fuel in a sieve.",
+            "Your turn, Peacekeeper {name}. Somebody, somewhere, is building a bigger gun."),
+        "Warden" -> List(
+            "The Warden's turn, {name}. Someone in the Reach belongs behind bars. Several someones.",
+            "{name}, the cells are ready. The prisoners are not.",
+            "Your turn, Warden {name}. Lock something down. Preferably the lead."),
+        "Overlord" -> List(
+            "The Overlord's turn, {name}. Overlording is a full-time job. Clock in.",
+            "{name}, an Overlord with no one to rule is just a lord who's over it.",
+            "Your turn, Overlord {name}. Kneel, Reach! Or at least nod politely."),
+        "Survivalist" -> List(
+            "The Survivalist's turn, {name}. Still alive? Impressive. Now try thriving.",
+            "{name}, surviving the Reach is the easy part. Winning it isn't.",
+            "Your turn, Survivalist {name}. Ration your cards. Not that strictly."),
+        "Redeemer" -> List(
+            "The Redeemer's turn, {name}. The Reach is waiting to be redeemed. So is your score.",
+            "{name}, redemption is a long road. Take a step.",
+            "Your turn, Redeemer {name}. Save someone. Start with yourself."),
+        "Guardian" -> List(
+            "The Guardian's turn, {name}. Guard something. Anything. It's in the name.",
+            "{name}, a Guardian who guards nothing is just a person standing around.",
+            "Your turn, Guardian {name}. The Reach is under threat. Mostly from you dawdling."),
+        "Naturalist" -> List(
+            "The Naturalist's turn, {name}. Nature finds a way. You haven't yet.",
+            "{name}, the flora and fauna of the Reach await your study. So do your rivals.",
+            "Your turn, Naturalist {name}. Take a sample. Take a system while you're at it."),
+        "Gate Wraith" -> List(
+            "The Gate Wraith stirs, {name}. Collapse the Gates of the Reach. Or at least creak one.",
+            "{name}, haunting the gates is a lifestyle. Collapsing them is a victory.",
+            "Your turn, Gate Wraith {name}. Boo. Now play."),
+        "Conspirator" -> List(
+            "The Conspirator's turn, {name}. Everybody knows. Nobody says. Play your card.",
+            "{name}, a conspiracy of one is just a secret. Recruit someone.",
+            "Your turn, Conspirator {name}. Whisper louder. The plot isn't hatching itself."),
+        "Judge" -> List(
+            "The Judge's turn, {name}. Order in the Reach! Order! Anyone?",
+            "{name}, the court is in session and the docket is long. Rule on something.",
+            "Your turn, Judge {name}. The verdict is in: it's your turn."),
+        "Councilor" -> List(
+            "The Councilor's turn, {name}. Pull the strings of Imperial power. They're a bit tangled.",
+            "{name}, the Council chamber smells of intrigue and stale coffee. Your move.",
+            "Your turn, Councilor {name}. Whisper in the right ears. All of them, ideally."),
+        "Radical" -> List(
+            "The Radical's turn, {name}. Form the Militant Vanguard. It's currently a militant queue.",
+            "{name}, radical ideas need radical plays. That card isn't one.",
+            "Your turn, Radical {name}. Burn it all down. Then build a better thing on the ashes."),
+        "Boss" -> List(
+            "The Boss's turn, {name}. Dominate the Reach through blood and fear. Bring both.",
+            "{name}, the Mighty do what they will. The rest of us wait for the Boss to get on with it.",
+            "Your turn, Boss {name}. Make them an offer they can't refuse. Or at least one they can't ignore."),
+        "Socialite" -> List(
+            "The Socialite's turn, {name}. Everyone who's anyone is watching. Dress accordingly.",
+            "{name}, the Reach's finest parties need you. So does the score track.",
+            "Your turn, Socialite {name}. Smile, wave, and stab someone with a canapé fork."),
+        "Spymaster" -> List(
+            "The Spymaster's turn, {name}. Jam their communications. Not yours.",
+            "{name}, you know everyone's secrets. Use one. Today.",
+            "Your turn, Spymaster {name}. The walls have ears. Yours, specifically."),
+        "Herald" -> List(
+            "The Herald's turn, {name}. Influence every card in the court. Or one. One would be nice.",
+            "{name}, heralds announce things. Announce a winning move.",
+            "Your turn, Herald {name}. Trumpets at the ready. Do something worth the fanfare."),
+        "Machine" -> List(
+            "The Machine's turn, {name}. Demonstrate Machine Supremacy. Beep. Boop. Play.",
+            "{name}, processing... processing... the Reach has rebooted twice waiting for you.",
+            "Your turn, Machine {name}. Execute turn.exe. Error: player still thinking."))
 
     // the Agitator's jests (arcs/online.scala): {where} a system, a resource
     val agitatorJests = Map(
         "fleet" -> List(
             "{name}'s fleet just got wiped out at {where}. {other} sends regards. And debris.",
             "There were {name} ships at {where}. {other} has corrected that.",
-            "{other} cleared {where} of {name}'s fleet. The Reach applauds. Politely."),
+            "{other} cleared {where} of {name}'s fleet. The Reach applauds. Politely.",
+            "Citizens! {name}'s ships at {where} have joined the asteroid belt. {other} handled the paperwork.",
+            "{where} is free of {name}'s fleet! {other} liberated it, one wreck at a time.",
+            "{name}'s fleet at {where}: last seen heading towards {other}'s guns. Never seen again.",
+            "Debris field at {where}, courtesy of {other}. Formerly known as {name}'s fleet.",
+            "{other} sent {name}'s ships at {where} to the scrapyard. The Scavenger is delighted."),
         "city" -> List(
             "{name}'s city at {where} is rubble now. {other} calls it urban renewal.",
-            "{other} levelled {name}'s city at {where}. The refugees have opinions. Mostly about {name}."),
+            "{other} levelled {name}'s city at {where}. The refugees have opinions. Mostly about {name}.",
+            "Breaking news from {where}: {name}'s city has been demolished. {other} denies all planning permission was missing.",
+            "{name}'s city at {where} is now a crater with a view. {other} sends a postcard.",
+            "The people of {where} have a new landlord: nobody. {other} evicted {name}'s city.",
+            "{other} burned {name}'s city at {where}. The crowds are taking notes. And trophies."),
         "outrage" -> List(
             "{name} gained Outrage over {where}. The Reach remembers, and so do I.",
             "Outrage! {name} has upset the {where} trade. The pitchforks are on backorder.",
-            "{name} provoked {where} Outrage. A bold way to make enemies. The usual way, for {name}."),
+            "{name} provoked {where} Outrage. A bold way to make enemies. The usual way, for {name}.",
+            "The {where} merchants are furious with {name}. I've printed the placards already.",
+            "Outrage over {where}, {name}! Now nobody will tax that for you. Or with you.",
+            "{name} has outraged the {where} trade. A fine day for a riot. I'll fetch the megaphone.",
+            "{where} Outrage for {name}! The crowds have a new favourite villain."),
         "tyrant" -> List(
             "{name} declared Tyrant with no captives. A tyrant of what, exactly? Their own hand?",
-            "Tyrant, {name}? Holding nobody? That's not tyranny, that's loneliness."),
+            "Tyrant, {name}? Holding nobody? That's not tyranny, that's loneliness.",
+            "{name} has declared Tyrant! The empty prison cells applaud.",
+            "Tyrant {name}, ruler of an empty dungeon. Terrifying. To the cobwebs.",
+            "{name} wants to be Tyrant and hasn't caught anyone. Ambitious. Optimistic. Wrong."),
         "lowlead" -> List(
             "{name} is leading with a 1? Bold. Stupid, but bold.",
             "A 1, {name}? The initiative trembles in fear. Of being wasted.",
-            "{name} led a 1. The others are already counting the ways to surpass it."))
+            "{name} led a 1. The others are already counting the ways to surpass it.",
+            "{name} leads with a 1! The crowd gasps. Then laughs. Then copies it for free.",
+            "A 1 from {name}. One action. One opportunity. One very small step for the Reach.",
+            "{name} has led the mighty 1. Somebody surpass it quickly, before it gets embarrassing."))
 }
