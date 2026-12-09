@@ -1466,7 +1466,7 @@ server. No session can reach the server, and none needs to.
   posted through the arcs-turns webhook as "The Herald" (the campaign Fate, the owner's pick; `arcs-herald.png`, `webhook-avatars.py herald`):
   a raid taking 2 or more prizes or a court card, 3 or more intercept hits, a fleet of 2 or more ships wiped out, the attacker taking more
   damage than it dealt, 3 or more skirmish dice with no hits, and always a city destroyed (with its outrage) and a world broken (Planet Breaker
-  or the Planet-Eater). Star Wars and Star Trek GIFs from GIPHY: always for a broken world (the Death Star destroying Alderaan), a city, a
+  or the Planet-Eater). Star Wars and Star Trek GIFs from GIPHY, newsreel footage only (ships blowing up, troopers occupying, raiders escaping; never a character reacting, as the Agitator comments; owner, 2026-12-09): always for a broken world (the Death Star destroying Alderaan), a city, a
   wiped fleet and an attacker taking more damage; else one time in three (`good-game/Herald.scala`). The clients note the events as jests
   (`WarReports` and `game.heraldBattle` in `arcs/online.scala`, tags `herald`, `razed`, `broke`), so display only; a jest's spaces are now
   `_` (the Agitator's systems were cut at their space). The Agitator never reports what the Herald just did: for a fleet wiped out or a city destroyed that the Herald posted, a troll member gets the Agitator's comment on the report, posted after it (`agitatorOnHerald` in `good-game/Heckler.scala`, from the set `Herald.report` returns; owner, 2026-12-09).

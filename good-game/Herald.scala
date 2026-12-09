@@ -37,40 +37,46 @@ object Herald {
         "CnSegjrsgP4UU",        // the superlaser charging and firing
         "l2JJOhaiTmwJSYaVG").map(giphy) // the superlaser's beams meeting and firing
 
-    // a city destroyed
+    // the rest are "newsreel" footage only, never a character's reaction (owner, 2026-12-09: "ships blowing up, troopers occupying a
+    // planet, raiding ships escaping"), as the Agitator brings the commentary; each picked by looking at its frames
+
+    // a city destroyed: troopers occupying, the city burning
     val cityGifs = List(
         "3owzW399gF7wMJzIS4",   // Rogue One: an AT-ACT blown up on Scarif
+        "MmClvr7TEPJBcBoDeh",   // Obi-Wan Kenobi: stormtroopers marching into a city
+        "xT9DPjxbmTf6sKlcBy",   // Hoth: AT-ATs advancing, the troops falling back
+        "xT9DPvQWlW7pMZM97q",   // stormtroopers in a dropship, about to land
         "3owzVZyirFd37hXelq",   // a hangar exploding
-        "WNJ07VS03AnrAnNgLY",   // the Enterprise wrecked and burning on a planet
-        "xUPGGt1XHcJxUssfBK").map(giphy) // a blast through a starship's viewscreen
+        "WNJ07VS03AnrAnNgLY").map(giphy) // the Enterprise wrecked and burning on a planet
 
-    // a fleet wiped out
+    // a fleet wiped out: ships blowing up
     val fleetGifs = List(
         "o2tupc9bzQTUA",        // the second Death Star exploding, the Falcon outrunning the blast
         "EPPvrXLVm6Axy",        // Luke's shot, the Death Star going up
         "xT9DPhQB7LrB7B0uKQ",   // TIE fighters shot to pieces
-        "xTiTnhFwjZHC8Ynrzi").map(giphy) // the Falcon racing out through a burning wreck
+        "3ohc13a7TFfD8pNar6",   // the Raddus jumping to hyperspace through the First Order fleet
+        "3o7abpY5MuMIXO0WOY").map(giphy) // a walker blown apart in its hangar
 
-    // a big raid: getaway
+    // a big raid: raiding ships escaping
     val raidGifs = List(
-        "26nfqrDVHgus0tEOI",    // Han Solo: "Punch it!"
         "HjeIqm3MxURFK",        // the Falcon jumping to lightspeed
         "93lAsxsekFNIMYegSC",   // the Falcon skimming low and away
-        "12haGO61oFZ28w").map(giphy) // Han and Chewie into hyperspace
+        "3ornjHyjf1FiUneGGI",   // a ship jumping to hyperspace, stars streaking
+        "xTiTnhFwjZHC8Ynrzi").map(giphy) // the Falcon racing out through a burning wreck
 
-    // an intercept: it's a trap
+    // an intercept: the fleet waiting for them
     val interceptGifs = List(
-        "3ornka9rAaKRA2Rkac",   // Admiral Ackbar: "It's a trap!"
-        "Z1LYiyIPhnG9O",        // Ackbar again, "IT'S A TRAP!!"
-        "621uB7P7Pij27S1TFV",   // Star Trek: Discovery: "Red alert. Ready photon torpedoes."
-        "3ov9k9Ss9N3wO6FQ7C").map(giphy) // a Star Trek ALERT CONDITION: RED panel
+        "3og0IMJB8MH9PJrPk4",   // A New Hope's opening: the Star Destroyer catching the Tantive IV
+        "3owzW69izuJ8pgIqDC",   // a Star Destroyer dropping out of hyperspace
+        "3owzW8tK8KwNLxNymY",   // the Rebel fleet flying into the trap at Endor
+        "3ofSBwGgrJLyfmW8xO").map(giphy) // clone troopers firing down a corridor
 
-    // the attacker had a bad day, or whiffed
+    // the attacker had a bad day, or whiffed: their own ships blowing up
     val badGifs = List(
-        "viEM13XhzGgA8",        // Captain Kirk, aghast in his chair
-        "MI058ZHZq2ydy",        // Obi-Wan: "Oh, I have a bad feeling about this."
+        "3ornk0VxaFYZfGk9Hi",   // an X-wing shot down in a fireball
         "vN66E9GroHigvwwsQd",   // a Star Trek bridge blowing up around its crew
-        "oYjJaCiETOMbS").map(giphy) // an X-wing pilot as his cockpit sparks
+        "xUPGGt1XHcJxUssfBK",   // a blast through a starship's viewscreen
+        "WNJ07VS03AnrAnNgLY").map(giphy) // the Enterprise wrecked and burning on a planet
 
     val pools = Map("broke" -> brokeGifs, "city" -> cityGifs, "fleet" -> fleetGifs, "raid" -> raidGifs, "intercept" -> interceptGifs, "bad" -> badGifs)
 
