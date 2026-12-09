@@ -72,6 +72,28 @@ object Turns {
     // every seat's reason in the last report kept, as "<seat>=<reason>" (the "pings" change)
     def reasonsOf(journal : String) : String = synchronized { reasons.getOrElse(journal, Map()).toList.sorted.map { case (s, r) => s + "=" + r }.mkString(" ") }
 
+    // Finished games (2026-12-09): a client reaching the end reports a turn asking nobody with the eighth line "over", and the game
+    // is listed under Completed Games even with no result reported (a game against a bot reports none, as the rankings take people on
+    // two sides: Fjord of Longship, a Northgard game against Robotos, stayed among its player's active games after it ended). Kept with
+    // the entries read then; a later report without it, for more entries or after an undo shortened the log, takes it back.
+    // File finished.tsv: game journal, entries
+    val finishedFile : Path = Paths.get("finished.tsv").toAbsolutePath
+
+    private var finishedAt : Map[String, Int] =
+        rows(finishedFile).collect { case j :: n :: _ if n.nonEmpty && n.forall(_.isDigit) => j -> n.toInt }.toMap
+
+    def setFinished(journal : String, n : Int, over : Boolean, entries : => Int) : Unit = synchronized {
+        val before = finishedAt
+        if (over)
+            finishedAt += journal -> n
+        else
+            finishedAt.get(journal).foreach { m => if (n > m || entries < m) finishedAt -= journal }
+        if (finishedAt != before)
+            write(finishedFile, lines(finishedAt.toList.sortBy(_._1).map { case (j, n) => row(j, n) }))
+    }
+
+    def finished(journal : String) : Boolean = synchronized { finishedAt.contains(journal) }
+
     // the last report said the game has fan content
     def fan(journal : String) : Boolean = synchronized { fans.contains(journal) }
 

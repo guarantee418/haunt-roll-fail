@@ -747,8 +747,9 @@ object Runner {
 
                     // the server's turn report: nobody is asked any more, so no turn pings or reminders for a finished game (the
                     // games other than Root and Arcs don't record their end in the log, and their last report still waited on
-                    // the seat whose move ended the game: Company of Heroes' Ford at Bridge, reminded twice the next day, 2026-12-06)
-                    try { journal.turn($, $, scala.util.Try(meta.overview(game)).getOrElse($), unranked(game), scala.util.Try(meta.status(game)).getOrElse($), scala.util.Try(meta.jests(game)).getOrElse($)) } catch { case e : Throwable => dom.console.warn("game over turn report failed", e.toString) }
+                    // the seat whose move ended the game: Company of Heroes' Ford at Bridge, reminded twice the next day, 2026-12-06); it says the
+                    // game is over, for My Online Games, as a game with a bot in it reports no result (2026-12-09)
+                    try { journal.turn($, $, scala.util.Try(meta.overview(game)).getOrElse($), unranked(game), scala.util.Try(meta.status(game)).getOrElse($), scala.util.Try(meta.jests(game)).getOrElse($), over = true) } catch { case e : Throwable => dom.console.warn("game over turn report failed", e.toString) }
 
                     interacted()
 
