@@ -679,12 +679,33 @@ object Tournament {
                 case w if SelfRoles.words(w) => SelfRoles.change(w, rest)
                 // the Roast Me role's hecklers (Heckler.scala; 2026-11-25)
                 case w if Heckler.words(w) => Heckler.change(w, rest)
+                // announcements/<name>.md posted under Royal Claim's own name, in the tournament's thread, with {faction:<name>} as the
+                // faction's server emoji (2026-12-09: the final's picks went out as Informants, root-announce's persona)
+                case "royal-claim" => royalClaim(rest)
                 // the General Announcements webhook's posts (Announce.scala; 2026-11-26)
                 case w if Announce.words(w) => Announce.change(w, rest)
-                case _ => "not done: not a change (remove, winner, replace, cancel, webhook, forum, congratulate, turns, nort-turns, pincer-turns, tactics-turns, cyclades-turns, arcs-turns, bot, guild, discord, ping waiting, pings, status, no-discord, lfg-key, lfg-commands, invite, or the server changes roles, role, rename-role, merge-role, give-role, take-role, channels, category, channel, rename-channel, move-channel, order, webhooks, make-webhook, rename-webhook, test-ping, self-roles, self-role, self-role-off and role-picker, roast-role, roasts, announce, nort-announce, root-announce, pincer-announce, coh-announce, cyclades-announce, arcs-announce, announce-voices)"
+                case _ => "not done: not a change (remove, winner, replace, cancel, webhook, forum, congratulate, turns, nort-turns, pincer-turns, tactics-turns, cyclades-turns, arcs-turns, bot, guild, discord, ping waiting, pings, status, no-discord, lfg-key, lfg-commands, invite, royal-claim, or the server changes roles, role, rename-role, merge-role, give-role, take-role, channels, category, channel, rename-channel, move-channel, order, webhooks, make-webhook, rename-webhook, test-ping, self-roles, self-role, self-role-off and role-picker, roast-role, roasts, announce, nort-announce, root-announce, pincer-announce, coh-announce, cyclades-announce, arcs-announce, announce-voices)"
             }
 
             (if (word == "webhook" || word == "forum" || TurnPings.slot(word).nonEmpty || word == "bot") word else line) + ": " + result
+        }
+    }
+
+    // an announcements/<name>.md through Royal Claim, the tournament's webhook, with no persona; {faction:<name>} becomes that Root faction's
+    // emoji (TurnPings.factionIcon); the bot's own emojis are left out, as a post with one would go out from the bot, not Royal Claim
+    def royalClaim(name : String) : String = {
+        val clean = name.trim.stripSuffix(".md")
+        if (!clean.matches("[A-Za-z0-9._-]+")) "not done: royal-claim <name of a file in announcements/>"
+        else if (webhook.isEmpty) "not done: no webhook"
+        else Backup.directory.map(_.resolve("announcements").resolve(clean + ".md")) match {
+            case None => "not done: no hrf-games copy (backup-dir)"
+            case Some(p) if !Files.isRegularFile(p) => "not done: no announcements/" + clean + ".md"
+            case Some(p) =>
+                val raw = new String(Files.readAllBytes(p), UTF_8).replace("\r", "").trim
+                val text = withoutAppEmojis("\\{faction:([^}]+)\\}".r.replaceAllIn(raw, m =>
+                    scala.util.matching.Regex.quoteReplacement(TurnPings.factionIcon("root", m.group(1).trim).trim)))
+                if (text.length > 1900) "not done: longer than 1900 characters"
+                else { announce(text) ; "posted " + clean + " as Royal Claim" }
         }
     }
 
