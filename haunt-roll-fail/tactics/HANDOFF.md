@@ -14,7 +14,9 @@ played and the choices made.
   Road to Moscow, with Ice, the Cathedral and multi-hex Buildings on the Ardennes panels); Local (hotseat), Quick Game and Play Online, with
   an Easy bot. The setup's Rules choice: the Full Game Rules (every new game since 2026-11-24: Operations deck, Retreats,
   Assaults, Overwatch, firing arcs and Heavy Vehicle facing, multi-target Heavy Vehicles, HE Splash, Frontal Armor,
-  destructible Buildings, Moro River's tank traps) or the First Game Rules (and every game made before the choice). With the
+  destructible Buildings, Moro River's tank traps, and since 2026-12-09 Assaults on Barbed Wire and Tank Traps, the map's too,
+  `AssaultDefenses`; `TACTICS_OLD_TRAPS=1` in `tactics.Host` plays without it, `TACTICS_FORCE=DefenseAssaultAction` prints how
+  each ended) or the First Game Rules (and every game made before the choice). With the
   Full Game Rules, the twelve core Commanders (the Commanders choice, `DrawCommanders`, every new game since 2026-11-24): three drawn
   a player, tiers unlocked with XP, their call-ins (Priest, Easy Eight, Tiger, Assault Engineers, Osttruppen, Stormtroopers),
   Emplacements (MG Bunker, Pak 43), opening abilities and strikes, Smoke, drops and upgrades.

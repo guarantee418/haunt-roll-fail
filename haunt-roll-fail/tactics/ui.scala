@@ -649,9 +649,14 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         game.wire.foreach { h =>
             structures.add(Sprite($(ImageRect(wireImage, Rectangle(-100, -105, 200, 210), 1.0)), $))(Board.x(h), Board.y(h))
         }
-        game.traps.foreach { h =>
+        // the map's own tank traps are printed on it (AssaultDefenses: destructible, a destroyed one darkened, edged in red)
+        game.traps.%(h => game.defenseAssaults.not || Board.traps.has(h).not).foreach { h =>
             structures.add(Sprite($(ImageRect(trapImage, Rectangle(-100, -105, 200, 210), 1.0)), $))(Board.x(h), Board.y(h))
         }
+        if (game.defenseAssaults)
+            Board.traps.%(h => game.traps.contains(h).not).foreach { h =>
+                structures.add(Sprite($(ImageRect(fillImage("rgba(15, 15, 15, 0.45)", "#c03020"), Rectangle(-100, -105, 200, 210), 1.0)), $))(Board.x(h), Board.y(h))
+            }
 
         game.sandbags.foreach { case (h, l) =>
             l.foreach { e =>
@@ -672,10 +677,12 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         game.pos.foreach { case (u, h) =>
             val passenger = game.isPassenger(u)
             // an assaulting unit is drawn smaller at the edge of the hex it assaults
-            val assaulting = game.assaults.contains(u)
+            val assaulting = game.assaulting(u)
+            // one assaulting a Battlefield Defense, at the edge it came across
+            val from = game.defAssaults.get(u)
             val size = passenger.?(66).|(assaulting.?(84).|(116))
-            val x = Board.x(h) + passenger.?(46).|(assaulting.?(-46).|(0))
-            val y = Board.y(h) + passenger.?(-36).|(assaulting.?(40).|(6))
+            val x = Board.x(h) + passenger.?(46.0).|(from./(o => (Board.x(o) - Board.x(h)) * 0.42).|(assaulting.?(-46.0).|(0.0)))
+            val y = Board.y(h) + passenger.?(-36.0).|(from./(o => (Board.y(o) - Board.y(h)) * 0.42 + 6).|(assaulting.?(40.0).|(6.0)))
             val token = scaled("token:" + u.utype.id + "-" + u.faction.id, size)
             val box = Rectangle(token.rect.x, token.rect.y, token.rect.width, token.rect.height)
             val cpLeft = (game.phase == "Maneuver" && passenger.not).?(math.max(0, game.cap(u) - game.cp.getOrElse(u, 0)))
@@ -1111,6 +1118,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         (u.utype.tierBuilding > 0).?(Div("Tier Building".hl ~ ": its Tier's units may spawn next to it, with Slow (Double Slow if already Slow) their first round")).|(Empty) ~
         game.hullDown.contains(u).?(Div(Image("icon:defense", styles.icon) ~ "Hull Down".hl ~ ": 2 Defense Dice until it moves")).|(Empty) ~
         game.assaults.get(u)./(d => Div("Assaulting " ~ d.elem)).|(Empty) ~
+        h.%(_ => game.defAssaults.contains(u))./(x => Div(("Assaulting the " + game.defenseName(u, x) + " in ").txt ~ x.elem ~ ": it holds the hex if that is destroyed this Damage Phase, else falls back".txt)).|(Empty) ~
         (h.any && game.cp.getOrElse(u, 0) > 0).?(note(("Spent " + game.cp(u) + " CP this round").txt)).|(Empty) ~
         Div(rowLegend(u), styles.legend)
     }
@@ -1242,7 +1250,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                     line("🟦".txt, "Filled blue: the hexes a Recon Sweep shows")
                 ).|(Empty) ~
                 Div("Yellow lines are Light Cover (1 Defense Die), green ones Heavy Cover (2), for Infantry in the hex when an attack crosses them. Infantry in a Building gets 3 Defense Dice, in a Destroyed Building 1. Red lines and water ringed in red can't be crossed. Buildings block sight and fire, except indirect fire.".txt) ~
-                game.full.?(Div("Full Game Rules: tank traps (the map's, and the steel hedgehogs units build) keep Vehicles out of their hex, barbed wire (a coil across the hex) keeps Infantry out, and two damage to the hex destroys what was built; a Building has 2 health against HE and Flame and becomes a Destroyed Building (darkened); a unit moving into an enemy's hex Assaults it; a set-up machine gun deals 1 Overwatch damage to enemy Infantry moving onto a hex in its arc.".txt)).|(Empty), styles.legend)), onClick)
+                game.full.?(Div(("Full Game Rules: tank traps (the map's, and the steel hedgehogs units build) keep Vehicles out of their hex, barbed wire (a coil across the hex) keeps Infantry out, and two damage to the hex destroys what was built" + game.defenseAssaults.??(" and the map's tank traps (a destroyed one is darkened, edged in red); a unit may Assault an empty hex that only barbed wire or a tank trap keeps it out of, holding it if that is destroyed in the Damage Phase") + "; a Building has 2 health against HE and Flame and becomes a Destroyed Building (darkened); a unit moving into an enemy's hex Assaults it; a set-up machine gun deals 1 Overwatch damage to enemy Infantry moving onto a hex in its arc.").txt)).|(Empty), styles.legend)), onClick)
 
         case TutorialLessonView(n) =>
             showOverlay(overlayScrollX(tutorialLesson(n)).onClick, onClick)

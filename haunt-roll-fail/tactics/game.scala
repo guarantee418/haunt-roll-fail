@@ -1480,6 +1480,15 @@ case object BookletMaps extends GameOption with ToggleOption {
     val group = "Map".txt
     def valueOn = "Booklet Spawn Areas and Control Points".txt
 }
+// every new game (2026-12-09, ironhide on Discord; rulebook 6.0 and its first Assault Clarification): a unit may Assault an empty hex
+// held only by a Battlefield Defense that keeps its kind out (Infantry barbed wire, a Vehicle a tank trap; DefenseAssaultAction), not on
+// a Control Point its team holds, and holds the hex if the defense is destroyed in the Damage Phase, else falls back; and the map's tank
+// traps (Moro River's A and B hexes, the Mission Booklet's plain "Tank Traps") are tank traps like the built ones, destroyed by two
+// damage. Games made before offer no such Assault and keep the map's tank traps permanent
+case object AssaultDefenses extends GameOption with ToggleOption {
+    val group = "Assault".txt
+    def valueOn = "Assaulting Battlefield Defenses".txt
+}
 // every new game (2026-12-01, the owner): the half hexes on the map's edges are never playable (MapData.withoutHalves)
 case object NoEdgeHalfHexes extends GameOption with ToggleOption {
     val group = "Map".txt
@@ -1806,6 +1815,8 @@ case class SetUpFacingAction(self : Faction, squad : Squad, edge : Int, k : Int)
 case class HeavyMoveAction(self : Faction, squad : Squad, path : $[Hex], edge : Int, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem, "facing", (g : Game) => g.facingNote(squad))((g : Game) => g.heavyMoveNote(squad, path, edge)) with HexKey { def hex = path.last }
 // an Assault: moving into an adjacent hex held by an enemy (a Heavy Vehicle also says where it then faces, else -1)
 case class AssaultAction(self : Faction, squad : Squad, hex : Hex, edge : Int, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Assault", (g : Game) => g.occupant(hex)./(_.elem).|(Empty), "in", hex, (edge >= 0).?(("facing " + Facing.names(edge)).txt).|(Empty), (g : Game) => g.costNote(squad, 1)) with HexKey
+// an Assault on an empty hex held only by a Battlefield Defense that keeps the unit's kind out (AssaultDefenses)
+case class DefenseAssaultAction(self : Faction, squad : Squad, hex : Hex, edge : Int, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Assault the", (g : Game) => g.defenseName(squad, hex).txt, "in", hex, (edge >= 0).?(("facing " + Facing.names(edge)).txt).|(Empty), (g : Game) => g.costNote(squad, 1)) with HexKey
 // a Retreat: up to six hexes toward a Retreat Point, free; during a turn, or in the final Retreats after the turns
 case class RetreatAction(self : Faction, squad : Squad, point : Hex, end : Hex, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem, "may Retreat (free)")("Retreat toward", point, (end != point).?(("(ends in " + end.name + ")").txt).|(Empty)) with HexKey { def hex = end }
 case class FinalRetreatAction(self : Faction, squad : Squad, point : Hex, end : Hex, order : $[Faction]) extends BaseAction("Final Retreats:", squad, "in", (g : Game) => g.where(squad).elem)("Retreat toward", point, (end != point).?(("(ends in " + end.name + ")").txt).|(Empty)) with HexKey { def hex = end }
@@ -1995,9 +2006,12 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // the round a unit Spawned next to the Major has Slow
     var slowed = Map[Squad, Int]()
     var sandbags = Map[Hex, Set[Int]]()
-    // built barbed wire and tank traps (Full Game Rules), not the map's permanent tank traps
+    // built barbed wire and tank traps (Full Game Rules); with AssaultDefenses the map's tank traps too, destructible like them, else
+    // the map's tank traps are permanent (Board.traps, `permanentTrap`)
+    val defenseAssaults = options.has(AssaultDefenses) && options.has(FullGameRules)
     var wire = Set[Hex]()
-    var traps = Set[Hex]()
+    var traps = defenseAssaults.?(Board.traps.toSet).|(Set[Hex]())
+    def permanentTrap(h : Hex) = defenseAssaults.not && Board.traps.has(h)
     // Barricades (3rd printing): a hex and the edge they stand on
     var barricades = Set[(Hex, Int)]()
     // Blitz Cubes (3rd printing): the orange cubes on each unit, those placed this round, and the units resting this Damage Phase
@@ -2038,7 +2052,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def boat(u : Squad) = u.utype.isInstanceOf[TroopTransport]
     def boatTeam(f : Faction) = Board.boats./(_.has(team(f))).|(boatSpawn(f).any)
     // where a Troop Transport spawns: the Sea and Anchorages in its Spawn Area or next to it
-    def boatSpawn(f : Faction) : $[Hex] = Board.hexes.%(h => Board.wet(h) && Board.traps.has(h).not && traps.contains(h).not && (Board.spawn(team(f)).has(h) || Board.spawn(team(f)).exists(Board.adjacent(h, _))))
+    def boatSpawn(f : Faction) : $[Hex] = Board.hexes.%(h => Board.wet(h) && permanentTrap(h).not && traps.contains(h).not && (Board.spawn(team(f)).has(h) || Board.spawn(team(f)).exists(Board.adjacent(h, _))))
     def boatsBuyable(f : Faction) = boating && boatsOf.contains(f)
     // a Troop Transport's empty hold, where a Vehicle or Infantry may spawn
     def holds(f : Faction) : $[Squad] = units(f).%(v => boat(v) && passenger(v).none && retreating.contains(v).not)
@@ -2158,6 +2172,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     var facing = Map[Squad, Int]()
     // the Assaults: the assaulting unit, in the hex of the unit it assaults
     var assaults = Map[Squad, Squad]()
+    // the Assaults on Battlefield Defenses (AssaultDefenses): the assaulting unit, on the defended hex, and the hex it came from
+    var defAssaults = Map[Squad, Hex]()
+    def assaulting(u : Squad) = assaults.contains(u) || defAssaults.contains(u)
     var retreating = Set[Squad]()
     // Retreats that end at the end of the round wherever the unit is (a failed Assault, a destroyed Building)
     var retreatEnds = Set[Squad]()
@@ -2247,7 +2264,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def boughtEffects(u : Squad) = bought.getOrElse(u, $[Bought]())./(_.effect)
     // what it bought, and what its Commander gives it (less what it already bought)
     def effects(u : Squad) : $[Effect] = { val b = boughtEffects(u) ; b ++ (freeEffects(u) ++ u.utype.innate ++ tempEffects.get(u).%(_._1 == round)./~(_._2)).diff(b) }
-    def attacksOf(u : Squad) : $[Attack] = if (has(u, BusterKit)) $(UnitType.ap, UnitType.ap, UnitType.ap) else if (u.utype == Gurkha && unlocked(u.faction, AyoGorkhali) && assaults.contains(u)) attacksOf0(u) :+ UnitType.he else attacksOf0(u)
+    def attacksOf(u : Squad) : $[Attack] = if (has(u, BusterKit)) $(UnitType.ap, UnitType.ap, UnitType.ap) else if (u.utype == Gurkha && unlocked(u.faction, AyoGorkhali) && assaulting(u)) attacksOf0(u) :+ UnitType.he else attacksOf0(u)
 
     def attacksOf0(u : Squad) : $[Attack] = {
         // a Bunker (Full Game Rules 10.1): its Infantry has an AP die (only against units outside it, `diceOnFull`)
@@ -2299,7 +2316,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // Blitz Cubes: the moves of up to 2 hexes an orange cube gives, in the team's first turn of the round (a Heavy Vehicle straight ahead
     // in the Full Game Rules)
     def blitzMoves(u : Squad, k : Int) : $[$[Hex]] = (blitzing && k < teams.num && cpLeft >= 1 && paidLeft(u) >= 1 && mayMove(u) && isPassenger(u).not && u.utype != KradScout &&
-        (full && (retreating.contains(u) || assaults.contains(u) || stance.contains(u))).not).??{
+        (full && (retreating.contains(u) || assaulting(u) || stance.contains(u))).not).??{
         val h = where(u)
         if (full && u.kind == HeavyVehicle) {
             val e = facing.getOrElse(u, 0)
@@ -2374,10 +2391,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     }
 
     // Moro River's tank traps (Full Game Rules) keep out Vehicles
-    def canEnter(u : Squad, h : Hex) = (boat(u).not || (Board.wet(h) && Board.traps.has(h).not)) && canAssault(u, h) && (u.utype.vehicle.not || traps.contains(h).not) && (u.kind != Infantry || wire.contains(h).not)
+    def canEnter(u : Squad, h : Hex) = (boat(u).not || (Board.wet(h) && permanentTrap(h).not)) && canAssault(u, h) && (u.utype.vehicle.not || traps.contains(h).not) && (u.kind != Infantry || wire.contains(h).not)
 
     // the same, but past built barbed wire and tank traps, as an Assault on an enemy unit behind them may go
-    def canAssault(u : Squad, h : Hex) = boat(u).?(Board.wet(h)).|((terrainAt(h) != Water && terrainAt(h) != Anchorage) || devils(u)) && (u.utype.vehicle.not || (inBuilding(h).not && (full && Board.traps.has(h)).not))
+    def canAssault(u : Squad, h : Hex) = boat(u).?(Board.wet(h)).|((terrainAt(h) != Water && terrainAt(h) != Anchorage) || devils(u)) && (u.utype.vehicle.not || (inBuilding(h).not && (full && permanentTrap(h)).not))
 
     // a hex with built Battlefield Defenses that two damage would destroy: sandbags, barbed wire, tank traps
     def defended(h : Hex) = sandbags.contains(h) || wire.contains(h) || traps.contains(h) || barricades.exists(_._1 == h)
@@ -2395,10 +2412,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     // the barbed wire and tank traps a unit with a Wrench may build on its hex (1 CP; both at once with two Wrenches); not in a
     // Building, nor where an Assault is going on
-    def defenseChoices(f : Faction, u : Squad, k : Int) : $[UserAction] = (full && wrenchesOf(u) > 0 && onBuilding(u).not && terrainAt(where(u)) != Fortification && isPassenger(u).not && assaultAt(where(u)).not && assaults.contains(u).not).??{
+    def defenseChoices(f : Faction, u : Squad, k : Int) : $[UserAction] = (full && wrenchesOf(u) > 0 && onBuilding(u).not && terrainAt(where(u)) != Fortification && isPassenger(u).not && assaultAt(where(u)).not && assaulting(u).not).??{
         val h = where(u)
         val w = wire.contains(h).not
-        val t = traps.contains(h).not && Board.traps.has(h).not
+        val t = traps.contains(h).not && permanentTrap(h).not
         w.$(DefensesAction(f, u, true, false, k)) ++ t.$(DefensesAction(f, u, false, true, k)) ++ (w && t && wrenchesOf(u) >= 2).$(DefensesAction(f, u, true, true, k))
     }
 
@@ -2411,7 +2428,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def barred(a : Hex, b : Hex) = barricades.nonEmpty && barricades.exists { case (h, e) => (h == a && Board.toward(a, e).has(b)) || (h == b && Board.toward(b, e).has(a)) }
 
     // the edges of its hex Infantry with a Wrench may barricade (1 CP): open edges with a hex past them and no Barricade yet
-    def barricadeChoices(f : Faction, u : Squad, k : Int) : $[UserAction] = (barricading && u.kind == Infantry && wrenchesOf(u) > 0 && onBuilding(u).not && terrainAt(where(u)) != Fortification && isPassenger(u).not && assaultAt(where(u)).not && assaults.contains(u).not).??{
+    def barricadeChoices(f : Faction, u : Squad, k : Int) : $[UserAction] = (barricading && u.kind == Infantry && wrenchesOf(u) > 0 && onBuilding(u).not && terrainAt(where(u)) != Fortification && isPassenger(u).not && assaultAt(where(u)).not && assaulting(u).not).??{
         val h = where(u)
         0.until(6).$.%(e => Board.toward(h, e).exists(n => Board.joined(h, n) && barred(h, n).not))./(e => BarricadeAction(f, u, e, k))
     }
@@ -2467,7 +2484,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         if (left <= 0 || u.utype == KradScout)
             $
         else
-        if (full && (retreating.contains(u) || assaults.contains(u) || stance.contains(u)))
+        if (full && (retreating.contains(u) || assaulting(u) || stance.contains(u)))
             // a Retreating unit spends no CP, an Assaulting one no more (its passenger may still leave), nor one in a Defensive Stance
             $
         else
@@ -2475,10 +2492,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             mayMove(u).??(planeOptions(u)./{ case (p, e) => PlaneMoveAction(f, u, p, e, k) })
         else
         if (full && isPassenger(u).not && u.kind == HeavyVehicle)
-            heavyOptions(u)./{ case (p, e, true) => AssaultAction(f, u, p.last, e, k) ; case (p, e, false) => HeavyMoveAction(f, u, p, e, k) } ++ mayMove(u).??(transports(u)./(v => EmbarkAction(f, u, v, where(v), k))) ++ noFireMode(u).$(NoFireModeAction(f, u, k)) ++ commanderActions(f, u, k) ++ printingActions(f, u, k)
+            heavyOptions(u)./{ case (p, e, true) => occupant(p.last).any.?(AssaultAction(f, u, p.last, e, k)).|(DefenseAssaultAction(f, u, p.last, e, k)) ; case (p, e, false) => HeavyMoveAction(f, u, p, e, k) } ++ mayMove(u).??(transports(u)./(v => EmbarkAction(f, u, v, where(v), k))) ++ noFireMode(u).$(NoFireModeAction(f, u, k)) ++ commanderActions(f, u, k) ++ printingActions(f, u, k)
         else
         if (full && isPassenger(u).not) {
-            val m = mayMove(u).??(moves(u)./(p => MoveAction(f, u, p, k)) ++ longMoves(u)./(p => LongMoveAction(f, u, p, k)) ++ assaultHexes(u)./(h => AssaultAction(f, u, h, -1, k)) ++ transports(u)./(v => EmbarkAction(f, u, v, where(v), k)) ++
+            val m = mayMove(u).??(moves(u)./(p => MoveAction(f, u, p, k)) ++ longMoves(u)./(p => LongMoveAction(f, u, p, k)) ++ assaultHexes(u)./(h => AssaultAction(f, u, h, -1, k)) ++ defenseAssaultHexes(u)./(h => DefenseAssaultAction(f, u, h, -1, k)) ++ transports(u)./(v => EmbarkAction(f, u, v, where(v), k)) ++
                 // a Kradschützen at 2 Health may leave a rider on the hex it leaves
                 (u.utype == Kradschutzen && health(u) == 2 && passenger(u).none).??(moves(u)./(p => KradDropAction(f, u, p, k))))
             val s = setsUp(u).??(setUp.contains(u).?($(PackUpAction(f, u, k))).|((u.utype.noBuildingSetup && onBuilding(u)).not.??(0.until(6).$./(e => SetUpFacingAction(f, u, e, k)))))
@@ -2547,6 +2564,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         facing -= u
         assaults -= u
         assaults = assaults.filter(_._2 != u)
+        defAssaults -= u
         retreating -= u
         retreatEnds -= u
         finalMoved -= u
@@ -2910,7 +2928,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 heavyStep(u, h, d).foreach { a =>
                     if (left >= 1 && occupant(a).none && standing(a).none && canEnter(u, a))
                         posts.foreach(p => l :+= (($(a), (f1 + p) % 6, false)))
-                    if (left >= 1 && assaultable(u, a))
+                    if (left >= 1 && (assaultable(u, a) || defenseAssaultable(u, a)))
                         posts.foreach(p => l :+= (($(a), (f1 + p) % 6, true)))
                     if (left >= 2 && standing(a).any && canEnter(u, a))
                         heavyStep(u, a, d).%(b => b != h && standing(b).none && canEnter(u, b)).foreach(b => posts.foreach(p => l :+= (($(a, b), (f1 + p) % 6, false))))
@@ -2932,13 +2950,13 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         (full && mineLayer(u) && f.stock(Munitions) >= 2 && isPassenger(u).not && mines.contains(where(u)).not && assaultAt(where(u)).not && mined.get(u).%(_._1 == round)./(_._2).|(0) < wrenchesOf(u)).??($(MineLayAction(f, u, AP, k), MineLayAction(f, u, HE, k))) ++
         // the sappers: on spending their first CP, Barbed Wire or a Tank Trap left in the hex they leave
         (full && sapper(u) && cp.getOrElse(u, 0) == 0 && mayMove(u) && isPassenger(u).not && onBuilding(u).not && dugIn.contains(u).not && assaultAt(where(u)).not).??(
-            wire.contains(where(u)).not.$(DigInAction(f, u, true, k)) ++ (traps.contains(where(u)).not && Board.traps.has(where(u)).not).$(DigInAction(f, u, false, k))) ++
+            wire.contains(where(u)).not.$(DigInAction(f, u, true, k)) ++ (traps.contains(where(u)).not && permanentTrap(where(u)).not).$(DigInAction(f, u, false, k))) ++
         // Disruption Beacons: an Infantry's first CP for Camouflage this round, for 2 Munitions, in place of moving
         // the Matilda II: after a CP, onto an adjacent Control Point for free
-        (full && (u.utype == MatildaII || u.utype == KV1) && cp.getOrElse(u, 0) >= 1 && raided.contains(u).not && mayMove(u) && isPassenger(u).not && assaults.contains(u).not).??(
+        (full && (u.utype == MatildaII || u.utype == KV1) && cp.getOrElse(u, 0) >= 1 && raided.contains(u).not && mayMove(u) && isPassenger(u).not && assaulting(u).not).??(
             Board.neighbors(where(u)).%(h => Board.points.contains(h) && Board.joined(where(u), h) && barred(where(u), h).not && occupant(h).none && standing(h).none && canEnter(u, h))./(h => MatildaPointAction(f, u, h, k))) ++
         // Seek Vengeance: a Polish Lancer drops to the ground, +1 Range this round
-        (u.utype == PolishLancer && unlocked(f, SeekVengeance) && paidLeft(u) >= 1 && isPassenger(u).not && mayMove(u) && assaults.contains(u).not).$(VengeanceAction(f, u, k)) ++
+        (u.utype == PolishLancer && unlocked(f, SeekVengeance) && paidLeft(u) >= 1 && isPassenger(u).not && mayMove(u) && assaulting(u).not).$(VengeanceAction(f, u, k)) ++
         // M3 Carriage: an Infantry Weapon Team merges into an adjacent Jeep
         (u.kind == Infantry && unlocked(f, M3CarriageMerge) && M3Carriage.forTeam(u.utype).any && paidLeft(u) >= 1 && isPassenger(u).not && mayMove(u) && setUp.contains(u).not).??(
             units(f).%(v => v.utype == Jeep && has(v, ObserverUp).not && passenger(v).none && Board.adjacent(where(u), where(v)) && Board.joined(where(u), where(v)) && onBoard(f, Jeep) <= Jeep.limit)./(v => MergeAction(f, u, v, k))) ++
@@ -2963,7 +2981,18 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     }
 
     // ASSAULTS: moving into an adjacent hex held by an enemy, where no other Assault is
-    def assaultAt(h : Hex) = assaults.exists { case (_, d) => pos.get(d).has(h) }
+    def assaultAt(h : Hex) = assaults.exists { case (_, d) => pos.get(d).has(h) } || defAssaults.exists { case (a, _) => pos.get(a).has(h) }
+
+    // an Assault on a Battlefield Defense (AssaultDefenses; rulebook 6.0): an empty hex, held only by barbed wire against Infantry or a
+    // tank trap against a Vehicle, not on a Control Point the unit's team holds (Assault Clarification 1)
+    def keptOut(u : Squad, h : Hex) = (u.kind == Infantry && wire.contains(h)) || (u.utype.vehicle && traps.contains(h))
+
+    def defenseName(u : Squad, h : Hex) = (u.kind == Infantry).?("Barbed Wire").|("Tank Trap")
+
+    def defenseAssaultable(u : Squad, h : Hex) = defenseAssaults && u.kind != Plane && boat(u).not && isPassenger(u).not && mayMove(u) && pointsLeft(u) >= 1 &&
+        keptOut(u, h) && standing(h).none && canAssault(u, h) && assaultAt(h).not && control.get(h).forall(e => foe(e, u.faction))
+
+    def defenseAssaultHexes(u : Squad) : $[Hex] = defenseAssaults.??(Board.neighbors(where(u)).%(n => Board.joined(where(u), n) && barred(where(u), n).not && unwired(u, where(u), n)).%(defenseAssaultable(u, _)))
 
     def assaultable(u : Squad, h : Hex) = full && u.kind != Plane && occupant(h).forall(_.kind != Plane) && isPassenger(u).not && mayMove(u) && pointsLeft(u) >= 1 && canAssault(u, h) && assaultAt(h).not && occupant(h).exists(v => foe(v.faction, u.faction))
 
@@ -2999,7 +3028,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     def onRetreatPoint(u : Squad) = retreatPoints(u.faction).has(where(u))
 
-    def mayRetreat(u : Squad) = full && u.kind == Infantry && beaconed.contains(u).not && isPassenger(u).not && assaults.contains(u).not && retreating.contains(u).not
+    def mayRetreat(u : Squad) = full && u.kind == Infantry && beaconed.contains(u).not && isPassenger(u).not && assaulting(u).not && retreating.contains(u).not
 
     // a Retreat passes through units and Battlefield Defenses, but ends in an empty hex it may enter
     def passable(u : Squad, h : Hex) = boat(u).?(Board.wet(h)).|((terrainAt(h) != Water && terrainAt(h) != Anchorage) || devils(u)) && (u.utype.vehicle.not || inBuilding(h).not)
@@ -3161,8 +3190,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         val d = Board.distance(where(u), h)
         // a Building takes HE and Flame; barbed wire and tank traps any damage assigned to them
         val dice = remaining(u).%(a => a.dmg == HE || a.dmg == Flame || terrainAt(h) != Building).%(a => a.indirect || lineClear(where(u), h)).%(a => fixedGun(u, a).not || inArc(u, h)).%(_ => smoke.contains(where(u)).not || d <= 1)
-        val empty = standing(h).%(t => foe(t.faction, u.faction).not || visible(u.faction, t)).none
-        (d >= max(1, minRangeOf(u)) && d <= rangeOf(u) && seesHex(u.faction, h) && empty && dice.any && (setsUp(u).not || inArc(u, h))).?((h, dice)).$
+        // a unit of the team assaulting the defense there doesn't stop the shot, and the assaulting unit fires at it from its own hex
+        val empty = standing(h).%(t => (defAssaults.contains(t) && foe(t.faction, u.faction).not).not).%(t => foe(t.faction, u.faction).not || visible(u.faction, t)).none
+        val own = d == 0 && defAssaults.contains(u) && minRangeOf(u) <= 1
+        ((own || d >= max(1, minRangeOf(u))) && d <= rangeOf(u) && seesHex(u.faction, h) && empty && dice.any && (setsUp(u).not || inArc(u, h))).?((h, dice)).$
     })
 
     def diceOnFull(u : Squad, t : Squad) : $[Attack] = {
@@ -3278,7 +3309,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             // IS-2 122mm Shells: Infantry in a Building it fires at get 1 less Defense Die
             val shells = l.%(a => a.attacker.utype == IS2 && unlocked(a.attacker.faction, IS2Shells))
             val base0 =
-                if (t.kind != Infantry || assaults.contains(t)) 0
+                if (t.kind != Infantry || assaulting(t)) 0
                 else if (inBuilding(h)) (others.%(x => sameBuilding(x, h).not).any || enemySplash).??(staticCover(t, $))
                 else staticCover(t, others)
             val base = (shells.any && inBuilding(h)).?(max(0, base0 - 1)).|(base0)
@@ -3290,12 +3321,12 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             val frontal = (t.kind == HeavyVehicle && l.exists(a => where(a.attacker) != h && a.dice.exists(_.dmg == AP) && inArc(t, where(a.attacker)))).??(2)
             val hull = (hullDown.contains(t) && l.any).??(2)
             // Breakthrough Doctrine: Infantry with Heroic Sacrifice +1 when Assaulting; Advanced Emplacements: +1 for a braced Emplacement
-            val assaulting = (assaults.contains(t) && has(t, HeroicSacrifice) && (unlocked(t.faction, WillNotDieOld) || unlocked(t.faction, SecondWave))).??(1) + (assaults.contains(t) && t.utype == Valentine).??(1)
+            val assaultDice = (assaulting(t) && has(t, HeroicSacrifice) && (unlocked(t.faction, WillNotDieOld) || unlocked(t.faction, SecondWave))).??(1) + (assaulting(t) && t.utype == Valentine).??(1)
             // Tank Destroyer Doctrine: a marked vehicle has no Defense Dice this round
             // Soviet Architecture: Infantry +1 in a Building
             val architecture = (t.kind == Infantry && inBuilding(h) && unlocked(t.faction, SovietArchitecture)).??(1)
             val guarded = (t.kind == Infantry && pointGuards.get(t.faction).exists { case (r, l) => r == round && l.has(h) }).??(1)
-            val n = marked.get(t).has(round).?(0).|(resisted + cover + frontal + hull + defenseOf(t) + assaulting + guarded + braced.contains(t).??(1) + architecture + oberBraced.getOrElse(t, 0))
+            val n = marked.get(t).has(round).?(0).|(resisted + cover + frontal + hull + defenseOf(t) + assaultDice + guarded + braced.contains(t).??(1) + architecture + oberBraced.getOrElse(t, 0))
             val rolled = defLeft.take(n)
             defLeft = defLeft.drop(n)
             heRolledBy ++= heByAttacker(t, l, direct)
@@ -3309,7 +3340,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 rolled,
                 marked.get(t).has(round).?($[(Int, Elem)]()).|(matrixParts(t, dice, strikeAP, faces.count(_.success)) ++ $(
                     (cover, "Cover".txt), (frontal, "Frontal Armor".txt), (hull, "Hull Down".txt), (defenseOf(t), "the unit's Defense".txt),
-                    (assaulting, "Assaulting".txt), (guarded, ItalianInfantry.elem), (braced.contains(t).??(1) + oberBraced.getOrElse(t, 0), "Braced".txt),
+                    (assaultDice, "Assaulting".txt), (guarded, ItalianInfantry.elem), (braced.contains(t).??(1) + oberBraced.getOrElse(t, 0), "Braced".txt),
                     (architecture, SovietArchitecture.elem))),
                 marked.get(t).has(round).?(" (".txt ~ MarkVehicle.elem ~ ")").|(Empty),
                 damageSum(plain + heDamage, saved, flame))).|(Empty)
@@ -4357,6 +4388,21 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 overwatch(u, h, |(d))
                 ManeuverAction(f, k)
 
+            case DefenseAssaultAction(f, u, h, e, k) =>
+                val from = where(u)
+                if ((u.utype == Gurkha && unlocked(f, AyoGorkhali)).not)
+                    spend(u, 1)
+                if (e >= 0)
+                    facing += u -> e
+                noteTrail(u, $(h))
+                pos += u -> h
+                passenger(u).foreach(p => pos += p -> h)
+                defAssaults += u -> from
+                log(u, "assaulted the", defenseName(u, h), "in", h)
+                if (u.kind == Infantry)
+                    overwatch(u, h, None)
+                ManeuverAction(f, k)
+
             case SovietIndustryAction(f) =>
                 gain(f, Manpower, -1)
                 sovietIndustry += f
@@ -4784,7 +4830,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 assignments.foreach { a =>
                     val t = a.target
                     // (in the Full Game Rules, Infantry assaulting into a Building may be pinned)
-                    if (t.kind == Infantry && (inBuilding(where(t)) && (full && assaults.contains(t)).not).not && isPassenger(t).not && (t.utype.machineGun && setUp.contains(t)).not && pinned.contains(t).not && t.utype != PenalBattalion && escorted(t).not) {
+                    if (t.kind == Infantry && (inBuilding(where(t)) && (full && assaulting(t)).not).not && isPassenger(t).not && (t.utype.machineGun && setUp.contains(t)).not && pinned.contains(t).not && t.utype != PenalBattalion && escorted(t).not) {
                         pinned += t -> a.attacker
                         log(t, "was pinned by", a.attacker)
                     }
@@ -4910,7 +4956,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     log(u, "fired Tulip rockets for", 2.hl, Munitions.icon)
                 }
                 // Strafing Fire: the same dice may also hit, in full, a unit next to the target
-                val second = (u.utype.strafing || has(u, PrecisionUp) || (has(u, ObserverUp) && d.forall(_ == UnitType.heIndirect)) || (u.utype == Hetzer && assaults.contains(u))).??(targetsOf(u).filter(p => p._1 != t && Board.adjacent(where(p._1), where(t)) && d.forall(p._2.has)).map(_._1))
+                val second = (u.utype.strafing || has(u, PrecisionUp) || (has(u, ObserverUp) && d.forall(_ == UnitType.heIndirect)) || (u.utype == Hetzer && assaulting(u))).??(targetsOf(u).filter(p => p._1 != t && Board.adjacent(where(p._1), where(t)) && d.forall(p._2.has)).map(_._1))
                 assignments :+= Assignment(u, t, d)
                 assigned(u, d)
                 log(u, "attacks", t, "with", d./(_.icon).merge)
@@ -5030,7 +5076,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
                 // two or more damage dice on a hex (each splash die once for each unit it hits there and once for the hex) destroy its Sandbags
                 (sandbags.keys.$ ++ wire ++ traps ++ barricades.toList.map(_._1)).distinct.foreach { x =>
-                    val direct = assignments.%(a => pos.get(a.target).has(x))./(_.dice.num).sum
+                    val direct = assignments.%(a => pos.get(a.target).has(x) && defAssaults.contains(a.target).not)./(_.dice.num).sum
                     val shot = shots.%(_.hex == x)./(_.dice.num).sum
                     val splash = splashes.%(s => area(s.hex).has(x))./(s => s.n * (1 + splashed(s.attacker, s.hex).%(t => where(t) == x).num)).sum
                     val strike = strikes.%(_.hexes.has(x))./(_.dice.num).sum
@@ -5067,6 +5113,34 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     assaults -= a
                     if (pos.contains(a)) {
                         if (pos.contains(d).not) {
+                            log(a, "won the Assault and holds", where(a))
+                            crush(a)
+                        }
+                        else
+                            fallBack(a) match {
+                                case Some(x) =>
+                                    noteTrail(a, $(x))
+                                    pos += a -> x
+                                    passenger(a).foreach(p => pos += p -> x)
+                                    if (a.kind == Infantry) {
+                                        retreating += a
+                                        retreatEnds += a
+                                    }
+                                    log(a, "failed the Assault and fell back to", x)
+                                case None =>
+                                    log(a, "failed the Assault, had nowhere to fall back and was destroyed")
+                                    killed(a, damagers(a))
+                                    gain(a.faction, XP, 1)
+                                    removeSquad(a)
+                            }
+                    }
+                }
+
+                // Assaults on Battlefield Defenses: the unit holds the hex if the defense keeping it out was destroyed, else it falls back
+                defAssaults.toList.foreach { case (a, _) =>
+                    defAssaults -= a
+                    if (pos.contains(a)) {
+                        if (keptOut(a, where(a)).not) {
                             log(a, "won the Assault and holds", where(a))
                             crush(a)
                         }

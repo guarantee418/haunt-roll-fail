@@ -12,7 +12,7 @@ import hrf.colmat._
 import hrf.meta._
 
 object LiveCheck {
-    val metas : $[MetaGame] = $(root.Meta, root.MetaAdset, root.MetaMirror, nort.Meta, nort.MetaAdset)
+    val metas : $[MetaGame] = $(root.Meta, root.MetaAdset, root.MetaMirror, nort.Meta, nort.MetaAdset, tactics.Meta)
 
     def main(args : Array[String]) {
         val dir = args(0)
