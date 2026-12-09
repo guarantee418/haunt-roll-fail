@@ -86,7 +86,7 @@ object Heckler {
                 val own = if (ownTurn && !reminder && faction != "RF" && scala.util.Random.nextBoolean()) (if (v == crow) factionTurns.get(faction) else if (v == ratatoskr) clanTurns.get(faction) else if (v == sergeant) tacticsTurns.get(faction.stripSuffix("2")) else if (v == agitator) faction.split(":", 2).lift(1).map(_.replace('_', ' ').trim).flatMap(arcsTurns.get) else None) else None
                 val options = if (reminder) v.lines("reminder") else if (otters) otterLines else own.getOrElse(v.lines.getOrElse(tag, v.lines("turn")))
                 val line = pick(uid, options).replace("{name}", "<@" + uid + ">")
-                post(text + "\n" + line, persona(v) + (if (v == crow || v == ratatoskr) gifFor(if (reminder) "reminder" else if (otters) "otters" else tag, game, v).getOrElse("") else ""))
+                post(text + "\n" + line, persona(v) + (if (v == crow || v == ratatoskr) gifFor(if (reminder) "reminder" else if (otters) "otters" else tag, game, v, faction).getOrElse("") else ""))
             }
             else
                 post(text, "")
@@ -144,9 +144,111 @@ object Heckler {
     val harsh = Set("wiped", "rolled30", "raze", "revolt", "turmoil", "bomb", "sanctify", "last", "finishedlast", "lostland", "mutual", "unrest", "chief")
 
     // TERRIFIED (2026-11-25, the owner's pick for being "scared from a fight"): the Klipy video the owner linked
-    // (static.klipy.com/.../2W84h3Sw.mp4), made a GIF (webp2/lfg/gifs/terrified.gif): half of the GIFs when the player is under attack
-    // or being banished
+    // (static.klipy.com/.../2W84h3Sw.mp4), made a GIF (webp2/lfg/gifs/terrified.gif). Retired on 2026-12-09 (the owner: "this gif needs to
+    // not be used again for a while"): it came with every attack, so a player under attack now gets a GIF of their own game, Vikings for
+    // Northgard, animals for Root (vikingScared, animalScared below). The file stays, to bring it back later.
     val scared = Set("defend", "banished")
+
+    // GIPHY GIFs, each looked at frame by frame when picked (2026-12-09); the ones over about 4 MB use GIPHY's own smaller copy, so Discord
+    // shows them quickly
+    def giphy(id : String) = "https://media.giphy.com/media/" + id + "/giphy.gif"
+    def giphySmall(id : String) = "https://media.giphy.com/media/" + id + "/giphy-downsized.gif"
+
+    // NORTHGARD UNDER ATTACK (2026-12-09, the owner: "for northgard, do vikings running away, fighting, screaming, etc."): Ratatoskr's
+    // GIFs when a clan is attacked
+    val vikingScared = List(
+        giphy("3osxYqwkysR0vfv1qo"),      // Vikings: a warrior on his back in the straw, terrified
+        giphy("roOS0LPJTOmtSRN97v"),      // a bearded Viking throwing his hands up, scared
+        giphy("ZoONEbWoY5OSbHlujW"),      // a Viking making the sign of the cross in fright
+        giphySmall("LOanJeOqJ0dITDYEKb"), // Vikings running off down a village road
+        giphySmall("W6LzjWjB6COW6e0Dbu"), // a Viking in furs charging out of the birch wood
+        giphy("3qXi5eHbLKXMLQp9rW"),      // Vikings: a shield melee, everyone screaming
+        giphy("3o6gaUIP3L0eLVJNPq"),      // Vikings: Ragnar screaming at the sky
+        giphy("l2RnI38InrsXbqDe0"),       // Vikings: "CHARGE!", screaming in the front rank
+        giphy("trBgRANPXZuDRPQvcM"),      // Vikings: Lagertha shouting "Shield wall!"
+        giphy("wH72U36cBf2Q8"),           // Vikings: "Shield wall!", the arrows coming in
+        giphy("3osxYdR3eInpj3auu4"),      // Vikings: a shield maiden fighting off the boats
+        giphy("l2R0eUNTMYf144fsY"),       // Vikings: a shield maiden in the thick of a battle
+        giphy("5xtDarFBpyFp1OIX7Hi"),     // Vikings: the spear lines clashing on the beach
+        giphy("QXciLtzGeN6sVOSdMB"),      // two Vikings in a sword and shield fight
+        giphy("DpB9NBkfFZP59ZktDEY"),     // Vikings: a raiding party wading ashore
+        giphy("DH0BAaVda86wE"))           // Vikings: a bloodied Ragnar, "You want to live?"
+
+    // NORTHGARD'S HARSHEST LOSSES (2026-12-09): with Emotional Damage, a Viking who has had a very bad day
+    val vikingHurt = List(
+        giphy("l2R07WinjbusbV4qY"),       // Vikings: a jarl's bloody hand on his face
+        giphy("3osxYqwkysR0vfv1qo"),      // Vikings: a warrior on his back in the straw, terrified
+        giphy("3o6gaUIP3L0eLVJNPq"),      // Vikings: Ragnar screaming at the sky
+        giphy("DpB9NBsQYgxUYpOKj8Q"))     // Vikings: Ragnar, dazed and filthy after a battle
+
+    // ROOT UNDER ATTACK (2026-12-09, the owner: "for root, do animals"): the Court Crow's GIFs when a faction is attacked or banished
+    val animalScared = List(
+        giphy("12qffSWzrRGphu"),          // a rabbit bolting out of the frame
+        giphy("2X4aiXW43hyyk"),           // a squirrel running at the camera, then frozen
+        giphy("3oKIPlpftSI37ei5QA"),      // Early Man: a claymation rabbit, startled
+        giphySmall("B7Nfq6bilB4Uak5igv"), // a badger in the grass, "I'm outta here"
+        giphy("KuULZbHhAtBcj2Guhi"),      // a cat leaping away from a cucumber
+        giphy("QQLwBB5O7I0YcgK8qw"),      // a wild animal running for it
+        giphy("SvkTzTecFJip2"),           // a bearded dragon fleeing on its hind legs
+        giphySmall("Us58HMBrnhaT2F7Z7G"), // a cheetah chasing down a calf
+        giphySmall("WsdvDfxyBGhAN34e7B"), // an emu running off (a bird, for the Eyrie)
+        giphy("eGOorb2NowXny"),           // a squirrel screaming
+        giphy("fHnQb79ajQ1FagDMzN"),      // a cartoon rat backing into a hedge
+        giphy("fMZKu1QVtVSgvGNz4z"),      // a cat, eyes wide with fear
+        giphy("fwEVUFkDc66xA7mXBc"),      // a rabbit jumped by another rabbit
+        giphy("y4DR5ZAGG27p6"),           // a seal chasing a penguin
+        giphySmall("yBF0Cq2z0l6EdmhvAo"), // a hippo charging a pride of lions
+        giphy("19uUmES4K72KI"),           // a squirrel flung off a bird feeder
+        giphy("xT9IgLOFX5qD9qqYUg"))      // a squirrel, "come at me bro"
+
+    // NO REPEATS (2026-12-09, the owner: the same GIF "needs to not be used again for a while"): each pool remembers the GIFs it gave
+    // last, over every game, and gives none of the last half of the pool again (the newest at the front)
+    // Root's frightened animal matching the faction attacked or banished, its own animal (2026-12-09, asked for: "matched the faction cat for
+    // marquise, dragon for lizard, etc"); a faction with none here (mirrors, fan factions) gets
+    // animalScared
+    val factionScared : Map[String, List[String]] = Map(
+        // Marquise: a kitten with its paws up, a puffed-up kitten backing off, a kitten cowering by its bowl, a cat leaping away, an arched cat, a cat yowling in a car, a wide-eyed cat
+        "MC" -> List(giphy("AMOkqLSd5m9k4"), giphy("DxfWjRj9Y1rvW"), giphy("MpNy5P7x5vWM0"), giphy("Tm5aqVnU16T04"), giphy("o3KnXAHIqsVcQ"), giphy("ZFdwaILKQvfTG"), giphySmall("VhvaBOo2tHvhCrXyJH")),
+        // Eyrie: the shocked birds on the wire (For the Birds), a wide-eyed bird looking round
+        "ED" -> List(giphy("U1keBkXnIeiY0"), giphy("zBRbyc89NqeQVYtNIC")),
+        // Woodland Alliance: a mouse fleeing under a door, Mickey trembling, Jerry jumping out of his skin, a cartoon mouse shaking, Mickey creeping by flashlight
+        "WA" -> List(giphy("8FJpDKbZrthdV9k8o2"), giphy("Bc8rfc1cappnQfLwb8"), giphySmall("LcsplxKR1CANOtPb9K"), giphy("TPtT7SXjt1rIGDY7v0"), giphy("dZXFMaFBlReiA")),
+        // Vagabond: a raccoon falling off a bin, one bolting back through a cat flap, a wide-eyed raccoon, a nervous one by a burning dumpster
+        "VB" -> List(giphy("pi2pWMN3oJLu8"), giphy("6JMWKEZI7m4H6"), giphy("eHp0DNYGNxsZNs4ugk"), giphy("vOykMMD36K1jNp9i1R")),
+        // Riverfolk: a trembling cartoon otter, an "eep!" otter, a shocked otter
+        "RF" -> List(giphy("mNnaDsAPrYYE2HoRUk"), giphy("tz3RSJ1Rs8kNkqv3cP"), giphySmall("QLBAgFEL3U4OYTKdZv")),
+        // Lizard Cult: a bearded dragon fleeing on its hind legs, frill-necked lizards flaring and running
+        "LC" -> List(giphy("SvkTzTecFJip2"), giphy("jqyUBODpHt6E5w44v5"), giphy("tnrt8wAm9mde6iekIv"), giphySmall("kVoSlR337MKNZZvdof")),
+        // Underground Duchy: a mole digging for cover, one peeking out of its hole
+        "UD" -> List(giphy("7SF1r8xOVKu5WdzzXl"), giphy("8DY8oKlTQyYCKanxT8")),
+        // Lord of the Hundreds: a cartoon rat backing into the hedge, Remy saying no
+        "LH" -> List(giphy("fHnQb79ajQ1FagDMzN"), giphy("vXLLbJs2NIUZuZ9DSS")),
+        // Keepers in Iron: a badger bursting out of a box, a honey badger diving into its burrow, a badger popping up startled
+        "KI" -> List(giphy("D8OYa595c65SE"), giphy("HJTELRLR1Q4g0"), giphy("Q6soHPyyHFckk69Ixr")),
+        // Lilypad Diaspora: a frog screaming NOOO, Kermit biting his nails, a gaping frog
+        "LD" -> List(giphy("JCfOHeUAFppbBy5bkl"), giphy("bEVKYB487Lqxy"), giphy("qDEujysM9bSUWOdwXH")),
+        // Corvid Conspiracy, creepy rather than scared (2026-12-09, owner: "the corvid conspiracy can be creepy"): a cartoon crow jumping out of
+        // its skin at Friday the 13th, a gaunt staring crow, a crow's eye in The Crow (2024), The Crow (1994) on a gravestone, a raven on a wall,
+        // a crow with a glowing eye
+        "CC" -> List(giphy("2Faz7d4uOmxiWqfks"), giphy("7e7QQ0sVRj3T5T8bX2"), giphy("HN748WR11KKyLpzu4E"), giphy("6Re03lSdBivXq"), giphy("hPDCYl1ThONws"), giphy("pbifGYktPhuv25SYBF")),
+        // Twilight Council, bats, creepy or not (2026-12-09, owner: "bats too"): a bat hissing in a glove, children fleeing a swarm of bats,
+        // bats across the full moon, a glowing-eyed bat, a cartoon bat swooping over a graveyard, a black and white swarm over the moon, a fruit bat hanging
+        "TC" -> List(giphy("jPGns8Bobbr4WNATvz"), giphy("1kY62ZGyndQTm"), giphy("12JhUC7wZgbKjC"), giphy("3ohs846VtfHwQqA2is"), giphy("YNLLu9hPJKJeE"), giphy("b8AIy2HJzPog8"), giphySmall("btVJjbAHGCB4BSFfNq")),
+        // Knaves of the Deepwood: a skunk tumbling away, a family of skunks scattering
+        "KD" -> List(giphySmall("XffOdaEvrdafRCJYqM"), giphySmall("fRDCXreDpcEW4"))
+    )
+    val recentGifs = new java.util.concurrent.ConcurrentHashMap[String, List[String]]()
+
+    def fresh(pool : List[String]) : String = {
+        val key = pool.head
+        recentGifs.synchronized {
+            val recent = Option(recentGifs.get(key)).getOrElse(Nil)
+            val left = pool.filterNot(recent.contains) match { case Nil => pool ; case l => l }
+            val pick = left(scala.util.Random.nextInt(left.size))
+            recentGifs.put(key, (pick :: recent).take(pool.size / 2))
+            pick
+        }
+    }
 
     // VEGETA IN THE RAIN (2026-11-25, the owner's pick: "Vegeta in the rain is like losing at 29"): the Klipy video the owner linked
     // (static.klipy.com/.../2n80SKFK.mp4), made a GIF (webp2/lfg/gifs/vegeta-rain.gif): always with a Root game lost on 29 VP (gameOver
@@ -161,18 +263,19 @@ object Heckler {
     // the thread"): a game lost on 29 VP always gets Vegeta; anything else that has a GIF of its own gets it one time in four, and never
     // within half an hour of the last GIF in that game's thread (lastGif), except an 0-3 attacking the Woodland Alliance (whiffedwa, root/jests.scala),
     // which always gets the crow's dice or its laugh. A 3-0 or 0-3 roll (only when its 3 hits land, root/jests.scala) gets the crow's dice, a Lizard Cult
-    // conversion the unmasking lizard (convert.gif), under attack or banished a terrified Rick Moranis, the otters' own turns Milhouse,
-    // an ambush or the Faithful's lucky draw a laugh, the harshest things Emotional Damage or the crow in its can; a plain turn ping,
+    // conversion the unmasking lizard (convert.gif), under attack or banished a frightened animal, the faction's own where factionScared has it (Root) or Vikings fleeing, fighting or
+    // screaming (Northgard; a terrified Rick Moranis until 2026-12-09), the otters' own turns Milhouse, an ambush or the Faithful's lucky
+    // draw a laugh, the harshest things Emotional Damage or the crow in its can (Northgard: a battered Viking); a plain turn ping,
     // a reminder or anything else none
     val lastGif = new java.util.concurrent.ConcurrentHashMap[String, java.lang.Long]()
     val gifGap = 30 * 60 * 1000L
 
     // (v: the heckler; Ratatoskr gets the same GIFs as the crow but its own: no crow dice, can or laugh, 2026-11-26)
-    def gifFor(tag : String, game : String = "", v : Voice = null) : Option[String] = {
+    def gifFor(tag : String, game : String = "", v : Voice = null, faction : String = "") : Option[String] = {
         val art = Tournament.site + "/art/lfg/gifs/"
         def r = scala.util.Random
         val squirrel = v == ratatoskr
-        def laugh = if (squirrel || r.nextBoolean()) klipyLaughs(r.nextInt(klipyLaughs.size)) else art + "crow-laugh.gif"
+        def laugh = if (squirrel || r.nextBoolean()) fresh(klipyLaughs) else art + "crow-laugh.gif"
         val now = System.currentTimeMillis
         val quiet = game.isEmpty || Option(lastGif.get(game)).forall(t => now - t > gifGap)
         val gif = tag match {
@@ -185,10 +288,10 @@ object Heckler {
             case "rolled30" | "whiffed" if !squirrel => Some(art + "crow-dice.gif")
             case "creature" | "prowl" | "lair" => Some(laugh)
             case "convert" => Some(art + "convert.gif")
-            case t if scared.contains(t) => Some(art + "terrified.gif")
+            case t if scared.contains(t) => Some(fresh(if (squirrel) vikingScared else factionScared.getOrElse(faction, animalScared)))
             case "otters" => Some(art + "milhouse-flirt.gif")
             case "faithful" | "ambushed" => Some(laugh)
-            case t if harsh.contains(t) => Some(art + (if (squirrel || r.nextBoolean()) "emotional-damage.gif" else "crow-can.gif"))
+            case t if harsh.contains(t) => Some(if (r.nextBoolean()) art + "emotional-damage.gif" else if (squirrel) fresh(vikingHurt) else art + "crow-can.gif")
             case _ => None
         }
         if (gif.nonEmpty && game.nonEmpty)
@@ -263,7 +366,7 @@ object Heckler {
                                 if (roasted(id)) {
                                     val otherName = if (nort) clanName(other) else if (sides) Lfg.sideOf(lobby.meta, other).map(x => "**" + x.label + "**").getOrElse("someone") else factionName(other)
                                     val line = pick(id, lines).replace("{name}", "<@" + id + ">").replace("{other}", otherName).replace("{where}", if (where.nonEmpty) where else if (nort) "the North" else if (sides) "the field" else "the woods")
-                                    TurnPings.post(game, lobby, line, Nil, persona(v) + gifFor(tag, game, v).getOrElse(""), now = true)
+                                    TurnPings.post(game, lobby, line, Nil, persona(v) + gifFor(tag, game, v, seat).getOrElse(""), now = true)
                                 }
                             }
                             catch {
