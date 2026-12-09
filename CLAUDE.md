@@ -1726,7 +1726,9 @@ server. No session can reach the server, and none needs to.
   in `grey-map.scala`; Northgard, Pincer, Company of Heroes, Cyclades and the rest), by `CanvasPaneX` panes that set `panZoom`
   (Arcs' map), and by Root's map (`mapPanZoom`, `viewZoomBase`, `viewDX`, `viewDY` and `viewTransform` in `root/ui.scala`, folded
   into `mapTransform`, so taps still pick; up to four times, the map kept in view). A tap that dragged or pinched picks nothing.
-  The view is kept only in the page, so a reload shows the whole board again. Northgard keeps its zoom and arrow buttons.
+  The view is kept only in the page, so a reload shows the whole board again. No game but Northgard zooms out past the whole
+  board fitting its pane (`zoomMin` 0, the board centred again there), so zooming all the way out resets the view (2026-12-09,
+  asked for); Northgard zooms further out (`zoomMin` -990) and keeps its zoom and arrow buttons.
   `startGame` in `hrf.scala` stops two-finger moves and Safari's gestures elsewhere on a game's page, as iOS ignores
   `user-scalable=no` and a pinch zoomed the whole page.
 - `good-game` wraps static files in `encodeResponse`, so the 8 MB client is

@@ -84,7 +84,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     }
 
     override def adjustCenterZoomX() {
-        zoomBase = zoomBase.clamp(-990, 990)
+        zoomBase = zoomBase.clamp(zoomMin, zoomMax)
 
         val qX = (width + margins.left + margins.right) * (1 - 1 / zoom) / 2
         val minX = -qX + margins.right

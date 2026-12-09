@@ -265,7 +265,7 @@ trait GreyUI { gui : Gaming =>
         // A board (Arcs' map) takes the shared pinch, wheel and drag (PanZoom, below), in place of the handlers above,
         // which other panes keep (Arcs' court scrolls with the wheel)
         def panZoom : Boolean = false
-        def zoomMin : Double = -990
+        def zoomMin : Double = 0
         def zoomMax : Double = 990
 
         if (panZoom)
