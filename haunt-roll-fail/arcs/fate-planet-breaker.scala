@@ -217,6 +217,8 @@ object PlanetBreakerExpansion extends FateExpansion(PlanetBreaker) {
             }
 
         case BreakWorldResolveAction(f, s, then) =>
+            WarReports.broke(game, f, s)
+
             val suits = game.resources(s)
 
             s.$.buildinglikes.some.foreach { l =>

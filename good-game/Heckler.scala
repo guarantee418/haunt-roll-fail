@@ -239,6 +239,9 @@ object Heckler {
         // the Propaganda War's casualty bulletins (Casualties.scala), for every Company of Heroes game, troll role or not
         if (fresh.nonEmpty)
             TurnPings.lobbyOf(game).filter(_.meta == "tactics").foreach(lobby => Casualties.report(game, lobby, fresh.sortBy(_._1).map(_._2)))
+        // the Herald's war reports (Herald.scala), for every Arcs game, troll role or not
+        val heralded = if (fresh.isEmpty) Set[(String, String, String)]() else
+            TurnPings.lobbyOf(game).filter(l => l.meta == "arcs" || l.meta == "arcs-br").map(lobby => Herald.report(game, lobby, fresh.sortBy(_._1).map(_._2))).getOrElse(Set())
         if (fresh.nonEmpty && roleName.nonEmpty && DiscordBot.configured)
             TurnPings.lobbyOf(game).filter(l => TurnPings.rootMetas.contains(l.meta) || TurnPings.nortMetas.contains(l.meta) || sideJests.contains(l.meta)).foreach { lobby =>
                 val nort = TurnPings.nortMetas.contains(lobby.meta)
@@ -249,9 +252,12 @@ object Heckler {
                 val table = TurnPings.table(game).nonEmpty
                 fresh.sortBy(_._1).take(3).foreach { case (_, tag :: seat :: rest) =>
                     val other = rest.headOption.getOrElse("")
-                    // Company of Heroes writes a space in a field as "_" (tactics/online.scala, "Rifle_Squad"; 2026-12-07)
-                    val where = if (lobby.meta == "tactics") rest.lift(1).getOrElse("").replace('_', ' ') else rest.lift(1).getOrElse("")
-                    for { lines <- book.get(tag) ; user <- seats.get(seat) ; id <- TurnPings.mentionOf(user, table) }
+                    // Company of Heroes writes a space in a field as "_" (tactics/online.scala, "Rifle_Squad"; 2026-12-07), and Arcs too (a system,
+                    // "Arrow_4"; 2026-12-09: the name was cut at its space)
+                    val where = if (lobby.meta == "tactics" || lobby.meta.startsWith("arcs")) rest.lift(1).getOrElse("").replace('_', ' ') else rest.lift(1).getOrElse("")
+                    // an event the Herald just reported: the Agitator comments on the report, posted after it, instead of reporting it again
+                    val onHerald = heralded.contains((tag, seat, Herald.system(where)))
+                    for { lines <- (if (onHerald) agitatorOnHerald.get(tag) else book.get(tag)) ; user <- seats.get(seat) ; id <- TurnPings.mentionOf(user, table) }
                         Tournament.poster.execute { () =>
                             try {
                                 if (roasted(id)) {
@@ -1861,6 +1867,21 @@ object Heckler {
             "Your turn, Machine {name}. Execute turn.exe. Error: player still thinking."))
 
     // the Agitator's jests (arcs/online.scala): {where} a system, a resource
+    // the Agitator's comments on the Herald's report of the same event (owner, 2026-12-09: "have the agitator comment on the herald's reports")
+    val agitatorOnHerald = Map(
+        "fleet" -> List(
+            "You heard the Herald, {name}. Your fleet at {where} is front-page news. Shame it's the obituaries.",
+            "The Herald is too polite to say it, {name}, so I will: {other} made scrap of you at {where}.",
+            "Read that report twice, {name}. It doesn't get better. {other} saw to that.",
+            "Trumpets for {other}, a moment of silence for {name}'s fleet at {where}. A short moment.",
+            "The Herald calls it a battle, {name}. I call it {other} cleaning up at {where}."),
+        "city" -> List(
+            "The Herald has it right, {name}: your city at {where} is gone. I've already printed the protest signs. Against you, mostly.",
+            "Front-page news, {name}! Rubble at {where}, and {other} grinning in every picture.",
+            "The Herald reports, the crowd riots, and {name} rebuilds. Or doesn't. My money's on doesn't.",
+            "Did you catch the Herald, {name}? {where} won't be paying you taxes any more. {other} saw to that.",
+            "Every channel in the Reach is showing {where}, {name}. Your ratings have never been higher."))
+
     val agitatorJests = Map(
         "fleet" -> List(
             "{name}'s fleet just got wiped out at {where}. {other} sends regards. And debris.",

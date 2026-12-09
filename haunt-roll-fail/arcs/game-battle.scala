@@ -371,6 +371,9 @@ object BattleExpansion extends Expansion {
             if (rd > 0)
                 f.log("raided with", rd.hl, "keys")
 
+            // the Herald's war report (online.scala): what was rolled, sent out once the battle is over (PostBattleAction)
+            game.heraldBattle = |(HeraldBattle(f, e, s, l1.num, l1.flatten.count(HitShip), l2.num, l3.num, sd, ic, hs, bb, rd, f.at(s).ships.num, e.at(s).ships.num))
+
             val attackers = f.at(s).shiplikes ++ allies./~(_.at(s).shiplikes)
             val defenders = e.at(s) ++ (e.regent && allies.has(Empire).not).??(Empire.at(s).ships)
 
@@ -436,6 +439,8 @@ object BattleExpansion extends Expansion {
                 NoAsk(f)(then)
 
         case BattleRaidFreeResourceAction(f, r, then) =>
+            game.heraldBattle.foreach(_.loot += 1)
+
             f.steal(Supply(r).first)
 
             f.log("stole", ResourceRef(r, None))
@@ -443,12 +448,18 @@ object BattleExpansion extends Expansion {
             then
 
         case BattleRaidResourceAction(f, e, r, k, then) =>
+            game.heraldBattle.foreach(_.loot += 1)
+
             StealResourceAction(f, e, r, k, then)
 
         case BattleRaidCourtCardAction(f, e, c, then) =>
+            game.heraldBattle.foreach(_.cards += 1)
+
             StealGuildCardAction(f, e, c, then)
 
         case BattleRaidTrophyAction(f, e, u, then) =>
+            game.heraldBattle.foreach(_.loot += 1)
+
             if (u.faction == f)
                 u --> f.reserve
             else
@@ -459,6 +470,8 @@ object BattleExpansion extends Expansion {
             then
 
         case BattleRaidCaptiveAction(f, e, u, then) =>
+            game.heraldBattle.foreach(_.loot += 1)
+
             if (u.faction == f)
                 u --> f.reserve
             else
@@ -559,6 +572,13 @@ object BattleExpansion extends Expansion {
 
             if (destroyed.any)
                 f.log("destroyed", destroyed.comma, effect./("with" -> _))
+
+            game.heraldBattle.%(_.system == s).foreach(_.lost(destroyed))
+
+            // a city destroyed provokes outrage: the Herald's war report (online.scala)
+            destroyed.%(_.piece == City).%(_.faction != f).foreach { u =>
+                f.as[Faction].foreach(a => WarReports.razed(game, a, u.faction, s))
+            }
 
             val damaged = l.distinct.diff(destroyed)
 
@@ -707,6 +727,8 @@ object BattleExpansion extends Expansion {
             CheckCourtScrapAction(next)
 
         case PostBattleAction(f, s, e, used, then) =>
+            WarReports.report(game)
+
             if (f.hasLore(RepairDrones) && used.has(RepairDrones).not && f.at(s).ships.damaged.any)
                 PromptRepairsAction(f, s, 1, |(RepairDrones), PostBattleAction(f, s, e, used :+ RepairDrones, then))
             else
