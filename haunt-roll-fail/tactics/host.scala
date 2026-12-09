@@ -17,7 +17,7 @@ object Rules {
     // TACTICS_FACTIONS=BR,OKW plays those two (the first goes first in the seating); US and Wehrmacht by default
     def factions : $[Faction] = sys.env.get("TACTICS_FACTIONS")./(_.split(",").toList./(x => Meta.parseFaction(x).get)).|($(US, Wehrmacht))
 
-    def options : $[Meta.O] = (sys.env.get("TACTICS_RULES") == Some("first")).?($[Meta.O]()).|($[Meta.O](FullGameRules) ++ (sys.env.get("TACTICS_COMMANDERS") != Some("0")).$(DrawCommanders)) ++ MapChoice.all.%(_.map.id == sys.env.getOrElse("TACTICS_MAP", "")) ++ (sys.env.get("TACTICS_EXPANSION") == Some("1")).$(ExpansionCommanders) ++ (sys.env.get("TACTICS_BRIGADES") == Some("1")).$(LostBrigades) ++ (sys.env.get("TACTICS_OPTIONAL") == Some("1")).$(OptionalMapFeatures) ++ (sys.env.get("TACTICS_BARRICADES") == Some("1")).$(Barricades) ++ (sys.env.get("TACTICS_BLITZ") == Some("1")).$(BlitzCubes) ++ (sys.env.get("TACTICS_PLANES") == Some("1")).$(Planes) ++ (sys.env.get("TACTICS_TRANSPORTS") == Some("1")).$(TroopTransports) ++ (sys.env.get("TACTICS_PRINTING") == Some("1")).$(ThirdPrintingCommanders, ThirdPrintingBrigades) ++ $(TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves)
+    def options : $[Meta.O] = (sys.env.get("TACTICS_RULES") == Some("first")).?($[Meta.O]()).|($[Meta.O](FullGameRules) ++ (sys.env.get("TACTICS_COMMANDERS") != Some("0")).$(DrawCommanders)) ++ MapChoice.all.%(_.map.id == sys.env.getOrElse("TACTICS_MAP", "")) ++ (sys.env.get("TACTICS_EXPANSION") == Some("1")).$(ExpansionCommanders) ++ (sys.env.get("TACTICS_BRIGADES") == Some("1")).$(LostBrigades) ++ (sys.env.get("TACTICS_OPTIONAL") == Some("1")).$(OptionalMapFeatures) ++ (sys.env.get("TACTICS_BARRICADES") == Some("1")).$(Barricades) ++ (sys.env.get("TACTICS_BLITZ") == Some("1")).$(BlitzCubes) ++ (sys.env.get("TACTICS_PLANES") == Some("1")).$(Planes) ++ (sys.env.get("TACTICS_TRANSPORTS") == Some("1")).$(TroopTransports) ++ (sys.env.get("TACTICS_PRINTING") == Some("1")).$(ThirdPrintingCommanders, ThirdPrintingBrigades) ++ $(TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves) ++ (sys.env.get("TACTICS_OLD_TRAPS") != Some("1")).$(AssaultDefenses)
 }
 
 object Host extends hrf.host.BaseHost {
@@ -38,7 +38,17 @@ object Host extends hrf.host.BaseHost {
     val jests = sys.env.get("TACTICS_JESTS").contains("1")
     var jestsSeen = 0
 
+    // with TACTICS_FORCE=DefenseAssaultAction, how each Assault on a Battlefield Defense ended ("DEFENSE ...")
+    var defensesSeen = Map[Squad, Hex]()
+
     def askBot(g : G, f : F, actions : $[UserAction]) = {
+        if (force.has("DefenseAssaultAction")) {
+            defensesSeen.foreach { case (u, at) =>
+                if (g.defAssaults.contains(u).not)
+                    println("DEFENSE " + u.utype.name + Board.traps.has(at).??(" (map trap)") + " " + g.pos.get(u)./(h => (h != at).?("fell back to " + h.name).|("holds " + h.name)).|("destroyed"))
+            }
+            defensesSeen = g.defAssaults.keys.%(g.pos.contains)./(u => u -> g.pos(u)).toMap
+        }
         if (jests) {
             if (g.jests.num < jestsSeen) jestsSeen = 0
             g.jests.drop(jestsSeen).foreach(e => println("JEST " + e))
@@ -115,7 +125,7 @@ object Host extends hrf.host.BaseHost {
         case UpgradesMenuAction(f) => force.exists(_.startsWith("Effect:")) && g.upgrades(f).exists { case (_, _, e) => force.contains("Effect:" + e) }
         case SpawnAction(_, t, _) => force.contains("Unit:" + t.id)
         case _ => false
-    })))) || brigade.%(_.faction == f.base)./~{ b =>
+    })))./{ a => if (a.isSoft.not) println("FORCED " + f.short + " " + Serialize.write(a.unwrap)) ; a }) || brigade.%(_.faction == f.base)./~{ b =>
         forceDraw(g)
         val units = b.unit.any.?(b.unit.$).|(g.calledIn(f).%(t => t.builtBy.any))
         g.explode(actions, false, None).find {

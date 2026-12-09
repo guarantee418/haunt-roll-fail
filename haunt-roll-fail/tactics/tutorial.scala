@@ -173,7 +173,7 @@ object Tutorial {
         ("Splash, Buildings and defenses".txt, $(
             p("HE Splash".hl ~ ": some HE (the US Mortar's XP upgrade, the Major's) targets a hex instead of a unit and hits every unit in it and the six hexes around it that you see, " ~ "your own included".hl ~ "."),
             p("Buildings".hl ~ " have 2 health: HE and Flame on Infantry inside also damage the Building, and units may fire HE and Flame at an empty one. A destroyed Building stays a Destroyed Building (1 Defense Die instead of 3), and the units in it are pushed out."),
-            p("Defenses".hl ~ ": a unit with a Wrench builds, for 1 CP on its own hex, Sandbags, " ~ "Barbed Wire".hl ~ " (no Infantry may enter) or a " ~ "Tank Trap".hl ~ " (no Vehicle may enter). Two damage on the hex destroys them. Moro River's printed tank traps can't be destroyed."),
+            p("Defenses".hl ~ ": a unit with a Wrench builds, for 1 CP on its own hex, Sandbags, " ~ "Barbed Wire".hl ~ " (no Infantry may enter) or a " ~ "Tank Trap".hl ~ " (no Vehicle may enter). Two damage on the hex destroys them; Moro River's printed tank traps are never destroyed. A unit may Assault an empty hex that only barbed wire or a tank trap keeps it out of: it fires from there, at anything, holds the hex if that is destroyed in the Damage Phase, else it falls back."),
         )),
         ("Commanders".txt, $(
             p("At the start each side draws three of its faction's " ~ "Commander".hl ~ " cards. In the Supply phase you buy their tiers with " ~ xp ~ " XP, left to right, each a purchase; the first tier you buy picks your Commander for the game."),
@@ -231,13 +231,14 @@ object Tutorial {
                 (has[OpeningAction] || has[OpeningHexAction] || has[OpeningLineStartAction]).?(("Your Commander's start-of-Maneuver abilities are listed too: they can be used only now, before you spend any CP this round.").txt.div).|(Empty) ~
                 standing(game, f).div)
         else
-        if (has[MoveAction] || has[LongMoveAction] || has[SetUpAction] || has[PackUpAction] || has[EmbarkAction] || has[DisembarkAction] || has[HeavyMoveAction] || has[SetUpFacingAction] || has[AssaultAction] || has[RetreatAction] || has[DefensesAction])
+        if (has[MoveAction] || has[LongMoveAction] || has[SetUpAction] || has[PackUpAction] || has[EmbarkAction] || has[DisembarkAction] || has[HeavyMoveAction] || has[SetUpFacingAction] || has[AssaultAction] || has[DefenseAssaultAction] || has[RetreatAction] || has[DefensesAction])
             |(("Pick what this unit does. Each hex moved costs 1 CP (a move through another unit costs both at once). " ~
                 has[SetUpAction].?("Set up".hl ~ " lets a weapon team fire in the Damage phase; it can't move until it packs up again. ").|(Empty) ~
                 has[SetUpFacingAction].?("Set up".hl ~ " picks the side it faces: it fires only into the arc in front of it, so point it where the enemy will come. ").|(Empty) ~
                 has[PackUpAction].?("Pack up".hl ~ " lets it move, but it won't fire this round unless it sets up again. ").|(Empty) ~
                 has[HeavyMoveAction].?("A Heavy Vehicle moves forward or back and turns as it goes; keep its front, with its Frontal Armor, toward the enemy. ".txt).|(Empty) ~
                 has[AssaultAction].?("Assault".hl ~ " moves into an enemy's hex: the two fight at range 1 with no Cover, and the assaulting unit spends no more CP this round. ").|(Empty) ~
+                has[DefenseAssaultAction].?("Assault the".hl ~ " barbed wire or tank trap keeping the unit out of an empty hex: it moves in, spends no more CP, and fires from that hex at any target, and holds it only if the defense is destroyed in the Damage Phase (a map's tank trap never is), else it falls back. ").|(Empty) ~
                 has[EmbarkAction].?("Board".hl ~ " (1 CP) puts this Infantry in its transport next to it: it rides along, can't be targeted, and fires from inside (a weapon team doesn't), but dies if the vehicle does. ").|(Empty) ~
                 has[DisembarkAction].?("Leave to".hl ~ " (1 CP) gets the passenger out to an empty hex next to its vehicle, where it can be targeted again, capture, Retreat and Assault. ").|(Empty) ~
                 has[RetreatAction].?("Retreat".hl ~ " (free) pulls the unit back toward a Retreat Point, out of the fight until the round ends: use it for a squad that would otherwise die. ").|(Empty) ~

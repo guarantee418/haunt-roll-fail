@@ -164,6 +164,14 @@ What the rulebook's grey boxes add (`full` in `game.scala`), and Moro River's ow
   health: two damage assigned to the hex destroys every Battlefield Defense there (`destroyDefenses`), and a unit in range may fire
   at an empty defended hex as at an empty Building, with any of its damage dice (`shotChoices`). They are drawn as a coil of wire
   across the hex and steel hedgehogs.
+- **Assaulting a Battlefield Defense** (6.0 and its first Assault Clarification; 2026-12-09, ironhide on Discord: a 222 couldn't
+  assault Across the Don's tank trap): in games with the hidden `AssaultDefenses` every new Full Game Rules game gets, a unit may
+  Assault (1 CP) an adjacent empty hex whose Barbed Wire (Infantry) or Tank Trap (Vehicles) keeps it out, as an Assault on a unit:
+  it stands at the hex's edge (`defAssaults`, drawn small and toward the hex it came from), spends no more CP, fires from there at any target
+  in range (the hex's defenses or anything else; 6.0: "not forced to attack the Assaulted hex"), and in the Damage Phase's last step holds the hex if the defenses were destroyed (two damage on the hex, its
+  own dice too), else falls back to the hex it came from (`DefenseAssaultAction`, `defenseAssaultable`). Infantry assaulting into
+  Barbed Wire can be hit by Overwatch as when moving. The map's tank traps (Moro River's, Across the Don's...) are permanent: a Vehicle may
+  assault one, firing from its hex that round, but it is never destroyed, so the Vehicle always falls back (ironhide, 2026-12-09).
 - **Overwatch** (4.1.4): enemy Infantry moving onto a hex in a set-up machine gun's range, line of sight and Firing Arc
   takes 1 Damage at once, nothing saved (2 from two machine guns, ...); each hex moved onto counts, also a hex passed
   through and the hex an Infantry leaves a transport to. Not for Retreats, boarding a transport, or entering a Building
@@ -188,8 +196,8 @@ What the rulebook's grey boxes add (`full` in `game.scala`), and Moro River's ow
   Building is a Destroyed Building for the rest of the game (darkened on the map); the units in it retreat to the nearest
   empty hex at the end of the Damage Phase, Infantry Retreating until the round ends. Destroyed Buildings can't be
   destroyed.
-- **Tank traps**: Moro River's A and B hexes (the "T" hexes of `Board.data`) are permanent tank traps: Vehicles can't
-  enter them; they can't be destroyed or assaulted.
+- **Tank traps**: the map's tank traps (Moro River's A and B hexes, the "T" hexes of `Board.data`) keep Vehicles out and are never
+  destroyed (`permanentTrap`); in games with `AssaultDefenses` a Vehicle may assault one (above), always falling back.
 
 ## Missions
 
@@ -866,8 +874,8 @@ Vehicles: 3 of each tier 1 and 2 vehicle, 2 of each tier 3 one, at a time.
 11. **Splash on Sandbags**: each splash die counts once for each unit it hits in the hex and once for the hex toward the
     two Damage that destroy Sandbags.
 12. **Not in the core box** (left out): Terrain Pack 3's foot bridges, Bunkers and the terrain packs' other special Buildings.
-    Barbed wire and tank traps (2026-11-25): an Assault on an empty hex holding only a Battlefield Defense isn't offered (shoot it
-    instead); one CP builds one defense type per Wrench, but Sandbags stay their own 1 CP action.
+    Barbed wire and tank traps (2026-11-25): an Assault on an empty hex holding only a Battlefield Defense wasn't offered until
+    `AssaultDefenses` (2026-12-09; Barricades are still only shot); one CP builds one defense type per Wrench, but Sandbags stay their own 1 CP action.
 13. **Commander readings**: Osttruppen's two icons beside the Wrench (a veteran star and a Speed Die) are read as the squad's Speed Die;
     the Paradrop and Airdropped Group costs are the whole cost of the units; Smoke "disrupting Pins" isn't modeled beyond the sight rules;
     Combat Group Advance's and Armor Blitzkrieg's free move lasts the turn the ability is used; a drawn Commander's cards are shown to

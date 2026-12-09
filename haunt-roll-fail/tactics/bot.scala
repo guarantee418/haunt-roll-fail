@@ -100,6 +100,9 @@ class GameEvaluation(val game : Game, val self : Faction) {
                 (d.exists(x => health(x) <= 2 && x.kind == Infantry)) |=> 350 -> "assault the weak"
                 (Board.points.contains(h)) |=> 200 -> "assault a point"
                 true |=> -100 -> "risky"
+            case DefenseAssaultAction(_, u, h, _, _) =>
+                (Board.points.contains(h)) |=> 150 -> "assault a point's defense"
+                true |=> -200 -> "risky"
             case RetreatAction(_, u, _, _, _) =>
                 (health(u) <= 1) |=> 300 -> "save it"
                 (health(u) > 1) |=> -400 -> "stay"
