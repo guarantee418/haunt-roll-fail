@@ -1737,7 +1737,6 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         actions.has(NoLeadersAndLores).not.??(viewLores(lores.$.of[Lore])) ++
         politics./(p => ViewReachInfoAction("Reach Politics", Politics.image(p))).$ ++
         feature./(p => ViewReachInfoAction("Reach Feature", Politics.image(p))).$ ++
-        ArtifactRow.$./(c => ViewReachInfoAction("Artifacts", c.id)) ++
         seizing./(r => ViewReachInfoAction("Seizing", "seizing-" + r.name.toLowerCase)).$ ++
         doctrine.any.$(ViewReachInfoAction("Doctrine: " + doctrine.get.name + (campaign && doctrineMarkers.any).??(" (Ideals: " + doctrineMarkers.$./{ case (a, d) => a.name + " " + d.name }.mkString(", ") + ")"), campaign.?("f08-22" + (doctrine.get == Zeal).?("a").|("b")).|("doctrine"))) ++
         edenlord.$(ViewReachInfoAction("Edenlord", "evergreen-vaults")) ++
