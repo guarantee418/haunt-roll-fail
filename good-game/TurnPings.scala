@@ -577,7 +577,7 @@ object TurnPings {
         if (sideReasons.contains(lobby.meta)) {
             // (an Arcs side comes as "<color>:<leader or Fate>" once the player has one, arcs/online.scala; 2026-12-08, asked for: the ping
             // calls them by it, as Root's and Northgard's name the faction, the color's emoji before it; before, the color alone)
-            def split(f : String) = f.split(":", 2).toList match { case c :: n :: _ if n.trim.nonEmpty => (c, Some(n.trim)) ; case c :: _ => (c, None) ; case _ => (f, None) }
+            def split(f : String) = f.split(":", 2).toList match { case c :: n :: _ if n.replace('_', ' ').trim.nonEmpty => (c, Some(n.replace('_', ' ').trim)) ; case c :: _ => (c, None) ; case _ => (f, None) }
             def side(f : String) = Lfg.sideOf(lobby.meta, split(f)._1)
             def named(f : String) = split(f)._2.map("**" + _ + "** ").getOrElse("")
             val mine = faction.orElse(seat).flatMap(side).map(_.emoji).filter(_.nonEmpty).map(_ + " ").getOrElse("") + faction.map(named).getOrElse("")
