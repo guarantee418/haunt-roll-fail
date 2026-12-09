@@ -1244,7 +1244,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
         val play =
             f.played.starting.%(_.is[MandateCard])./{ d =>
                 // the Mandate has no number or pips plaques: its card, then the suit it was played as
-                (Image(d.id, styles.mandatePlay) ~ (f.lead || f.pivot).?(Image(game.lead.get.suit.name + "-plaque-new", styles.plaque))).div(styles.plaqueContainer)
+                (Image(d.id, styles.mandatePlay) ~ (f.lead || f.pivot).?(Image(game.lead.get.suit.name + "-plaque-new", styles.plaque))).div(styles.plaqueContainer).pointer.onClick.param(d)
             }.||(f.played.starting./{ d => f.displayed./(_.suit).use(suit =>
                 f.zeroed.?(Image("zeroed", styles.plaque)) ~
                 (f.lead && f.zeroed.not).?(Image(numberPlaque(suit.get, d.strength), styles.plaque)) ~
@@ -1259,9 +1259,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
 
                 f.mirror.not.?(Image(suit.get.name + "-plaque-new", styles.plaque)) ~
                 f.mirror.?(Image(game.lead.get.suit + "-plaque-new", styles.plaque))
-            ).div(styles.plaqueContainer) }).||(
+            ).div(styles.plaqueContainer).pointer.onClick.param(d) }).||(
             f.blind.starting./ { d =>
-                (Image("hidden" + (d.suit == Faithful).??("-faithful"), styles.plaque) ~ Image(game.lead.get.suit + "-pips-copy", styles.plaque) ~ Image(game.lead.get.suit + "-plaque-new", styles.plaque)).div(styles.plaqueContainer)
+                (Image("hidden" + (d.suit == Faithful).??("-faithful"), styles.plaque) ~ Image(game.lead.get.suit + "-pips-copy", styles.plaque) ~ Image(game.lead.get.suit + "-plaque-new", styles.plaque)).div(styles.plaqueContainer).pointer.onClick.param("blind-card")
             }).|(
                 Empty
             )
@@ -1934,6 +1934,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
 
         case ImperialCouncilInSession =>
             showOverlay(overlayScrollX(game.desc(Image(ImperialCouncilInSession.id, styles.artwork), Image(ImperialCouncilDecided.id, styles.artwork, xstyles.unavailableCard)).div).onClick, onClick)
+
+        // a card played face down (tapped in the player panels): only its back is known
+        case "blind-card" =>
+            showOverlay(overlayFitX(Image("card-back", styles.artwork)).onClick, onClick)
 
         case card : DeckCard =>
             showOverlay(overlayFitX(Image(card.id, styles.artwork)).onClick, onClick)
