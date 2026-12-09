@@ -1469,7 +1469,7 @@ server. No session can reach the server, and none needs to.
   or the Planet-Eater). Star Wars and Star Trek GIFs from GIPHY: always for a broken world (the Death Star destroying Alderaan), a city, a
   wiped fleet and an attacker taking more damage; else one time in three (`good-game/Herald.scala`). The clients note the events as jests
   (`WarReports` and `game.heraldBattle` in `arcs/online.scala`, tags `herald`, `razed`, `broke`), so display only; a jest's spaces are now
-  `_` (the Agitator's systems were cut at their space).
+  `_` (the Agitator's systems were cut at their space). The Agitator never reports what the Herald just did: for a fleet wiped out or a city destroyed that the Herald posted, a troll member gets the Agitator's comment on the report, posted after it (`agitatorOnHerald` in `good-game/Heckler.scala`, from the set `Herald.report` returns; owner, 2026-12-09).
 - Announcements can carry pictures (2026-12-03, asked for: the Pincer Leaders and Lore cards): a line `image: <path>` in an
   `announcements/<name>.md` (a picture `/art` serves, so one `webp2/lfg/cards.tsv` lists, e.g. `image: pincer/images/leader/wade.webp`)
   puts it under its message as an embed, in grids of four, eight to a message (`posts` and `embeds` in `good-game/Announce.scala`).

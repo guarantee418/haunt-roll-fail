@@ -135,8 +135,8 @@ object Herald {
             "📡 **THE END OF {WHERE}.** {a} fired, and the world broke apart. The Herald speaks the prophecy, and it comes to pass.",
             "📡 **The Herald reports:** {where} has been destroyed by {a}. The survivors, if any, are advised to evacuate. Somewhere else."))
 
-    // the report for one event, if worth one: (text, gif)
-    def reportOf(tag : String, seat : String, rest : List[String]) : Option[(String, String)] = {
+    // the report for one event, if worth one: (text, gif, the Agitator's jest it covers: "fleet" or "city", the victim, the system)
+    def reportOf(tag : String, seat : String, rest : List[String]) : Option[(String, String, Option[(String, String, String)])] = {
         val fields = rest.lift(1).getOrElse("").split('#').toList
         def n(i : Int) = fields.lift(i).flatMap(_.toIntOption).getOrElse(0)
         val where = text(fields.headOption.getOrElse(""))
@@ -164,27 +164,38 @@ object Herald {
                     else if (sk >= 3 && skh == 0) Some("whiff")
                     else None
                 // the owner: always a GIF when the attacker took more damage than the defender
-                kind.map(k => (fill(pick(lines(k)), a, d, extra), gif(if (k == "fleetA" || k == "whiff") "bad" else k, k == "fleet" || k == "fleetA" || taken > given)))
+                val sys = Herald.system(fields.headOption.getOrElse(""))
+                val covers = kind.collect { case "fleet" => ("fleet", fields.lift(1).getOrElse(""), sys) ; case "fleetA" => ("fleet", seat, sys) }
+                kind.map(k => (fill(pick(lines(k)), a, d, extra), gif(if (k == "fleetA" || k == "whiff") "bad" else k, k == "fleet" || k == "fleetA" || taken > given), covers))
             case "razed" =>
                 val res = fields.lift(2).getOrElse("").split('-').toList.filter(_.nonEmpty)
                 val about = if (res.isEmpty) "" else " about " + res.mkString(" and ")
-                Some((fill(pick(lines("razed")), side(seat), side(fields.lift(1).getOrElse("")), Map("{about}" -> about)), gif("city", true)))
+                Some((fill(pick(lines("razed")), side(seat), side(fields.lift(1).getOrElse("")), Map("{about}" -> about)), gif("city", true), Some(("city", fields.lift(1).getOrElse(""), Herald.system(fields.headOption.getOrElse(""))))))
             case "broke" =>
                 val a = if (seat == "~") "the **Planet-Eater**" else side(seat)
-                Some((fill(pick(lines("broke")), a, ""), gif("broke", true)))
+                Some((fill(pick(lines("broke")), a, ""), gif("broke", true), None))
             case _ => None
         }
     }
 
-    // the new events of one turn report ("<tag>" :: "<seat>" :: rest, as Heckler.jests parses them), at most 4 posts a report
-    def report(game : String, lobby : TurnPings.Lobby, events : List[List[String]]) : Unit = try {
-        if ((lobby.meta == "arcs" || lobby.meta == "arcs-br") && TurnPings.webhookFor(lobby.meta).nonEmpty)
-            events.flatMap {
+    // a system as the jests write it ("Arrow_4"), to match the Herald's events with the Agitator's
+    def system(s : String) : String = s.replace('_', ' ').trim
+
+    // the new events of one turn report ("<tag>" :: "<seat>" :: rest, as Heckler.jests parses them), at most 4 posts a report; gives the
+    // Agitator's jests the posts covered (("fleet" or "city", the victim, the system)), so the Agitator comments on the report instead of
+    // reporting the same thing again (owner, 2026-12-09)
+    def report(game : String, lobby : TurnPings.Lobby, events : List[List[String]]) : Set[(String, String, String)] = try {
+        if ((lobby.meta == "arcs" || lobby.meta == "arcs-br") && TurnPings.webhookFor(lobby.meta).nonEmpty) {
+            val posts = events.flatMap {
                 case tag :: seat :: rest => reportOf(tag, seat, rest)
                 case _ => None
-            }.take(4).foreach { case (body, gif) => TurnPings.post(game, lobby, body, Nil, Heckler.persona(voice) + gif) }
+            }.take(4)
+            posts.foreach { case (body, gif, _) => TurnPings.post(game, lobby, body, Nil, Heckler.persona(voice) + gif) }
+            posts.flatMap(_._3).toSet
+        }
+        else Set()
     }
     catch {
-        case e : Exception => println("Herald: " + e)
+        case e : Exception => println("Herald: " + e) ; Set()
     }
 }
