@@ -204,8 +204,8 @@ object Heckler {
     // NO REPEATS (2026-12-09, the owner: the same GIF "needs to not be used again for a while"): each pool remembers the GIFs it gave
     // last, over every game, and gives none of the last half of the pool again (the newest at the front)
     // Root's frightened animal matching the faction attacked or banished, its own animal (2026-12-09, asked for: "matched the faction cat for
-    // marquise, dragon for lizard, etc"); a faction with none here (the Council's bats, mirrors, fan
-    // factions) gets animalScared
+    // marquise, dragon for lizard, etc"); a faction with none here (mirrors, fan factions) gets
+    // animalScared
     val factionScared : Map[String, List[String]] = Map(
         // Marquise: a kitten with its paws up, a puffed-up kitten backing off, a kitten cowering by its bowl, a cat leaping away, an arched cat, a cat yowling in a car, a wide-eyed cat
         "MC" -> List(giphy("AMOkqLSd5m9k4"), giphy("DxfWjRj9Y1rvW"), giphy("MpNy5P7x5vWM0"), giphy("Tm5aqVnU16T04"), giphy("o3KnXAHIqsVcQ"), giphy("ZFdwaILKQvfTG"), giphySmall("VhvaBOo2tHvhCrXyJH")),
@@ -231,6 +231,9 @@ object Heckler {
         // its skin at Friday the 13th, a gaunt staring crow, a crow's eye in The Crow (2024), The Crow (1994) on a gravestone, a raven on a wall,
         // a crow with a glowing eye
         "CC" -> List(giphy("2Faz7d4uOmxiWqfks"), giphy("7e7QQ0sVRj3T5T8bX2"), giphy("HN748WR11KKyLpzu4E"), giphy("6Re03lSdBivXq"), giphy("hPDCYl1ThONws"), giphy("pbifGYktPhuv25SYBF")),
+        // Twilight Council, bats, creepy or not (2026-12-09, owner: "bats too"): a bat hissing in a glove, children fleeing a swarm of bats,
+        // bats across the full moon, a glowing-eyed bat, a cartoon bat swooping over a graveyard, a black and white swarm over the moon, a fruit bat hanging
+        "TC" -> List(giphy("jPGns8Bobbr4WNATvz"), giphy("1kY62ZGyndQTm"), giphy("12JhUC7wZgbKjC"), giphy("3ohs846VtfHwQqA2is"), giphy("YNLLu9hPJKJeE"), giphy("b8AIy2HJzPog8"), giphySmall("btVJjbAHGCB4BSFfNq")),
         // Knaves of the Deepwood: a skunk tumbling away, a family of skunks scattering
         "KD" -> List(giphySmall("XffOdaEvrdafRCJYqM"), giphySmall("fRDCXreDpcEW4"))
     )
