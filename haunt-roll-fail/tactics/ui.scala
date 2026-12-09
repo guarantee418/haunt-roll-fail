@@ -649,14 +649,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         game.wire.foreach { h =>
             structures.add(Sprite($(ImageRect(wireImage, Rectangle(-100, -105, 200, 210), 1.0)), $))(Board.x(h), Board.y(h))
         }
-        // the map's own tank traps are printed on it (AssaultDefenses: destructible, a destroyed one darkened, edged in red)
-        game.traps.%(h => game.defenseAssaults.not || Board.traps.has(h).not).foreach { h =>
+        // the map's own tank traps are printed on it
+        game.traps.foreach { h =>
             structures.add(Sprite($(ImageRect(trapImage, Rectangle(-100, -105, 200, 210), 1.0)), $))(Board.x(h), Board.y(h))
         }
-        if (game.defenseAssaults)
-            Board.traps.%(h => game.traps.contains(h).not).foreach { h =>
-                structures.add(Sprite($(ImageRect(fillImage("rgba(15, 15, 15, 0.45)", "#c03020"), Rectangle(-100, -105, 200, 210), 1.0)), $))(Board.x(h), Board.y(h))
-            }
 
         game.sandbags.foreach { case (h, l) =>
             l.foreach { e =>
@@ -1250,7 +1246,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                     line("🟦".txt, "Filled blue: the hexes a Recon Sweep shows")
                 ).|(Empty) ~
                 Div("Yellow lines are Light Cover (1 Defense Die), green ones Heavy Cover (2), for Infantry in the hex when an attack crosses them. Infantry in a Building gets 3 Defense Dice, in a Destroyed Building 1. Red lines and water ringed in red can't be crossed. Buildings block sight and fire, except indirect fire.".txt) ~
-                game.full.?(Div(("Full Game Rules: tank traps (the map's, and the steel hedgehogs units build) keep Vehicles out of their hex, barbed wire (a coil across the hex) keeps Infantry out, and two damage to the hex destroys what was built" + game.defenseAssaults.??(" and the map's tank traps (a destroyed one is darkened, edged in red); a unit may Assault an empty hex that only barbed wire or a tank trap keeps it out of, holding it if that is destroyed in the Damage Phase") + "; a Building has 2 health against HE and Flame and becomes a Destroyed Building (darkened); a unit moving into an enemy's hex Assaults it; a set-up machine gun deals 1 Overwatch damage to enemy Infantry moving onto a hex in its arc.").txt)).|(Empty), styles.legend)), onClick)
+                game.full.?(Div(("Full Game Rules: tank traps (the map's, and the steel hedgehogs units build) keep Vehicles out of their hex, barbed wire (a coil across the hex) keeps Infantry out, and two damage to the hex destroys what was built" + game.defenseAssaults.??("; a unit may Assault an empty hex that only barbed wire or a tank trap keeps it out of, holding it if that is destroyed in the Damage Phase (the map's tank traps never are, so a Vehicle assaulting one always falls back, but fires from there meanwhile)") + "; a Building has 2 health against HE and Flame and becomes a Destroyed Building (darkened); a unit moving into an enemy's hex Assaults it; a set-up machine gun deals 1 Overwatch damage to enemy Infantry moving onto a hex in its arc.").txt)).|(Empty), styles.legend)), onClick)
 
         case TutorialLessonView(n) =>
             showOverlay(overlayScrollX(tutorialLesson(n)).onClick, onClick)

@@ -167,11 +167,11 @@ What the rulebook's grey boxes add (`full` in `game.scala`), and Moro River's ow
 - **Assaulting a Battlefield Defense** (6.0 and its first Assault Clarification; 2026-12-09, ironhide on Discord: a 222 couldn't
   assault Across the Don's tank trap): in games with the hidden `AssaultDefenses` every new Full Game Rules game gets, a unit may
   Assault (1 CP) an adjacent empty hex whose Barbed Wire (Infantry) or Tank Trap (Vehicles) keeps it out, as an Assault on a unit:
-  it stands at the hex's edge (`defAssaults`, drawn small and toward the hex it came from), spends no more CP, may fire at the hex's
-  defenses from there, and in the Damage Phase's last step holds the hex if the defenses were destroyed (two damage on the hex, its
+  it stands at the hex's edge (`defAssaults`, drawn small and toward the hex it came from), spends no more CP, fires from there at any target
+  in range (the hex's defenses or anything else; 6.0: "not forced to attack the Assaulted hex"), and in the Damage Phase's last step holds the hex if the defenses were destroyed (two damage on the hex, its
   own dice too), else falls back to the hex it came from (`DefenseAssaultAction`, `defenseAssaultable`). Infantry assaulting into
-  Barbed Wire can be hit by Overwatch as when moving. The map's tank traps (Moro River's, Across the Don's...) are destroyed like
-  built ones in those games (`game.traps` starts with them; a destroyed one is drawn as a dark hex edged in red).
+  Barbed Wire can be hit by Overwatch as when moving. The map's tank traps (Moro River's, Across the Don's...) are permanent: a Vehicle may
+  assault one, firing from its hex that round, but it is never destroyed, so the Vehicle always falls back (ironhide, 2026-12-09).
 - **Overwatch** (4.1.4): enemy Infantry moving onto a hex in a set-up machine gun's range, line of sight and Firing Arc
   takes 1 Damage at once, nothing saved (2 from two machine guns, ...); each hex moved onto counts, also a hex passed
   through and the hex an Infantry leaves a transport to. Not for Retreats, boarding a transport, or entering a Building
@@ -196,8 +196,8 @@ What the rulebook's grey boxes add (`full` in `game.scala`), and Moro River's ow
   Building is a Destroyed Building for the rest of the game (darkened on the map); the units in it retreat to the nearest
   empty hex at the end of the Damage Phase, Infantry Retreating until the round ends. Destroyed Buildings can't be
   destroyed.
-- **Tank traps**: the map's tank traps (Moro River's A and B hexes, the "T" hexes of `Board.data`) keep Vehicles out; in games
-  with `AssaultDefenses` they can be destroyed and assaulted like built ones (above); older games keep them permanent (`permanentTrap`).
+- **Tank traps**: the map's tank traps (Moro River's A and B hexes, the "T" hexes of `Board.data`) keep Vehicles out and are never
+  destroyed (`permanentTrap`); in games with `AssaultDefenses` a Vehicle may assault one (above), always falling back.
 
 ## Missions
 

@@ -2006,12 +2006,12 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // the round a unit Spawned next to the Major has Slow
     var slowed = Map[Squad, Int]()
     var sandbags = Map[Hex, Set[Int]]()
-    // built barbed wire and tank traps (Full Game Rules); with AssaultDefenses the map's tank traps too, destructible like them, else
-    // the map's tank traps are permanent (Board.traps, `permanentTrap`)
+    // built barbed wire and tank traps (Full Game Rules); the map's tank traps are permanent (Board.traps, `permanentTrap`): never
+    // destroyed, but with AssaultDefenses a Vehicle may Assault one (and so fire from its hex), always falling back after
     val defenseAssaults = options.has(AssaultDefenses) && options.has(FullGameRules)
     var wire = Set[Hex]()
-    var traps = defenseAssaults.?(Board.traps.toSet).|(Set[Hex]())
-    def permanentTrap(h : Hex) = defenseAssaults.not && Board.traps.has(h)
+    var traps = Set[Hex]()
+    def permanentTrap(h : Hex) = Board.traps.has(h)
     // Barricades (3rd printing): a hex and the edge they stand on
     var barricades = Set[(Hex, Int)]()
     // Blitz Cubes (3rd printing): the orange cubes on each unit, those placed this round, and the units resting this Damage Phase
@@ -2985,12 +2985,12 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     // an Assault on a Battlefield Defense (AssaultDefenses; rulebook 6.0): an empty hex, held only by barbed wire against Infantry or a
     // tank trap against a Vehicle, not on a Control Point the unit's team holds (Assault Clarification 1)
-    def keptOut(u : Squad, h : Hex) = (u.kind == Infantry && wire.contains(h)) || (u.utype.vehicle && traps.contains(h))
+    def keptOut(u : Squad, h : Hex) = (u.kind == Infantry && wire.contains(h)) || (u.utype.vehicle && (traps.contains(h) || (full && permanentTrap(h))))
 
     def defenseName(u : Squad, h : Hex) = (u.kind == Infantry).?("Barbed Wire").|("Tank Trap")
 
     def defenseAssaultable(u : Squad, h : Hex) = defenseAssaults && u.kind != Plane && boat(u).not && isPassenger(u).not && mayMove(u) && pointsLeft(u) >= 1 &&
-        keptOut(u, h) && standing(h).none && canAssault(u, h) && assaultAt(h).not && control.get(h).forall(e => foe(e, u.faction))
+        keptOut(u, h) && standing(h).none && (canAssault(u, h) || (permanentTrap(h) && inBuilding(h).not && boat(u).not && (terrainAt(h) != Water && terrainAt(h) != Anchorage))) && assaultAt(h).not && control.get(h).forall(e => foe(e, u.faction))
 
     def defenseAssaultHexes(u : Squad) : $[Hex] = defenseAssaults.??(Board.neighbors(where(u)).%(n => Board.joined(where(u), n) && barred(where(u), n).not && unwired(u, where(u), n)).%(defenseAssaultable(u, _)))
 

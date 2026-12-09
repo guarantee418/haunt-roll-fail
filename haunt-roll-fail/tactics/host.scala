@@ -43,11 +43,11 @@ object Host extends hrf.host.BaseHost {
 
     def askBot(g : G, f : F, actions : $[UserAction]) = {
         if (force.has("DefenseAssaultAction")) {
-            defensesSeen.foreach { case (u, from) =>
+            defensesSeen.foreach { case (u, at) =>
                 if (g.defAssaults.contains(u).not)
-                    println("DEFENSE " + u.utype.name + " " + g.pos.get(u)./(h => (h == from).?("fell back to " + h.name).|("holds " + h.name)).|("destroyed"))
+                    println("DEFENSE " + u.utype.name + Board.traps.has(at).??(" (map trap)") + " " + g.pos.get(u)./(h => (h != at).?("fell back to " + h.name).|("holds " + h.name)).|("destroyed"))
             }
-            defensesSeen = g.defAssaults
+            defensesSeen = g.defAssaults.keys.%(g.pos.contains)./(u => u -> g.pos(u)).toMap
         }
         if (jests) {
             if (g.jests.num < jestsSeen) jestsSeen = 0
