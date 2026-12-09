@@ -62,13 +62,14 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
 
     // Zoom from half size to about six times; the map can be dragged until its middle reaches the edge
     override def adjustCenterZoomX() {
-        zoomBase = zoomBase.clamp(-990, 2560)
+        zoomBase = zoomBase.clamp(zoomMin, zoomMax)
 
         dX = dX.clamp(-sceneWidth / 2, sceneWidth / 2)
         dY = dY.clamp(-sceneHeight / 2, sceneHeight / 2)
     }
 
     // Pan and zoom: MapGUI's mapControl (PanZoom in grey.scala, made from what was here, 2026-12-08), up to about six times
+    override def zoomMin : Double = -990
     override def zoomMax : Double = 2560
 
     // Buttons over the map's bottom right corner: zoom in and out (magnifying glasses),

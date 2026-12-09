@@ -252,13 +252,16 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         |(new Scene($(background), game.board.width*308, game.board.height*308, Margins(-200, -200, -200, -200)))
     }
 
-    override def zoomMin : Double = -1200
     override def zoomMax : Double = 1200
 
     override def adjustCenterZoomX() {
-        zoomBase = zoomBase.clamp(-1200, 1200)
-        dX = dX.clamp(-game.board.width*308 / 2 + 308 * 3 / 2, game.board.width*308 / 2 - 308 * 3 / 2)
-        dY = dY.clamp(-game.board.height*308 / 2 + 308 * 3 / 2, game.board.height*308 / 2 - 308 * 3 / 2)
+        zoomBase = zoomBase.clamp(zoomMin, zoomMax)
+        // fully zoomed out the board is centred again, so zooming all the way out resets the view
+        val k = 1 - 1 / zoom
+        val qX = (game.board.width*308 / 2 - 308 * 3 / 2).max(0) * k
+        val qY = (game.board.height*308 / 2 - 308 * 3 / 2).max(0) * k
+        dX = dX.clamp(-qX, qX)
+        dY = dY.clamp(-qY, qY)
     }
 
     def factionStatus(f : Faction) {

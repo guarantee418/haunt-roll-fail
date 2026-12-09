@@ -56,11 +56,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
         new Scene($(background), mp.width, mp.height, margins)
     }
 
-    override def zoomMin : Double = -990
     override def zoomMax : Double = 990*2
 
     override def adjustCenterZoomX() {
-        zoomBase = zoomBase.clamp(-990, 990*2)
+        zoomBase = zoomBase.clamp(zoomMin, zoomMax)
 
         val qX = (width + margins.left + margins.right) * (1 - 1 / zoom) / 2
         val minX = -qX + margins.right - zoomBase / 5

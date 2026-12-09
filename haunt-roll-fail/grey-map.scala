@@ -93,8 +93,8 @@ trait GreyMapUI extends GreyUI { self : Gaming =>
             resources.images.incomplete = $
         }
 
-        // The board's zoom range (zoomBase, a power of 1.0007); adjustCenterZoomX clamps it too
-        def zoomMin : Double = -990
+        // The board's zoom range (zoomBase, a power of 1.0007); adjustCenterZoomX clamps it too. 0 is the whole board fitting its pane, so zooming all the way out is the reset (Northgard goes further)
+        def zoomMin : Double = 0
         def zoomMax : Double = 990
 
         // Pinch, wheel and drag on the board (PanZoom in grey.scala), the same in every game

@@ -250,7 +250,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
     }
 
     override def adjustCenterZoomX() {
-        zoomBase = zoomBase.clamp(-990, 990*2)
+        zoomBase = zoomBase.clamp(0, 990*2)
 
         val qX = (width + margins.left + margins.right) * (1 - 1 / zoom) / 2
         val minX = -qX + margins.right - zoomBase / 5
