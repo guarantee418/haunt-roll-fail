@@ -118,7 +118,9 @@ The Mission Booklet's 8.0, **Moro River, 3 Way Free-for-all** (`MoroRiverFFA` in
    transports, not set-up machine guns). Then units on the other team's Control Points neutralize them (not pinned
    Infantry). Then every unit able to fire (not pinned) picks one target in its range and the team's sight, in turn order,
    and puts all its damage on it. Each player gains 1 XP, plus 1 for each enemy unit it put relevant damage on. The HE
-   dice are rolled (red miss, black hit, green crit for 2), then each target rolls its Defense Dice together: one for each
+   dice are rolled (red miss, black hit, green crit for 2; on the 2nd edition die only the explosion is green, the running man
+   black and the crossed runner red, rulebook 5.3, in games with the hidden `SecondEditionDie` every new game gets since 2026-12-09;
+   older games roll the TTS mod's die, whose running man is green), then each target rolls its Defense Dice together: one for each
    die it resists (Defense Matrix), Building 3, Destroyed Building 1, or the best Cover line crossed (light 1, heavy 2)
    for Infantry, and its Defense upgrades. Each green or black die saves 1 damage; Flame can't be saved. Destroyed units
    give 1 VP to the other team and 1 XP to their owner. Two or more damage dice on a hex destroy its Sandbags.

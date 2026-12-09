@@ -257,6 +257,17 @@ def make(d, out):
         g = Image.new('RGB', (104, 104), (60, 60, 60))
         g.paste(f, (4, 4))
         webp(g, os.path.join(out, 'face', name + '.webp'), q=90)
+        if name == 'facespeed':
+            # the 2nd edition die's running man is black (rulebook 5.3), the mod's green: facerunner, its green ink turned black
+            k = g.copy()
+            px = k.load()
+            lo = sorted(px[x, y][0] for x in range(8, 96) for y in range(8, 96))[88 * 88 // 50]
+            for y in range(4, 100):
+                for x in range(4, 100):
+                    t = max(0.0, min(1.0, (255 - px[x, y][0]) / (255 - lo)))
+                    v = int(255 * (1 - t) + 18 * t)
+                    px[x, y] = (v, v, v)
+            webp(k, os.path.join(out, 'face', 'facerunner.webp'), q=90)
     for name, x, y in [('ai', 0, 0), ('ap', 1, 0), ('he', 2, 0), ('flame', 0, 1)]:
         c0 = cell(dmg, x, y)
         w0, h0 = c0.size

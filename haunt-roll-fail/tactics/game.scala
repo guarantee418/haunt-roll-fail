@@ -181,7 +181,9 @@ object Matrix {
     def relevant(k : Kind, d : Dmg) = resist(k, d).any
 }
 
-// the white Damage Die: green and black faces succeed on defense; for HE, green is a crit (2), black a hit, red a miss
+// the white Damage Die: green and black faces succeed on defense; for HE, green is a crit (2), black a hit, red a miss.
+// The 2nd edition die (rulebook 5.3: MISS crossed runner and flame, HIT soldier, tank and runner, CRIT the explosion) has a black running man,
+// FaceRunner; the TTS mod's die, which games made before 2026-12-09 rolled, has it green (FaceSpeed). New games get SecondEditionDie.
 sealed abstract class Face(val name : String, val color : String) extends Record with Elementary {
     def success = color != "red"
     def crit = color == "green"
@@ -193,11 +195,14 @@ case object FaceAP extends Face("Armor Piercing", "black")
 case object FaceHE extends Face("High Explosive", "green")
 case object FaceFlame extends Face("Flame", "red")
 case object FaceSpeed extends Face("Speed", "green")
+case object FaceRunner extends Face("Speed", "black")
 case object FaceSpent extends Face("Spent Speed", "red")
 
 object Face {
     val all = $[Face](FaceAI, FaceAP, FaceHE, FaceFlame, FaceSpeed, FaceSpent)
-    def die = CustomDie(all)
+    val second = $[Face](FaceAI, FaceAP, FaceHE, FaceFlame, FaceRunner, FaceSpent)
+    def faces(secondEdition : Boolean) = secondEdition.?(second).|(all)
+    def die(secondEdition : Boolean) = CustomDie(faces(secondEdition))
 }
 
 
@@ -1469,6 +1474,12 @@ case object TeamRetreatPoints extends GameOption with ToggleOption {
 }
 // every new game (2026-12-01, ironhide on Discord): a unit may move as far as its CP left take it in one choice (LongMoveAction);
 // games made before offer one hex (or two through an occupied one) at a time
+// every new game (2026-12-09, a player on Discord: a Stuka's HE die on the running man counted 2): the 2nd edition Damage Die,
+// whose running man is black, a hit (FaceRunner); games made before roll the TTS mod's die, whose running man is green, a crit
+case object SecondEditionDie extends GameOption with ToggleOption {
+    val group = "Dice".txt
+    def valueOn = "2nd edition Damage Die".txt
+}
 case object MultiHexMoves extends GameOption with ToggleOption {
     val group = "Maneuver".txt
     def valueOn = "Multi-hex moves".txt
@@ -1913,6 +1924,10 @@ class Player(val faction : Faction) {
 }
 
 class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame with ContinueGame with LoggedGame { game =>
+    // the Damage Die rolled: the 2nd edition's in new games (SecondEditionDie), the TTS mod's in older ones
+    def secondEditionDie = options.has(SecondEditionDie)
+    def faceDie = Face.die(secondEditionDie)
+
     var isOver = false
 
     val factions : $[Faction] = setup
@@ -3973,7 +3988,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     Shuffle[OpCard](Operations.deck, OpsShuffledAction(_))
                 else
                     // each team rolls three Damage Dice; the most green, then black, symbols goes first
-                    Roll[Face]((3 * teams.num).times(Face.die), FirstRolledAction(_))
+                    Roll[Face]((3 * teams.num).times(faceDie), FirstRolledAction(_))
 
             case OpsShuffledAction(l) =>
                 opsDeck = l
@@ -3984,7 +3999,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 if (brigades)
                     Shuffle[Brigade](Brigade.of(setup(0), options), BrigadesShuffledAction(setup(0), _))
                 else
-                    Roll[Face]((3 * teams.num).times(Face.die), FirstRolledAction(_))
+                    Roll[Face]((3 * teams.num).times(faceDie), FirstRolledAction(_))
 
             // each player draws three Commanders of their faction's six
             case CommandersShuffledAction(f, l) =>
@@ -3993,7 +4008,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 setup.dropWhile(_ != f).drop(1).starting match {
                     case Some(e) => Shuffle[Commander](Commander.pool(e, options), CommandersShuffledAction(e, _))
                     case None if brigades => Shuffle[Brigade](Brigade.of(setup(0), options), BrigadesShuffledAction(setup(0), _))
-                    case None => Roll[Face]((3 * teams.num).times(Face.die), FirstRolledAction(_))
+                    case None => Roll[Face]((3 * teams.num).times(faceDie), FirstRolledAction(_))
                 }
 
             // each player draws three of their faction's Lost Brigades
@@ -4002,7 +4017,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 log(f, "drew three Lost Brigades")
                 setup.dropWhile(_ != f).drop(1).starting match {
                     case Some(e) => Shuffle[Brigade](Brigade.of(e, options), BrigadesShuffledAction(e, _))
-                    case None => Roll[Face]((3 * teams.num).times(Face.die), FirstRolledAction(_))
+                    case None => Roll[Face]((3 * teams.num).times(faceDie), FirstRolledAction(_))
                 }
 
             // in turn order, a Lost Brigade of 0 XP may be picked before the starting Infantry
@@ -4053,7 +4068,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 val best = rolled.map(x => score(x._2)).max
                 if (rolled.filter(x => score(x._2) == best).size > 1) {
                     log("A tie, rolling again")
-                    Roll[Face]((3 * teams.num).times(Face.die), FirstRolledAction(_))
+                    Roll[Face]((3 * teams.num).times(faceDie), FirstRolledAction(_))
                 }
                 else {
                     first = rolled.filter(x => score(x._2) == best).head._1
@@ -4911,7 +4926,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             case IceCheckAction(f) =>
                 val n = iceChecks.map(_._2).sum
                 if (n > 0)
-                    Roll[Face](n.times(Face.die), IceRolledAction(f, _))
+                    Roll[Face](n.times(faceDie), IceRolledAction(f, _))
                 else
                     ResolveDamageAction(f)
 
@@ -4992,14 +5007,14 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             case ResolveDamageAction(f) if full =>
                 val n = heNeeded
                 if (n > 0)
-                    Roll[Face](n.times(Face.die), HERolledAction(f, _))
+                    Roll[Face](n.times(faceDie), HERolledAction(f, _))
                 else
                     DefenseRollAction(f, $)
 
             case ResolveDamageAction(f) =>
                 val n = damageTargets./(t => assignments.%(_.target == t)./~(_.dice).count(a => a.dmg == HE && Matrix.resist(t.kind, HE).any)).sum
                 if (n > 0)
-                    Roll[Face](n.times(Face.die), HERolledAction(f, _))
+                    Roll[Face](n.times(faceDie), HERolledAction(f, _))
                 else
                     DefenseRollAction(f, $)
 
@@ -5010,7 +5025,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             case DefenseRollAction(f, he) =>
                 val n = full.?(resolveFull(he, None)._1).|(resolve(he, None))./(_.defense).sum
                 if (n > 0)
-                    Roll[Face](n.times(Face.die), DefenseRolledAction(f, he, _))
+                    Roll[Face](n.times(faceDie), DefenseRolledAction(f, he, _))
                 else
                     ApplyDamageAction(f, he, $)
 

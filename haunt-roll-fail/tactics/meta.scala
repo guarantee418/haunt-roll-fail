@@ -43,7 +43,7 @@ object Meta extends MetaGame { mmm =>
     override def settingsList = super.settingsList ++ $(ShowOpponentMoves, HideOpponentMoves)
     override def settingsDefaults = super.settingsDefaults ++ $(ShowOpponentMoves)
 
-    override def hiddenOptions = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, TutorialOption)
+    override def hiddenOptions = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie, TutorialOption)
 
     // The main menu's "Tutorial" (tutorial.scala): lessons on the First Game Rules as the US Forces, then on the Full Game Rules,
     // each part with a practice game against the Wehrmacht's Easy bot with a tip for every choice
@@ -52,7 +52,7 @@ object Meta extends MetaGame { mmm =>
     override def tutorialGames = Tutorial.games
     override def tutorialLessonGroup(i : Int) = Tutorial.groupOf(i)
 
-    override def mandatoryFor(n : Int, l : $[F]) = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses)
+    override def mandatoryFor(n : Int, l : $[F]) = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie)
 
     // new games play the Full Game Rules (2026-11-24); a game with neither choice (made before) plays the First Game Rules
     // (a map that fits the players: six a 3-panel one, seven or eight a 4-panel one, as the Discord setup panel takes the count's default; 2026-12-04)
@@ -301,7 +301,7 @@ object Meta extends MetaGame { mmm =>
         $(AI, AP, HE, Flame)./(d => ImageAsset(d.id))
     ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "face", "face:", "webp")(
-        Face.all./(f => ImageAsset(f.toString.toLowerCase))
+        (Face.all :+ FaceRunner)./(f => ImageAsset(f.toString.toLowerCase))
     ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "status", "status:", "webp")(
         ($("pinned", "setup", "nofire", "slow", "retreat", "splash", "transport") ++ Faction.all./("flag-" + _.id))./(ImageAsset(_))
