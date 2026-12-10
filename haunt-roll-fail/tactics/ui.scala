@@ -898,9 +898,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         // hurt a row of the hurt ones in red, headed by a cracked heart, so the two rows add up to the kind's units; the health of each in the hint
         val kinds = game.units(f).groupBy(_.utype).toList.sortBy { case (t, _) => UnitType.all.indexOf(t) }
         val anyHurt = game.units(f).exists(u => game.health(u) < game.maxHealth(u))
-        // the Attack Ranges toggle heads the column the cracked heart is in, on its first row, lit gold while on (Garrett, 2026-12-10)
+        // the Attack Ranges toggle heads the column the cracked heart is in, on its first row, white while off and in the panel's faction color while on (Garrett, 2026-12-10)
         val rangeCell = rangesOffered.?(cell(tap("ranges-toggle", Hint(showRanges.?("Hide attack ranges").|("Show attack ranges, then pick a unit"),
-            Image(showRanges.?("icon:range-bare-on").|("icon:range-bare"), styles.rangeIcon, "Attack Ranges"))))).|(cell(Empty))
+            Image(showRanges.?("icon:range-" + f.short.toLowerCase).|("icon:range-bare"), styles.rangeIcon, "Attack Ranges"))))).|(cell(Empty))
         val heading = (anyHurt || rangesOffered).?(rangeCell ~ cell(Empty) ~ anyHurt.?(cell(Hint("Hurt units", Image("icon:heart-cracked", styles.crackedHeart, "hurt")))).|(Empty)).|(Empty)
         val unitRow = kinds.any.?((heading ~ kinds./{ case (t, l) =>
             val hurt = l.count(u => game.health(u) < game.maxHealth(u))
