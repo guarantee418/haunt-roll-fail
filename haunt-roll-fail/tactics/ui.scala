@@ -481,8 +481,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         }
     }
 
-    // Attack Ranges (a button in the map's bottom right corner, the Building Boards' range symbol, that shows and hides them, after
-    // Northgard's Creature Moves; Garrett, 2026-12-10; it was a button under the action pane until then):
+    // Attack Ranges (the Building Boards' range symbol at the top of the units table's first column, on every player panel, which
+    // shows and hides them, after Northgard's Creature Moves; Garrett, 2026-12-10; it was a button under the action pane, then over the map's corner):
     // each hex a unit can fire into, tinted in its faction's color with a solid line round the area; the hexes a Building or Smoke
     // hides from it that only its indirect dice reach get a fainter tint and a dashed line. Its minimum range, its Firing Arc
     // (set up, or a fixed gun) and the range of its Commanders and upgrades count; who is there, and whether it can fire now, don't.
@@ -495,52 +495,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     lazy val rangesLayer = new OrderedLayer
 
-    // The Attack Ranges button over the map's bottom right corner, lit while they are shown
-    object rangesButton {
-        val b = dom.document.createElement("div").asInstanceOf[dom.html.Div]
-        b.style.position = "absolute"
-        b.style.right = "1.2vmin"
-        b.style.bottom = "1.2vmin"
-        b.style.zIndex = "10"
-        b.style.width = "max(5.4vmin, 40px)"
-        b.style.height = "max(5.4vmin, 40px)"
-        b.style.borderRadius = "0.9vmin"
-        b.style.cursor = "pointer"
-        b.style.boxSizing = "border-box"
-        b.style.setProperty("user-select", "none")
-        b.style.setProperty("touch-action", "manipulation")
-
-        val img = dom.document.createElement("img").asInstanceOf[dom.html.Image]
-        img.src = resources.images.get("icon:range").src
-        img.style.width = "100%"
-        img.style.height = "100%"
-        img.style.display = "block"
-        img.style.borderRadius = "0.7vmin"
-        img.draggable = false
-        b.appendChild(img)
-
-        // Don't let the map take these as drags or clicks on it
-        b.onpointerdown = (e : dom.PointerEvent) => e.stopPropagation()
-        b.onpointerup = (e : dom.PointerEvent) => e.stopPropagation()
-        b.onwheel = (e : dom.WheelEvent) => e.stopPropagation()
-        b.ontouchmove = (e : dom.TouchEvent) => e.stopPropagation()
-        b.onclick = (e : dom.MouseEvent) => {
-            e.stopPropagation()
-            showRanges = showRanges.not
-            tappedUnit = None
-            updateStatus()
-        }
-
-        mapSmall.attach.parent.appendChild(b)
-
-        def show() {
-            b.style.display = (game.pos.any && currentGame.isOver.not && game.phase != "Setup").?("block").|("none")
-            b.style.border = showRanges.?("0.5vmin solid #ffd84a").|("0.3vmin solid #00000099")
-            b.style.boxShadow = showRanges.?("0 0 1.2vmin #ffd84a").|("0 0 0.6vmin #000000aa")
-            img.style.opacity = showRanges.?("1").|("0.85")
-            b.title = showRanges.?("Hide attack ranges").|("Show attack ranges (tap a unit)")
-        }
-    }
+    def rangesOffered = game.pos.any && currentGame.isOver.not && game.phase != "Setup"
 
     // the hexes a unit reaches: true where a direct die does, false where only indirect ones do
     def reach(u : Squad) : Map[Hex, Boolean] = {
@@ -943,7 +898,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         // hurt a row of the hurt ones in red, headed by a cracked heart, so the two rows add up to the kind's units; the health of each in the hint
         val kinds = game.units(f).groupBy(_.utype).toList.sortBy { case (t, _) => UnitType.all.indexOf(t) }
         val anyHurt = game.units(f).exists(u => game.health(u) < game.maxHealth(u))
-        val heading = anyHurt.?(cell(Empty) ~ cell(Empty) ~ cell(Hint("Hurt units", Image("icon:heart-cracked", styles.crackedHeart, "hurt")))).|(Empty)
+        // the Attack Ranges toggle heads the column the cracked heart is in, on its first row, lit gold while on (Garrett, 2026-12-10)
+        val rangeCell = rangesOffered.?(cell(tap("ranges-toggle", Hint(showRanges.?("Hide attack ranges").|("Show attack ranges, then pick a unit"),
+            Image(showRanges.?("icon:range-bare-on").|("icon:range-bare"), styles.rangeIcon, "Attack Ranges"))))).|(cell(Empty))
+        val heading = (anyHurt || rangesOffered).?(rangeCell ~ cell(Empty) ~ anyHurt.?(cell(Hint("Hurt units", Image("icon:heart-cracked", styles.crackedHeart, "hurt")))).|(Empty)).|(Empty)
         val unitRow = kinds.any.?((heading ~ kinds./{ case (t, l) =>
             val hurt = l.count(u => game.health(u) < game.maxHealth(u))
             val tip = l.num + " " + t.name + (hurt > 0).??(", " + hurt + " hurt") + ": " + l./(u => game.health(u) + "/" + game.maxHealth(u)).mkString(", ") + " health"
@@ -1049,8 +1007,6 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         }
 
         gameStatus()
-
-        rangesButton.show()
 
         if (overlayPane.visible)
             overlayPane.vis()
@@ -1363,6 +1319,11 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             showOverlay(overlayScrollX(squadInfo(u)), onClick)
 
         // the Damage Die, what each roll is for and how its faces count (2026-12-06, asked for: tapping the dice in the game info box)
+        case "ranges-toggle" =>
+            showRanges = showRanges.not
+            tappedUnit = None
+            updateStatus()
+
         case "dice-info" =>
             def face(f : Face, what : String) = Div(f.elem ~ " " ~ f.name.hlb ~ (" (" + f.color + "): " + what).txt)
             // the last roll again, with what it came to for each unit (2026-12-07, asked for: in this window, not in the box)
