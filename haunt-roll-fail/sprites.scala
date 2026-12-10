@@ -192,7 +192,8 @@ case class RenderableOffset(r : Renderable, xy : XY) extends Renderable {
     }
 }
 
-case class RenderableSprite(sprite : Sprite, x : Double, y : Double, z : Double, scale : Double) extends Renderable {
+// stand: the point a sprite stays upright around when the scene is turned (Scene's turn), None turning it with the board
+case class RenderableSprite(sprite : Sprite, x : Double, y : Double, z : Double, scale : Double, stand : |[XY] = None) extends Renderable {
     def render(g : dom.CanvasRenderingContext2D) {
         sprite.images.foreach { ir =>
             g.globalAlpha = ir.alpha
@@ -219,8 +220,13 @@ case class RenderableSprite(sprite : Sprite, x : Double, y : Double, z : Double,
 trait Layer {
     def renderables : $[RenderableSprite]
 
-    def pick(x : Double, y : Double) : $[Any] = {
+    def pick(x : Double, y : Double) : $[Any] = pick(x, y, 0)
+
+    // turn: the scene's quarter turns, a standing sprite's hitboxes turned back with it
+    def pick(x0 : Double, y0 : Double, turn : Int) : $[Any] = {
         renderables.%(_.sprite.tag.any)./~ { r =>
+            val (x, y) = r.stand.%(_ => turn % 4 != 0)./{ p => Scene.turnPoint(x0 - p.x, y0 - p.y, turn) match { case (a, b) => (p.x + a, p.y + b) } }.|((x0, y0))
+
             if (r.sprite.hitboxes.exists(box =>
                (x >= r.x + box.x * r.scale && x <= r.x + box.x * r.scale + box.width  * r.scale &&
                 y >= r.y + box.y * r.scale && y <= r.y + box.y * r.scale + box.height * r.scale)
@@ -232,11 +238,22 @@ trait Layer {
     }
 }
 
-class OrderedLayer extends Layer {
+// standing: what is added stays upright when the scene is turned (pieces), unless added with addFlat (board art)
+class OrderedLayer(standing : Boolean = false) extends Layer {
     private var list : $[RenderableSprite] = $
 
     def add(sprite : Sprite, scale : Double = 1.0, z : Double = 0)(x : Double, y : Double) {
+        list :+= RenderableSprite(sprite, x, y, z, scale, standing.?(XY(x, y)))
+    }
+
+    // Turns with the board
+    def addFlat(sprite : Sprite, scale : Double = 1.0, z : Double = 0)(x : Double, y : Double) {
         list :+= RenderableSprite(sprite, x, y, z, scale)
+    }
+
+    // Stays upright beside the point `by` (a count badge beside its figure)
+    def addBeside(by : XY)(sprite : Sprite, scale : Double = 1.0, z : Double = 0)(x : Double, y : Double) {
+        list :+= RenderableSprite(sprite, x, y, z, scale, standing.?(by))
     }
 
     def clear() {
@@ -251,7 +268,7 @@ class OrderedLayer extends Layer {
 class HitLayer[K](regions : Regions[K]) extends Layer {
     def renderables = $
 
-    override def pick(x : Double, y : Double) : $[Any] = regions.regionAt(XY(x, y)).$
+    override def pick(x : Double, y : Double, turn : Int) : $[Any] = regions.regionAt(XY(x, y)).$
 }
 
 case class FitOptions(tries : Int = 80, kX : Double = 1.0, kY : Double = 1.0, threshold : Double = 0.23)
@@ -382,14 +399,12 @@ trait Touch
 case object Inside extends Touch
 case object Outside extends Touch
 
-class Scene(layers : $[Layer], width : Double, height : Double, margins : Margins, offsets : Map[Layer, XY] = Map.empty) {
+// turn: quarter turns clockwise of the whole board around its middle (Northgard's turn buttons, 2026-12-10); sprites with a
+// `stand` point are turned back around it, so figures stay upright. The offset (dx, dy) stays in board coordinates
+class Scene(layers : $[Layer], width : Double, height : Double, margins : Margins, offsets : Map[Layer, XY] = Map.empty, turn : Int = 0) {
+    val quarter = ((turn % 4) + 4) % 4
+
     def render(g : dom.CanvasRenderingContext2D, ww : Int, hh : Int, zoom : Double, dx : Double, dy : Double, touch : Touch) {
-        // println(g.imageSmoothingQuality)
-        // println(g.imageSmoothingEnabled)
-
-        // if (g.imageSmoothingQuality == "low")
-        //     g.imageSmoothingQuality = "high"
-
         object canvas {
             val width = ww
             val height = hh
@@ -399,16 +414,14 @@ class Scene(layers : $[Layer], width : Double, height : Double, margins : Margin
 
         g.clearRect(0, 0, canvas.width, canvas.height)
 
-        val w = margins.left + width + margins.right
-        val h = margins.top + height + margins.bottom
-
-        g.setTransform(1, 0, 0, 1, 0, 0)
-
+        val w0 = margins.left + width + margins.right
+        val h0 = margins.top + height + margins.bottom
+        val w = (quarter % 2 == 0).?(w0).|(h0)
+        val h = (quarter % 2 == 0).?(h0).|(w0)
 
         g.translate(canvas.width / 2, canvas.height / 2)
         g.scale(zoom, zoom)
         g.translate(-canvas.width / 2, -canvas.height / 2)
-
 
         if (w * canvas.height < canvas.width * h == (touch == Inside)) {
             g.translate((canvas.width - w * canvas.height / h) / 2, 0)
@@ -419,14 +432,27 @@ class Scene(layers : $[Layer], width : Double, height : Double, margins : Margin
             g.scale(1.0 * canvas.width / w, 1.0 * canvas.width / w)
         }
 
+        if (quarter != 0) {
+            g.translate(w / 2, h / 2)
+            g.rotate(math.Pi / 2 * quarter)
+            g.translate(-w0 / 2, -h0 / 2)
+        }
+
         g.translate(margins.left, margins.top)
         g.translate(dx, dy)
 
-        // layers./~(l => offsets.get(l)./(xy => l.renderables./(RenderableOffset(_, xy))).|(l.renderables)).sortBy(_.z).foreach { r =>
-        //     r.render(g)
-        // }
-        layers./~(l => offsets.get(l)./(xy => l.renderables./(r => r.copy(x = r.x + xy.x, y = r.y + xy.y))).|(l.renderables)).sortBy(_.z).foreach { r =>
-            r.render(g)
+        layers./~(l => offsets.get(l)./(xy => l.renderables./(r => r.copy(x = r.x + xy.x, y = r.y + xy.y, stand = r.stand./(p => XY(p.x + xy.x, p.y + xy.y))))).|(l.renderables)).sortBy(_.z).foreach { r =>
+            r.stand.%(_ => quarter != 0) match {
+                case Some(p) =>
+                    g.save()
+                    g.translate(p.x, p.y)
+                    g.rotate(-math.Pi / 2 * quarter)
+                    g.translate(-p.x, -p.y)
+                    r.render(g)
+                    g.restore()
+                case None =>
+                    r.render(g)
+            }
         }
     }
 
@@ -439,8 +465,10 @@ class Scene(layers : $[Layer], width : Double, height : Double, margins : Margin
         var xx = x
         var yy = y
 
-        val w = margins.left + width + margins.right
-        val h = margins.top + height + margins.bottom
+        val w0 = margins.left + width + margins.right
+        val h0 = margins.top + height + margins.bottom
+        val w = (quarter % 2 == 0).?(w0).|(h0)
+        val h = (quarter % 2 == 0).?(h0).|(w0)
 
         xx -= canvas.width / 2
         yy -= canvas.height / 2
@@ -460,6 +488,12 @@ class Scene(layers : $[Layer], width : Double, height : Double, margins : Margin
             yy = yy * w / canvas.width
         }
 
+        if (quarter != 0) {
+            val (a, b) = Scene.turnPoint(xx - w / 2, yy - h / 2, -quarter)
+            xx = a + w0 / 2
+            yy = b + h0 / 2
+        }
+
         xx -= margins.left
         yy -= margins.top
 
@@ -469,14 +503,17 @@ class Scene(layers : $[Layer], width : Double, height : Double, margins : Margin
         XY(xx, yy)
     }
 
-    def pick(x : Double, y : Double, ww : Int, hh : Int, zoom : Double, dx : Double, dy : Double) : $[Any] = {
-        val xy = toSceneCoordinates(x, y, ww, hh, zoom, dx, dy)
+    def pick(x : Double, y : Double, ww : Int, hh : Int, zoom : Double, dx : Double, dy : Double) : $[Any] = pick(toSceneCoordinates(x, y, ww, hh, zoom, dx, dy))
 
-        var l = $[Any]()
+    def pick(xy : XY) : $[Any] = layers./~(_.pick(xy.x, xy.y, quarter)).reverse
+}
 
-        layers./~(_.pick(xy.x, xy.y)).reverse
+object Scene {
+    // (x, y) turned by quarter turns clockwise (canvas coordinates, y down)
+    def turnPoint(x : Double, y : Double, turn : Int) : (Double, Double) = (((turn % 4) + 4) % 4) match {
+        case 0 => (x, y)
+        case 1 => (-y, x)
+        case 2 => (-x, -y)
+        case _ => (y, -x)
     }
-
-    def pick(xy : XY) : $[Any] = layers./~(_.pick(xy.x, xy.y)).reverse
-
 }

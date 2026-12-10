@@ -49,7 +49,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
     val statuses = 1.to(arity)./(i => newPane("status-" + i, Content, styles.status, styles.fstatus, ExternalStyle("hide-scrollbar")))
 
     val background = new OrderedLayer
-    val pieces = new OrderedLayer
+    // the pieces stay upright when the board is turned (mapTurn), the board art among them (fog, arrows, icons) turns with it
+    val pieces = new OrderedLayer(true)
 
     // Scene units per map tile
     val T = 948.0
@@ -72,7 +73,37 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
     override def zoomMin : Double = -990
     override def zoomMax : Double = 2560
 
-    // Buttons over the map's bottom right corner: zoom in and out (magnifying glasses),
+    // The board turned by quarter turns clockwise (asked for on 2026-12-10): the tiles and their art turn, the pieces stay upright
+    // (Scene's turn, `pieces` a standing layer); display only, remembered in the browser for each online game
+    def turnKey = hrf.HRF.lobby.%(_ => hrf.HRF.replay.not)./(Meta.settingsKey + ".map-turn." + _)
+
+    var mapTurn : Int = try { turnKey./(k => hrf.web.Local.get(k, "0").toInt).|(0) } catch { case _ : Throwable => 0 }
+
+    def setTurn(t : Int) {
+        mapTurn = ((t % 4) + 4) % 4
+        try { turnKey.foreach(k => hrf.web.Local.set(k, mapTurn.toString)) } catch { case _ : Throwable => }
+    }
+
+    // Turn the board keeping the board point at the middle of the map in the middle
+    def turnMap(by : Int) {
+        val node = mapSmall.attach.parent
+        val r = node.getBoundingClientRect()
+        val c = XY(r.left + r.width / 2, r.top + r.height / 2)
+        val before = mapControl.scene(c, zoom, dX, dY)
+
+        setTurn(mapTurn + by)
+
+        drawMap()
+
+        for (p <- before ; q <- mapControl.scene(c, zoom, 0, 0)) {
+            dX = q.x - p.x
+            dY = q.y - p.y
+        }
+
+        drawMap()
+    }
+
+    // Buttons over the map's bottom right corner: zoom in and out (magnifying glasses), turn the board left and right,
     // arrows to move the map, and the middle one to reset the view; the one in the corner folds them
     // all away (and back), remembered in the browser
     object mapButtons {
@@ -84,6 +115,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
         val plus = glass + "<line x1='7' y1='10' x2='13' y2='10'/><line x1='10' y1='7' x2='10' y2='13'/>"
         val minus = glass + "<line x1='7' y1='10' x2='13' y2='10'/>"
         def arrow(r : Int) = "<g transform='rotate(" + r + " 12 12)'><polyline points='6,14 12,8 18,14'/></g>"
+        val turnRight = "<path d='M5 12 A7 7 0 1 1 12 19'/><polyline points='15,16 12,19 15,22'/>"
+        val turnLeft = "<path d='M19 12 A7 7 0 1 0 12 19'/><polyline points='9,16 12,19 9,22'/>"
         val reset = "<rect x='6' y='6' width='12' height='12' rx='1.5'/><line x1='12' y1='9' x2='12' y2='15'/><line x1='9' y1='12' x2='15' y2='12'/>"
         // Folding: an arrow into the corner; folded, the four arrows of a move cross
         val fold = "<line x1='6' y1='6' x2='17' y2='17'/><polyline points='17,9 17,17 9,17'/>"
@@ -163,9 +196,11 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
 
         button(plus, "Zoom in", 1, 1)(zoomBy(350))
         button(minus, "Zoom out", 3, 1)(zoomBy(-350))
+        button(turnLeft, "Turn the board left", 1, 2)(turnMap(-1))
         button(arrow(0), "Move up", 2, 2)(pan(0, -1))
+        button(turnRight, "Turn the board right", 3, 2)(turnMap(1))
         button(arrow(270), "Move left", 1, 3)(pan(-1, 0))
-        button(reset, "Reset the view", 2, 3) { zoomBase = 0 ; dX = 0 ; dY = 0 ; drawMap() }
+        button(reset, "Reset the view", 2, 3) { zoomBase = 0 ; dX = 0 ; dY = 0 ; setTurn(0) ; drawMap() }
         button(arrow(90), "Move right", 3, 3)(pan(1, 0))
         button(arrow(180), "Move down", 2, 4)(pan(0, 1))
 
@@ -919,7 +954,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
             TileAbilities.features.get(p.tile).foreach { i =>
                 val (x, y) = board.rotate(i.x, i.y, p.r)
                 val z = i.r * T * 2 * 0.8
-                pieces.add(Sprite($, $(Rectangle(-z / 2, -z / 2, z, z)), $(TileAbilityInfo(p.tile))))(sx(p.x + x), sy(p.y + y))
+                pieces.addFlat(Sprite($, $(Rectangle(-z / 2, -z / 2, z, z)), $(TileAbilityInfo(p.tile))))(sx(p.x + x), sy(p.y + y))
             }
         }
 
@@ -952,7 +987,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
         LionExpansion.lords.foreach { s =>
             val (x, y) = board.point(s)
             val n = smallBuilding * 0.7
-            pieces.add(Sprite($(at("token-lord", n)), $(Rectangle(-n / 2, -n / 2, n, n)), $(ClanAbilityInfo(Lion))))(sx(x) + smallBuilding * 0.4, sy(y) - smallBuilding * 0.4)
+            pieces.addBeside(XY(sx(x), sy(y)))(Sprite($(at("token-lord", n)), $(Rectangle(-n / 2, -n / 2, n, n)), $(ClanAbilityInfo(Lion))))(sx(x) + smallBuilding * 0.4, sy(y) - smallBuilding * 0.4)
         }
 
         // Minerals module: a Stone on each upgraded building, in its bottom right corner
@@ -960,7 +995,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
             game.buildings.get(s).foreach { b =>
                 val (x, y) = board.point(s)
                 val n = buildingSize(b)
-                pieces.add(Sprite($(at("ui-stone", smallBuilding * 0.55)), $))(sx(x) + n * 0.35, sy(y) + n * 0.35)
+                pieces.addBeside(XY(sx(x), sy(y)))(Sprite($(at("ui-stone", smallBuilding * 0.55)), $))(sx(x) + n * 0.35, sy(y) + n * 0.35)
             }
         }
 
@@ -1025,7 +1060,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
                 if (n > 0) {
                     pieces.add(Sprite($(at(Warchief.warrior(f, t.toString, n), z)), $(Rectangle(-z / 2, -z / 2, z, z)), tag))(ux, uy)
                     if (n <= 15)
-                        pieces.add(Sprite($(at("ui-count-" + n, 96 * scale)), $))(ux + 62 * scale, uy + 62 * scale)
+                        pieces.addBeside(XY(ux, uy))(Sprite($(at("ui-count-" + n, 96 * scale)), $))(ux + 62 * scale, uy + 62 * scale)
                     taken :+= ((mx(ux), my(uy), 0.13 * scale))
                 }
             }
@@ -1120,7 +1155,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
                     val (qx, qy) = beside(0.12 * scale)
                     pieces.add(Sprite($(at("militia-" + game.colors(f).id, qz)), $(Rectangle(-qz / 2, -qz / 2, qz, qz)), tag :+ MilitaryView(f)))(qx, qy)
                     if (militia <= 15)
-                        pieces.add(Sprite($(at("ui-count-" + militia, 90 * scale)), $))(qx + 56 * scale, qy + 56 * scale)
+                        pieces.addBeside(XY(qx, qy))(Sprite($(at("ui-count-" + militia, 90 * scale)), $))(qx + 56 * scale, qy + 56 * scale)
                     taken :+= ((mx(qx), my(qy), 0.12 * scale))
                 }
 
@@ -1157,7 +1192,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
                 // Discord northgard-feedback, 2026-11-27: in place of its place in the creature line, now on the Creature Moves arrows)
                 val v = c.kind.value
                 if (v >= 1 && v <= 15)
-                    pieces.add(Sprite($(ImageRect(new RawImage(img("ui-strength-" + v)), Rectangle(-75, -48, 150, 96), 1.0)), $))(sx(x) - 60, sy(y) + 85)
+                    pieces.addBeside(XY(sx(x), sy(y)))(Sprite($(ImageRect(new RawImage(img("ui-strength-" + v)), Rectangle(-75, -48, 150, 96), 1.0)), $))(sx(x) - 60, sy(y) + 85)
                 taken :+= ((x, y, z / T / 2))
             }
 
@@ -1168,7 +1203,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
                 val (x, y) = freeSpot(t, z / T / 2, taken, |(board.point(t.anchor)), 0.5)
                 pieces.add(Sprite($(at("token-sheep", z)), $(Rectangle(-z / 2, -z / 2, z, z)), tag :+ FameUpgradesView(Goat)))(sx(x), sy(y))
                 if (sheep > 1 && sheep <= 15)
-                    pieces.add(Sprite($(at("ui-count-" + sheep, 80)), $))(sx(x) + 50, sy(y) + 50)
+                    pieces.addBeside(XY(sx(x), sy(y)))(Sprite($(at("ui-count-" + sheep, 80)), $))(sx(x) + 50, sy(y) + 50)
                 taken :+= ((x, y, z / T / 2))
             }
         }
@@ -1191,7 +1226,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
                         l.%(a => fogged.contains(board.territory(a)).not).foreach { a =>
                             val (x, y) = board.point(a)
                             val (i, rect) = moveArrow(from, (sx(x), sy(y)), near, tie)
-                            pieces.add(Sprite($(ImageRect(i, rect, 1.0)), $))(0, 0)
+                            pieces.addFlat(Sprite($(ImageRect(i, rect, 1.0)), $))(0, 0)
 
                             if (badges.contains(fc.c).not) {
                                 val (dx, dy) = (sx(x) - from._1, sy(y) - from._2)
@@ -1212,8 +1247,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
             game.creatureLine.zipWithIndex.foreach { case (c, i) =>
                 val n = i + 1
                 if (n <= 30)
-                    badges.get(c).orElse(creatureSpots.get(c)./ { case (x, y) => (x + 80, y + 80) }).foreach { case (x, y) =>
-                        pieces.add(Sprite($(at("ui-order-" + n, 110)), $))(x, y)
+                    badges.get(c) match {
+                        case Some((x, y)) => pieces.add(Sprite($(at("ui-order-" + n, 110)), $))(x, y)
+                        case None => creatureSpots.get(c).foreach { case (x, y) => pieces.addBeside(XY(x, y))(Sprite($(at("ui-order-" + n, 110)), $))(x + 80, y + 80) }
                     }
             }
         }
@@ -1226,7 +1262,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
 
             game.nastrond.foreach { s =>
                 $(-55, 55).foreach { d =>
-                    pieces.add(Sprite($(at("token-wood", 140)), $(Rectangle(-70, -70, 140, 140))))(sx(s.x + 0.5) + d, sy(s.y + 0.5))
+                    pieces.addBeside(XY(sx(s.x + 0.5), sy(s.y + 0.5)))(Sprite($(at("token-wood", 140)), $(Rectangle(-70, -70, 140, 140))))(sx(s.x + 0.5) + d, sy(s.y + 0.5))
                 }
             }
         }
@@ -1243,8 +1279,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
                 r.owner.%(_ => r.units > 0).foreach { f =>
                     val z = 230
                     val ux = cx + (r.years == 1).?(-w / 2 - 120).|(w / 2 + 120)
-                    pieces.add(Sprite($(at(Warchief.warrior(f, p.toString, r.units), z)), $))(ux, cy)
-                    pieces.add(Sprite($(at("ui-count-" + r.units, 80)), $))(ux + 50, cy + 50)
+                    pieces.addBeside(XY(cx, cy))(Sprite($(at(Warchief.warrior(f, p.toString, r.units), z)), $))(ux, cy)
+                    pieces.addBeside(XY(cx, cy))(Sprite($(at("ui-count-" + r.units, 80)), $))(ux + 50, cy + 50)
                 }
             }
         }
@@ -1276,7 +1312,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
                 val (x, y) = board.rotate(icon.x, icon.y, p.r)
                 val z = (icon.r * T * 2).ceil
                 iconImage(p.tile, p.r, n).foreach { i =>
-                    pieces.add(Sprite($(ImageRect(i, Rectangle(-z / 2, -z / 2, z, z), 1.0)), $))(sx(p.x + x), sy(p.y + y))
+                    pieces.addFlat(Sprite($(ImageRect(i, Rectangle(-z / 2, -z / 2, z, z), 1.0)), $))(sx(p.x + x), sy(p.y + y))
                 }
             }
         }
@@ -1287,7 +1323,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
                 val (x, y) = board.rotate(i.x, i.y, p.r)
                 val d = i.r * T * 0.72
                 val z = 120.0
-                pieces.add(Sprite($(ImageRect(abilityBadge, Rectangle(-z / 2, -z / 2, z, z), 1.0)), $(Rectangle(-z * 0.6, -z * 0.6, z * 1.2, z * 1.2)), $(TileAbilityInfo(p.tile))))(sx(p.x + x) + d, sy(p.y + y) - d)
+                pieces.addBeside(XY(sx(p.x + x), sy(p.y + y)))(Sprite($(ImageRect(abilityBadge, Rectangle(-z / 2, -z / 2, z, z), 1.0)), $(Rectangle(-z * 0.6, -z * 0.6, z * 1.2, z * 1.2)), $(TileAbilityInfo(p.tile))))(sx(p.x + x) + d, sy(p.y + y) - d)
             }
         }
 
@@ -1300,10 +1336,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
                 // (a tile with an area whose fog didn't come out, its mask not loaded yet or its canvas blank, is covered whole:
                 // a phone out of canvas memory showed the tiles under the fog, 2026-11-14)
                 if (areas.any && (areas.forall(foggy.contains) || fogs.exists(_.none)))
-                    pieces.add(Sprite($(ImageRect(fogSquare, Rectangle(0, 0, T, T), 1.0)), $))(sx(p.x), sy(p.y))
+                    pieces.addFlat(Sprite($(ImageRect(fogSquare, Rectangle(0, 0, T, T), 1.0)), $))(sx(p.x), sy(p.y))
                 else
                     fogs.flatten.foreach { i =>
-                        pieces.add(Sprite($(ImageRect(i, Rectangle(0, 0, T, T), 1.0)), $))(sx(p.x), sy(p.y))
+                        pieces.addFlat(Sprite($(ImageRect(i, Rectangle(0, 0, T, T), 1.0)), $))(sx(p.x), sy(p.y))
                     }
             }
 
@@ -1347,11 +1383,11 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
         lastActions./~(_.unwrap.as[BuildPreview]).take(1).foreach { p =>
             val (x, y) = board.point(p.space)
             pieces.add(Sprite($(at(p.building.image, buildingSize(p.building), 0.9)), $))(sx(x), sy(y))
-            pieces.add(Sprite($(at("ui-confirm", 220)), $(Rectangle(-110, -110, 220, 220)), $(ConfirmMark)))(sx(x) - 120, sy(y) - 225)
-            pieces.add(Sprite($(at("ui-cancel", 220)), $(Rectangle(-110, -110, 220, 220)), $(CancelMark)))(sx(x) + 120, sy(y) - 225)
+            pieces.addBeside(XY(sx(x), sy(y)))(Sprite($(at("ui-confirm", 220)), $(Rectangle(-110, -110, 220, 220)), $(ConfirmMark)))(sx(x) - 120, sy(y) - 225)
+            pieces.addBeside(XY(sx(x), sy(y)))(Sprite($(at("ui-cancel", 220)), $(Rectangle(-110, -110, 220, 220)), $(CancelMark)))(sx(x) + 120, sy(y) - 225)
         }
 
-        |(new Scene($(background, pieces), sceneWidth, sceneHeight, margins))
+        |(new Scene($(background, pieces), sceneWidth, sceneHeight, margins, Map.empty, mapTurn))
     }
 
     // Like the Arcs court: the cards everyone can see, always on top
