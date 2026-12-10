@@ -934,10 +934,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         // underlined, as the Commander and Lost Brigade lines, so players see it opens something (2026-12-06, asked for)
         val mapLine = Div(Div(Span(mapName.hlb, styles.tappable)), xlo.pointer).onClick.param("map-info")
 
-        // Attack Ranges on: whose range is shown, or how to pick one; tapping turns them off
-        val rangeLine = (showRanges && game.isOver.not).?(Div(Span(rangeUnit./(u => "Attack range: ".txt ~ u.elem).|("Attack Ranges: tap a unit".txt), styles.tappable), xlo.pointer).onClick.param("ranges-off")).|(Empty)
-
-        statusGame.replace(Div(Div(Div(mapLine ~ rangeLine ~ Div("Round " ~ game.round.hl) ~ Div(phase) ~ diceLine, styles.gstatus, styles.statusIn),
+        statusGame.replace(Div(Div(Div(mapLine ~ Div("Round " ~ game.round.hl) ~ Div(phase) ~ diceLine, styles.gstatus, styles.statusIn),
             styles.statusScroll), xstyles.unselectable, xstyles.inner), resources, onClick)
     }
 
@@ -1251,10 +1248,6 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     }
 
     override def onClick(a : Any) = a @@ {
-        case "ranges-off" =>
-            showRanges = false
-            tappedUnit = None
-            updateStatus()
         case "swap-names" =>
             showFactions = showFactions.not
             updateStatus()
