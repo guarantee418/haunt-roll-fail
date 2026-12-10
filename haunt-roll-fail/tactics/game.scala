@@ -1907,6 +1907,8 @@ case class SmokeAction(self : Faction, vehicle : Squad, order : $[Faction]) exte
 case class SmokeDoneAction(self : Faction, order : $[Faction]) extends BaseAction(None)("No more Smoke")
 
 case class GameOverAction(winner : Faction) extends ForcedAction
+// switches a running game to ArcFromFront through an hrf-games fix, from the step it wraps on (a player's move too, as Company of Heroes logs few forced steps)
+case class ArcFromFrontAction(then : Action) extends ForcedAction with SkipValidate
 case class GameOverWonAction(self : Faction, f : Faction) extends BaseInfo("Game Over")(f, "won")
 
 
@@ -2915,7 +2917,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     }
 
     // a set-up unit's cone starts at the hex in front (ArcFromFront); Heavy Vehicles keep the wider arc of the rulebook's picture
-    val arcFromFront = options.has(ArcFromFront)
+    // ArcFromFrontAction(X) turns it on in a running game
+    var arcFromFront = options.has(ArcFromFront)
 
     def facingNote(u : Squad) : Elem = facing.get(u)./(e => Facing.elem(e)).|(Empty)
 
@@ -5705,6 +5708,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 crewRepairs = Set()
 
                 Milestone(RoundStartAction(other(first)))
+
+            case ArcFromFrontAction(then) =>
+                arcFromFront = true
+                Then(then)
 
             case GameOverAction(w) =>
                 isOver = true
