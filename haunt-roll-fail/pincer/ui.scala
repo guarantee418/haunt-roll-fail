@@ -33,6 +33,9 @@ object UI extends BaseUI {
 }
 
 class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val resources : Resources, callbacks : hrf.Callbacks) extends MapGUI {
+    // A Ranked game's undo stops at another person's move (2026-12-10; undoOwnMovesOnly in grey.scala)
+    override def undoOwnMovesOnly = currentGame.options.has(RankedGame)
+
     def factionElem(f : Faction) = f.name.styled(f)
 
     // on a phone the player panels are taller, for text of a readable size (index.html)
