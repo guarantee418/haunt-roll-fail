@@ -272,6 +272,7 @@ object Runner {
         ui.movesIn = (from, to) => loggedMoves(from.until(to).$.diff(striken(to)))
 
         ui.undoers = self
+        ui.remotes = seating.%(f => auto(game, f) == WaitRemote)
 
         var current : Int = 0
         var line : Int = 0

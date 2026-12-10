@@ -186,6 +186,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
     // card drawn from the deck or a quest revealed (the deck, or the quests under the three face up, must still end with what
     // they held then; owner, 2026-11-29). Display only, so no game records change; Unranked games and games made before the
     // Ranking choice keep unlimited undo. The state after n actions is overrideGame while the log is rewound
+    // A Ranked game's undo also stops at another person's move (2026-12-10); an Advanced Setup seat's moves are its faction's too
+    override def undoOwnMovesOnly = currentGame.options.has(RankedGame)
+    override def seatSelves(p : F) : $[Any] = $(p) ++ currentGame.ptf.get(p).$
+
     override def undoBlocked(n : Int, actions : $[ExternalAction]) : |[Elem] = {
         val now = currentGame
 

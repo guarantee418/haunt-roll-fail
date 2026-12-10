@@ -35,6 +35,9 @@ object UI extends BaseUI {
 }
 
 class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val options : $[hrf.meta.GameOption], val resources : Resources, callbacks : hrf.Callbacks) extends GUI {
+    // A Ranked game's undo stops at another person's move (2026-12-10; undoOwnMovesOnly in grey.scala)
+    override def undoOwnMovesOnly = currentGame.options.has(RankedGame)
+
     def factionElem(f : Faction) = f.name.styled(f)
 
     override def randomTip() = Meta.tips.shuffle.starting
