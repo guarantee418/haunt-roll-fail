@@ -3679,6 +3679,15 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                     startSetup(opponents, online, online.not.?("hotseat"), hidden = hidden.keys.$, extra = modeOptions ++ opponents./~(variants.get(_)./~(_.options)), picked = true, names = variants.view.mapValues(_.name).toMap)
                 }
 
+                // a random pick with a group of its own (Company of Heroes' Random Allies and Random Axis, Meta.randomGroup)
+                // heads that group's section; the others are in the "Play as" row
+                val randoms = meta.randomFactions.filter { case (_, pool) => pool.diff(opponents).any }./ { case (label, pool) => (meta.randomGroup(pool), (g : Elem) => ZOption(Div(g), OnClick(randomPick(label)), (_ : Any) => {
+                    val f = pool.diff(opponents).shuffle.head
+                    opponents :+= f
+                    hidden += f -> pool
+                    askAdd()
+                })) }
+
                 ui.action.asker.zask(
                     setupMark ++
                     $(ZOption(t, Empty)) ++
@@ -3698,13 +3707,8 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                             askAdd()
                         })
                     } ++
-                    meta.randomFactions.filter { case (_, pool) => pool.diff(opponents).any }.map { case (label, pool) => ZOption(Div("Play as".txt), OnClick(randomPick(label)), _ => {
-                        val f = pool.diff(opponents).shuffle.head
-                        opponents :+= f
-                        hidden += f -> pool
-                        askAdd()
-                    }) } ++
-                    grouped(ff.diff(opponents.diff(hidden.keys.$))./(f => meta.factionGroup(f) -> ((g : Elem) => ZOption(Div(g), OnClick(factionPick(f)), {
+                    randoms.filter(_._1.none).map(_._2("Play as".txt)) ++
+                    grouped(randoms.filter(_._1.any) ++ ff.diff(opponents.diff(hidden.keys.$))./(f => meta.factionGroup(f) -> ((g : Elem) => ZOption(Div(g), OnClick(factionPick(f)), {
                         case "faction-info" =>
                             meta.factionInfo(f).foreach { case (_, title, l) => showOverlayRaw(title, l) }
                             setTimeout(0) { askAdd() }

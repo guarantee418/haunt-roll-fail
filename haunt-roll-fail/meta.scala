@@ -197,6 +197,8 @@ trait MetaBase {
     // Random picks offered in the faction picker: the label (or tile) and the factions to pick from. The faction is drawn when
     // the pick is made, among those not already in the game, and stays hidden (shown as randomName) until the game starts.
     def randomFactions : $[(Elem, $[F])] = $
+    // the picker section a random pick heads (one of factionGroup's), else it is in the "Play as" row
+    def randomGroup(pool : $[F]) : |[Elem] = None
     def randomName : String = "Random"
     // the name a faction drawn at random shows until the game starts (Company of Heroes names its side)
     def randomNameOf(f : F) : String = randomName

@@ -35,6 +35,7 @@ object Meta extends MetaGame { mmm =>
     // Random picks for each side (asked for on 2026-12-10): one of its three factions, not a second seat, drawn among those not
     // already picked and shown as "Random Allies" or "Random Axis" until the game starts
     override def randomFactions = $(false, true)./(axis => (Div("?".hlb.spn(styles.pickRandom), styles.pickRandomBox) ~ Div(("Random " + axis.?("Axis").|("Allies")).hlb), Faction.seats.%(f => f.second.not && f.axis == axis)))
+    override def randomGroup(pool : $[Faction]) = |((if (pool.exists(_.axis)) "Axis" else "Allies").txt)
     override def randomNameOf(f : Faction) = "Random " + f.axis.?("Axis").|("Allies")
 
     // eight, a 4v4, since 2026-12-04 (asked for): every side takes a second seat of one of its factions at least
