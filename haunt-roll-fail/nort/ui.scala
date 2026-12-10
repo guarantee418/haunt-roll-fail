@@ -1851,10 +1851,41 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
             if (overrideGame.exists(now.revealedSince))
                 |(label.hl ~ "can't go back past a card or tile drawn or seen")
             else
+            if (othersMovedSince(now, n, actions))
+                |(label.hl ~ "can't go back past another player's move")
+            else
                 None
         }
         else
             None
+    }
+
+    // Limited undo (and Ranked games) keep a player to their own moves (Marzaus on Discord, northgard-feedback, 2026-12-10, "limit
+    // the redo one can do only up to his moves, not others"): true when an action after the first n, not undone since, was made by
+    // a person this device doesn't play (undoers, set by the runner: the player's own seat online, every person here in a local
+    // game). Bots' and the Automa's moves don't count, nor automatic steps; an Adset seat counts as the clan it drafted
+    def othersMovedSince(now : Game, n : Int, actions : $[ExternalAction]) : Boolean = {
+        val mine : Set[Any] = undoers./~(p => $(p : Any) ++ (p : Any).as[Player]./~(now.ptf.get).$).toSet
+
+        def person(o : Any) : Boolean = o match {
+            case f : Faction => now.human(f)
+            case s : Seat => now.ptf.get(s)./(now.human).|(now.options.of[BotSeatOption].exists(_.seat == s).not)
+            case _ => false
+        }
+
+        val undone : Set[Int] = actions.zipWithIndex./~{
+            case (a, j) => a.unwrap match {
+                case UndoAction(_, _, t) => t.until(j).$
+                case _ => $
+            }
+        }.toSet
+
+        actions.zipWithIndex.drop(n).exists { case (a, i) =>
+            undone.contains(i).not && (a.unwrap match {
+                case a : FactionAction => mine.contains(a.self).not && person(a.self)
+                case _ => false
+            })
+        }
     }
 
     // The bot playing a clan (or its Adset seat) and its level, None for a person: the seats the game was started with know it

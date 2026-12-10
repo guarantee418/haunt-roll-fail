@@ -593,6 +593,34 @@ trait GreyUI { gui : Gaming =>
         // Why "Undo to here" isn't offered for the state after n actions (a game's undo rules); None offers it
         def undoBlocked(n : Int, actions : $[ExternalAction]) : |[Elem] = None
 
+        // Whether "Undo to here" stops at another person's move (a game's Ranked games; Marzaus on Discord, northgard-feedback,
+        // 2026-12-10: undo only one's own moves, then asked for every game). Northgard does it in its own undoBlocked
+        def undoOwnMovesOnly : Boolean = false
+
+        // what a seat's moves are recorded as: the seat itself, or the faction it drafted (Root's Advanced Setup)
+        def seatSelves(p : F) : $[Any] = $(p)
+
+        // true when an action after the first n, not undone since, was made by a seat a person plays elsewhere (remotes, set by
+        // the runner: online seats not on this device; bots, automatic steps and the seats played here don't count)
+        def othersMovedAfter(n : Int, actions : $[ExternalAction]) : Boolean = {
+            val theirs : Set[Any] = remotes./~(seatSelves).toSet
+
+            val undone : Set[Int] = actions.zipWithIndex./~{ case (a, j) => a.unwrap match {
+                case UndoAction(_, _, t) => t.until(j).$
+                case _ => $
+            } }.toSet
+
+            theirs.nonEmpty && actions.zipWithIndex.drop(n).exists { case (a, i) =>
+                undone.contains(i).not && (a.unwrap match {
+                    case a : FactionAction => theirs.contains(a.self)
+                    case _ => false
+                })
+            }
+        }
+
+        def undoRefused(n : Int, actions : $[ExternalAction]) : |[Elem] =
+            undoBlocked(n, actions).orElse((undoOwnMovesOnly && othersMovedAfter(n, actions)).?("Ranked game: ".hl ~ "can't go back past another player's move"))
+
         override def rewind(n : Int, actions : $[ExternalAction], speed : Option[Int], latest : () => Unit, undoTo : (Int, Int) => Unit, playback : Int => Unit) {
             actionPane.invis()
             settingsPane.invis()
@@ -608,7 +636,7 @@ trait GreyUI { gui : Gaming =>
             // state between the steal and the next move had no line, and a recruit right after a steal couldn't be undone
             // (Wind versus Betrayal, 2026-12-02). The roll or pick stays as it was. None when neither may be undone to
             val target : |[Int] =
-                if (undoBlocked(n, actions).none)
+                if (undoRefused(n, actions).none)
                     |(n)
                 else {
                     val t = n + actions.drop(n).takeWhile(_.unwrap.is[OracleAction]).num
@@ -617,7 +645,7 @@ trait GreyUI { gui : Gaming =>
                         case _ => false
                     }
 
-                    (t > n && undone.not && undoBlocked(t, actions).none).?(t)
+                    (t > n && undone.not && undoRefused(t, actions).none).?(t)
                 }
 
             def top() {
@@ -643,7 +671,7 @@ trait GreyUI { gui : Gaming =>
                                 top()
                             }))
                         )(resources)
-                    })).|(ZBasic(g, undoBlocked(n, actions).get.div)),
+                    })).|(ZBasic(g, undoRefused(n, actions).get.div)),
                     ZBasic(g, "Back", () => {
                         undoPane.invis()
                         actionPane.vis()
