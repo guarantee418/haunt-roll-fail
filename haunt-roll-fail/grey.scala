@@ -618,8 +618,12 @@ trait GreyUI { gui : Gaming =>
             }
         }
 
+        // the same games' Ranked games don't go back past a die roll, a shuffle or a random pick either (an OracleAction; Garrett,
+        // 2026-12-10), as Northgard's and Root's already didn't in their own undoBlocked
         def undoRefused(n : Int, actions : $[ExternalAction]) : |[Elem] =
-            undoBlocked(n, actions).orElse((undoOwnMovesOnly && othersMovedAfter(n, actions)).?("Ranked game: ".hl ~ "can't go back past another player's move"))
+            undoBlocked(n, actions)
+                .orElse((undoOwnMovesOnly && actions.drop(n).exists(_.unwrap.is[OracleAction])).?("Ranked game: ".hl ~ "can't go back past a die roll, a shuffle or a random pick"))
+                .orElse((undoOwnMovesOnly && othersMovedAfter(n, actions)).?("Ranked game: ".hl ~ "can't go back past another player's move"))
 
         override def rewind(n : Int, actions : $[ExternalAction], speed : Option[Int], latest : () => Unit, undoTo : (Int, Int) => Unit, playback : Int => Unit) {
             actionPane.invis()
