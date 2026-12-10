@@ -4269,6 +4269,33 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         var spectate = ""
         val version = HRF.versionOverride./("?version=" + _).|("")
 
+        // Making the game takes a dozen requests: until the links show, the setup screen gave no sign of it, and a request the
+        // server refused was retried with no word, so a player saw nothing happen and left (2026-12-10, Discord coh-games: "starting
+        // an online game from the app doesn't seem to work"; a Company of Heroes and a Northgard lobby were left with no players).
+        // Now a screen says the game is being made, and after three failed tries that the server isn't answering, still trying.
+        var failures = 0
+        def waiting() {
+            ui.action.asker.zask(
+                $(ZOption((meta.label.hl ~ " Online Game").spn(xstyles.larger110), Div(("Creating " ~ title.hl ~ "...").spn, ZBasic.info))) ++
+                (failures >= 3).$(ZOption(" ", Div(("The server isn't answering (" + failures + " tries). Still trying: keep this page open, or check your connection.").spn(xstyles.warning), ZBasic.info))))
+        }
+
+        def post(url : String, data : String)(then : String => Unit) {
+            def attempt() {
+                postF(url, data)(then) {
+                    failures += 1
+                    if (failures == 3 || failures % 5 == 0)
+                        waiting()
+                    setTimeout((failures min 10) * 1000) {
+                        attempt()
+                    }
+                }
+            }
+            attempt()
+        }
+
+        waiting()
+
         post(server + "/new-user", title + " HOST") { mm =>
             val master = mm.split('\n').join("/")
 
@@ -4304,6 +4331,10 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                         spectate = sp.split('\n')(0)
                         plays += spectate -> sp.split('\n')(1)
                         post(server + "/grant-read/" + master + "/" + game + "/" + spectate, "") { _ =>
+                            // with no human seat (bots only) no player's step would write the lobby, and the game was never made
+                            if (humans.none)
+                                writeLobby()
+
                             var n = humans.num
                             humans.take(merge.?(1).|(n)).foreach { f =>
                                 post(server + "/new-play/" + master + "/" + lobby, meta.factionName(f)) { sc =>
