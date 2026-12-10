@@ -481,7 +481,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         }
     }
 
-    // Attack Ranges (a button under the action pane that shows and hides them, after Northgard's Creature Moves; Garrett, 2026-12-10):
+    // Attack Ranges (the Building Boards' range symbol at the top of the units table's first column, on every player panel, which
+    // shows and hides them, after Northgard's Creature Moves; Garrett, 2026-12-10; it was a button under the action pane, then over the map's corner):
     // each hex a unit can fire into, tinted in its faction's color with a solid line round the area; the hexes a Building or Smoke
     // hides from it that only its indirect dice reach get a fainter tint and a dashed line. Its minimum range, its Firing Arc
     // (set up, or a fixed gun) and the range of its Commanders and upgrades count; who is there, and whether it can fire now, don't.
@@ -493,6 +494,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     def rangeUnit : |[Squad] = menuUnit.orElse(tappedUnit.%(game.pos.contains))
 
     lazy val rangesLayer = new OrderedLayer
+
+    def rangesOffered = game.pos.any && currentGame.isOver.not && game.phase != "Setup"
 
     // the hexes a unit reaches: true where a direct die does, false where only indirect ones do
     def reach(u : Squad) : Map[Hex, Boolean] = {
@@ -895,7 +898,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         // hurt a row of the hurt ones in red, headed by a cracked heart, so the two rows add up to the kind's units; the health of each in the hint
         val kinds = game.units(f).groupBy(_.utype).toList.sortBy { case (t, _) => UnitType.all.indexOf(t) }
         val anyHurt = game.units(f).exists(u => game.health(u) < game.maxHealth(u))
-        val heading = anyHurt.?(cell(Empty) ~ cell(Empty) ~ cell(Hint("Hurt units", Image("icon:heart-cracked", styles.crackedHeart, "hurt")))).|(Empty)
+        // the Attack Ranges toggle heads the column the cracked heart is in, on its first row, white while off and in the panel's faction color while on (Garrett, 2026-12-10)
+        val rangeCell = rangesOffered.?(cell(tap("ranges-toggle", Hint(showRanges.?("Hide attack ranges").|("Show attack ranges, then pick a unit"),
+            Image(showRanges.?("icon:range-" + f.short.toLowerCase).|("icon:range-bare"), styles.rangeIcon, "Attack Ranges"))))).|(cell(Empty))
+        val heading = (anyHurt || rangesOffered).?(rangeCell ~ cell(Empty) ~ anyHurt.?(cell(Hint("Hurt units", Image("icon:heart-cracked", styles.crackedHeart, "hurt")))).|(Empty)).|(Empty)
         val unitRow = kinds.any.?((heading ~ kinds./{ case (t, l) =>
             val hurt = l.count(u => game.health(u) < game.maxHealth(u))
             val tip = l.num + " " + t.name + (hurt > 0).??(", " + hurt + " hurt") + ": " + l./(u => game.health(u) + "/" + game.maxHealth(u)).mkString(", ") + " health"
@@ -1313,6 +1319,11 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             showOverlay(overlayScrollX(squadInfo(u)), onClick)
 
         // the Damage Die, what each roll is for and how its faces count (2026-12-06, asked for: tapping the dice in the game info box)
+        case "ranges-toggle" =>
+            showRanges = showRanges.not
+            tappedUnit = None
+            updateStatus()
+
         case "dice-info" =>
             def face(f : Face, what : String) = Div(f.elem ~ " " ~ f.name.hlb ~ (" (" + f.color + "): " + what).txt)
             // the last roll again, with what it came to for each unit (2026-12-07, asked for: in this window, not in the box)
@@ -1476,11 +1487,6 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             (tutorial && tutorialTipsHidden && currentGame.isOver.not).$(ZBasic(Break, "Show tutorial tips".hh, () => { hideTutorialTips(false) }).copy(clear = false)) ++
             $(ZBasic(Break ~ Break, "Building Boards".hh, () => { onClick(("board", self.|(game.setup.head))) }).copy(clear = false)) ++
             $(ZBasic(Break ~ Break, "Icons".hh, () => { onClick("legend") }).copy(clear = false)) ++
-            (game.pos.any && currentGame.isOver.not && game.phase != "Setup").$(ZBasic(Break ~ Break, "Attack Ranges".hh, () => {
-                showRanges = showRanges.not
-                tappedUnit = None
-                updateStatus()
-            }).copy(clear = false)) ++
             (currentGame.isOver && hrf.HRF.flag("replay").not).$(
                 ZBasic(Break ~ Break ~ Break, "Save Replay As File".hh, () => {
                     showOverlay(overlayScrollX("Saving Replay...".hl.div).onClick, null)
