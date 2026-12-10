@@ -481,7 +481,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         }
     }
 
-    // Attack Ranges (a button under the action pane that shows and hides them, after Northgard's Creature Moves; Garrett, 2026-12-10):
+    // Attack Ranges (a button in the map's bottom right corner, the Building Boards' range symbol, that shows and hides them, after
+    // Northgard's Creature Moves; Garrett, 2026-12-10; it was a button under the action pane until then):
     // each hex a unit can fire into, tinted in its faction's color with a solid line round the area; the hexes a Building or Smoke
     // hides from it that only its indirect dice reach get a fainter tint and a dashed line. Its minimum range, its Firing Arc
     // (set up, or a fixed gun) and the range of its Commanders and upgrades count; who is there, and whether it can fire now, don't.
@@ -493,6 +494,53 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     def rangeUnit : |[Squad] = menuUnit.orElse(tappedUnit.%(game.pos.contains))
 
     lazy val rangesLayer = new OrderedLayer
+
+    // The Attack Ranges button over the map's bottom right corner, lit while they are shown
+    object rangesButton {
+        val b = dom.document.createElement("div").asInstanceOf[dom.html.Div]
+        b.style.position = "absolute"
+        b.style.right = "1.2vmin"
+        b.style.bottom = "1.2vmin"
+        b.style.zIndex = "10"
+        b.style.width = "max(5.4vmin, 40px)"
+        b.style.height = "max(5.4vmin, 40px)"
+        b.style.borderRadius = "0.9vmin"
+        b.style.cursor = "pointer"
+        b.style.boxSizing = "border-box"
+        b.style.setProperty("user-select", "none")
+        b.style.setProperty("touch-action", "manipulation")
+
+        val img = dom.document.createElement("img").asInstanceOf[dom.html.Image]
+        img.src = resources.images.get("icon:range").src
+        img.style.width = "100%"
+        img.style.height = "100%"
+        img.style.display = "block"
+        img.style.borderRadius = "0.7vmin"
+        img.draggable = false
+        b.appendChild(img)
+
+        // Don't let the map take these as drags or clicks on it
+        b.onpointerdown = (e : dom.PointerEvent) => e.stopPropagation()
+        b.onpointerup = (e : dom.PointerEvent) => e.stopPropagation()
+        b.onwheel = (e : dom.WheelEvent) => e.stopPropagation()
+        b.ontouchmove = (e : dom.TouchEvent) => e.stopPropagation()
+        b.onclick = (e : dom.MouseEvent) => {
+            e.stopPropagation()
+            showRanges = showRanges.not
+            tappedUnit = None
+            updateStatus()
+        }
+
+        mapSmall.attach.parent.appendChild(b)
+
+        def show() {
+            b.style.display = (game.pos.any && currentGame.isOver.not && game.phase != "Setup").?("block").|("none")
+            b.style.border = showRanges.?("0.5vmin solid #ffd84a").|("0.3vmin solid #00000099")
+            b.style.boxShadow = showRanges.?("0 0 1.2vmin #ffd84a").|("0 0 0.6vmin #000000aa")
+            img.style.opacity = showRanges.?("1").|("0.85")
+            b.title = showRanges.?("Hide attack ranges").|("Show attack ranges (tap a unit)")
+        }
+    }
 
     // the hexes a unit reaches: true where a direct die does, false where only indirect ones do
     def reach(u : Squad) : Map[Hex, Boolean] = {
@@ -1002,6 +1050,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         gameStatus()
 
+        rangesButton.show()
+
         if (overlayPane.visible)
             overlayPane.vis()
         else
@@ -1476,11 +1526,6 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             (tutorial && tutorialTipsHidden && currentGame.isOver.not).$(ZBasic(Break, "Show tutorial tips".hh, () => { hideTutorialTips(false) }).copy(clear = false)) ++
             $(ZBasic(Break ~ Break, "Building Boards".hh, () => { onClick(("board", self.|(game.setup.head))) }).copy(clear = false)) ++
             $(ZBasic(Break ~ Break, "Icons".hh, () => { onClick("legend") }).copy(clear = false)) ++
-            (game.pos.any && currentGame.isOver.not && game.phase != "Setup").$(ZBasic(Break ~ Break, "Attack Ranges".hh, () => {
-                showRanges = showRanges.not
-                tappedUnit = None
-                updateStatus()
-            }).copy(clear = false)) ++
             (currentGame.isOver && hrf.HRF.flag("replay").not).$(
                 ZBasic(Break ~ Break ~ Break, "Save Replay As File".hh, () => {
                     showOverlay(overlayScrollX("Saving Replay...".hl.div).onClick, null)
