@@ -618,8 +618,17 @@ trait GreyUI { gui : Gaming =>
             }
         }
 
+        // true when a card was drawn from a face-down pile between the two states (a game's Ranked games, with undoOwnMovesOnly;
+        // Garrett, 2026-12-10); Root and Northgard check their own piles in their undoBlocked
+        def drewHidden(before : G, now : G) : Boolean = false
+
+        // the same games' Ranked games don't go back past a die roll, a shuffle or a random pick either (an OracleAction; Garrett,
+        // 2026-12-10), as Northgard's and Root's already didn't in their own undoBlocked
         def undoRefused(n : Int, actions : $[ExternalAction]) : |[Elem] =
-            undoBlocked(n, actions).orElse((undoOwnMovesOnly && othersMovedAfter(n, actions)).?("Ranked game: ".hl ~ "can't go back past another player's move"))
+            undoBlocked(n, actions)
+                .orElse((undoOwnMovesOnly && actions.drop(n).exists(_.unwrap.is[OracleAction])).?("Ranked game: ".hl ~ "can't go back past a die roll, a shuffle or a random pick"))
+                .orElse((undoOwnMovesOnly && overrideGame.exists(before => drewHidden(before, currentGame))).?("Ranked game: ".hl ~ "can't go back past a card drawn from a face-down deck"))
+                .orElse((undoOwnMovesOnly && othersMovedAfter(n, actions)).?("Ranked game: ".hl ~ "can't go back past another player's move"))
 
         override def rewind(n : Int, actions : $[ExternalAction], speed : Option[Int], latest : () => Unit, undoTo : (Int, Int) => Unit, playback : Int => Unit) {
             actionPane.invis()

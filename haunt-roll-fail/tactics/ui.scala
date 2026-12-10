@@ -35,6 +35,8 @@ object UI extends BaseUI {
 class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resources, callbacks : hrf.Callbacks) extends MapGUI {
     // A Ranked game's undo stops at another person's move (2026-12-10; undoOwnMovesOnly in grey.scala)
     override def undoOwnMovesOnly = currentGame.options.has(RankedGame)
+    // a card drawn from a face-down deck (Garrett, 2026-12-10)
+    override def drewHidden(before : Game, now : Game) = before.opsDeck.diff(now.opsDeck).any
 
     def factionElem(f : Faction) = f.name.styled(f)
 

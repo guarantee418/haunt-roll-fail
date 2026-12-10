@@ -480,6 +480,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def perk(f : Faction, l : Leader) = court && embassyRework && hasLeader(f, l)
     def courtSize = setup.num + 1
     var courtDeck = $[CourtCard]()
+
+    // how many cards have been drawn from the face-down resource decks and the court deck, for Ranked games' undo (display only)
+    var hiddenDraws = 0
     var courtRow = $[CourtCard]()
     var courtDiscard = $[CourtCard]()
     var envoys = Map[CourtCard, $[Figure]]()
@@ -1480,6 +1483,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 else {
                     val c = decks(r).head
                     decks += r -> decks(r).drop(1)
+                    hiddenDraws += 1
                     f.hand :+= c
                     log(f, "collected a card from the", r, "deck")
                     if (c.is[Maneuver])
