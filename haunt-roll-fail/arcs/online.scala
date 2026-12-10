@@ -135,6 +135,7 @@ object Jests {
 //          #<intercept hits>#<hits dealt>#<bombardment>#<keys>#<attacker's ships>#<defender's ships>#<attacker's ships lost>
 //          #<defender's ships lost>#<resources, trophies and captives taken>#<court cards taken>
 //   razed/<attacker>/<owner if a player>/<system>#<owner>#<the planet's resources>, a city destroyed, provoking outrage
+//   vault/<faction>//<system>#<the planet's resources>, a Vault destroyed by a hit rolled unearthing it, provoking outrage
 //   broke/<Planet Breaker, or ~ for the Planet-Eater>//<system>, a world broken
 case class HeraldBattle(attacker : Faction, defender : Color, system : System, skirmish : Int, skirmishHits : Int, assault : Int, raid : Int,
     own : Int, intercept : Int, dealt : Int, bombard : Int, keys : Int, attackerShips : Int, defenderShips : Int) {
@@ -173,6 +174,11 @@ object WarReports {
 
     def razed(game : Game, f : Faction, owner : Color, s : System) {
         note(game, "razed/" + f.short + "/" + owner.as[Faction]./(_.short).|("") + "/" + clean(s.name) + "#" + side(owner) + "#" + game.resources(s).distinct./(_.toString).mkString("-"))
+    }
+
+    // a Vault (a Free city) destroyed by a hit rolled unearthing it (Lost Vaults), provoking outrage (2026-12-10: the Herald missed it)
+    def vault(game : Game, f : Faction, s : System) {
+        note(game, "vault/" + f.short + "//" + clean(s.name) + "#" + game.resources(s).distinct./(_.toString).mkString("-"))
     }
 
     def broke(game : Game, f : Color, s : System) {
