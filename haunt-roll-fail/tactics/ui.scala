@@ -823,6 +823,36 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     // the rules and the game length, shown only in the map's info
     def rulesNotes : $[String] = $(if (game.full) "Full Game Rules" else "First Game Rules", game.length.name + " (" + game.length.vp + " VP)")
 
+    // the round's three phases step by step: the rulebook's own chart, then how each step goes here, the current phase marked
+    // (2026-12-10, asked for: "does coh have any type of chart ... that explains step by step stages of a round? ... show it when you
+    // tap the map name"; the rulebook prints it on page 8 and its back cover). Display only.
+    def roundSteps : Elem = {
+        val full = game.full
+        def phase(name : String, steps : $[String]) =
+            Div(((game.phase == name).?("▶ ").|("") + name + " Phase" + (game.phase == name).??(" (now)")).hlb) ~
+            steps.zipWithIndex./{ case (t, i) => Div(((i + 1) + ". " + t).txt) }.merge
+        Div("A round, step by step".hlb, styles.title) ~
+        Div(((game.round > 0).?("Round " + game.round + ".").|("Setup, before round 1.") + " Every round has the same three phases, in this order. The rulebook's chart (its page 8 and back cover; the grey steps are " + full.?("Full Game Rules, played in this game").|("Full Game Rules only, not played in this game") + "):").txt) ~
+        Div(Image("reference:round-steps", styles.boardImg)) ~
+        Div("How each step goes here".hlb) ~
+        phase("Maneuver", $(
+            "Turn order: the team that goes first alternates every round (the game info box says who). " + full.?("The first team draws an Operation card and picks its top or bottom, which sets how many turns each team gets this round (\"Turn 3/4\" under the player's name).").|("Each team gets four turns."),
+            "Turns alternate between the teams. A turn is 3 CP (the cubes under the player's name), spent on any of your units: 1 CP moves a unit one hex, sets up or packs up a Weapon Team, builds or boards. A unit takes at most 3 CP a round. CP left when you end the turn are forfeited.") ++
+            full.??($("Retreats: an Infantry unit may Retreat on your turn at any time; after the last turn each team in turn order makes its final Retreats."))) ~
+        phase("Damage", $(
+            "Set-up Machine Guns pick their targets first and pin the Infantry they hit.",
+            "Units on the enemy's Control Points neutralize them. Then every unit that can fire picks one target, in turn order, and puts all its damage on it. Each player gains 1 XP, and 1 more for each enemy unit it put damage on.",
+            "The HE dice are rolled, then each target rolls its Defense Dice (tap the dice in the game info box for how they count).",
+            "The damage is applied.",
+            "Destroyed units are removed: 1 VP to each player who damaged it, 1 XP for its owner." + full.??(" Then the Assaults are resolved."))) ~
+        phase("Supply", $(
+            "Infantry (not pinned) capture the neutral Control Points they stand on, and incomes change with them.",
+            "Each player collects their income (the green numbers in the player panels).",
+            "A team at the game's VP ends the game: 3 more VP to the team holding the most Victory Point Control Points.",
+            "Purchases, one at a time, the round's first team first, until everyone passes: spawn units, buy upgrades, unlock the next Tier Building.",
+            "Pins" + full.??(" and Retreats") + " end, Infantry are reinforced and Vehicles repaired. Then the next round starts."))
+    }
+
     // the map and every option the game was made with
     def mapInfo : Elem = {
         val shown = game.options.%(o => !Meta.hiddenOptions.has(o))
@@ -1182,7 +1212,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 Div("Under \"The last roll\" at the top, each faction's HE dice say how many hits they are worth, and each target says what the roll came to for it: the hits it took (its attackers' dice and HE), how many its Defense Dice saved, the damage it takes and the health it has left, or destroyed.".txt), styles.legend)), onClick)
 
         case "map-info" =>
-            showOverlay(overlayScrollX(Div(mapInfo, styles.legend)), onClick)
+            showOverlay(overlayScrollX(Div(mapInfo ~ roundSteps, styles.legend)), onClick)
 
         // a player's Commander card (or the three drawn), its tiers marked as unlocked
         case ("commander", f : Faction) =>
