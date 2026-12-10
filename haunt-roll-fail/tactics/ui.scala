@@ -84,7 +84,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         val areas = new HitLayer(regions)
 
-        new Scene($(background, spawns, highlighted, moves, structures, areas, units, labels), mp.width, mp.height, margins)
+        new Scene($(background, spawns, rangesLayer, highlighted, moves, structures, areas, units, labels), mp.width, mp.height, margins)
     }
 
     override def adjustCenterZoomX() {
@@ -481,6 +481,123 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         }
     }
 
+    // Attack Ranges (a button under the action pane that shows and hides them, after Northgard's Creature Moves; Garrett, 2026-12-10):
+    // each hex a unit can fire into, tinted in its faction's color with a solid line round the area; the hexes a Building or Smoke
+    // hides from it that only its indirect dice reach get a fainter tint and a dashed line. Its minimum range, its Firing Arc
+    // (set up, or a fixed gun) and the range of its Commanders and upgrades count; who is there, and whether it can fire now, don't.
+    // Only the unit picked (Garrett's choice): the one whose menu is open, else the last one tapped on the map, any team's.
+    // This page's view only, so no game records change
+    var showRanges = false
+    var tappedUnit : |[Squad] = None
+
+    def rangeUnit : |[Squad] = menuUnit.orElse(tappedUnit.%(game.pos.contains))
+
+    lazy val rangesLayer = new OrderedLayer
+
+    // the hexes a unit reaches: true where a direct die does, false where only indirect ones do
+    def reach(u : Squad) : Map[Hex, Boolean] = {
+        val from = game.where(u)
+        val all = game.attacksOf(u)
+        if (all.none || (game.isPassenger(u) && game.weaponTeam(u)))
+            return Map()
+        val lo = math.max(1, game.minRangeOf(u))
+        val hi = game.rangeOf(u)
+        Board.hexes./~{ h =>
+            val d = Board.distance(from, h)
+            val arc = game.inArc(u, h)
+            val dice = all.%(a => game.fixedGun(u, a).not || arc)
+            if (d < lo || d > hi || dice.none || (game.setsUp(u) && arc.not) || (game.smoke.contains(from) && d > 1))
+                $
+            else {
+                val clear = if (game.full) game.lineClear(from, h) else Board.clear(from, h)
+                if (clear) $(h -> true)
+                else if (dice.exists(_.indirect)) $(h -> false)
+                else $
+            }
+        }.toMap
+    }
+
+    def hexCorners(k : Double) = {
+        val w = Board.dx / 2
+        val sd = Board.side
+        $((0.0, -sd), (w, -sd / 2), (w, sd / 2), (0.0, sd), (-w, sd / 2), (-w, -sd / 2))./ { case (x, y) => (100 + x * k, 105 + y * k) }
+    }
+
+    var rangeFillImages = Map[(String, Boolean), CanvasImage]()
+
+    def rangeFillImage(color : String, direct : Boolean) = rangeFillImages.getOrElse((color, direct), {
+        val canvas = dom.document.createElement("canvas").asInstanceOf[dom.html.Canvas]
+        canvas.width = 200
+        canvas.height = 210
+        val g = canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
+        g.beginPath()
+        hexCorners(1.0).zipWithIndex.foreach { case ((x, y), i) => if (i == 0) g.moveTo(x, y) else g.lineTo(x, y) }
+        g.closePath()
+        g.fillStyle = rgba(color, direct.?(0.35).|(0.14))
+        g.fill()
+        val i = new CanvasImage(canvas)
+        rangeFillImages += (color, direct) -> i
+        i
+    })
+
+    // one side of a hex (0 north-east, clockwise, as Board.directions), a little inside it, so two factions' lines sit side by side
+    var rangeEdgeImages = Map[(String, Int, Boolean, Int), CanvasImage]()
+
+    def rangeEdgeImage(color : String, e : Int, dashed : Boolean, inset : Int) = rangeEdgeImages.getOrElse((color, e, dashed, inset), {
+        val canvas = dom.document.createElement("canvas").asInstanceOf[dom.html.Canvas]
+        canvas.width = 200
+        canvas.height = 210
+        val g = canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
+        val c = hexCorners(0.94 - inset * 0.08)
+        val (ax, ay) = c(e)
+        val (bx, by) = c((e + 1) % 6)
+        g.lineCap = "round"
+        if (dashed)
+            g.asInstanceOf[scalajs.js.Dynamic].setLineDash(scalajs.js.Array(14, 12))
+        $(("#f3eee2", 15.0), (color, 8.0)).foreach { case (s, lw) =>
+            g.strokeStyle = s
+            g.lineWidth = lw
+            g.beginPath()
+            g.moveTo(ax, ay)
+            g.lineTo(bx, by)
+            g.stroke()
+        }
+        val i = new CanvasImage(canvas)
+        rangeEdgeImages += (color, e, dashed, inset) -> i
+        i
+    })
+
+    // the unit whose menu is open (its moves all name it right after the faction), as in info
+    def menuUnit : |[Squad] = lastActions./(_.unwrap).%(_.is[UnitMenuAction].not).collect { case a : Product if a.productArity > 1 => a.productElement(1) }.collect { case u : Squad => u }.distinct.single.%(game.pos.contains)
+
+    def drawRanges() {
+        rangesLayer.clear()
+
+        if (showRanges.not || game.isOver || game.phase == "Setup")
+            return
+
+        val shown = rangeUnit.$
+
+        game.setup.%(f => shown.exists(_.faction == f)).zipWithIndex.foreach { case (f, i) =>
+            val rs = shown.%(_.faction == f)./(reach)
+            val direct : Set[Hex] = rs.flatMap(m => m.toList.collect { case (h, true) => h }).toSet
+            val any : Set[Hex] = rs.flatMap(m => m.keys.toList).toSet
+            val inset = i % 3
+            any.foreach { h =>
+                val d = direct.contains(h)
+                val l = $(ImageRect(rangeFillImage(f.color, d), Rectangle(-100, -105, 200, 210), 1.0)) ++
+                    0.until(6).$./~{ e =>
+                        val n = Board.toward(h, e)
+                        // a solid line where the direct area ends, a dashed one where the indirect area does
+                        if (d && n.forall(direct.contains(_).not)) $(ImageRect(rangeEdgeImage(f.color, e, n.exists(any.contains), inset), Rectangle(-100, -105, 200, 210), 1.0))
+                        else if (d.not && n.forall(any.contains(_).not)) $(ImageRect(rangeEdgeImage(f.color, e, true, inset), Rectangle(-100, -105, 200, 210), 1.0))
+                        else $
+                    }
+                rangesLayer.add(Sprite(l, $))(Board.x(h), Board.y(h))
+            }
+        }
+    }
+
     // a destroyed Building: the hex darkened
     lazy val ruinImage = {
         val canvas = dom.document.createElement("canvas").asInstanceOf[dom.html.Canvas]
@@ -549,6 +666,12 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     def processTargetClick(target : $[Any], xy : XY) {
         val squads = target.collect { case (_ : Hex, u : Squad) => u }
 
+        if (showRanges && squads.any) {
+            tappedUnit = squads.starting
+            gameStatus()
+            drawMap()
+        }
+
         squads.foreach { u =>
             val l = squadActions(u)
             if (l.any)
@@ -561,8 +684,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 return choose(l)
         }
 
-        // a unit with nothing to do: what it is
-        squads.starting.foreach { u =>
+        // a unit with nothing to do: what it is (with Attack Ranges on, the tap only picks it, so its range isn't hidden)
+        squads.starting.%(_ => showRanges.not).foreach { u =>
             onClick(u)
         }
     }
@@ -619,6 +742,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         }
 
         drawOpponentMoves()
+
+        drawRanges()
 
         // the Control Points: their resources, and the flag of the team holding them
         Board.points.foreach { case (h, l) =>
@@ -822,6 +947,36 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         (if (game.options.has(OptionalMapFeatures) && mapChoice.exists(_.map.optional.any)) $("Optional Modular Bunkers") else $[String]())
     // the rules and the game length, shown only in the map's info
     def rulesNotes : $[String] = $(if (game.full) "Full Game Rules" else "First Game Rules", game.length.name + " (" + game.length.vp + " VP)")
+
+    // the round's three phases step by step: the rulebook's own chart, then how each step goes here, the current phase marked
+    // (2026-12-10, asked for: "does coh have any type of chart ... that explains step by step stages of a round? ... show it when you
+    // tap the map name"; the rulebook prints it on page 8 and its back cover). Display only.
+    def roundSteps : Elem = {
+        val full = game.full
+        def phase(name : String, steps : $[String]) =
+            Div(((game.phase == name).?("▶ ").|("") + name + " Phase" + (game.phase == name).??(" (now)")).hlb) ~
+            steps.zipWithIndex./{ case (t, i) => Div(((i + 1) + ". " + t).txt) }.merge
+        Div("A round, step by step".hlb, styles.title) ~
+        Div(((game.round > 0).?("Round " + game.round + ".").|("Setup, before round 1.") + " Every round has the same three phases, in this order. The rulebook's chart (its page 8 and back cover; the grey steps are " + full.?("Full Game Rules, played in this game").|("Full Game Rules only, not played in this game") + "):").txt) ~
+        Div(Image("reference:round-steps", styles.boardImg)) ~
+        Div("How each step goes here".hlb) ~
+        phase("Maneuver", $(
+            "Turn order: the team that goes first alternates every round (the game info box says who). " + full.?("The first team draws an Operation card and picks its top or bottom, which sets how many turns each team gets this round (\"Turn 3/4\" under the player's name).").|("Each team gets four turns."),
+            "Turns alternate between the teams. A turn is 3 CP (the cubes under the player's name), spent on any of your units: 1 CP moves a unit one hex, sets up or packs up a Weapon Team, builds or boards. A unit takes at most 3 CP a round. CP left when you end the turn are forfeited.") ++
+            full.??($("Retreats: an Infantry unit may Retreat on your turn at any time; after the last turn each team in turn order makes its final Retreats."))) ~
+        phase("Damage", $(
+            "Set-up Machine Guns pick their targets first and pin the Infantry they hit.",
+            "Units on the enemy's Control Points neutralize them. Then every unit that can fire picks one target, in turn order, and puts all its damage on it. Each player gains 1 XP, and 1 more for each enemy unit it put damage on.",
+            "The HE dice are rolled, then each target rolls its Defense Dice (tap the dice in the game info box for how they count).",
+            "The damage is applied.",
+            "Destroyed units are removed: 1 VP to each player who damaged it, 1 XP for its owner." + full.??(" Then the Assaults are resolved."))) ~
+        phase("Supply", $(
+            "Infantry (not pinned) capture the neutral Control Points they stand on, and incomes change with them.",
+            "Each player collects their income (the green numbers in the player panels).",
+            "A team at the game's VP ends the game: 3 more VP to the team holding the most Victory Point Control Points.",
+            "Purchases, one at a time, the round's first team first, until everyone passes: spawn units, buy upgrades, unlock the next Tier Building.",
+            "Pins" + full.??(" and Retreats") + " end, Infantry are reinforced and Vehicles repaired. Then the next round starts."))
+    }
 
     // the map and every option the game was made with
     def mapInfo : Elem = {
@@ -1182,7 +1337,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 Div("Under \"The last roll\" at the top, each faction's HE dice say how many hits they are worth, and each target says what the roll came to for it: the hits it took (its attackers' dice and HE), how many its Defense Dice saved, the damage it takes and the health it has left, or destroyed.".txt), styles.legend)), onClick)
 
         case "map-info" =>
-            showOverlay(overlayScrollX(Div(mapInfo, styles.legend)), onClick)
+            showOverlay(overlayScrollX(Div(mapInfo ~ roundSteps, styles.legend)), onClick)
 
         // a player's Commander card (or the three drawn), its tiers marked as unlocked
         case ("commander", f : Faction) =>
@@ -1321,6 +1476,11 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             (tutorial && tutorialTipsHidden && currentGame.isOver.not).$(ZBasic(Break, "Show tutorial tips".hh, () => { hideTutorialTips(false) }).copy(clear = false)) ++
             $(ZBasic(Break ~ Break, "Building Boards".hh, () => { onClick(("board", self.|(game.setup.head))) }).copy(clear = false)) ++
             $(ZBasic(Break ~ Break, "Icons".hh, () => { onClick("legend") }).copy(clear = false)) ++
+            (game.pos.any && currentGame.isOver.not && game.phase != "Setup").$(ZBasic(Break ~ Break, "Attack Ranges".hh, () => {
+                showRanges = showRanges.not
+                tappedUnit = None
+                updateStatus()
+            }).copy(clear = false)) ++
             (currentGame.isOver && hrf.HRF.flag("replay").not).$(
                 ZBasic(Break ~ Break ~ Break, "Save Replay As File".hh, () => {
                     showOverlay(overlayScrollX("Saving Replay...".hl.div).onClick, null)

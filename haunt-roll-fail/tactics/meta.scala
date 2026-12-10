@@ -321,6 +321,10 @@ object Meta extends MetaGame { mmm =>
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "brigade", "brigade:", "webp", lzy = Laziness.OnDemand)(
         Brigade.all./(b => ImageAsset(b.id))
     ) ::
+    // the rulebook's "Full Round - Step by Step" (its back cover), shown with the map's info (tools/round-steps.py; 2026-12-10)
+    ConditionalAssetsList((factions : $[F], options : $[O]) => true, "reference", "reference:", "webp", lzy = Laziness.OnDemand)(
+        ImageAsset("round-steps") :: Nil
+    ) ::
     // the map's setup picture, for the map's info in the game
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "thumb", "thumb:", "webp", lzy = Laziness.OnDemand)(
         MapChoice.all./(c => ImageAsset(c.toString.toLowerCase, c.toString))
