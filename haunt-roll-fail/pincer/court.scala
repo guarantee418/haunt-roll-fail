@@ -167,6 +167,7 @@ object CourtRules {
                 if (courtDeck.any) {
                     val l = courtDeck.take(courtSize - courtRow.num)
                     courtDeck = courtDeck.drop(l.num)
+                    hiddenDraws += l.num
                     courtRow ++= l
                     log("The Court drew", l./(_.elem).comma)
                     CourtRefillAction(then)
