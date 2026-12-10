@@ -8,7 +8,7 @@ package hrf.gg
 // Quartermaster; none set, nothing posted) under its own name and picture, "The Herald" (arcs-herald.png by
 // haunt-roll-fail/tools/webhook-avatars.py herald), for every game, troll role or not.
 //
-// Where it comes from: the clients' jests (arcs/online.scala, WarReports: "herald", "razed" and "broke"), numbered with the Agitator's,
+// Where it comes from: the clients' jests (arcs/online.scala, WarReports: "herald", "razed", "vault" and "broke"), numbered with the Agitator's,
 // which Heckler.jests takes once each and hands here, so only the server posts, once for each event, and a reload or replay posts
 // nothing old.
 //
@@ -136,13 +136,18 @@ object Herald {
             "📡 **OUTRAGE!** {a} has destroyed {d}'s city at {where}, and the Reach is furious{about}. Protests expected in every port.",
             "📡 **CITY FALLS AT {WHERE}!** {a} reduced {d}'s city to rubble. The outrage{about} will be remembered.",
             "📡 **The Herald reports:** {d}'s city at {where} is no more. {a} did it, and the whole Reach saw{about}."),
+        "vault" -> List(
+            "📡 **VAULT COLLAPSES AT {WHERE}!** {a} dug for an artifact and brought the whole Vault down. The Reach is outraged{about}.",
+            "📡 **The Herald reports:** the Vault at {where} lies in ruins, and {a} is holding the shovel. Outrage{about} is spreading.",
+            "📡 **TREASURE HUNT ENDS IN RUBBLE.** {a} unearthed a relic at {where} and buried the Vault doing it. The outrage{about} is only starting."),
         "broke" -> List(
             "📡 **A WORLD IS BROKEN.** {a} has shattered {where}. There is no {where} any more.",
             "📡 **THE END OF {WHERE}.** {a} fired, and the world broke apart. The Herald speaks the prophecy, and it comes to pass.",
             "📡 **The Herald reports:** {where} has been destroyed by {a}. The survivors, if any, are advised to evacuate. Somewhere else."))
 
-    // the report for one event, if worth one: (text, gif, the Agitator's jest it covers: "fleet" or "city", the victim, the system)
-    def reportOf(tag : String, seat : String, rest : List[String]) : Option[(String, String, Option[(String, String, String)])] = {
+    // the report for one event, if worth one: (text, gif, the Agitator's jests it covers: ("fleet", "city" or "outrage", the victim, the
+    // system, or for an outrage its resource))
+    def reportOf(tag : String, seat : String, rest : List[String]) : Option[(String, String, List[(String, String, String)])] = {
         val fields = rest.lift(1).getOrElse("").split('#').toList
         def n(i : Int) = fields.lift(i).flatMap(_.toIntOption).getOrElse(0)
         val where = text(fields.headOption.getOrElse(""))
@@ -172,14 +177,21 @@ object Herald {
                 // the owner: always a GIF when the attacker took more damage than the defender
                 val sys = Herald.system(fields.headOption.getOrElse(""))
                 val covers = kind.collect { case "fleet" => ("fleet", fields.lift(1).getOrElse(""), sys) ; case "fleetA" => ("fleet", seat, sys) }
-                kind.map(k => (fill(pick(lines(k)), a, d, extra), gif(if (k == "fleetA" || k == "whiff") "bad" else k, k == "fleet" || k == "fleetA" || taken > given), covers))
+                kind.map(k => (fill(pick(lines(k)), a, d, extra), gif(if (k == "fleetA" || k == "whiff") "bad" else k, k == "fleet" || k == "fleetA" || taken > given), covers.toList))
             case "razed" =>
                 val res = fields.lift(2).getOrElse("").split('-').toList.filter(_.nonEmpty)
                 val about = if (res.isEmpty) "" else " about " + res.mkString(" and ")
-                Some((fill(pick(lines("razed")), side(seat), side(fields.lift(1).getOrElse("")), Map("{about}" -> about)), gif("city", true), Some(("city", fields.lift(1).getOrElse(""), Herald.system(fields.headOption.getOrElse(""))))))
+                // the attacker's outrage it provoked is in the report too, so the Agitator comments on it (2026-12-10)
+                Some((fill(pick(lines("razed")), side(seat), side(fields.lift(1).getOrElse("")), Map("{about}" -> about)), gif("city", true),
+                    ("city", fields.lift(1).getOrElse(""), Herald.system(fields.headOption.getOrElse(""))) :: res.map(r => ("outrage", seat, r))))
+            case "vault" =>
+                // a Vault destroyed unearthing it (Lost Vaults): the system, the planet's resources; the outrage is the digger's
+                val res = fields.lift(1).getOrElse("").split('-').toList.filter(_.nonEmpty)
+                val about = if (res.isEmpty) "" else " about " + res.mkString(" and ")
+                Some((fill(pick(lines("vault")), side(seat), "", Map("{about}" -> about)), gif("city", true), res.map(r => ("outrage", seat, r))))
             case "broke" =>
                 val a = if (seat == "~") "the **Planet-Eater**" else side(seat)
-                Some((fill(pick(lines("broke")), a, ""), gif("broke", true), None))
+                Some((fill(pick(lines("broke")), a, ""), gif("broke", true), Nil))
             case _ => None
         }
     }

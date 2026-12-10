@@ -692,8 +692,42 @@ object Heckler {
     }
     catch { case e : Exception => println("Heckler: game over not taken: " + e) }
 
-    // SLOW TURNS (2026-11-25, "add all of them"): a troll member whose wait in a Root game lasted a day or more gets the crow in the
-    // game's thread once they've moved (TurnPings.waiting, when the wait ends)
+    // SLOW TURNS (2026-11-25, "add all of them"): a troll member whose wait in a game lasted a day or more gets the game's heckler in the
+    // game's thread once they've moved (TurnPings.waiting, when the wait ends); Root and Northgard only until 2026-12-10, when an Arcs
+    // player's 26-hour turn in Gate against Keeper got nothing
+    def slowOf(v : Voice) : List[String] =
+        if (v == ratatoskr) ratSlow else if (v == agitator) agitatorSlow else if (v == satyr) satyrSlow else if (v == pamphleteer) pamphleteerSlow
+        else if (v == sergeant) sergeantSlow else slowLines
+
+    val agitatorSlow = List(
+        "That turn took {hours} hours, {name}. Empires have collapsed quicker. Several did, waiting for you.",
+        "{name} finally moved in {game}, after {hours} hours. The Reach had started drafting your obituary.",
+        "{hours} hours, {name}! The court cards yellowed. The agents unionised.",
+        "Welcome back, {name}! {hours} hours for one turn in {game}. The ambitions were declared out of sheer boredom.",
+        "{name} moved in {game} after {hours} hours. A whole chapter of history, and you spent it thinking.",
+        "{hours} hours, {name}. The Blight moves faster than you, and it has no legs.")
+
+    val satyrSlow = List(
+        "That turn took {hours} hours, {name}. Odysseus got home faster.",
+        "{name} finally moved in {game}, after {hours} hours. The Oracle stopped answering calls.",
+        "{hours} hours, {name}! The gods held a whole festival in the meantime. You weren't invited.",
+        "Welcome back, {name}! {hours} hours for one turn in {game}. The Kraken took up crochet.",
+        "{name} moved in {game} after {hours} hours. Sisyphus sends his regards, and some tips.")
+
+    val pamphleteerSlow = List(
+        "That turn took {hours} hours, {name}. The colonies drafted a constitution in less.",
+        "{name} finally moved in {game}, after {hours} hours. The Gazette had already printed the retraction.",
+        "{hours} hours, {name}! The ships rotted at anchor. The sailors took up farming.",
+        "Welcome back, {name}! {hours} hours for one turn in {game}. The peace treaty expired of old age.",
+        "{name} moved in {game} after {hours} hours. Read all about it: a general, finally decisive.")
+
+    val sergeantSlow = List(
+        "That turn took {hours} hours, {name}. The war ended and started again while you thought.",
+        "{name} finally moved in {game}, after {hours} hours. The squad dug in deep enough to strike oil.",
+        "{hours} hours, {name}! The tanks rusted. The infantry grew beards.",
+        "Welcome back, {name}! {hours} hours for one turn in {game}. HQ declared you missing in action.",
+        "{name} moved in {game} after {hours} hours. Command says thanks for joining the war.")
+
     val slowLines = List(
         "That turn took {hours} hours, {name}. Was it worth it? (It wasn't.)",
         "{name} finally moved in {game}, after {hours} hours. The crows had started a memorial.",
@@ -705,14 +739,14 @@ object Heckler {
         "After {hours} hours, {name} makes a move in {game}. The forest bursts into polite applause.")
 
     def slow(game : String, user : String, hours : Long) : Unit = if (roleName.nonEmpty && DiscordBot.configured) try {
-        TurnPings.lobbyOf(game).filter(l => TurnPings.rootMetas.contains(l.meta) || TurnPings.nortMetas.contains(l.meta)).foreach { lobby =>
-            val nort = TurnPings.nortMetas.contains(lobby.meta)
+        TurnPings.lobbyOf(game).foreach { lobby =>
+            val v = voiceOf(lobby.meta)
             TurnPings.mentionOf(user, TurnPings.table(game).nonEmpty).foreach { id =>
                 Tournament.poster.execute { () =>
                     try {
                         if (roasted(id)) {
-                            val line = pick(id, if (nort) ratSlow else slowLines).replace("{name}", "<@" + id + ">").replace("{game}", "**" + lobby.title + "**").replace("{hours}", hours.toString)
-                            TurnPings.post(game, lobby, line, Nil, persona(if (nort) ratatoskr else crow), now = true)
+                            val line = pick(id, slowOf(v)).replace("{name}", "<@" + id + ">").replace("{game}", "**" + lobby.title + "**").replace("{hours}", hours.toString)
+                            TurnPings.post(game, lobby, line, Nil, persona(v), now = true)
                         }
                     }
                     catch { case e : Exception => println("Heckler: " + e) }
@@ -1983,7 +2017,14 @@ object Heckler {
             "Front-page news, {name}! Rubble at {where}, and {other} grinning in every picture.",
             "The Herald reports, the crowd riots, and {name} rebuilds. Or doesn't. My money's on doesn't.",
             "Did you catch the Herald, {name}? {where} won't be paying you taxes any more. {other} saw to that.",
-            "Every channel in the Reach is showing {where}, {name}. Your ratings have never been higher."))
+            "Every channel in the Reach is showing {where}, {name}. Your ratings have never been higher."),
+        // the outrage the Herald's report of a destroyed city or Vault provoked ({where} the resource; 2026-12-10)
+        "outrage" -> List(
+            "You made the news, {name}! The {where} trade is furious, and I've got the megaphone warmed up.",
+            "The Herald reported it, {name}, and the {where} guilds read it. Twice. The pitchforks are on order.",
+            "Front page, {name}: rubble, and {where} Outrage with your name on it. I couldn't have planned it better.",
+            "The Herald says outrage, {name}. I say a new favourite villain for the {where} trade. Congratulations.",
+            "Did you catch the Herald, {name}? Nobody in the {where} trade will sell to you now. Or near you."))
 
     val agitatorJests = Map(
         "fleet" -> List(
