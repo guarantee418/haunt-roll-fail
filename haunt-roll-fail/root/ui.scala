@@ -186,6 +186,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
     // card drawn from the deck or a quest revealed (the deck, or the quests under the three face up, must still end with what
     // they held then; owner, 2026-11-29). Display only, so no game records change; Unranked games and games made before the
     // Ranking choice keep unlimited undo. The state after n actions is overrideGame while the log is rewound
+    // A Ranked game's undo also stops at another person's move (2026-12-10); an Advanced Setup seat's moves are its faction's too
+    override def undoOwnMovesOnly = currentGame.options.has(RankedGame)
+    override def seatSelves(p : F) : $[Any] = $(p) ++ currentGame.ptf.get(p).$
+
     override def undoBlocked(n : Int, actions : $[ExternalAction]) : |[Elem] = {
         val now = currentGame
 
@@ -1231,13 +1235,30 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
         // a card) is not picked by a clearing that happens to be in its list
         // a choice alone on offer (Battle in Fen beside Cancel, Raze in Fen) is picked by its clearing too (2026-11-27)
         val alone = l.num == 1
-        val keys = l./{ case (a, s, ll) => (a, (named.num > 1 || alone).??(s.diff(common)), a.isSoft.??(ll)) }
+        // a choice that is only its clearings (a setup pick of two starting clearings, the Keepers') counts by its list too
+        val keys = l./{ case (a, s, ll) => (a, (named.num > 1 || alone).??(s.diff(common)), (a.isSoft || regionPick(a)).??(ll)) }
         keys
     }
 
+    // Whether a choice names only its clearings (and its faction): the Keepers' "starts in Bayou, Cattail" (2026-12-09: setup
+    // couldn't be picked on the map, as a list counted only for a choice that opens more choices)
+    def regionPick(a : UserAction) : Boolean = a.isSoft.not && (a.unwrap match {
+        case p : Product =>
+            val ff = p.productIterator.$
+            ff.exists { case l : List[_] => l.any && l.forall(_.isInstanceOf[Region]); case _ => false } && ff.forall {
+                case _ : Faction => true
+                case _ : Region => true
+                case l : List[_] => l.forall(_.isInstanceOf[Region])
+                case _ => false
+            }
+        case _ => false
+    })
+
     def tapChoices(c : Region) : $[UserAction] = {
         val k = tapKeys
-        k.%(_._2.has(c))./(_._1).some.|(k.%(_._3.has(c))./(_._1))
+        // with a clearing marked, a tap on another picks the clearing-only choices holding both (the second starting clearing)
+        val paired = tapMarked.%(_ != c)./~(m => k.%(x => regionPick(x._1) && x._3.has(m) && x._3.has(c))./(_._1))
+        paired.some.|(k.%(_._2.has(c))./(_._1).some.|(k.%(_._3.has(c))./(_._1)))
     }
 
     def tappable : $[Region] = {
@@ -1259,7 +1280,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
         val same = tapKeys.%(k => k._2.any || k._3.any)./(_._1.question(game).text).distinct.num == 1
 
         tapChoices(c) match {
-            case List(a) if same => takeFromMap(a, c)
+            // a choice that only opens more choices (Battle there: which enemy) spends nothing, so a tap takes it even in a
+            // menu of other actions (2026-12-09: Faithful Retainer's Battle in Cattail, beside a Delve, only marked the clearing
+            // and the next tap unmarked it); so does a second tap on a marked clearing with one choice left
+            case List(a) if same || a.isSoft || tapMarked.has(c) => takeFromMap(a, c)
             case Nil =>
             case _ =>
                 val again = tapMarked.has(c)
@@ -7318,6 +7342,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
         // (or the one choice that names it and opens more, as "Move from" with one clearing left to move from)
         follow.foreach { c =>
             tapKeys.%(_._2.has(c))./(_._1).some.|(mapChoices.%(a => a.isSoft && ownClearings(a)._1.has(c))) match {
+                // never the battle's target: it is confirmed on its button, even with one enemy (2026-12-09, asked for)
+                case List(a : BattleConfirmAction) =>
                 case List(a) => scalajs.js.timers.setTimeout(0) { if (lastActions.has(a)) takeFromMap(a, c) }
                 case _ =>
             }

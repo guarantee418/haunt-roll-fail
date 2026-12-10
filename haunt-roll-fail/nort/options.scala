@@ -496,6 +496,7 @@ case object LimitedUndo extends UndoChoice {
     def valueOn = "Limited undo".txt
     override val explain = $(
         "Undo can't go back past a combat die roll, a shuffle, a card or tile drawn, or Developments, creatures or events revealed.",
+        "Each player can only undo their own moves, never another player's.",
         "After an Explore, the tile can be placed again, but not drawn again.",
     )
 }
