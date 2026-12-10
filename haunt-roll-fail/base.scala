@@ -1166,6 +1166,10 @@ trait Gaming extends Timelines {
         // the player moves among the recorded actions from..to that left a line in the log, still standing (set by the runner);
         // the undo texts count these, not every recorded entry (automatic steps too), which made "undid 35 actions" of five lines
         var movesIn : (Int, Int) => Int = (from, to) => to - from
+        // the seats this client plays (people on this device; set by the runner), for undo rules that keep a player to their own moves
+        var undoers : $[F] = $
+        // the seats played by people elsewhere (online, not on this device; set by the runner): undo can be kept from going back past their moves
+        var remotes : $[F] = $
     }
 
     trait UndoDescriptor extends GoodMatch {
