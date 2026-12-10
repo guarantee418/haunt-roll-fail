@@ -822,6 +822,8 @@ object VaultsExpansion extends Expansion {
 
                 f.log("rolled a hit and destroyed the Vault in", s)
 
+                WarReports.vault(game, f, s)
+
                 game.resources(s).distinct.foldLeft(then)((q, r) => OutrageAction(f, r, None, q))
             }
             else {

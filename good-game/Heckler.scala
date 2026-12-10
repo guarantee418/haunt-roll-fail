@@ -2017,7 +2017,14 @@ object Heckler {
             "Front-page news, {name}! Rubble at {where}, and {other} grinning in every picture.",
             "The Herald reports, the crowd riots, and {name} rebuilds. Or doesn't. My money's on doesn't.",
             "Did you catch the Herald, {name}? {where} won't be paying you taxes any more. {other} saw to that.",
-            "Every channel in the Reach is showing {where}, {name}. Your ratings have never been higher."))
+            "Every channel in the Reach is showing {where}, {name}. Your ratings have never been higher."),
+        // the outrage the Herald's report of a destroyed city or Vault provoked ({where} the resource; 2026-12-10)
+        "outrage" -> List(
+            "You made the news, {name}! The {where} trade is furious, and I've got the megaphone warmed up.",
+            "The Herald reported it, {name}, and the {where} guilds read it. Twice. The pitchforks are on order.",
+            "Front page, {name}: rubble, and {where} Outrage with your name on it. I couldn't have planned it better.",
+            "The Herald says outrage, {name}. I say a new favourite villain for the {where} trade. Congratulations.",
+            "Did you catch the Herald, {name}? Nobody in the {where} trade will sell to you now. Or near you."))
 
     val agitatorJests = Map(
         "fleet" -> List(
