@@ -198,6 +198,8 @@ trait MetaBase {
     // the pick is made, among those not already in the game, and stays hidden (shown as randomName) until the game starts.
     def randomFactions : $[(Elem, $[F])] = $
     def randomName : String = "Random"
+    // the name a faction drawn at random shows until the game starts (Company of Heroes names its side)
+    def randomNameOf(f : F) : String = randomName
     // A faction's variant picked as its own entry in the faction picker (Northgard: Robotos's Dragon): the faction, its name on the
     // setup screen, its tile (or row), its look once picked, its info pop-up (as factionInfo), its picker group (as factionGroup), and
     // the options picking it brings to the setup screen, always on there like the picker mode's

@@ -3643,7 +3643,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             // Factions picked as one of their variants (Meta.factionVariants)
             var variants = Map[meta.F, meta.FactionVariant]()
 
-            def chosenElem(f : meta.F) = hidden.contains(f).?(meta.randomName.hlb).|(variants.get(f)./(_.chosen).|(meta.factionChosenElem(f)))
+            def chosenElem(f : meta.F) = hidden.contains(f).?(meta.randomNameOf(f).hlb).|(variants.get(f)./(_.chosen).|(meta.factionChosenElem(f)))
 
             // A random pick that drew this faction draws again, so picks never give away what was drawn;
             // with nothing left to draw, the random pick becomes this pick
@@ -3682,6 +3682,8 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                 ui.action.asker.zask(
                     setupMark ++
                     $(ZOption(t, Empty)) ++
+                    // players took this page for a lobby to join and pick their own side, as on Discord (2026-12-10, coh-games)
+                    online.$(ZOption(t, Div("Pick a side for every player, yours too. The next screens give a link for each side: open yours and send each other player theirs.".spn(xstyles.smaller85), ZBasic.info))) ++
                     opponents./(f => ZBasic(t, chosenElem(f), () => {
                         opponents :-= f
                         hidden -= f
@@ -3796,7 +3798,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             val v = meta.validateFactionSeatingOptions(seating, botsUnranked(options.actual)) &&
                 (options.actual.of[RankingChoice].exists(_.ranked) && botsSeated).?(WarningResult("A game with a bot is played Unranked") : ValidationResult)
             // Factions drawn at random are shown only as random until the game starts
-            def shownName(f : meta.F) = hidden.has(f).?(meta.randomName).|(names.get(f).|(meta.factionName(f)))
+            def shownName(f : meta.F) = hidden.has(f).?(meta.randomNameOf(f)).|(names.get(f).|(meta.factionName(f)))
             val maxname = factions./(shownName(_).length).max
 
             def padding(f : meta.F) = "".padTo(maxname - shownName(f).length, ' ').pre.spn(xstyles.compressed)
@@ -3876,9 +3878,9 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             // the faction's name on its row, with its icon on the reworked screens
             def rowName(f : meta.F) : Elem =
                 if (meta.setupDesign)
-                    (hidden.has(f).?(meta.randomName.hl : Elem).|(meta.factionRowIcon(f) ~ names.get(f).|(meta.factionName(f)).hl)).div(ExternalStyle("setup-name"))
+                    (hidden.has(f).?(meta.randomNameOf(f).hl : Elem).|(meta.factionRowIcon(f) ~ names.get(f).|(meta.factionName(f)).hl)).div(ExternalStyle("setup-name"))
                 else
-                    (padding(f) ~ hidden.has(f).?(meta.randomName.txt).|(names.get(f)./(_.txt).|(meta.factionElem(f))) ~ padding(f)).div(xstyles.width18ch)
+                    (padding(f) ~ hidden.has(f).?(meta.randomNameOf(f).txt).|(names.get(f)./(_.txt).|(meta.factionElem(f))) ~ padding(f)).div(xstyles.width18ch)
 
             ui.action.asker.zask(
                 setupMark ++
@@ -4376,6 +4378,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         def linkMenu() {
             ui.action.asker.zask(
                 $(ZBasic((meta.label.hl ~ " Online Game").spn(xstyles.larger110), Div(timestamp.spn(xstyles.smaller75) ~ Break ~ og.title.hl ~ og.options./~(meta.parseOption)./(o => Break ~ o.group ~ " " ~ o.valueOn).merge, $(xlo.fullwidth, xlo.fullheight)))) ++
+                og.links.any.$(ZOption("Player Links", Div("Open your own link to play, and send each other player the link of their side.".spn(xstyles.smaller85), ZBasic.info))) ++
                 og.spectate.some./(s => ZOption("Spectator Link", (Link(url(s), "Spectate".txt, $(xstyles.link, xlo.fullwidth, xlo.fullheight)) ~ Image("external-link")(xstyles.explain)(xstyles.clickThrough)).div(ZBasic.choice))) ++
                 og.links./(l => ZOption("Player Links", (Link(url(l.key), l.note.some./(_.hl).|("Play".txt) ~ " as ".spn(xstyles.normal) ~ meta.parseFaction(l.faction)./(meta.factionElem).|(l.faction.txt), $(xstyles.link, xlo.fullwidth, xlo.fullheight)) ~ Image("external-link")(xstyles.explain)(xstyles.clickThrough)).div(ZBasic.choice))) ++
                 $(ZBasic("", ca, () => {

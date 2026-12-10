@@ -17,6 +17,10 @@ package object elem {
     object styles extends BaseStyleMapping("tactics") {
         import rules._
 
+        // the Random Allies and Random Axis picks' question mark, as Northgard's Random Clan (2026-12-10)
+        object pickRandomBox extends CustomStyle(height("7ex"), display("flex"), align.items("center"), justify.content("center"))
+        object pickRandom extends CustomStyle(font.size("300%"), line.height("1"))
+
         US --> color("#9fcf6a")
         Wehrmacht --> color("#ff7a70")
         British --> color("#e8c86e")
