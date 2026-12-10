@@ -7338,6 +7338,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
         // (or the one choice that names it and opens more, as "Move from" with one clearing left to move from)
         follow.foreach { c =>
             tapKeys.%(_._2.has(c))./(_._1).some.|(mapChoices.%(a => a.isSoft && ownClearings(a)._1.has(c))) match {
+                // never the battle's target: it is confirmed on its button, even with one enemy (2026-12-09, asked for)
+                case List(a : BattleConfirmAction) =>
                 case List(a) => scalajs.js.timers.setTimeout(0) { if (lastActions.has(a)) takeFromMap(a, c) }
                 case _ =>
             }
