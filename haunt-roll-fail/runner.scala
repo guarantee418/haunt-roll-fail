@@ -271,6 +271,8 @@ object Runner {
 
         ui.movesIn = (from, to) => loggedMoves(from.until(to).$.diff(striken(to)))
 
+        ui.undoers = self
+
         var current : Int = 0
         var line : Int = 0
 
