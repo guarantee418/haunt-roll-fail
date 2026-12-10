@@ -1210,7 +1210,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 Div("Under \"The last roll\" at the top, each faction's HE dice say how many hits they are worth, and each target says what the roll came to for it: the hits it took (its attackers' dice and HE), how many its Defense Dice saved, the damage it takes and the health it has left, or destroyed.".txt), styles.legend)), onClick)
 
         case "map-info" =>
-            showOverlay(overlayScrollX(Div(roundSteps ~ Div("The map".hlb, styles.title) ~ mapInfo, styles.legend)), onClick)
+            showOverlay(overlayScrollX(Div(mapInfo ~ roundSteps, styles.legend)), onClick)
 
         // a player's Commander card (or the three drawn), its tiers marked as unlocked
         case ("commander", f : Faction) =>
