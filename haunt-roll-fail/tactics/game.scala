@@ -1480,6 +1480,13 @@ case object SecondEditionDie extends GameOption with ToggleOption {
     val group = "Dice".txt
     def valueOn = "2nd edition Damage Die".txt
 }
+// every new game (2026-12-10, ironhide on Discord: a machine gun facing south-east showed the hexes east and south-west of it in
+// range): a Weapon Team's or Emplacement's Firing Arc is a cone from the hex in front (Board.inConeFromFront), so at distance 1
+// only that hex; games made before keep the 120 degree arc from the unit's own hex, the three hexes in front at distance 1
+case object ArcFromFront extends GameOption with ToggleOption {
+    val group = "Firing Arcs".txt
+    def valueOn = "Firing Arc from the hex in front".txt
+}
 case object MultiHexMoves extends GameOption with ToggleOption {
     val group = "Maneuver".txt
     def valueOn = "Multi-hex moves".txt
@@ -2903,9 +2910,12 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // a unit's Firing Arc, and a Heavy Vehicle's frontal arc: its own hex, and the hexes within 60 degrees either side of the hex side it
     // faces (a hex on the edge of the cone is in it); a unit with no facing fires in any direction
     def inArc(u : Squad, h : Hex) : Boolean = facing.get(u) match {
-        case Some(e) => h == where(u) || Board.inCone(where(u), h, e)
+        case Some(e) => h == where(u) || (arcFromFront && u.kind != HeavyVehicle).?(Board.inConeFromFront(where(u), h, e)).|(Board.inCone(where(u), h, e))
         case None => true
     }
+
+    // a set-up unit's cone starts at the hex in front (ArcFromFront); Heavy Vehicles keep the wider arc of the rulebook's picture
+    val arcFromFront = options.has(ArcFromFront)
 
     def facingNote(u : Squad) : Elem = facing.get(u)./(e => Facing.elem(e)).|(Empty)
 

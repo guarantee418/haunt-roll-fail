@@ -284,6 +284,17 @@ class MapData(val id : String, val name : String, val image : String, val stock 
         d.abs <= 60.0001
     }
 
+    // a Weapon Team's Firing Arc (rulebook 4.1.3, "a cone from the hex in front"; ironhide on Discord, 2026-12-10): the hex in front,
+    // and the hexes within 60 degrees either side of the faced side as seen from that hex, so at distance 1 only the hex in front
+    def inConeFromFront(from : Hex, to : Hex, e : Int) : Boolean = {
+        val q = to.q - from.q - directions(e)._1
+        val r = to.r - from.r - directions(e)._2
+        (q == 0 && r == 0) || {
+            val a = math.toDegrees(math.atan2(1.5 * r, math.sqrt(3) * (q + r / 2.0)))
+            (((a - normals(e)) % 360 + 540) % 360 - 180).abs <= 60.0001
+        }
+    }
+
     def coverAgainst(target : Hex, from : Hex) : |[Cover] = (from != target).??(crossed(target, from)./~(e => cover.get((target, e)))).maxByOption(_.dice)
 }
 
@@ -519,4 +530,5 @@ object Board {
     def angle(from : Hex, to : Hex) = current.angle(from, to)
     def normals = current.normals
     def inCone(from : Hex, to : Hex, e : Int) = current.inCone(from, to, e)
+    def inConeFromFront(from : Hex, to : Hex, e : Int) = current.inConeFromFront(from, to, e)
 }

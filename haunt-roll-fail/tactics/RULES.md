@@ -865,7 +865,11 @@ Vehicles: 3 of each tier 1 and 2 vehicle, 2 of each tier 3 one, at a time.
 7. **Firing Arc shape**: the rulebook says a cone from the hex in front; its Heavy Vehicle picture draws the front arc's
    edge through the middle of the two sides next to the front one, so the arc is 120 degrees wide: the hexes within 60
    degrees either side of the faced side, those on the edge included (at distance 1 the three hexes in front). The same
-   arc is used for Weapon Teams, fixed guns, machine gun Overwatch and Frontal Armor.
+   arc is used for Heavy Vehicles (fixed guns, Frontal Armor). A Weapon Team's or Emplacement's arc (and so a machine gun's
+   Overwatch) is "a cone from the hex in front", as 4.1.3 says and its picture shows (ironhide on Discord, 2026-12-10): the hex in
+   front, then the hexes within 60 degrees either side of the faced side as seen from that hex, so at distance 1 only the hex in
+   front, 3 at distance 2, 5 at distance 3. Vision is all around. New games get the hidden `ArcFromFront`; older games keep the
+   120 degree arc from the unit's own hex for every unit (and Overwatch with it), so they replay unchanged.
 8. **Retreat paths**: the player picks the Retreat Point; the unit goes along a shortest way to it (the first in reading
    order where there are several) and stops in the last empty hex of its six. The final Retreats move a Retreating unit
    the player doesn't move toward the nearest Retreat Point. A unit may Retreat on its turn only while its team has CP left
