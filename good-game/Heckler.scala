@@ -83,7 +83,7 @@ object Heckler {
                 val otters = v == crow && tag == "turn" && faction == "RF" && !reminder
                 // (an Arcs player's own turn is mostly a lead; its side is "<color>:<leader or Fate>", spaces as '_', arcs/online.scala)
                 val ownTurn = tag == "turn" || (v == agitator && tag == "lead")
-                val own = if (ownTurn && !reminder && faction != "RF" && scala.util.Random.nextBoolean()) (if (v == crow) factionTurns.get(faction) else if (v == ratatoskr) clanTurns.get(faction) else if (v == sergeant) tacticsTurns.get(faction.stripSuffix("2")) else if (v == agitator) faction.split(":", 2).lift(1).map(_.replace('_', ' ').trim).flatMap(arcsTurns.get) else None) else None
+                val own = if (ownTurn && !reminder && faction != "RF" && scala.util.Random.nextBoolean()) (if (v == crow) factionTurns.get(faction) else if (v == ratatoskr) clanTurns.get(faction) else if (v == sergeant) tacticsTurns.get(faction.split(":", 2)(0).stripSuffix("2")) else if (v == agitator) faction.split(":", 2).lift(1).map(_.replace('_', ' ').trim).flatMap(arcsTurns.get) else None) else None
                 val options = if (reminder) v.lines("reminder") else if (otters) otterLines else own.getOrElse(v.lines.getOrElse(tag, v.lines("turn")))
                 val line = pick(uid, options).replace("{name}", "<@" + uid + ">")
                 post(text + "\n" + line, persona(v) + (if (v == crow || v == ratatoskr) gifFor(if (reminder) "reminder" else if (otters) "otters" else tag, game, v, faction).getOrElse("") else ""))

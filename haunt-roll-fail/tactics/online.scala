@@ -72,8 +72,12 @@ object TurnReasons {
             else if (game.current == f) "turn"
             else "asked"
 
-        tag + "/" + f.short
+        tag + "/" + side(game, f)
     }
+
+    // the seat, then its Commander once it has one, so the turn ping calls the player by it (2026-12-11, asked for, as Arcs' name the
+    // leader): "US:Airborne_Company" (good-game/TurnPings.scala reads the part after the colon)
+    def side(game : Game, f : Faction) : String = f.short + game.commanderOf.get(f)./(c => ":" + c.name.filter(ch => ch.isLetterOrDigit || ch == ' ').trim.split(' ').toList.%(_.nonEmpty).mkString("_")).|("")
 }
 
 // THE ASSAULT SPECIALIST'S JESTS (good-game/Heckler.scala): what happens to a player on anyone's turn, noted as it plays out and

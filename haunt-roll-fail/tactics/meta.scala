@@ -111,7 +111,10 @@ object Meta extends MetaGame { mmm =>
     override def rankingNotTracked = |("A ladder for each faction and each mode, rank decay and seasons: one rating per player counts every rated game; pick a mode to see a ladder of its games only.")
     override def rankingSetup(g : G) = $("M" -> g.options.of[MapChoice].single./(_.map.name).|(MoroRiver.name))
     override def overviewIcons = MapChoice.all./(c => c.toString -> ("coh_" + c.toString.toLowerCase.stripSuffix("map")))
-    override def overview(g : G) = overviewOptions(g.options./(writeOption)) ++ g.setup./~(f => glyph(f))
+    // in My Online Games each player shows their Commander once they have one (2026-12-11, asked for, like Arcs' leaders): the unit
+    // the card brings into play, or a drawn insignia for the three cards with no unit of their own, in a ring of the seat's color
+    // ("ring:coh-<short>:overview-<card id>", .hrf-ring-coh-* in index.html; the pictures by tools/commander-icons.py), else the emblem
+    override def overview(g : G) = overviewOptions(g.options./(writeOption)) ++ g.setup./~(f => g.commanderOf.get(f)./(c => "ring:coh-" + f.short.toLowerCase + ":overview-" + c.id).orElse(glyph(f)))
     override def turnReason(g : G, f : Any, actions : $[Any]) : String = f match {
         case f : Faction => TurnReasons.of(g, f, actions)
         case _ => ""
@@ -317,6 +320,9 @@ object Meta extends MetaGame { mmm =>
     ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "commander", "commander:", "webp", lzy = Laziness.OnDemand)(
         Commander.all./(c => ImageAsset(c.id))
+    ) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => true, "overview", "", "webp", lzy = Laziness.OnDemand)(
+        Commander.all./(c => ImageAsset("overview-" + c.id))
     ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "brigade", "brigade:", "webp", lzy = Laziness.OnDemand)(
         Brigade.all./(b => ImageAsset(b.id))
