@@ -739,7 +739,15 @@ trait CommonMeta extends MetaGame {
     override def rankingSides(g : G, winners : $[Any]) = Online.rankSides(g, winners)
     override def rankingSeat(g : G, f : F) = Online.rankSeat(g, f)
     override def rankingFan(g : G) = Online.rankFan(g)
-    override def overview(g : G) = g.seating./~(f => glyph(f))
+    // in My Online Games each player is their leader (base game) or fate (campaign), a round portrait in a ring of their color, and
+    // their pawn until they have one (2026-12-11, asked for): "ring:arcs-<color>:overview-<card>", drawn by overviewIcons in hrf.scala
+    // (.hrf-ring-* in index.html); the portraits are cut from the cards by arcs/tools/overview-portraits.py
+    val overviewPortraits : $[String] = (1 to 26).toList.map(i => "leader%02d".format(i)) ++ (1 to 24).toList.map(i => "fate%02d".format(i)) ++ $("fate-co")
+    def portrait(g : G, f : F) : |[String] = {
+        implicit val game = g
+        g.states.contains(f).??(f.fates.lastOption./(_.id).$ ++ f.leader./(_.id).$).%(overviewPortraits.has).starting
+    }
+    override def overview(g : G) = g.seating./~(f => portrait(g, f)./(i => "ring:arcs-" + f.style + ":overview-" + i).orElse(glyph(f)))
     override def turnReason(g : G, f : Any, actions : $[Any]) : String = f match {
         case f : Faction => TurnReasons.of(g, f, actions)
         case _ => ""
@@ -1338,6 +1346,9 @@ trait CommonMeta extends MetaGame {
         ImageAsset("fate23") ::
         ImageAsset("fate24") ::
     $) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => true, "overview", "", "webp", lzy = Laziness.OnDemand)(
+        overviewPortraits./(i => ImageAsset("overview-" + i))
+    ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "f01")(
         ImageAsset("f01-01a") ::
         ImageAsset("f01-01b") ::
