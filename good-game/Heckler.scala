@@ -284,8 +284,12 @@ object Heckler {
             // an 0-3 attacking the Woodland Alliance always gets the crow's dice or its laugh, whatever the gap (2026-12-03, owner:
             // "always use the same 3-0 crow gif when attacking wa and rolling an 0-3", "or the hahaha crow gif")
             case "whiffedwa" => Some(art + (if (r.nextBoolean()) "crow-dice.gif" else "crow-laugh.gif"))
+            // an attacker's run of 0-0 rolls (root/jests.scala, 2026-12-11): three or more always get a GIF, the crow's dice or its laugh
+            // for three, Emotional Damage or the crow in its can for four or more; two only as sparingly as the rest (below)
+            case "zero3" | "zero3t" => Some(if (r.nextBoolean()) laugh else art + "crow-dice.gif")
+            case "zero4" => Some(if (r.nextBoolean()) art + "emotional-damage.gif" else art + "crow-can.gif")
             case _ if !quiet || r.nextInt(4) != 0 => None
-            case "rolled30" | "whiffed" if !squirrel => Some(art + "crow-dice.gif")
+            case "rolled30" | "whiffed" | "zero2" | "zero2t" if !squirrel => Some(art + "crow-dice.gif")
             case "creature" | "prowl" | "lair" => Some(laugh)
             case "convert" => Some(art + "convert.gif")
             case t if scared.contains(t) => Some(fresh(if (squirrel) vikingScared else factionScared.getOrElse(faction, animalScared)))
@@ -467,6 +471,34 @@ object Heckler {
             "{name} charged {where} and hit nothing. {other} didn't even have to duck.",
             "0-3 at {where}, {name}. The attackers took the hits and the defenders took notes.",
             "{name}, your battle at {where} was a fine demonstration of how not to do it. {other} applauds."),
+        // an attacker's run of 0-0 rolls (root/jests.scala; 2026-12-11: "the higher the number, the more severe the jest"), "t" all in one turn
+        "zero2" -> List(
+            "0-0 at {where}, {name}. Your last battle was 0-0 too. The dice aren't broken. You might be.",
+            "Two 0-0 battles in a row, {name}. {other} at {where} would like to know if you're attacking or visiting.",
+            "{name} rolled 0-0 again at {where}. Consistency is a virtue, they say. They are wrong.",
+            "Another 0-0, {name}. Your warriors at {where} have started bringing picnic blankets.",
+            "Caw! {name}'s second 0-0 running, this time at {where}. {other} didn't even put down the tea."),
+        "zero2t" -> List(
+            "Two battles this turn, {name}, and two 0-0 rolls. {other} at {where} is starting to feel sorry for you.",
+            "{name} attacked {where} twice this turn and both times nobody got hurt. Is this a battle or a dance recital?",
+            "0-0, then 0-0 again at {where}, same turn. {name}, the dice are begging you to stop.",
+            "HA! Back-to-back 0-0 rolls this turn, {name}. You spent two battles to move the needle exactly nowhere.",
+            "{name}, two battles this turn, zero hits each way. {other} at {where} thanks you for the light exercise."),
+        "zero3" -> List(
+            "THREE 0-0 rolls in a row, {name}. The latest at {where}. That's one in four thousand. The crows are framing it.",
+            "{name}, your last three battles have killed nobody. {other} at {where} has started calling you the Pacifist.",
+            "0-0 at {where}. And before that, 0-0. And before that, 0-0. {name}, have you checked the dice for rabbits inside?",
+            "Third straight 0-0, {name}. At this point your warriors are just tourists with swords."),
+        "zero3t" -> List(
+            "THREE battles this turn, {name}, and three 0-0 rolls. That's one in four thousand, all in one turn. Breathtaking. Truly.",
+            "{name} has battled three times this turn and the body count is zero. {other} at {where} has fallen asleep.",
+            "0-0, 0-0, 0-0. {name}'s whole turn, summed up at {where}. The dice should be charged with desertion.",
+            "Three battles, three 0-0 rolls, one turn. {name}, I would call it bad luck, but luck has left the table."),
+        "zero4" -> List(
+            "{name} has now rolled 0-0 in FOUR or more battles straight, the latest at {where}. The odds are about one in sixty-five thousand. Please stop. The crows are crying.",
+            "Another 0-0 at {where}. {name}, your streak of harmless battles is now long enough to be a peace movement. {other} is drafting the treaty.",
+            "{name}, the dice have filed a restraining order. Four or more 0-0 rolls in a row, and {where} is the newest crime scene with no victims.",
+            "CAW CAW CAW. {name}'s 0-0 streak goes on at {where}. Historians will study this. Not kindly."),
         "whiffedwa" -> List(
             "0-3 against {other} at {where}, {name}. Attacking the Alliance: the defender takes the high roll. You took the low one, as planned.",
             "{name} attacked {other} at {where} and rolled a 0. The Alliance rolled a 3. The Alliance always rolls the 3.",

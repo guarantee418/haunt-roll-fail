@@ -1847,6 +1847,9 @@ class Game(val players : $[Player], val candidates : $[Faction], val recorded : 
     var jests : $[String] = $
     // each side's presence in the clearing when the current battle started (Jests, "wiped": pieces, a building counting 4)
     var jestBattle : Map[Faction, Int] = Map()
+    // the last battle whose roll was seen, and each attacker's run of 0-0 rolls with the turn it began (Jests, "zero2" ...)
+    var jestRoll : Option[Battle] = None
+    var jestZeros : Map[Faction, (Int, Int)] = Map()
 
     // a tournament game has no map until its draft picks one (TournamentExpansion): the Autumn map stands in until then
     var board : Board = TournamentExpansion.boardOf(options).|(options./~{

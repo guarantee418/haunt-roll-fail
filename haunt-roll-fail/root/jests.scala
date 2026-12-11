@@ -30,6 +30,10 @@ import hrf.colmat._
 //   (the six above asked for on 2026-11-25: "add all of them")
 //   faithful   the Faithful's extra hit against the victim drew a card matching the clearing, so it stays (2026-11-25, asked for: "drawing
 //              the matching card is hilariously lucky/unlucky")
+//   zero2 zero3 zero4  the victim, attacking, rolled 0-0 in 2, 3, or 4 or more of its battles in a row (a single 0-0 is never mocked),
+//              with "t" after it (zero2t, zero3t) when the run is all in one turn (2026-12-11, asked for after "2 battles as 0 0 in a row in the
+//              same clearing is crazy" in Victory in Struggle: "consecutive 00s by the same player, especially on the same turn, deserves a jest.
+//              And the higher the number, the more severe the jest.")
 object Jests {
     def see(action : Action)(implicit game : Game) : Unit = try {
         def note(tag : String, victim : Faction, other : |[Faction], c : |[Clearing]) = {
@@ -51,6 +55,20 @@ object Jests {
                 // (2026-12-03, owner: "always use the same 3-0 crow gif when attacking wa and rolling an 0-3"; whiffedwa, Heckler.gifFor)
                 if (fr == 0 && or == 3 && o.can(GuerillaTactics) && (o.at(b.clearing).of[Warrior].any || o.at(b.clearing).num >= 2)) note("whiffedwa", f, |(o), |(b.clearing))
                 else if (fr == 0 && or == 3 && oh >= 3 && takes3(f)) note("whiffed", f, |(o), |(b.clearing))
+
+                // the attacker's run of 0-0 rolls (a card's wrapper performing the same battle's roll again is the same Battle, so skipped)
+                if (game.jestRoll.forall(_ ne b)) {
+                    game.jestRoll = Some(b)
+                    val a = b.attacker
+                    if (fr == 0 && or == 0) {
+                        val (n, from) = game.jestZeros.get(a)./ { case (n, t) => (n + 1, t) }.|((1, game.turn))
+                        game.jestZeros += a -> (n, from)
+                        if (n >= 2)
+                            note("zero" + (n min 4) + (n < 4 && from == game.turn).??("t"), a, |(if (a == f) o else f), |(b.clearing))
+                    }
+                    else
+                        game.jestZeros -= a
+                }
 
             case BattleAmbushHitsAction(b, n, _) if n > 0 && b.defender.canRemove(b.clearing)(b.attacker) =>
                 note("ambushed", b.attacker, |(b.defender), |(b.clearing))
