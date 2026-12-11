@@ -1079,7 +1079,8 @@ object Lfg {
                         case Some(a) =>
                             val command = kinds.map(_.command).distinct.map(kindsOf(_)).map { kk =>
                                 val k = kk.head
-                                // (Discord refuses the whole list when any description is over 100 characters, 2026-12-03)
+                                // (Discord refuses the whole list when any description is over 100 characters, 2026-12-03: so each option's is cut to 100, as
+                                // /arcs's setup_card and politics went over on 2026-12-08 and no command was registered again until 2026-12-11)
                                 // the mode, for a command with several kinds; each option once, with the first kind's choices
                                 // (one the command asks for, modeAsked, is required and so first: Discord wants the required options first)
                                 val modeOption = if (kk.size < 2) "" else "{\"type\":3,\"name\":" + json(k.modeName) + ",\"description\":" + json(if (k.modeHelp.nonEmpty) k.modeHelp else "Standard (clans picked on Join) or Adset (a clan draft); standard if not given") + ",\"required\":" + k.modeAsked + ",\"choices\":[" +
@@ -1094,7 +1095,7 @@ object Lfg {
                                     ",{\"type\":8,\"name\":\"invite_role\",\"description\":\"Invite a role: the post pings it, not the Root role, and only its members can join\",\"required\":false}" else "") +
                                 (if (k.times) StartTime.registration + (1 to invites).map(i => ",{\"type\":6,\"name\":\"invite" + i + "\",\"description\":\"" + (if (i == 1) "Invite a player: the post pings only those invited, and only they can join" else "Invite another player") + "\",\"required\":false}").mkString else "") +
                                 opts.map { case (n, d, cc) =>
-                                    ",{\"type\":3,\"name\":" + json(n) + ",\"description\":" + json(d + " (the site's default if not given)") + ",\"required\":false,\"choices\":[" +
+                                    ",{\"type\":3,\"name\":" + json(n) + ",\"description\":" + json(LfgSetup.cut(d + " (the site's default if not given)", 100)) + ",\"required\":false,\"choices\":[" +
                                     cc.map { case (label, value) => "{\"name\":" + json(LfgSetup.cut(label, 100)) + ",\"value\":" + json(value) + "}" }.mkString(",") + "]}"
                                 }.mkString + "]}"
                             }.++(BotCommands.all.map(_.registration)).mkString("[", ",", "]")
