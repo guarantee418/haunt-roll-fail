@@ -51,7 +51,9 @@ object Turns {
         // (2026-11-23). For the same turn, a seat's reason that the kept one extends doesn't replace it)
         val merged = if (!again) why else {
             val old = reasons.getOrElse(journal, Map())
-            old ++ why.filter { case (s, w) => !old.get(s).exists(_.startsWith(w + "/")) }
+            // (nor one the kept one names more fully: "supply/US" after "supply/US:Mechanized_Company", the Commander or leader after the
+            // colon, 2026-12-11: a ping named no Commander)
+            old ++ why.filter { case (s, w) => !old.get(s).exists(o => o.startsWith(w + "/") || o.startsWith(w + ":")) }
         }
         if (keep && (!again || (merged.nonEmpty && !reasons.get(journal).contains(merged)) || fans.contains(journal) != fan)) {
             turns += journal -> (n, factions)
@@ -110,7 +112,11 @@ object Turns {
         rows(overviewFile).collect { case j :: ii :: _ => j -> ii.split(" ").toList.filter(_.nonEmpty) }.toMap
 
     def setOverview(journal : String, icons : List[String]) : Unit = synchronized {
-        if (icons.nonEmpty && !overviews.get(journal).contains(icons)) {
+        // (a page still running the client from before the portraits, 2026-12-11, gives the same seats as plain glyphs: it doesn't
+        // take the portraits away (Company of Heroes' Commanders, Arcs' leaders), as a player keeps a Commander or leader once picked)
+        def rings(ii : List[String]) = ii.count(_.startsWith("ring:"))
+        val older = overviews.get(journal).exists(o => rings(o) > 0 && rings(icons) == 0 && o.size == icons.size)
+        if (icons.nonEmpty && !older && !overviews.get(journal).contains(icons)) {
             overviews += journal -> icons
             write(overviewFile, lines(overviews.toList.sortBy(_._1).map { case (j, ii) => row(j, ii.mkString(" ")) }))
         }
