@@ -231,7 +231,7 @@ object TurnPings {
         try { val gg = Ranking.recorded().flatMap(_.headOption).toSet ; synchronized { ended ++= gg } }
         catch { case e : Exception => println("Turn pings: results not read: " + e) }
 
-    def over(g : String) : Boolean = ended.contains(g) || Turns.finished(g) || {
+    def over(g : String) : Boolean = ended.contains(g) || Turns.finished(g) || Resign.resigned(g) || {
         val r = run(entries.filter(_.journalId === g).filter(_.text like "%GameOver%").exists.result)
         if (r)
             ended += g
@@ -397,6 +397,21 @@ object TurnPings {
         }
     }
     catch { case e : Exception => println("Turn pings: final scores not posted: " + e) }
+
+    // a player resigned (Resign.scala; 2026-12-11): the game is over for everyone, and its thread says so, mentioning the other players
+    def resigned(game : String, user : String, faction : String) : Unit = try {
+        synchronized { ended += game }
+        lobbyOf(game).filter(l => metas.contains(l.meta) && (webhookFor(l.meta).nonEmpty || table(game).nonEmpty)).foreach { lobby =>
+            val others = lobby.lines.map(_.split(' ').toList).collect { case "user" :: _ :: u :: Nil if u != user => u }.distinct
+            val ids = others.flatMap(u => mentionOf(u, table(game).nonEmpty))
+            val title = "**" + (if (lobby.title.nonEmpty) lobby.title else "the game") + "**"
+            val name = Option(nameOf(lobby, user)).filter(_ != "an open seat").getOrElse("A player")
+            val f = faction.replace('_', ' ')
+            post(game, lobby, "🏳️ **" + name + "**" + (if (f.nonEmpty) " (" + factionIcon(lobby.meta, f) + f + ")" else "") + " resigned " + title + ". The game is over." +
+                (if (ids.nonEmpty) " " + ids.map(i => "<@" + i + ">").mkString(" ") else ""), ids)
+        }
+    }
+    catch { case e : Exception => println("Turn pings: resignation not posted: " + e) }
 
     // a new game's lobby was written (its first lines, with "server <game>"): its post, with its players and spectator link
     def lobbyWritten(lobby : String, lines : List[String]) {

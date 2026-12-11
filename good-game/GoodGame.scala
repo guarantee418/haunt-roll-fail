@@ -155,6 +155,20 @@ object GoodGame {
         implicit val system = ActorSystem()
         implicit val executionContext = system.dispatcher
 
+        // a reported result's lines after the meta and the title (report-result, resign): the sides ("W:user,user;L:user", each user maybe
+        // followed by "/faction/seat/players/score", Elo.token in hrf.scala), the users listed, and the whole result as Ranking keeps it:
+        // "X fan": played with fan-made content, left out of the ratings (MetaGame.rankingFan)
+        // "U <faction> ..." and "B <faction> ...": the draft's factions no seat took and those banned (MetaGame.rankingDraft;
+        // 2026-11-22), for the draft stats, and "K <landmark> ..." and "H <hireling> ...", the game's landmarks and hirelings, and "M <map>"
+        // (MetaGame.rankingSetup; 2026-11-23)
+        def resultOf(l : List[String]) : (List[String], List[String], String) = {
+            val sides = l.drop(2).filter(s => s.startsWith("W ") || s.startsWith("L ")).map(s => s.take(1) + ":" + s.drop(2).split(' ').filter(_.nonEmpty).map(Ranking.cleanToken).mkString(","))
+            val listed = sides.flatMap(_.drop(2).split(',').toList).map(_.takeWhile(_ != '/')).filter(_.nonEmpty)
+            val draft = l.drop(2).filter(s => Ranking.listKinds.exists(k => s.startsWith(k + " "))).map(s => s.take(1) + ":" + s.drop(2).split(' ').filter(_.nonEmpty).map(Ranking.cleanToken).map(_.replace("/", "")).filter(_.nonEmpty).take(24).mkString(",")).filter(_.length > 2).distinctBy(_.take(1))
+            val all = (sides ++ (if (l.drop(2).contains("X fan")) List("X:fan") else Nil) ++ draft).mkString(";")
+            (sides, listed, all)
+        }
+
         def hasRight[R, E <: Effect with Effect.Read](userId : String, userSecret : String, journalId : String, right : String)(then : => DBIOAction[R, NoStream, E]) : DBIOAction[R, NoStream, E] = {
             users.filter(_.id === userId).filter(_.secret === userSecret).result.head.flatMap { _ =>
                 accessRights.filter(_.journalId === journalId).filter(_.userId === userId).filter(_.right === right).result.head.flatMap { _ =>
@@ -467,27 +481,67 @@ object GoodGame {
                         }
                 }
             } ~
+            // A player resigns (Resign.scala; 2026-12-11): the seat's user names the game's lobby, and the body is the game's meta and
+            // title, then the result as report-result takes it (the resigner's side lost, every other won), or nothing when the game
+            // counts toward no rating, and "R <faction>", the resigner's faction by name. Answers "ok", "already" (resigned before) or "over" (the game had ended)
+            (post & path("resign" / Segment / Segment / Segment)) { (userId, userSecret, lobbyId) =>
+                decodeRequest {
+                    entity(as[String]) { body =>
+                        val l = body.split('\n').toList.map(_.trim)
+                        val lines = scala.util.Try(execute(hasRight(userId, userSecret, lobbyId, "read") {
+                            entries.filter(_.journalId === lobbyId).sortBy(_.index).map(_.text).result
+                        }.asInstanceOf[DBIOAction[Seq[String], NoStream, Effect.Read]])).toOption.map(_.toList).getOrElse(Nil)
+                        val game = lines.find(_.startsWith("server ")).map(_.drop(7).trim).filter(_.nonEmpty)
+                        val seat = lines.map(_.split(' ').toList).collect { case "user" :: f :: u :: Nil if u == userId => f }.headOption
+                        (game, seat) match {
+                            case (Some(g), Some(f)) =>
+                                if (Resign.resigned(g))
+                                    plain("already")
+                                else
+                                if (TurnPings.over(g))
+                                    plain("over")
+                                else {
+                                    val next = execute(entries.filter(_.journalId === lobbyId).map(_.index).max.result).map(_ + 1).getOrElse(0)
+                                    execute(entries += Entry(lobbyId, next, userId, "resigned " + f + " " + userId))
+                                    Resign.add(Resign.Resigned(g, lobbyId, f, userId, System.currentTimeMillis))
+                                    // the result: people on two sides or more, every one of them playing the game, the resigner on a losing side alone
+                                    val (sides, listed, all) = resultOf(l)
+                                    val players = execute(accessRights.filter(_.journalId === g).filter(_.right === "append").map(_.userId).result).toSet
+                                    def on(side : String) = sides.filter(_.startsWith(side + ":")).flatMap(_.drop(2).split(',').toList).map(_.takeWhile(_ != '/'))
+                                    val valid = l.size >= 3 && listed.nonEmpty && listed.distinct.size == listed.size && listed.forall(players.contains) &&
+                                        on("L").contains(userId) && !on("W").contains(userId) && on("W").nonEmpty
+                                    if (valid && Ranking.report(g, l(0).safe.take(32), l(1).safeplus.take(128), all))
+                                        try Tournament.reported(g, all)
+                                        catch { case e : Exception => println("Tournament result not taken: " + e) }
+                                    // ("R <faction>": the resigner's faction as the game names it, for the thread)
+                                    val shown = l.find(_.startsWith("R ")).map(_.drop(2).filter(c => c.isLetterOrDigit || c == ' ' || c == '-' || c == '\'' || c == '(' || c == ')').take(48).trim).getOrElse("")
+                                    TurnPings.resigned(g, userId, shown)
+                                    plain("ok")
+                                }
+                            case _ =>
+                                complete(StatusCodes.Forbidden, "")
+                        }
+                    }
+                }
+            } ~
+            // the seat that resigned a game, "" for none (a client whose move was refused asks, Resign.scala)
+            (get & path("resigned" / Segment)) { game =>
+                plain(Resign.of(game).map(_.faction).getOrElse(""))
+            } ~
             (post & path("report-result" / Segment / Segment / Segment)) { (userId, userSecret, journalId) =>
                 decodeRequest {
                     entity(as[String]) { body =>
                         val l = body.split('\n').toList.map(_.trim)
-                        // each user maybe followed by "/faction/seat/players/score" (Elo.token in hrf.scala)
-                        val sides = l.drop(2).filter(s => s.startsWith("W ") || s.startsWith("L ")).map(s => s.take(1) + ":" + s.drop(2).split(' ').filter(_.nonEmpty).map(Ranking.cleanToken).mkString(","))
-                        val listed = sides.flatMap(_.drop(2).split(',').toList).map(_.takeWhile(_ != '/')).filter(_.nonEmpty)
+                        val (sides, listed, all) = resultOf(l)
                         // the reporter can read the game, and every user listed plays in it
                         val ok = l.size >= 3 && execute(hasRight(userId, userSecret, journalId, "read") {
                             accessRights.filter(_.journalId === journalId).filter(_.right === "append").map(_.userId).result
                         }.asInstanceOf[DBIOAction[Seq[String], NoStream, Effect.Read]]).toSet.intersect(listed.toSet).size == listed.distinct.size
-                        if (!ok || listed.distinct.size != listed.size)
+                        // (a resigned game's result is the one its resignation gave, Resign.scala)
+                        if (!ok || listed.distinct.size != listed.size || Resign.resigned(journalId))
                             complete(StatusCodes.Forbidden, "")
                         else
                         {
-                            // "X fan": played with fan-made content, left out of the ratings (MetaGame.rankingFan)
-                            // "U <faction> ..." and "B <faction> ...": the draft's factions no seat took and those banned (MetaGame.rankingDraft;
-                            // 2026-11-22), for the draft stats, and "K <landmark> ..." and "H <hireling> ...", the game's landmarks and hirelings, and "M <map>"
-                            // (MetaGame.rankingSetup; 2026-11-23)
-                            val draft = l.drop(2).filter(s => Ranking.listKinds.exists(k => s.startsWith(k + " "))).map(s => s.take(1) + ":" + s.drop(2).split(' ').filter(_.nonEmpty).map(Ranking.cleanToken).map(_.replace("/", "")).filter(_.nonEmpty).take(24).mkString(",")).filter(_.length > 2).distinctBy(_.take(1))
-                            val all = (sides ++ (if (l.drop(2).contains("X fan")) List("X:fan") else Nil) ++ draft).mkString(";")
                             val first = Ranking.report(journalId, l(0).safe.take(32), l(1).safeplus.take(128), all)
                             // a tournament table's result moves the tournament on (Tournament.scala)
                             if (first)
@@ -690,7 +744,9 @@ object GoodGame {
                                 ps.filter(_.userId == u).flatMap { p =>
                                     metaOf.get(p.journalId).filter(m => m.contains("meta") && m.contains("server")).map { m =>
                                         // (a game with no result, one against a bot, is over once a client said it ended, Turns.finished)
-                                        val over = done.contains(m("server")) || Turns.finished(m("server"))
+                                        // (and a resigned one, Resign.scala)
+                                        val resigned = Resign.of(m("server"))
+                                        val over = done.contains(m("server")) || Turns.finished(m("server")) || resigned.nonEmpty
                                         val turn = !over && factionOf.get(p.journalId).flatMap(_.get(p.userId)).exists(f => Turns.asked(m("server")).contains(f))
                                         // the overview a client reported (Turns.overview), else the seats in their order and the options,
                                         // for the client to work one out (Meta.overviewLobby; 2026-11-22)
@@ -701,7 +757,10 @@ object GoodGame {
                                             if (botGames.contains(p.journalId) || (if (done.contains(m("server"))) fanDone.contains(m("server")) else Turns.fan(m("server")))) "1" else "0",
                                             othersOf(p.journalId, p.userId, m.get("seating").map(_.split(" ").toList).getOrElse(Nil)),
                                             if (over) winnersOf(p.journalId, m("server"), m("meta"), p.userId)._1 else "",
-                                            if (over && winnersOf(p.journalId, m("server"), m("meta"), p.userId)._2) "1" else "0")
+                                            if (over && winnersOf(p.journalId, m("server"), m("meta"), p.userId)._2) "1" else "0",
+                                            // a resigned game: who resigned, and "1" when it was this seat (2026-12-11)
+                                            resigned.map(r => namedIn(p.journalId, r.user).getOrElse("a player").replace("\t", " ").replace("\n", " ")).getOrElse(""),
+                                            if (resigned.exists(_.user == p.userId)) "1" else "0")
                                     }
                                 }
                             }.distinct.mkString("\n"))
@@ -830,6 +889,10 @@ object GoodGame {
 
                             if (from > next)
                                 complete(StatusCodes.Conflict)
+                            else
+                            // a resigned game takes no more moves (Resign.scala)
+                            if (Resign.resigned(journalId))
+                                complete(StatusCodes.Forbidden)
                             else {
                                 execute(hasRight(userId, userSecret, journalId, "append") {
                                     entries ++= 0.until(ss.size).map(n => Entry(journalId, from + n, userId, ss(n)))

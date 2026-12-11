@@ -2219,7 +2219,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                 })) ++
                 $(b("Report a Bug".spn, () => { callbacks.reportBug() })).%(_ => callbacks.canReportBug) ++
                 $(b("Main Menu".spn, () => { callbacks.returnToTitle() })).%(_ => callbacks.canReturnToTitle) ++
-                $(b("My Online Games".spn, () => { callbacks.myGames() })).%(_ => callbacks.canMyGames)
+                $(b("My Online Games".spn, () => { callbacks.myGames() })).%(_ => callbacks.canMyGames) ++
+                // "Resign", last: ends an online game for everyone, the player losing (Callbacks.resign; 2026-12-11)
+                $(b("Resign".spn, () => { callbacks.resign(currentGame) })).%(_ => callbacks.canResign)
             }
     }
 
