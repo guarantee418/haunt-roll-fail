@@ -857,8 +857,13 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         }
 
         game.buildingDamage.foreach { case (h, n) =>
-            if (game.ruined.contains(h).not)
-                structures.add(Sprite($(ImageRect(textImage("Building " + (2 - n) + "/2", "#f3eee2", "#5a4a3a"), Rectangle(-50, -15, 100, 30), 0.95)), $))(Board.x(h), Board.y(h) - 84)
+            if (game.ruined.contains(h).not) {
+                // a Pip Die showing the health left, as the rulebook tracks it (5.6.1; Garrett, 2026-12-11: the game's own marker, not the
+                // label "Building 1/2", which was cut to "lding"; a Bunker has 4, a Building 2; `tools/pip-dice.py`), at the hex's top left, clear of the unit, the
+                // Control Point's icons and flag
+                val most = Board.bunkers.has(h).?(4).|(2)
+                structures.add(Sprite($(ImageRect(new RawImage(img("icon:pip-" + math.max(1, most - n))), Rectangle(-21, -21, 42, 42), 1.0)), $))(Board.x(h) - 68, Board.y(h) - 46)
+            }
         }
 
         // Commanders: Smoke, the strikes to come, the hexes a Recon Sweep shows
@@ -1515,7 +1520,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 line("⬛".txt, "Ringed black (printed on the map): a Building") ~
                 line("🟪".txt, "Ringed purple (printed on the map, or drawn darkened once destroyed): a Destroyed Building") ~
                 game.full.?(
-                    line("Building 1/2".spn(styles.buildingTag), "Above a damaged Building: the health it has left of 2 (HE and Flame damage it; at 0 it becomes a Destroyed Building, and nothing repairs it)") ~
+                    line(Image("icon:pip-1", styles.icon), "A Pip Die on a damaged Building: the health it has left of 2 (4 for a Bunker), as the rulebook tracks it with a Pip Die; HE and Flame damage it, and at 0 it becomes a Destroyed Building, ringed purple, and nothing repairs it") ~
                     line("⬜".txt, "Filled white: Smoke, which blocks sight") ~
                     line("🟥".txt, "Filled red: a Commander's strike still to come") ~
                     line("🟦".txt, "Filled blue: the hexes a Recon Sweep shows")

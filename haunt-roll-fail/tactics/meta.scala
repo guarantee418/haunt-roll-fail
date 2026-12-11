@@ -350,7 +350,7 @@ object Meta extends MetaGame { mmm =>
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "icon", "icon:", "webp")(
         $("ai", "ap", "he", "flame", "he-indirect", "pinned", "slow", "nofire", "splash", "camouflage", "spots-camo", "defense", "wrench", "capture", "speed",
             "reinforce", "veteran", "sight", "sight-range", "range", "range-up", "health-up", "antiair", "no-bldg", "no-trans", "xp", "heart-g", "heart-y",
-            "heart-r", "heart-p", "heart-g-bare", "heart-y-bare", "heart-r-bare", "heart-p-bare", "heart-cracked", "range-bare", "overwatch-bare", "turreted", "fixed")./(ImageAsset(_)) ++
+            "heart-r", "heart-p", "heart-g-bare", "heart-y-bare", "heart-r-bare", "heart-p-bare", "heart-cracked", "range-bare", "overwatch-bare", "turreted", "fixed", "pip-1", "pip-2", "pip-3", "pip-4", "pip-5", "pip-6")./(ImageAsset(_)) ++
             (Faction.all ++ $(US2, Wehrmacht2, British2, Soviet2, OKW2, DAK2))./~(f => $(ImageAsset("range-" + f.short.toLowerCase), ImageAsset("overwatch-" + f.short.toLowerCase))) ++
         // the CP cubes (tools/cp-cubes.py)
         ($("us", "wehrmacht", "british", "soviet", "okw", "dak")./~(f => $(f, f + "2")) :+ "spent")./(f => ImageAsset("cube-" + f))
