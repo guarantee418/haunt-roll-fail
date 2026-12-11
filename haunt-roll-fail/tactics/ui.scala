@@ -495,6 +495,64 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     lazy val rangesLayer = new OrderedLayer
 
+    // Overwatch (Garrett, 2026-12-11: "an overwatch button in the second row on the table, unlike attack ranges, have it turn on
+    // everyone's overwatch at once"): an eye under the Attack Ranges crosshair on every panel's units table shows and hides, for
+    // every set-up machine gun on the map, any team's, the hexes its Overwatch covers (game.covers: range, Firing Arc and line of
+    // sight, its own hex too; Smoke doesn't block it), hatched in its faction's color with a solid line round the area.
+    // Full Game Rules only; this page's view only, so no game records change
+    var showWatch = false
+
+    def watchOffered = game.full && rangesOffered
+
+    def watchers = game.setUp.$.%(m => m.utype.machineGun && game.pos.contains(m) && game.isPassenger(m).not && game.retreating.contains(m).not)
+
+    var watchFillImages = Map[String, CanvasImage]()
+
+    def watchFillImage(color : String) = watchFillImages.getOrElse(color, {
+        val canvas = dom.document.createElement("canvas").asInstanceOf[dom.html.Canvas]
+        canvas.width = 200
+        canvas.height = 210
+        val g = canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
+        g.beginPath()
+        hexCorners(1.0).zipWithIndex.foreach { case ((x, y), i) => if (i == 0) g.moveTo(x, y) else g.lineTo(x, y) }
+        g.closePath()
+        g.fillStyle = rgba(color, 0.12)
+        g.fill()
+        g.save()
+        g.clip()
+        g.strokeStyle = rgba(color, 0.55)
+        g.lineWidth = 9
+        (-210).to(410, 30).foreach { x =>
+            g.beginPath()
+            g.moveTo(x, 210)
+            g.lineTo(x + 210, 0)
+            g.stroke()
+        }
+        g.restore()
+        val i = new CanvasImage(canvas)
+        watchFillImages += color -> i
+        i
+    })
+
+    def drawWatch() {
+        if (showWatch.not || watchOffered.not)
+            return
+
+        val ms = watchers
+        game.setup.%(f => ms.exists(_.faction == f)).zipWithIndex.foreach { case (f, i) =>
+            val covered : Set[Hex] = ms.%(_.faction == f)./~(m => Board.hexes.%(h => game.covers(m, h))).toSet
+            val inset = i % 3
+            covered.foreach { h =>
+                val l = $(ImageRect(watchFillImage(f.color), Rectangle(-100, -105, 200, 210), 1.0)) ++
+                    0.until(6).$./~{ e =>
+                        if (Board.toward(h, e).forall(covered.contains(_).not)) $(ImageRect(rangeEdgeImage(f.color, e, false, inset), Rectangle(-100, -105, 200, 210), 1.0))
+                        else $
+                    }
+                rangesLayer.add(Sprite(l, $))(Board.x(h), Board.y(h))
+            }
+        }
+    }
+
     def rangesOffered = game.pos.any && currentGame.isOver.not && game.phase != "Setup"
 
     // the hexes a unit reaches: true where a direct die does, false where only indirect ones do
@@ -575,6 +633,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     def drawRanges() {
         rangesLayer.clear()
+
+        drawWatch()
 
         if (showRanges.not || game.isOver || game.phase == "Setup")
             return
@@ -901,7 +961,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         // the Attack Ranges toggle heads the column the cracked heart is in, on its first row, white while off and in the panel's faction color while on (Garrett, 2026-12-10)
         val rangeCell = rangesOffered.?(cell(tap("ranges-toggle", Hint(showRanges.?("Hide attack ranges").|("Show attack ranges, then pick a unit"),
             Image(showRanges.?("icon:range-" + f.short.toLowerCase).|("icon:range-bare"), styles.rangeIcon, "Attack Ranges"))))).|(cell(Empty))
-        val heading = (anyHurt || rangesOffered).?(rangeCell ~ cell(Empty) ~ anyHurt.?(cell(Hint("Hurt units", Image("icon:heart-cracked", styles.crackedHeart, "hurt")))).|(Empty)).|(Empty)
+        // under it, the Overwatch toggle, for every set-up machine gun at once (Garrett, 2026-12-11)
+        val watchCell = watchOffered.?(cell(tap("watch-toggle", Hint(showWatch.?("Hide Overwatch").|("Show the Overwatch of every set-up machine gun"),
+            Image(showWatch.?("icon:overwatch-" + f.short.toLowerCase).|("icon:overwatch-bare"), styles.rangeIcon, "Overwatch"))))).|(cell(Empty))
+        val heading = (anyHurt || rangesOffered).?(rangeCell ~ watchCell ~ anyHurt.?(cell(Hint("Hurt units", Image("icon:heart-cracked", styles.crackedHeart, "hurt")))).|(Empty)).|(Empty)
         val unitRow = kinds.any.?((heading ~ kinds./{ case (t, l) =>
             val hurt = l.count(u => game.health(u) < game.maxHealth(u))
             val tip = l.num + " " + t.name + (hurt > 0).??(", " + hurt + " hurt") + ": " + l./(u => game.health(u) + "/" + game.maxHealth(u)).mkString(", ") + " health"
@@ -1321,6 +1384,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             showOverlay(overlayScrollX(squadInfo(u)), onClick)
 
         // the Damage Die, what each roll is for and how its faces count (2026-12-06, asked for: tapping the dice in the game info box)
+        case "watch-toggle" =>
+            showWatch = showWatch.not
+            updateStatus()
+
         case "ranges-toggle" =>
             showRanges = showRanges.not
             tappedUnit = None
@@ -1385,7 +1452,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 game.full.?(
                     line(Image("status:retreat", styles.icon), "Retreating: moves up to six hexes toward a Retreat Point (a Spawn Area hex, or next to the Major), and can't attack, spot, capture or spend CP until the round ends there") ~
                     line("▲".txt, "Facing: the side a Heavy Vehicle or set-up Weapon Team faces; " + game.arcFromFront.?("a Weapon Team, Emplacement or fixed gun fires only into the cone that starts at the hex in front of it (only that hex at distance 1, widening 60° either side beyond); a Heavy Vehicle's Frontal Armor is the 120° in front of its own hex").|("a Weapon Team, and a fixed gun, fires only into the 120° in front, which is also a Heavy Vehicle's Frontal Armor") + " (2 Defense Dice against AP from there)") ~
-                    line(Image("status:setup", styles.icon), "Overwatch: a set-up machine gun deals 1 damage at once, with no save, to each enemy Infantry unit moving onto a hex in its range, line of sight and Firing Arc, every hex of a move counting (a Camouflaged unit only once spotted); the Attack Ranges view shows those hexes for the unit picked") ~
+                    line(Image("status:setup", styles.icon), "Overwatch: a set-up machine gun deals 1 damage at once, with no save, to each enemy Infantry unit moving onto a hex in its range, line of sight and Firing Arc, every hex of a move counting (a Camouflaged unit only once spotted); the Attack Ranges view shows those hexes for the unit picked, and the eye under it on the units table every set-up machine gun's at once") ~
                     line(Image("icon:splash", styles.icon), "HE Splash: the HE dice hit every unit the attacker's team sees in the target hex and around it, allies too")
                 ).|(Empty) ~
                 line(Image("status:flag-us", styles.icon), "Control Point held") ~
