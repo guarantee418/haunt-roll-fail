@@ -51,7 +51,9 @@ object Turns {
         // (2026-11-23). For the same turn, a seat's reason that the kept one extends doesn't replace it)
         val merged = if (!again) why else {
             val old = reasons.getOrElse(journal, Map())
-            old ++ why.filter { case (s, w) => !old.get(s).exists(_.startsWith(w + "/")) }
+            // (nor one the kept one names more fully: "supply/US" after "supply/US:Mechanized_Company", the Commander or leader after the
+            // colon, 2026-12-11: a ping named no Commander)
+            old ++ why.filter { case (s, w) => !old.get(s).exists(o => o.startsWith(w + "/") || o.startsWith(w + ":")) }
         }
         if (keep && (!again || (merged.nonEmpty && !reasons.get(journal).contains(merged)) || fans.contains(journal) != fan)) {
             turns += journal -> (n, factions)
