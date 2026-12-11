@@ -1188,7 +1188,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         (t.speed > 0).?(line(g("speed") ~ (t.speed > 1).?(("×" + t.speed).hlb).|(Empty), "Speed Die".hl ~ ": a free move each round, before it spends any CP.".txt)).|(Empty) ~
         (t.defense > 0).?(line(g("defense") ~ (t.defense > 1).?(("×" + t.defense).hlb).|(Empty), "Defense Die".hl ~ ": when it is hit, it rolls this many more dice to block damage.".txt)).|(Empty) ~
         t.reinforce.?(line(g("reinforce"), "Reinforce".hl ~ ": in the Supply phase it heals 1 damage of each Infantry next to it.".txt)).|(Empty) ~
-        t.machineGun.?(line(g("pinned"), "Machine gun".hl ~ ": Infantry it damages are Pinned, and can't attack or capture that round.".txt)).|(Empty) ~
+        t.machineGun.?(line(g("pinned"), "Machine gun".hl ~ (": Infantry it damages are Pinned, and can't attack or capture that round." + (game.full && game.setsUp(u)).??(" Set up, it also fires Overwatch at enemy Infantry moving in its arc (see above).")).txt)).|(Empty) ~
         (t.slow > 0).?(line(g("slow"), "Slow".hl ~ ": it takes 2 CP a round at most, not 3.".txt)).|(Empty) ~
         t.splash.?(line(g("splash"), "HE Splash".hl ~ ": its HE hits the target hex and every hex around it.".txt)).|(Empty) ~
         t.innate.has(Camouflage).?(line(g("camouflage"), "Camouflage".hl ~ ": the enemy sees it only from right next to it.".txt)).|(Empty) ~
@@ -1270,6 +1270,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         game.camouflaged(u).?(Div(Image("icon:camouflage", styles.icon) ~ "Camouflage".hl ~ ": seen only from next to it, or by a unit that spots Camouflage")).|(Empty) ~
         game.spotsCamo(u).?(Div(Image("icon:spots-camo", styles.icon) ~ "Spots Camouflage".hl)).|(Empty) ~
         game.reinforces(u).?(Div(Image("icon:reinforce", styles.icon) ~ "Reinforce".hl ~ ": heals the Infantry next to it in the Supply phase")).|(Empty) ~
+        // Overwatch, explained where the player looks (2026-12-10, asked for: only the tutorial mentioned it)
+        (game.full && t.machineGun && game.setsUp(u)).?(Div(Image("status:setup", styles.icon) ~ "Overwatch".hl ~ (": while set up, it deals 1 damage at once, with no save, to each enemy Infantry unit that moves onto a hex in its range, line of sight and Firing Arc" + game.arcFromFront.?(" (the cone starting at the hex in front, its own hex too)").|(" (its own hex too)") + ", every hex of a move counting; a Camouflaged unit only once spotted, a unit escorted by a Light Vehicle never").txt)).|(Empty) ~
         (t.wrenches > 0).?(Div(Image("icon:wrench", styles.icon) ~ "Wrench".hl ~ ": builds Sandbags" ~ game.full.?(", Barbed Wire and Tank Traps").|("") ~ " for 1 CP")).|(Empty) ~
         game.hasSplash(u).?(Div(Image("icon:splash", styles.icon) ~ "HE Splash".hl ~ ": its HE hits the target hex and every hex around it")).|(Empty) ~
         (game.full && t.retreatPoint).?(Div("Retreat Point".hl ~ ": Infantry may Retreat to the hexes next to it")).|(Empty) ~
@@ -1382,7 +1384,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 line(Image("status:transport", styles.icon, ""), "Transport (the Building Boards' icon): on a vehicle, it carries an Infantry unit, drawn small on it; tap the vehicle for its passenger") ~
                 game.full.?(
                     line(Image("status:retreat", styles.icon), "Retreating: moves up to six hexes toward a Retreat Point (a Spawn Area hex, or next to the Major), and can't attack, spot, capture or spend CP until the round ends there") ~
-                    line("▲".txt, "Facing: the side a Heavy Vehicle or set-up Weapon Team faces; a Weapon Team, and a fixed gun, fires only into the 120° in front, which is also a Heavy Vehicle's Frontal Armor (2 Defense Dice against AP from there)") ~
+                    line("▲".txt, "Facing: the side a Heavy Vehicle or set-up Weapon Team faces; " + game.arcFromFront.?("a Weapon Team, Emplacement or fixed gun fires only into the cone that starts at the hex in front of it (only that hex at distance 1, widening 60° either side beyond); a Heavy Vehicle's Frontal Armor is the 120° in front of its own hex").|("a Weapon Team, and a fixed gun, fires only into the 120° in front, which is also a Heavy Vehicle's Frontal Armor") + " (2 Defense Dice against AP from there)") ~
+                    line(Image("status:setup", styles.icon), "Overwatch: a set-up machine gun deals 1 damage at once, with no save, to each enemy Infantry unit moving onto a hex in its range, line of sight and Firing Arc, every hex of a move counting (a Camouflaged unit only once spotted); the Attack Ranges view shows those hexes for the unit picked") ~
                     line(Image("icon:splash", styles.icon), "HE Splash: the HE dice hit every unit the attacker's team sees in the target hex and around it, allies too")
                 ).|(Empty) ~
                 line(Image("status:flag-us", styles.icon), "Control Point held") ~

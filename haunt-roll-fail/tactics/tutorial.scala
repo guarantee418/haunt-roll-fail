@@ -165,9 +165,9 @@ object Tutorial {
             p("Assaults dig an enemy out of a Building or off a Control Point; they are risky against a unit with more dice."),
         )),
         ("Facing, arcs and Overwatch".txt, $(
-            p("Weapon Teams".hl ~ " pick a side to face when they set up, and fire only into the 120° " ~ "arc".hl ~ " in front of it. A fixed gun (a straight arrow on the board) does the same."),
+            p("Weapon Teams".hl ~ " pick a side to face when they set up, and fire only into the " ~ "arc".hl ~ " in front of it: a cone that starts at the hex in front (only that hex next to it) and widens 60° either side beyond. The " ~ "Attack Ranges".hl ~ " button, the crosshair heading your units table, shades it. A fixed gun (a straight arrow on the board) does the same."),
             p("Heavy Vehicles".hl ~ " always face a side: each CP moves one hex forward or back (turning one side before or after), or turns one side in place. Their front is " ~ "Frontal Armor".hl ~ ": AP from a unit in front of it rolls 2 more Defense Dice."),
-            p("Overwatch".hl ~ ": a set-up machine gun deals 1 damage at once, with no save, to enemy Infantry moving onto a hex in its range, sight and arc, every hex counting. The Wehrmacht's " ~ "MG42 Team".hl ~ " starts with it: don't walk your Riflemen across its arc."),
+            p("Overwatch".hl ~ ": a set-up machine gun deals 1 damage at once, with no save, to enemy Infantry moving onto a hex in its range, sight and arc, every hex counting (a Camouflaged unit only once spotted). Tap a machine gun for its Overwatch line. The Wehrmacht's " ~ "MG42 Team".hl ~ " starts with it: don't walk your Riflemen across its arc."),
             site("a unit's facing is the ▲ on its token; " ~ "Icons".hh ~ " under the action pane explains the marks."),
         )),
         ("Splash, Buildings and defenses".txt, $(
