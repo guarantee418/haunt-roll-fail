@@ -499,12 +499,33 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     // everyone's overwatch at once"): an eye under the Attack Ranges crosshair on every panel's units table shows and hides, for
     // every set-up machine gun on the map, any team's, the hexes its Overwatch covers (game.covers: range, Firing Arc and line of
     // sight, its own hex too; Smoke doesn't block it), hatched in its faction's color with a solid line round the area.
-    // Full Game Rules only; this page's view only, so no game records change
+    // Full Game Rules only; this page's view only, so no game records change.
+    // With Planes it also shows anti-air Overwatch (Garrett, 2026-12-11: "display it differently ... put the anti-air icon in each
+    // tile that it applies to"): each hex an anti-air unit's Overwatch reaches (game.aaCovers; not pinned, as `overwatch` asks)
+    // gets the boards' anti-air symbol, framed in the unit's faction color, one per faction, along the hex's top
     var showWatch = false
 
     def watchOffered = game.full && rangesOffered
 
     def watchers = game.setUp.$.%(m => m.utype.machineGun && game.pos.contains(m) && game.isPassenger(m).not && game.retreating.contains(m).not)
+
+    def aaWatchers = game.planes.??(game.pos.keys.$.%(m => m.utype.antiAir && game.isPassenger(m).not && game.retreating.contains(m).not && game.pinned.contains(m).not))
+
+    var aaBadges = Map[String, CanvasImage]()
+
+    def aaBadge(color : String) = aaBadges.getOrElse(color, {
+        val canvas = dom.document.createElement("canvas").asInstanceOf[dom.html.Canvas]
+        canvas.width = 60
+        canvas.height = 60
+        val g = canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
+        g.fillStyle = "rgba(0, 0, 0, 0.45)"
+        g.fillRect(0, 2, 60, 58)
+        g.fillStyle = color
+        g.fillRect(1, 0, 57, 57)
+        val i = new CanvasImage(canvas)
+        aaBadges += color -> i
+        i
+    })
 
     var watchFillImages = Map[String, CanvasImage]()
 
@@ -550,6 +571,18 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                     }
                 rangesLayer.add(Sprite(l, $))(Board.x(h), Board.y(h))
             }
+        }
+
+        val as = aaWatchers
+        val byHex = game.setup.%(f => as.exists(_.faction == f))./~(f => as.%(_.faction == f)./~(m => Board.hexes.%(h => game.aaCovers(m, h))).distinct./(h => h -> f)).groupBy(_._1)
+        byHex.foreach { case (h, l) =>
+            val fs = l.map(_._2)
+            val w = 50
+            val x0 = -(fs.num * w + (fs.num - 1) * 4) / 2
+            // the frame, then the symbol drawn over it (the image may not be decoded yet when a frame is first made)
+            val rs = fs.zipWithIndex./~{ case (f, i) => $(ImageRect(aaBadge(f.color), Rectangle(x0 + i * (w + 4), -92, w, w), 1.0),
+                ImageRect(new RawImage(img("icon:antiair")), Rectangle(x0 + i * (w + 4) + w * 0.08, -92 + w * 0.07, w * 0.82, w * 0.82), 1.0)) }
+            rangesLayer.add(Sprite(rs, $))(Board.x(h), Board.y(h))
         }
     }
 
@@ -962,7 +995,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         val rangeCell = rangesOffered.?(cell(tap("ranges-toggle", Hint(showRanges.?("Hide attack ranges").|("Show attack ranges, then pick a unit"),
             Image(showRanges.?("icon:range-" + f.short.toLowerCase).|("icon:range-bare"), styles.rangeIcon, "Attack Ranges"))))).|(cell(Empty))
         // under it, the Overwatch toggle, for every set-up machine gun at once (Garrett, 2026-12-11)
-        val watchCell = watchOffered.?(cell(tap("watch-toggle", Hint(showWatch.?("Hide Overwatch").|("Show the Overwatch of every set-up machine gun"),
+        val watchCell = watchOffered.?(cell(tap("watch-toggle", Hint(showWatch.?("Hide Overwatch").|("Show the Overwatch of every set-up machine gun" + game.planes.??(", and of every anti-air unit")),
             Image(showWatch.?("icon:overwatch-" + f.short.toLowerCase).|("icon:overwatch-bare"), styles.rangeIcon, "Overwatch"))))).|(cell(Empty))
         val heading = (anyHurt || rangesOffered).?(rangeCell ~ watchCell ~ anyHurt.?(cell(Hint("Hurt units", Image("icon:heart-cracked", styles.crackedHeart, "hurt")))).|(Empty)).|(Empty)
         val unitRow = kinds.any.?((heading ~ kinds./{ case (t, l) =>
@@ -1452,7 +1485,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 game.full.?(
                     line(Image("status:retreat", styles.icon), "Retreating: moves up to six hexes toward a Retreat Point (a Spawn Area hex, or next to the Major), and can't attack, spot, capture or spend CP until the round ends there") ~
                     line("▲".txt, "Facing: the side a Heavy Vehicle or set-up Weapon Team faces; " + game.arcFromFront.?("a Weapon Team, Emplacement or fixed gun fires only into the cone that starts at the hex in front of it (only that hex at distance 1, widening 60° either side beyond); a Heavy Vehicle's Frontal Armor is the 120° in front of its own hex").|("a Weapon Team, and a fixed gun, fires only into the 120° in front, which is also a Heavy Vehicle's Frontal Armor") + " (2 Defense Dice against AP from there)") ~
-                    line(Image("status:setup", styles.icon), "Overwatch: a set-up machine gun deals 1 damage at once, with no save, to each enemy Infantry unit moving onto a hex in its range, line of sight and Firing Arc, every hex of a move counting (a Camouflaged unit only once spotted); the Attack Ranges view shows those hexes for the unit picked, and the eye under it on the units table every set-up machine gun's at once") ~
+                    line(Image("status:setup", styles.icon), "Overwatch: a set-up machine gun deals 1 damage at once, with no save, to each enemy Infantry unit moving onto a hex in its range, line of sight and Firing Arc, every hex of a move counting (a Camouflaged unit only once spotted); the Attack Ranges view shows those hexes for the unit picked, and the eye under it on the units table every set-up machine gun's at once, and with Planes the anti-air symbol, in its faction's color, on each hex an anti-air unit's Overwatch reaches (a Plane entering it takes 1 damage)") ~
                     line(Image("icon:splash", styles.icon), "HE Splash: the HE dice hit every unit the attacker's team sees in the target hex and around it, allies too")
                 ).|(Empty) ~
                 line(Image("status:flag-us", styles.icon), "Control Point held") ~
