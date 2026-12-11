@@ -654,8 +654,9 @@ object GoodGame {
                         // the fifth line, "fan": the game has fan content (MetaGame.rankingFan)
                         val fan = l.lift(4).exists(_.trim == "fan")
                         val allowed = n.nonEmpty && scala.util.Try(execute(hasRight(userId, userSecret, journalId, "read") { journals.filter(_.id === journalId).result.head })).isSuccess
-                        // the game's overview (2026-11-22), "<icon> <icon>...", for the games list
-                        val icons = l.lift(3).getOrElse("").split(" ").toList.map(_.filter(c => c.isLetterOrDigit || c == '-' || c == '_' || c == ':').take(40)).filter(_.nonEmpty).distinct.take(16)
+                        // the game's overview (2026-11-22), "<icon> <icon>...", for the games list (80 characters an icon since 2026-12-11: a
+                        // Commander's "ring:coh-dak:overview-dak-armored-warfare" is 41, and cut at 40 it matched no picture, so the seat showed nothing)
+                        val icons = l.lift(3).getOrElse("").split(" ").toList.map(_.filter(c => c.isLetterOrDigit || c == '-' || c == '_' || c == ':').take(80)).filter(_.nonEmpty).distinct.take(16)
                         if (allowed)
                             Turns.report(journalId, n.get, ff, execute(entries.filter(_.journalId === journalId).map(_.index).max.result).map(_ + 1).getOrElse(0), why, fan)
                         if (allowed)
