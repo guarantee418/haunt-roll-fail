@@ -3371,7 +3371,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
                 $(b("Interface", () => { callbacks.editSettings { updateStatus() } })) ++
                 $(b("Report a Bug", () => { callbacks.reportBug() })).%(_ => callbacks.canReportBug) ++
                 $(b("Main Menu", () => { callbacks.returnToTitle() })).%(_ => callbacks.canReturnToTitle) ++
-                $(b("My Online Games", () => { callbacks.myGames() })).%(_ => callbacks.canMyGames)
+                $(b("My Online Games", () => { callbacks.myGames() })).%(_ => callbacks.canMyGames) ++
+                // "Resign", last: ends an online game for everyone, the player losing (Callbacks.resign; 2026-12-11)
+                $(b("Resign", () => { callbacks.resign(currentGame) })).%(_ => callbacks.canResign)
             }
     }
 

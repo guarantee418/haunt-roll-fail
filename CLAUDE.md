@@ -504,6 +504,16 @@ cd haunt-roll-fail && sbt fullOptJS
   `/play/new-game` (`newGameMenu` in `hrf.scala`), the games as cards like the home page's, each opening its own new online game (Root's
   Advanced Setup; Cyclades and Arcs a choice of edition first); it was a folder from 2026-11-28 (2026-12-08, asked for); the button was taken off My Online Games the same day
   (asked for; the page and `newGameMenu` stay). Back is above the account row, which is last on My Online Games, and the Root cat in the filter cells is a little smaller (`hrf-filter-emblem-root`).
+- Resign (2026-12-11, asked for: players couldn't get unwanted online games off their list): "Resign", last in every game's in-game
+  menu, for a player's own seat of an online game until it ends (`Callbacks.canResign`, `resign`, `resignGame` in `hrf.scala`), asks
+  first (a browser confirm), then posts `/resign/<user>/<secret>/<lobby>` (`good-game/Resign.scala`, `resigned.tsv`) and the game ends for
+  everyone (owner's pick): the lobby gets `resigned <faction> <user>`, so every client opens it read-only with "X resigned. The game is
+  over." in the log and the wait (`Resigned` in `runner.scala`); the game's journal takes no more moves (a page whose move is refused
+  asks `/resigned/<game>` and reloads, `ServerJournal.write`); My Online Games lists it under Completed Games, "🏳️ X resigned" (the
+  fourteenth and fifteenth fields of `/my-games`); its turn pings stop and its thread says who resigned (`TurnPings.resigned`). With
+  people on two sides or more the client sends the result with it: the resigner's side (a team in a team game) lost and every other side
+  won, so the resigner loses to each other side and the others' ratings don't move against each other; an unranked or bot game rates no
+  one. Nothing is written to the game's own log, so no replay changes.
 - The main page (`/play`) lists the games alphabetically by label (`topMenu` sorts `HRF.menuMetas`; 2026-12-05, asked for).
 - The main page (`/play`) has "My Online Games" and "My Account" above About (`topMenu` in `hrf.scala`; asked for on 2026-11-22),
   each its own page, `/play/my-games` and `/play/account` (served like a meta's page, `data-meta` naming them, and shown by a Root

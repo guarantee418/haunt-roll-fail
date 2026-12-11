@@ -255,7 +255,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         $(ZBasic(Break ~ Break, "Interface".spn, () => { callbacks.editSettings { updateStatus() } }, ZBasic.infoch).copy(clear = false)) ++
         $(ZBasic(Break ~ Break, "Report a Bug".spn, () => { callbacks.reportBug() }, ZBasic.infoch).copy(clear = false)).%(_ => callbacks.canReportBug) ++
         $(ZBasic(Break ~ Break, "Main Menu".spn, () => { callbacks.returnToTitle() }, ZBasic.infoch).copy(clear = false)).%(_ => callbacks.canReturnToTitle) ++
-        $(ZBasic(Break ~ Break, "My Online Games".spn, () => { callbacks.myGames() }, ZBasic.infoch).copy(clear = false)).%(_ => callbacks.canMyGames)
+        $(ZBasic(Break ~ Break, "My Online Games".spn, () => { callbacks.myGames() }, ZBasic.infoch).copy(clear = false)).%(_ => callbacks.canMyGames) ++
+        // "Resign", last: ends an online game for everyone, the player losing (Callbacks.resign; 2026-12-11)
+        $(ZBasic(Break ~ Break, "Resign".spn, () => { callbacks.resign(currentGame) }, ZBasic.infoch).copy(clear = false)).%(_ => callbacks.canResign)
     }
 
     override def styleAction(faction : |[Faction], actions : $[UserAction], a : UserAction, unavailable : Boolean, view : |[Any]) = {

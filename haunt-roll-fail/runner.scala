@@ -23,6 +23,12 @@ import org.scalajs.dom
 import scalajs.js
 import scalajs.js.timers.setTimeout
 
+// A resigned online game (2026-12-11; set from its lobby's "resigned" line in hrf.scala): the line the log and the wait show
+object Resigned {
+    var note : |[Elem] = None
+    var logged = false
+}
+
 object Runner {
     def run(meta : MetaGame)(seating : $[meta.F], options : $[meta.O], resources : Resources, ui : meta.gaming.GameUI, auto : (meta.G, meta.gaming.F) => meta.gaming.AskResult, journal : Journal[meta.gaming.ExternalAction], onOver : (meta.G, $[Any], Elem => Unit) => Unit = (_ : meta.G, _ : $[Any], _ : Elem => Unit) => ()) {
         import meta.gaming._
@@ -811,9 +817,15 @@ object Runner {
                     UIProcess(c, aa)
 
                 case UIWait(c, ff) =>
+                    // a resigned online game (Resign in hrf.scala): its line in the log, once, and the wait says the game is over
+                    Resigned.note.%(_ => Resigned.logged.not).foreach { n =>
+                        Resigned.logged = true
+                        ui.alog(n, actions.num, _ => {})
+                    }
+
                     if (waitingFor != ff) {
                         waitingFor = ff
-                        waitMessage = "Their turn to choose".txt
+                        waitMessage = Resigned.note.|("Their turn to choose".txt)
 
                         ui.wait(self, waitingFor, waitMessage)
 
@@ -822,7 +834,7 @@ object Runner {
                     }
 
                     c match {
-                        case Ask(f, actions) if random() < 0.05 =>
+                        case Ask(f, actions) if random() < 0.05 && Resigned.note.none =>
                             val a = ui.shadowAsk(f, actions)
 
                             if (HRF.flag("async-test"))

@@ -107,7 +107,10 @@ class ServerJournal[T](val meta : MetaGame, server : String, user : String, secr
 
     def write(n : Int, message : T, comment : |[String])(then : => Unit)(fail : => Unit) {
         val prefix = comment./("// " + _ + "\n").|("")
-        postF(server + "/append/" + user + "/" + secret + "/" + journal + "/" + n, prefix + write(message))(_ => { size += 1 ; then})(fail)
+        postF(server + "/append/" + user + "/" + secret + "/" + journal + "/" + n, prefix + write(message))(_ => { size += 1 ; then}) {
+            // a move refused as a player resigned meanwhile (Resign in good-game; 2026-12-11): the page loads again, showing the game over
+            getF(server + "/resigned/" + journal) { r => if (r.trim.nonEmpty) scala.util.Try(scalajs.js.Dynamic.global.location.reload()) else fail } { fail }
+        }
     }
 
     private var lastTurn = ""

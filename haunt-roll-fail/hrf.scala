@@ -372,6 +372,10 @@ trait Callbacks {
     // "My Online Games" after "Main Menu": loads /play/my-games, the main page's list of the player's online games
     def canMyGames : Boolean = false
     def myGames() : Unit = {}
+    // "Resign", last in the in-game menu of an online game the player has a seat in, until it ends (2026-12-11): it asks first,
+    // then ends the game for everyone, the player's side losing (Resign in good-game); game is the game shown
+    def canResign : Boolean = false
+    def resign(game : Any) : Unit = {}
     // A local game (hotseat) with more than one human player on this device
     def hotseat : Boolean
     // The bot playing a seat (its name: "Easy", "Hard", ...), from the seats the game was started with (an online game's lobby
@@ -1169,6 +1173,8 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             var server : |[String] = None
             var title : |[String] = None
             var version : |[String] = None
+            // the seat that resigned and its user, from the lobby's "resigned <faction> <user>" (Resign in good-game; 2026-12-11)
+            var resigned : |[(String, String)] = None
 
             var position = 0
             var cycle = false
@@ -1212,6 +1218,8 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                             switches :+= l.drop(1).join(" ")
                         case "disable" =>
                             switches --= l.drop(1).join(" ")
+                        case "resigned" if l.num >= 3 =>
+                            resigned = |((l(1), l(2)))
                         case _ =>
                     }
                 }
@@ -1219,7 +1227,8 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                 if (options.none)
                     options = meta.defaultsFor(seating.num, seating)
 
-                val self = users.keys.%(f => users(f) == user).$
+                // (a resigned game is over: everyone only watches it)
+                val self = users.keys.%(f => users(f) == user).$.%(_ => resigned.none)
 
                 self.single.foreach { f =>
                     val assetsources = meta.assets.%(_.condition(seating, options))./~(_.get)./(a => a.name -> (meta.path + "/images/" + a.src)).toMap
@@ -1422,6 +1431,39 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                                 post(HRF.server.get + "/report-result/" + user + "/" + HRF.secret.get + "/" + server.get, (meta.name +: title.|("%untitled%") +: (sides./{ case (l, won) => (won.?("W").|("L") +: l).join(" ") } ++ meta.rankingFan(g).$("X fan") ++ draftLines(g))).join("\n"))(_ => showRatings(note))
                         }
                     }
+
+                    // Resigning (2026-12-11, asked for; Resign in good-game): the game ends for everyone. With people on two sides or more,
+                    // the result goes with it, the player's side (a team in a team game) losing and every other side winning, so the
+                    // resigner loses to each other side and the others' ratings don't move against each other
+                    resigned.foreach { case (f, u) =>
+                        val who = enteredNames.get(u).orElse(preNames.get(u))
+                        val faction = meta.parseFaction(f)./(meta.factionName)
+                        Resigned.note = |(((u == user).?("You".hlb).|(who./(_.hlb).|("A player".hlb)) ~ faction./(x => " (" ~ x.hh ~ ")").|(Empty) ~ " resigned. The game is over.").spn)
+                    }
+
+                    if (HRF.replay.not && server.any && resigned.none)
+                        self.single.foreach { me =>
+                            resignGame = |({ (game : Any) =>
+                                val g = game.asInstanceOf[meta.G]
+                                val groups : $[($[meta.F], Boolean)] = scala.util.Try(meta.rankingSides(g, $)).getOrElse($)
+                                val sides = groups./{ case (l, _) => (l./~(f => users.get(f)./(_ + scala.util.Try(meta.rankingSeat(g, f)).toOption.flatten./(_.token).|(""))), l.has(me).not) }.filter(_._1.any)
+                                val rated = meta.ranking.any && sides.num >= 2 && sides.exists(_._2) && sides.exists(_._2.not)
+                                val fan = scala.util.Try(meta.rankingFan(g)).getOrElse(false)
+                                val result = rated.??(sides./{ case (l, won) => (won.?("W").|("L") +: l).join(" ") } ++ fan.$("X fan") ++ draftLines(g))
+                                val shown = scala.util.Try(meta.rankingSeat(g, me)).toOption.flatten./(_.faction).|(meta.factionName(me))
+                                val counts = rated && fan.not
+                                val q = "Resign this game?\n\nThe game ends for every player" + sides.exists(s => s._2.not && s._1.num > 1).??(", and your team loses") + "." +
+                                    counts.??(" It counts as your loss in the rankings.") + "\n\nThis can't be undone."
+                                if (dom.window.confirm(q))
+                                    postF(HRF.server.get + "/resign/" + user + "/" + HRF.secret.get + "/" + HRF.lobby.get, (meta.name +: title.|("%untitled%") +: (result :+ ("R " + shown))).join("\n")) { r =>
+                                        if (r == "over")
+                                            dom.window.alert("This game has already ended.")
+                                        dom.document.location.reload()
+                                    } {
+                                        dom.window.alert("The resignation didn't go through. Please try again.")
+                                    }
+                            })
+                        }
 
                     startGame(seating, difficulties, state.selected, self, journal, title.|("%untitled%"), () => names, ServerSwitches, reportResult)
 
@@ -3161,7 +3203,10 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             val sub = turn.?(Span(Text("Your turn"), $(ExternalStyle("hrf-my-turn-tag"))) ~ " · ".txt).|(Empty) ~ (other + "as " + r(3) + against).txt
             // a finished game's winners, the server's twelfth field, and the thirteenth "1" when the player won (2026-11-25, asked for)
             val won = r.lift(12).has("1")
-            val winners = (r(4) == "1").??(r.lift(11).|("").trim.some./(w => Div(Span(Text(won.?("🏆 You won").|("🏆 Won by " + w)), $(ExternalStyle("hrf-winner"))) ~ won.??(" · " + w).txt, $(xstyles.smaller75))))
+            // (a resigned game, the fourteenth and fifteenth fields: who resigned, and "1" when it was the player; 2026-12-11)
+            val resignedBy = r.lift(13).|("").trim.some
+            val winners = resignedBy./(w => Div(Text(r.lift(14).has("1").?("🏳️ You resigned").|("🏳️ " + w + " resigned")), $(xstyles.smaller75))) ||
+                (r(4) == "1").??(r.lift(11).|("").trim.some./(w => Div(Span(Text(won.?("🏆 You won").|("🏆 Won by " + w)), $(ExternalStyle("hrf-winner"))) ~ won.??(" · " + w).txt, $(xstyles.smaller75))))
             ZOption(group, (Link(HRF.server.get + "/play/" + r(0) + "/" + r(2), (unranked(r).not.??("🏅 ") + r(1).but("").|(label)).hh ~ overviewOf(r) ~ sub.spn(xstyles.smaller75) ~ winners.|(Empty), $(xstyles.link, xlo.fullwidth, xlo.fullheight)) ~ Image("external-link")(xstyles.explain)(xstyles.clickThrough)).div(ZBasic.choice ++ turn.$(ExternalStyle("hrf-my-turn"))))
         }
 
@@ -4060,6 +4105,8 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
     // One game per page: a second start (say a Start button tapped twice) would build a second game UI over the
     // first, its drag handles and all. Play Again clears the page and resets it
     var gameStarted = false
+    // the online game's resignation, once its lobby is read (Callbacks.resign; 2026-12-11)
+    var resignGame : |[Any => Unit] = None
 
     def startGame(seatingX : $[meta.F], difficulties : Map[meta.F, Difficulty], optionsX : $[meta.O], self : $[meta.F], journal : Journal[meta.gaming.ExternalAction], title : String, names : () => Map[meta.F, String], swt : Switches, onOver : (meta.G, $[Any], Elem => Unit) => Unit = (_ : meta.G, _ : $[Any], _ : Elem => Unit) => ()) {
         if (gameStarted) {
@@ -4067,6 +4114,9 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             return
         }
         gameStarted = true
+
+        // the game has ended (Callbacks.canResign)
+        var ended = false
 
         // the menus can be pinched larger; a game has its own zoom
         dom.document.querySelector("meta[name=viewport]").setAttribute("content", "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no")
@@ -4196,6 +4246,8 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                     if (unsaved.not || dom.window.confirm("This game isn't saved and will be lost. Leave it for the main menu?"))
                         dom.document.location.assign("/play/" + meta.name)
                 }
+                override def canResign = resignGame.any && ended.not
+                override def resign(game : Any) = resignGame.foreach(_(game))
                 override def canMyGames = HRF.server.any && HRF.offline.not
                 override def myGames() = {
                     val unsaved = journal.is[MemoryJournal[_]] && HRF.lobby.none
@@ -4266,7 +4318,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
 
             import meta.tagF
 
-            Runner.run(meta)(seating, options, resources, renderer, (g, f) => f.as[meta.F]./(f => ask(g, f)).|!("unsuitable ask"), journal, onOver)
+            Runner.run(meta)(seating, options, resources, renderer, (g, f) => f.as[meta.F]./(f => ask(g, f)).|!("unsuitable ask"), journal, (g, w, note) => { ended = true ; onOver(g, w, note) })
         }
 
     }
