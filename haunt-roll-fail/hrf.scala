@@ -1851,7 +1851,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         // (each meta names its own: Root's "<faction>-glyph", Northgard's "clan-<clan>")
         val glyphSources = ladderMetas./~{ m =>
             val names = (m.factions./~(f => m.glyph(f)) ++ m.rankingTiers./~(_.icon))./(_.toLowerCase).toSet
-            m.assets./~(_.get).%(a => a.name.endsWith("-glyph") || names.contains(a.name.toLowerCase))./(a => a.name.toLowerCase -> ("webp2/" + m.path + "/images/" + a.copy(ext = "webp").src))
+            m.assets./~(_.get).%(a => a.name.endsWith("-glyph") || a.name.startsWith("overview-") || names.contains(a.name.toLowerCase))./(a => a.name.toLowerCase -> ("webp2/" + m.path + "/images/" + a.copy(ext = "webp").src))
         }.toMap
 
         implicit val resources : Resources = this.resources.copy(images = this.resources.images.copy(sources = glyphSources ++ this.resources.images.sources))
@@ -3113,7 +3113,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         // (every game's glyphs, Pincer's and Company of Heroes' too, 2026-11-27; the map icons of the games that have them)
         val overviewSources = HRF.metas./~{ m =>
             val names = m.factions./~(f => m.glyph(f))./(_.toLowerCase).toSet
-            m.assets./~(_.get).%(a => a.name.endsWith("-glyph") || names.contains(a.name.toLowerCase))./(a => a.name.toLowerCase -> ("webp2/" + m.path + "/images/" + a.copy(ext = "webp").src)) ++
+            m.assets./~(_.get).%(a => a.name.endsWith("-glyph") || a.name.startsWith("overview-") || names.contains(a.name.toLowerCase))./(a => a.name.toLowerCase -> ("webp2/" + m.path + "/images/" + a.copy(ext = "webp").src)) ++
             m.overviewIcons./((_, i) => ("lfg:" + i) -> ("webp2/lfg/emoji/" + i + ".png"))
         }.toMap
 
@@ -3124,10 +3124,19 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             overviewIcons(words(6).some.|(HRF.metas.find(_.name == r(0))./(m => scala.util.Try(m.overviewLobby(words(7), words(8))).getOrElse(Nil)).getOrElse(Nil)))
         }
 
-        // "off:<glyph>" is a draft's faction no seat took, grayed out after the others (Meta.overview; 2026-11-22, asked for)
+        // "off:<glyph>" is a draft's faction no seat took, grayed out after the others (Meta.overview; 2026-11-22, asked for);
+        // "ring:<color>:<image>" a round portrait in a ring of that color (.hrf-ring-<color> in index.html; Arcs' leaders and fates, 2026-12-11)
         def overviewIcons(icons : $[String]) : Elem = {
-            val shown = icons./(i => i.startsWith("off:").?(i.drop(4) -> true).|(i -> false)).%((i, _) => overviewSources.contains(i.toLowerCase))
-            shown.none.?(Break : Elem).|(Div(shown./((i, off) => Image(i, $(ExternalStyle(i.startsWith("lfg:").?("hrf-overview-map").|("hrf-overview-faction"))) ++ off.$(ExternalStyle("hrf-overview-off")), None) : Elem).merge, $(ExternalStyle("hrf-overview"))))
+            val shown = icons./{ i =>
+                val off = i.startsWith("off:")
+                val j = off.?(i.drop(4)).|(i)
+                val ring = j.startsWith("ring:").?(j.drop(5).takeWhile(_ != ':'))
+                (ring./(r => j.drop(5 + r.length + 1)).|(j), off, ring)
+            }.filter { case (i, _, _) => overviewSources.contains(i.toLowerCase) }
+            shown.none.?(Break : Elem).|(Div(shown.map { case (i, off, ring) =>
+                val style = ring./(r => $(ExternalStyle("hrf-overview-ring"), ExternalStyle("hrf-ring-" + r))).|($(ExternalStyle(i.startsWith("lfg:").?("hrf-overview-map").|("hrf-overview-faction"))))
+                Image(i, style ++ off.$(ExternalStyle("hrf-overview-off")), None) : Elem
+            }.merge, $(ExternalStyle("hrf-overview"))))
         }
 
         // the game has a bot or fan content and counts toward no rating (the server's tenth field: its result, or the last turn report)
