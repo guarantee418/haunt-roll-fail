@@ -667,7 +667,7 @@ object GoodGame {
                             Turns.setStatus(journalId, status)
                         // the seventh, what happened to whom lately (2026-11-25): "<n>:<tag>/<seat>/<other>/<clearing> ...", for the Roast Me
                         // heckler's jests (Heckler.jests; MetaGame.jests)
-                        val jests = l.lift(6).getOrElse("").split(" ").toList.map(_.filter(c => c.isLetterOrDigit || c == ':' || c == '/' || c == '_' || c == '-' || c == '#').take(120)).filter(_.nonEmpty).take(48)
+                        val jests = l.lift(6).getOrElse("").split(" ").toList.map(_.filter(c => c.isLetterOrDigit || c == ':' || c == '/' || c == '_' || c == '-' || c == '#' || c == '~').take(120)).filter(_.nonEmpty).take(48)
                         if (allowed)
                             Heckler.jests(journalId, jests)
                         // the eighth, "over": the game has ended (Turns.setFinished; 2026-12-09)
