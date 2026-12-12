@@ -424,13 +424,16 @@ object LfgSetup {
         ("warchiefs", "The Warchief expansion", "Warchief expansion"),
         ("fame", "Whether fame is public", "Fame"), ("undo", "How much undo is allowed", "Undo"))
     // (the two modes share /northgard, and Discord can't hide an option by mode, so the options one mode skips say so: Adset ignores
-    // `creatures`, a standard game `lands`, as `sections` leaves them out; 2026-11-21)
+    // `creatures`, as `sections` leaves it out; 2026-11-21)
     // and the central (starting) tile, standard only too, as Adset's seats draft it in the game (asked for on 2026-11-22); last, so the
     // modules picked before it let the Wyvern's Den and the Gate of Helheim in (`translate` adds the Creatures module they need)
     val nortStdCommand = nortCommand.take(3) ++ List(("creatures", "Standard only (Adset always has it): the Creatures module", "@creatures")) ++ nortCommand.drop(3) ++
         List(("central", "Standard only (Adset drafts it): the central, starting tile", "Central tile"))
-    val nortAdsetCommand = nortCommand.take(3) ++ List(("lands", "Adset only, standard games skip it: Wilderness or Wastelands", "Wilderness or Wastelands")) ++ nortCommand.drop(3)
+    // Adset's Wilderness or Wastelands (the seat chooses, or agreed at setup) isn't a command option, as a standard game has none: it
+    // is the first menu of Adset's panel, after the command is sent (2026-12-12, asked for: a "lands" option in every /northgard)
+    val nortAdsetCommand = nortCommand
     val nortPanel = List("Uncharted Horizons", "Development cards", "Fan content", "Fan victories")
+    val nortAdsetPanel = "Wilderness or Wastelands" :: nortPanel
 
     def isNort(meta : String) = meta == Lfg.nort.meta || meta == Lfg.nortStd.meta
 
@@ -483,7 +486,7 @@ object LfgSetup {
     val tacticsPanel = List("Commanders", "Lost Brigades", "3rd printing", "Map: options")
 
     // the panel's sections, for a game whose panel lists sections by name (Root's has its own pages)
-    def panelSections(meta : String) : Option[List[String]] = if (isNort(meta)) Some(nortPanel) else if (isTactics(meta)) Some(tacticsPanel) else if (isArcs(meta)) Some(arcsPanel) else None
+    def panelSections(meta : String) : Option[List[String]] = if (isNort(meta)) Some(if (meta == Lfg.nort.meta) nortAdsetPanel else nortPanel) else if (isTactics(meta)) Some(tacticsPanel) else if (isArcs(meta)) Some(arcsPanel) else None
 
     // the fixed choices of the "@..." sections, and the options each stands for in each mode
     val parts = Map(
@@ -651,8 +654,8 @@ object LfgSetup {
             "The Blighted Reach campaign, 3 or 4 players. Ranked or unranked and the campaign cards are as given with /" + kind.command + " (or the site's defaults: updated cards). Pick Full Campaign or No Fate under Setup. " +
             "Pick the rest" + more + ", then press **Open the game** to post it here for players to join; each player picks a color on Join. Only you see this."
             else if (isNort(kind.meta))
-            "Ranked or unranked, the game length, victory conditions, " + (if (kind.clans) "Creatures, " else "the expansion drafted, ") + "Wilderness and Wastelands parts, warchiefs, " + (if (kind.clans) "central tile, " else "") + "fame and undo are as given with /" + kind.command + " (or the site's defaults). " +
-            "Pick the Uncharted Horizons modules, the Development cards, any fan content and the rest" + more + ", then press **Open the game** to post it here for players to join. Only you see this."
+            "Ranked or unranked, the game length, victory conditions, " + (if (kind.clans) "Creatures, " else "") + "Wilderness and Wastelands parts, warchiefs, " + (if (kind.clans) "central tile, " else "") + "fame and undo are as given with /" + kind.command + " (or the site's defaults). " +
+            "Pick " + (if (kind.clans) "" else "Wilderness or Wastelands, ") + "the Uncharted Horizons modules, the Development cards, any fan content and the rest" + more + ", then press **Open the game** to post it here for players to join. Only you see this."
             else
             "Ranked or unranked, the map, deck, clearings, hirelings, landmarks and insurgent lock are as given with /" + kind.command + " (or the site's defaults). Pick " + (if (kind.live) "" else "the hits and ambushes, ") + "the factions in the draft" +
             (if (menus.exists(m => hirelingDraft.contains(m.group))) ", the hirelings in their draft" else "") +
