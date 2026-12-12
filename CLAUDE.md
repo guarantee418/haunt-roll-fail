@@ -1356,7 +1356,7 @@ server. No session can reach the server, and none needs to.
   Intent and only to be in the server. Keep its token out of this repository.
 - Discord LFG games (`good-game/Lfg.scala`, `LfgSetup.scala`; their headers have the rules and files): in the LFG channel `/root` (Root:
   Advanced Setup, pinging the `root` role, `root-lfg` until 2026-11-27, when `ng-lfg` became `northgard` too; `Kind.roles` keeps the old names as fallbacks) and, since 2026-11-21, `/northgard` (pinging `ng-lfg`; its `mode` a standard game, the
-  default, whose players pick their clans on Join from a menu only they see, or a random one drawn at the start, and each clan gets its
+  default, whose players pick their clans on Join from a menu only they see (the prototype Eagle too since 2026-12-12, `Lfg.protoClans`, though never drawn by the random picks; the Dark Vaettir reaches the setup panel through the client's catalog, under "Prototype content"), or a random one drawn at the start, and each clan gets its
   seat's team, and the color its player picked in the second menu the clan pick brings up ("Clan and color", `lfg:color`; asked for
   on 2026-11-22), else one of the colors left in seating order, and the command's `central` option sets its central (starting) tile (2026-11-22, `nortStdCommand` in
   `LfgSetup.scala`; Adset drafts it in the game); or Adset, the clan draft; in both, Wilderness and Wastelands as tiles, creatures or both: a standard game's

@@ -349,7 +349,7 @@ object TurnPings {
     // clan by its first word ("Stag Clan"); none for a faction with no emoji. Also used by Royal Claim's tournament scores (Tournament.scores).
     def factionIcon(meta : String, faction : String) : String = try {
         if (nortMetas.contains(meta))
-            (Lfg.coreClans ++ Lfg.bloodClans).find(c => faction.toLowerCase.startsWith(c.toLowerCase + " ") || faction.equalsIgnoreCase(c)).map(Lfg.clanIcon).getOrElse("")
+            Lfg.nortClans.find(c => faction.toLowerCase.startsWith(c.toLowerCase + " ") || faction.equalsIgnoreCase(c)).map(Lfg.clanIcon).getOrElse("")
         else if (rootMetas.contains(meta)) {
             val name = faction.takeWhile(_ != '(').trim
             LfgSetup.catalog(Lfg.root.meta).flatMap(_.options.find(o => o.name.startsWith("IncludeFaction(") && o.label.trim.equalsIgnoreCase(name)))
