@@ -1888,7 +1888,7 @@ case class KradDropAction(self : Faction, squad : Squad, path : $[Hex], k : Int)
 case class RapidProductionAction(self : Faction, squad : Squad, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Rapid Production: a free move")
 case class BersaglieriDashAction(self : Faction, squad : Squad, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Bersaglieri: a free move")
 case class SalvageKitsAction(self : Faction) extends BaseAction("Commander")("Salvage Kits: pay", 2.hlb, Munitions.icon, "for", 1.hlb, Fuel.icon)
-case class BattlefieldSalvageAction(self : Faction, r : Res) extends BaseAction("Battlefield Salvage", (g : Game) => ("(" + g.salvage.getOrElse(self, 0) + " left)").spn(styles.small))("Take", 1.hlb, r.icon, "for", 1.hlb, XP.icon)
+case class BattlefieldSalvageAction(self : Faction, r : Res) extends BaseAction("Battlefield Salvage", (g : Game) => ("(" + g.salvage.getOrElse(self, 0) + " left)").spn(styles.small))("Take", 1.hlb, r.icon, "in place of the", XP.icon, "a lost unit gave you")
 case class DepotsAction(self : Faction) extends BaseAction("Commander")("Transfer Depots: pay", 1.hlb, Fuel.icon, "for Vehicles at 1 less", Manpower.icon, "this Supply Phase")
 case class FreeTigerAction(self : Faction, hex : Hex) extends BaseAction("Counter Offensive:", "a free", CommandTiger.elem)(hex) with HexKey
 case class CoverSmokeAction(self : Faction, squad : Squad, step : Int, order : $[Faction]) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Smoke and Cover: Smoke", (g : Game) => g.where(squad).elem, "instead of attacking")
@@ -4551,7 +4551,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 gain(f, XP, -1)
                 gain(f, r, 1)
                 salvage += f -> (salvage.getOrElse(f, 0) - 1)
-                log(f, "took", 1.hl, r.icon, "in place of", 1.hl, XP.icon, "(Battlefield Salvage)")
+                log(f, "took", 1.hl, r.icon, "in place of the", XP.icon, "a lost unit gave it (Battlefield Salvage)")
                 PurchaseAction(f)
 
             case DepotsAction(f) =>
@@ -5130,8 +5130,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                             gain(e, XP, 1)
                             log(e, "gained", 1.hl, XP.icon, "(Army in Exile)")
                         }
-                        if (unlocked(x.faction, BattlefieldSalvage))
+                        if (unlocked(x.faction, BattlefieldSalvage)) {
                             salvage += x.faction -> (salvage.getOrElse(x.faction, 0) + 1)
+                            log(x.faction, "gained", 1.hl, XP.icon, "for its lost unit, which Battlefield Salvage may turn into a resource in its purchases")
+                        }
                     }
                     removeSquad(t)
                 }
@@ -5271,8 +5273,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                             gain(e, XP, 1)
                             log(e, "gained", 1.hl, XP.icon, "(Army in Exile)")
                         }
-                        if (unlocked(x.faction, BattlefieldSalvage))
+                        if (unlocked(x.faction, BattlefieldSalvage)) {
                             salvage += x.faction -> (salvage.getOrElse(x.faction, 0) + 1)
+                            log(x.faction, "gained", 1.hl, XP.icon, "for its lost unit, which Battlefield Salvage may turn into a resource in its purchases")
+                        }
                     }
                     removeSquad(t)
                 }
