@@ -539,6 +539,8 @@ case class PCHallSafeAction(then : ForcedAction) extends ForcedAction with SkipV
 case class PCMinePerMineAction(then : ForcedAction) extends ForcedAction with SkipValidate
 // Switches a running game to GloryCollectFirst (an hrf-games fix)
 case class GloryCollectFirstAction(then : ForcedAction) extends ForcedAction with SkipValidate
+// Switches a running game to CardRecruitsCompanions (an hrf-games fix)
+case class CardRecruitsCompanionsAction(then : ForcedAction) extends ForcedAction with SkipValidate
 // Switches a running game to HiddenWaysCreatures (an hrf-games fix)
 case class HiddenWaysCreaturesAction(then : ForcedAction) extends ForcedAction with SkipValidate
 // An hrf-games fix: offers f the creature fight a Hidden Ways move into area missed in a game without HiddenWaysCreatures,
@@ -2638,6 +2640,12 @@ object CommonExpansion extends Expansion {
         case GloryCollectFirstAction(then) =>
             if (game.options.has(GloryCollectFirst).not)
                 game.addOption(GloryCollectFirst)
+
+            Then(then)
+
+        case CardRecruitsCompanionsAction(then) =>
+            if (game.options.has(CardRecruitsCompanions).not)
+                game.addOption(CardRecruitsCompanions)
 
             Then(then)
 

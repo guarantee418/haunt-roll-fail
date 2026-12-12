@@ -1020,6 +1020,10 @@ class HardEvaluation(val self : Faction)(implicit val game : Game) {
         case CampUnitAction(_, area, _, _, _) => |(gain(game.addUnits(area, self, 1)))
         case CampLynxAction(_, area, _, _, _) => |(gain(game.placeCompanion(self, area)) + 20)
         case RecruitCapAction(_, area, _, _, _) => |(gain(game.addUnits(area, self, 1)))
+        case RecruitCapUnitAction(_, area, _, _, _) => |(gain(game.addUnits(area, self, 1)))
+        case RecruitCapKaijaAction(_, area, _, _, _) => |(gain(game.placeCompanion(self, area)) + 20)
+        case RecruitCapChiefAction(_, area, _, _, _) => |(gain(game.chiefs += self -> area) + 20)
+        case RecruitCapsDoneAction(_, _, _) => |(0)
 
         // MOVE
         case MoveUnitsAction(_, from, to, n, kaija, chief, cost, left, e, _) =>

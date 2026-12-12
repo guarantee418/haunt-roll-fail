@@ -1414,6 +1414,9 @@ Check these against the rulebook when it is at hand.
   resource below 0 back to 0.
 - **Hunters, Woodcutters, Loremasters**: icons on tiles and buildings count;
   if the reserve is too small, units are placed one at a time by choice.
+  Like every Recruit (and Call to War), each territory's recruit may bring the warchief or a
+  companion (Kaija, Brok, a lynx) instead of a unit, and "Done" stops once something is placed
+  (hidden `CardRecruitsCompanions`, every new game since 2026-12-12; older games placed only units).
 - **Raiding Party**: any enemy unit on the map; the resource comes from
   what the territory produces (tiles and buildings).
 - **Future Sight**: takes an Achievement only in the last year, when they
