@@ -686,7 +686,7 @@ class Game(val players : $[Player], val initialOptions : $[Meta.O]) extends Base
     // Module expansions come first, so they can take over any core action; before them the Uncharted Horizons
     // Development cards, which only act on their own actions and specials (and in an Adset game, its draft)
     // Robotos goes first after the draft: it takes over what creatures do to its clans
-    def computeExpansions : $[Expansion] = options.has(CreaturesMoveFirst).$(CreaturesMoveFirstExpansion) ++ adset.$(AdsetExpansion) ++ (cheaters.any || options.of[RobotosSeatOption].any).$(RobotosExpansion) ++ modules.has(FameUpgradesModule).$(FameCreaturesExpansion) ++ $(HorizonDevsExpansion) ++ setup.has(Eagle).$(EagleExpansion) ++ modules.sortBy(_.priority)./~(_.expansion) ++ $(MapExpansion, CardsExpansion, CommonExpansion)
+    def computeExpansions : $[Expansion] = options.has(CreaturesMoveFirst).$(CreaturesMoveFirstExpansion) ++ adset.$(AdsetExpansion) ++ (cheaters.any || options.of[RobotosSeatOption].any).$(RobotosExpansion) ++ modules.has(FameUpgradesModule).$(FameCreaturesExpansion) ++ $(HorizonDevsExpansion) ++ (setup.has(Eagle) || adset).$(EagleExpansion) ++ modules.sortBy(_.priority)./~(_.expansion) ++ $(MapExpansion, CardsExpansion, CommonExpansion)
 
     var expansions : $[Expansion] = computeExpansions
 
