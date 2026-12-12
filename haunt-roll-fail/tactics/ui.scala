@@ -527,9 +527,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         i
     })
 
-    var watchFillImages = Map[String, CanvasImage]()
+    var watchFillImages = Map[(String, Boolean), CanvasImage]()
 
-    def watchFillImage(color : String) = watchFillImages.getOrElse(color, {
+    // the Overwatch hatching; without its own tint (tinted = false) for the Attack Ranges' Firing Arc, drawn over the range's tint
+    def watchFillImage(color : String, tinted : Boolean = true) = watchFillImages.getOrElse((color, tinted), {
         val canvas = dom.document.createElement("canvas").asInstanceOf[dom.html.Canvas]
         canvas.width = 200
         canvas.height = 210
@@ -537,8 +538,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         g.beginPath()
         hexCorners(1.0).zipWithIndex.foreach { case ((x, y), i) => if (i == 0) g.moveTo(x, y) else g.lineTo(x, y) }
         g.closePath()
-        g.fillStyle = rgba(color, 0.12)
-        g.fill()
+        if (tinted) {
+            g.fillStyle = rgba(color, 0.12)
+            g.fill()
+        }
         g.save()
         g.clip()
         g.strokeStyle = rgba(color, 0.55)
@@ -551,7 +554,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         }
         g.restore()
         val i = new CanvasImage(canvas)
-        watchFillImages += color -> i
+        watchFillImages += (color, tinted) -> i
         i
     })
 
@@ -609,6 +612,20 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 else $
             }
         }.toMap
+    }
+
+    // the hexes of its reach that the unit's facing limits: where a fixed gun's die (straight arrows on the board) reaches, inside
+    // its Firing Arc, or all of a set-up unit's reach; hatched over the range's tint, the Overwatch pattern (asked for on 2026-12-12:
+    // "a pattern inside the highlighted area that shows what it can actually hit given the direction that it's pointing").
+    // Turreted guns (curved arrows) fire in any direction (4.1.7), so a unit with only those, or with no facing, gets none
+    def arcReach(u : Squad, reached : Map[Hex, Boolean]) : Set[Hex] = {
+        if (game.facing.contains(u).not)
+            return Set()
+        val from = game.where(u)
+        val limited = game.attacksOf(u).%(a => game.setsUp(u) || game.fixedGun(u, a))
+        if (limited.none)
+            return Set()
+        reached.keys.%(h => game.inArc(u, h) && limited.exists(a => a.indirect || reached(h))).toSet
     }
 
     def hexCorners(k : Double) = {
@@ -690,6 +707,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                         else $
                     }
                 rangesLayer.add(Sprite(l, $))(Board.x(h), Board.y(h))
+            }
+            val arc : Set[Hex] = shown.%(_.faction == f)./~(u => arcReach(u, reach(u))).toSet
+            arc.foreach { h =>
+                rangesLayer.add(Sprite($(ImageRect(watchFillImage(f.color, false), Rectangle(-100, -105, 200, 210), 1.0)), $))(Board.x(h), Board.y(h))
             }
         }
     }
