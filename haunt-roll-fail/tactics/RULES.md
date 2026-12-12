@@ -572,7 +572,9 @@ DAK tokens. Readings:
 - **Smoke and Cover**: a Guastatori pinned by a machine gun may, when it would pick a target, Smoke its hex instead; the pin is broken
   when the machine gun isn't next to it (Smoke blocks attacks from further away), but the machine gun's damage stands.
 - **Battlefield Salvage**: each of your units destroyed gives the XP as usual and one trade, in your purchases, of 1 XP for 1 Manpower,
-  Munitions or Fuel.
+  Munitions or Fuel, so the lost unit gives the resource in place of its XP. The log notes that XP for each unit lost (it is
+  otherwise silent), and the trade says it replaces the XP a lost unit gave (2026-12-12: a player took the trade for one costing
+  XP he already had).
 - **Counter Offensive**: with no Command Tiger in play, one spawns for free in the purchases (like West Point Reserves' Major).
 - **Prepared Positions**: Emplacements and Vehicle Weapon Teams (Flakvierling, 88mm FLAK 36, 105 Howitzer, Mortar Halftrack) are
   Camouflaged and have one more Defense Die that round.
