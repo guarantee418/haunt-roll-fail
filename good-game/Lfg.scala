@@ -34,7 +34,7 @@ import java.nio.file.{Files, Path, Paths}
 // players; an edit notifies no one); the players are pinged once more when their game starts.
 //
 // STANDARD NORTHGARD (2026-11-21): /northgard's mode picks a standard game (nort, the default) or Adset. A standard game's clans are
-// picked on Join: Join (and Clan, to change it) shows the player a menu of the clans not taken, the core and New Blood ones, or a
+// picked on Join: Join (and Clan, to change it) shows the player a menu of the clans not taken, the core and New Blood ones and the prototype Eagle (not in the random picks), or a
 // random core or random clan, drawn when the game starts; the pick edits the post with the bot's token (the post is the bot's own
 // message). The game starts when every seat is taken and every player has a clan, or when the host presses Start and all have one;
 // each clan gets its seat's color and team as the setup screen gives them (ColorOption, TeamOption).
@@ -87,11 +87,14 @@ object Lfg {
     // (here, before the kinds that use them: the object is set up in order)
     val coreClans = List("Bear", "Boar", "Goat", "Raven", "Snake", "Stag", "Wolf")
     val bloodClans = List("Dragon", "Horse", "Kraken", "Lynx", "Ox", "Rat", "Squirrel")
+    // the prototype Eagle Clan (2026-12-12, asked for: ranked and in the Adset draft on the site), pickable but not in the random picks
+    val protoClans = List("Eagle")
+    def nortClans = coreClans ++ bloodClans ++ protoClans
     val randomCore = "RandomCore"
     val randomAny = "RandomAny"
 
-    // Northgard's clans: the core and New Blood ones, or a random core clan or random clan; each with a color
-    val nortPicks = Picks("clan", "Clan and color", (coreClans ++ bloodClans).map(c => Side(c, c + " Clan")),
+    // Northgard's clans: the core, New Blood and prototype ones, or a random core clan or random clan; each with a color
+    val nortPicks = Picks("clan", "Clan and color", nortClans.map(c => Side(c, c + " Clan")),
         List((randomCore, "Random core clan (7)", coreClans), (randomAny, "Random clan (14)", coreClans ++ bloodClans)), colors = true)
 
     // PINCER (2026-11-27): its players are its colors, 2 to 4
@@ -218,7 +221,7 @@ object Lfg {
                         def have() = DiscordBot.get(url, Some(t)).toList.flatMap(b => obj(Json.parse(b)).get("items").collect { case l : List[_] => l.map(obj) }.getOrElse(Nil))
                             .map(e => str(e.get("name")) -> str(e.get("id"))).filter(_._2.nonEmpty).toMap
                         var found = have()
-                        (coreClans ++ bloodClans).foreach { c =>
+                        nortClans.foreach { c =>
                             val f = Paths.get(assets, "webp2", "nort", "images", "clan", "emoji", c.toLowerCase + ".png")
                             if (serverEmoji(c).isEmpty && !found.contains(emojiName(c)) && Files.exists(f)) {
                                 val image = "data:image/png;base64," + java.util.Base64.getEncoder.encodeToString(Files.readAllBytes(f))
@@ -228,7 +231,7 @@ object Lfg {
                                 }
                             }
                         }
-                        clanEmojis = (coreClans ++ bloodClans).flatMap(c => found.get(emojiName(c)).map(c -> _)).toMap
+                        clanEmojis = nortClans.flatMap(c => found.get(emojiName(c)).map(c -> _)).toMap
                         // the options' icons (webp2/lfg/emoji, made by tools/lfg-emoji.py), each as the bot's hrf_<slug>; one made once is kept
                         // (a changed picture needs a new slug)
                         val dir = Paths.get(assets, "webp2", "lfg", "emoji")
@@ -248,7 +251,7 @@ object Lfg {
                             }
                         }
                         iconEmojis = found.collect { case (n, id) if n.startsWith("hrf_") => n.drop(4) -> id }
-                        (coreClans ++ bloodClans).count(c => serverEmoji(c).nonEmpty) + " clan icons on the server, " + clanEmojis.size + " of the bot's, " +
+                        nortClans.count(c => serverEmoji(c).nonEmpty) + " clan icons on the server, " + clanEmojis.size + " of the bot's, " +
                             iconEmojis.size + " of " + iconOf.values.toSet.size + " option icons"
                 }
             }
