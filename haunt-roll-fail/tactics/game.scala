@@ -1994,9 +1994,20 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     gain(e, VP, 1)
                     log(e, "gained", 1.hl, "VP for", x)
                 }
-            else
-                gain(other(x.faction), VP, 1)
+            else {
+                val e = other(x.faction)
+                gain(e, VP, 1)
+                if (teamGame)
+                    log(mates(e)./(_.elem).comma, "gained", 1.hl, "VP for", x)
+                else
+                    log(e, "gained", 1.hl, "VP for", x)
+            }
         }
+        else
+        if (has(x, HeroicSacrifice))
+            log("No VP for", x, "(Heroic Sacrifice)")
+        else
+            log("No VP for", x, "(Valour)")
     }
 
     // who assigned Damage to a unit in this Damage Phase
@@ -5330,6 +5341,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 if (ended.any) {
                     val vps = sides./(i => i -> teams(i)./(e => pointsOf(e).count(h => Board.points(h).has(VP))).sum)
                     val most = vps.map(_._2).max
+                    if (vps.count(_._2 == most) > 1)
+                        log("No one gained the", 3.hl, "VP for the most Victory Point Control Points, as", vps.count(_._2 == most).hl, teamGame.?("teams").|("players"), "tied with", most.hl)
                     vps.filter(_._2 == most).single.foreach { case (i, n) =>
                         val e = teams(i).head
                         gain(e, VP, 3)
