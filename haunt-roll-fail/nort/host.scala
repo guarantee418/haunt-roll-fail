@@ -54,8 +54,9 @@ object Host extends hrf.host.BaseHost {
 
     // NORT_NEWBLOOD=1: only the New Blood clans
     // NORT_LION=1: the fan-made Lion Kingdom in every game
+    // NORT_EAGLE=1: the prototype Eagle Clan in every game; NORT_VAETTIR=1: the prototype Dark Vaettir with the Creatures module
     // NORT_CORECLANS=1: only the seven core clans
-    def factions = sys.env.get("NORT_NEWBLOOD").has("1").?(NewBlood.clans).|(sys.env.get("NORT_CORECLANS").has("1").?($[Faction](Bear, Boar, Goat, Raven, Snake, Stag, Wolf)).|($(Bear, Boar, Goat, Raven, Snake, Stag, Wolf) ++ NewBlood.clans :+ Lion))
+    def factions = sys.env.get("NORT_NEWBLOOD").has("1").?(NewBlood.clans).|(sys.env.get("NORT_CORECLANS").has("1").?($[Faction](Bear, Boar, Goat, Raven, Snake, Stag, Wolf)).|($(Bear, Boar, Goat, Raven, Snake, Stag, Wolf) ++ NewBlood.clans :+ Lion :+ Eagle))
     def subjects = factions
 
     // Random colors, game length and victory options; random teams half the time with three or more players (NORT_TEAMS=1: always)
@@ -66,7 +67,7 @@ object Host extends hrf.host.BaseHost {
         val training = sys.env.get("NORT_TRAINING").has("1")
         // NORT_CORE=1: the core game only (seven years, no modules), with NORT_PLAYERS players if set
         val core = sys.env.get("NORT_CORE").has("1")
-        val l = training.?($(Bear, Boar, Goat, Raven, Snake, Stag, Wolf).shuffle.take(2)).|(solo.?(factions.shuffle.take(1) :+ Automa).|(sys.env.get("NORT_LION").has("1").?((Lion +: factions.but(Lion).shuffle.take(n - 1)).shuffle).|(sys.env.get("NORT_BEAR").has("1").?((Bear +: factions.but(Bear).shuffle.take(n - 1)).shuffle).|(sys.env.get("NORT_HORSE").has("1").?((Horse +: factions.but(Horse).shuffle.take(n - 1)).shuffle).|(factions.shuffle.take(n))))))
+        val l = training.?($(Bear, Boar, Goat, Raven, Snake, Stag, Wolf).shuffle.take(2)).|(solo.?(factions.shuffle.take(1) :+ Automa).|(sys.env.get("NORT_LION").has("1").?((Lion +: factions.but(Lion).shuffle.take(n - 1)).shuffle).|(sys.env.get("NORT_EAGLE").has("1").?((Eagle +: factions.but(Eagle).shuffle.take(n - 1)).shuffle).|(sys.env.get("NORT_BEAR").has("1").?((Bear +: factions.but(Bear).shuffle.take(n - 1)).shuffle).|(sys.env.get("NORT_HORSE").has("1").?((Horse +: factions.but(Horse).shuffle.take(n - 1)).shuffle).|(factions.shuffle.take(n)))))))
         val colors = l.zip(PlayerColor.all.shuffle)./{ case (f, c) => ColorOption(f, c) }
         // NORT_CREATURES=1: always with the Creatures module (and the More Creatures variant half the time); NORT_WARCHIEFS=1: always with Warchiefs; NORT_WILDERNESS=1: always with Wilderness
         val creatures = sys.env.get("NORT_CREATURES").has("1") || random() < 0.5
@@ -113,6 +114,7 @@ object Host extends hrf.host.BaseHost {
             (sys.env.get("NORT_BEARBORDER").has("1") || random() < 0.3).$(ModuleOption(BearBorder)) ++
             // NORT_AGGRESSIVE=1: always with Marzaus's Aggressive creatures (fan content), when the creatures are in
             (creatures && (sys.env.get("NORT_AGGRESSIVE").has("1") || random() < 0.3)).$(ModuleOption(AggressiveCreatures)) ++
+            (creatures && (sys.env.get("NORT_VAETTIR").has("1") || random() < 0.4)).$(DarkVaettirOption) ++
             // NORT_MILITARY=1: always with the Military paths module (fan content)
             (sys.env.get("NORT_MILITARY").has("1") || random() < 0.5).$(ModuleOption(MilitaryModule)) ++
             // NORT_FAME=1: always with Alternative fame gains (fan content), when the victory isn't Alternative victory

@@ -1134,6 +1134,31 @@ figure on the map) from the Northgard wiki (`expansion/lion/`, asked for on 2026
 - Its own starting deck (every new game, hidden `LionOwnDeck`, 2026-10-24; a setup option at first, `LionStartingDeck`, kept for the games that picked it): Adventure (Explore or Move 1), Toil (Build, or collect 1 food or 1 wood) and
   Prey (Recruit 1, or 1 fame), two of each, instead of the six core starting cards.
 
+## Prototype content: Eagle Clan and Dark Vaettir (2026-12-12)
+
+On the Kickstarter list but left out of the published boxes; the designers' side shared the cards and board on Discord to get
+feedback. The art is theirs (`nort/tools/eagle-art.py`, sources in `nort/tools/eagle-sources/`). Both count in ranked games (Garrett, 2026-12-12).
+
+**Eagle Clan** (`nort/eagle.scala`): picked in the clan picker's "Prototype content (unpublished)" section; in the Adset draft
+(Garrett, 2026-12-12), not in the Random Clan picks.
+- Clan power: when the Eagle closes one of its territories it collects 1 food, or, if the territory has a creature lair, 1 food or
+  1 lore (its choice).
+- Warchief Grif: 3 combat points (1 more) in a fight in a territory with a creature lair.
+- Eagle Clan (flash): Explore. The tile may also go next to a neutral territory (open, no figures) adjacent to one the Eagle
+  controls; closing such a territory gives the Eagle the closing fame and its clan power, as if it were its own.
+- Nomadic Tribe (flash, upgrade): Move 1, or move any number of units (and Grif) from one territory the Eagle controls to any
+  territory with a creature lair the Eagle may enter. Into an enemy's territory it starts a fight; into a creature's, the
+  creature may be attacked as after a Move.
+- Training Field (upgrade): Recruit 2, plus 1 more unit in each territory with a creature lair that Recruit placed units in.
+  Only this card's Recruit gets the extra unit (Garrett's pick, 2026-12-12), not every Recruit.
+- Blood Eagle (warchief card): Move 2, and 1 more combat point for each casualty inflicted in a combat it starts (as the Lynx's
+  The Wise One).
+
+**Dark Vaettir** (`DarkVaettirOption`, under "Prototype content", needs Creatures): its two cards (beige and brown lair) go into
+the creature deck. Strength 7, 4 fame, doesn't share its territory: like the Fallen Valkyrie it attacks a clan whose territory it
+appears or moves into, and units moving into its territory must fight it. When it attacks, the defender can't spend food as a
+combat bonus. It moves towards the most resources, then the most units, then the most buildings.
+
 ## Expansions (later)
 
 The rest of Uncharted
