@@ -824,7 +824,7 @@ server. No session can reach the server, and none needs to.
   must be used at the next Birdsong. The effects are the base deck's objects, changed where `options.has(CapitalistsDeck)` (`turn.scala`,
   `battle.scala`, the effect hints in `root/ui.scala`). Pictures `card/capitalists/ca-*` by `root/tools/capitalists-art.py` (the base card
   with another card's cost plank and new text, a tan box for the once-used ones). `ReplayCheck <games> base capitalists` plays it;
-  `capitalistsall` deals the effects out at the first Birdsong (the hidden `CapitalistsTestDeal`). The bot's `/card Capitalists and Anarchists` shows its 14 different crafted effects on one sheet with their copies (`ca-effects-sheet`, by `root/tools/capitalists-sheet.py`; 2026-12-11, asked for).
+  `capitalistsall` deals the effects out at the first Birdsong (the hidden `CapitalistsTestDeal`). The bot's `/card Capitalists and Anarchists` shows its 14 different crafted effects on one sheet with their copies (`ca-effects-sheet`, by `root/tools/deck-effects-sheet.py`; 2026-12-11, asked for), and `/card Exiles and Partisans`, `Squires and Disciples` and `Dawn and Dusk` theirs, a row per suit (`ep-`, `sd-`, `dd-effects-sheet`, the same script; 2026-12-12, asked for).
 - The Noxious Battery (NX, `root/faction-noxious-battery.scala`, its header lists the readings; images `nx-*` in `faction/battery/`, cut by
   `root/tools/noxious-art.py` from the print-and-play folder's ASSETS; S.P. Shaman's fan Nemesis Expansion, art by disasterman; asked for on
   2026-11-18) is a Fun Faction and in Advanced Setup's pool (reach 5): skunks (`Skunk`), a cannon pawn (`Cannon`, starting damaged on a ruin,
