@@ -190,7 +190,7 @@ object AdsetExpansion extends Expansion {
             log("Adset".hlb, "seat order:", l.zipWithIndex./{ case (p, i) => ((i + 1) + ". ").hl ~ seatElem(p) }.join(", "))
 
             // The fan-made Lion Kingdom isn't drafted
-            Shuffle[Faction](Meta.clans.but(Lion), AdsetClansAction(_))
+            Shuffle[Faction](Meta.clans.but(Lion).but(Eagle), AdsetClansAction(_))
 
         case AdsetClansAction(l) =>
             // The number of players plus two, one more with two players
@@ -384,7 +384,7 @@ object MetaAdset extends MetaGame {
 
     override def mandatoryFor(n : Int, l : $[F]) = $(ChooseCasualties, TakeUnrestCard, ClanPowerReports, MendFigures, OxPicksSpace, JoinedTilesOnly, NastrondWood, SimultaneousCurse, KrakenFromTerritory, DragonExtraFromTerritory, KnowledgeEachTerritory, KrakenMovesTide, ReportsDontWait, FutureSightLastYear, TamerSparesHrimgandr, AchievementsAside, EndOfYearAfterGeysers, PrintedNewBlood, PrintedSquirrelClan, LynxBothAtSetup, LynxesCostWinter, LynxCampRecruitsLynx, MielikkiAgainstCreatures, ChiefMoveFromHeld, ChiefMoveAfterMove, MilitaryRerollCreatures, HorseTwoGuards, PickLoneLoss, GuardBeforeChief, ScorchedAfterEvents, PCChiefCampPays, FameRetreatKills, FameAltarClosed, GuardCasualtyAsked, SailOnFromPort, ThreePlayerBeaches, BuildOrUpgrade, FameUpgradesNewBlood, WartimeAnyResource, GloryCollectFirst, HiddenWaysCreatures, CardRecruitsCompanions)
 
-    val options : $[O] = RankingOption.all ++ YearsOption.all ++ $(StandardVictory, FameOnly, AltVictoryRandom, AltVictoryChosen, VictoryModeOption(false), VictoryModeOption(true)) ++ VictoryCardOption.all ++ FameChoice.all ++ UndoChoice.all ++ EditionChoice.all ++ WarchiefsChoice.all ++ $(NoDefensiveStrategy, ExtraAchievement) ++ BanDevelopment.all ++ $(ModuleOption(Sea)) ++ AdsetLands.all ++ AdsetParts.all ++ $(BalancedStartTiles) ++ DevelopmentsChoice.fan ++ Module.all.%(_.fan).but(LionKingdom).but(DragonVariant).but(BearBorder).but(PCVersion).diff(FanVictories.modules)./(ModuleOption) ++ FanVictories.modules./(ModuleOption) ++ hiddenOptions
+    val options : $[O] = RankingOption.all ++ YearsOption.all ++ $(StandardVictory, FameOnly, AltVictoryRandom, AltVictoryChosen, VictoryModeOption(false), VictoryModeOption(true)) ++ VictoryCardOption.all ++ FameChoice.all ++ UndoChoice.all ++ EditionChoice.all ++ WarchiefsChoice.all ++ $(NoDefensiveStrategy, ExtraAchievement) ++ BanDevelopment.all ++ $(ModuleOption(Sea)) ++ AdsetLands.all ++ AdsetParts.all ++ $(BalancedStartTiles, DarkVaettirOption) ++ DevelopmentsChoice.fan ++ Module.all.%(_.fan).but(LionKingdom).but(DragonVariant).but(BearBorder).but(PCVersion).diff(FanVictories.modules)./(ModuleOption) ++ FanVictories.modules./(ModuleOption) ++ hiddenOptions
 
     // With two players the second seat doesn't choose: an expansion is agreed on here, or none
     override def optionsFor(n : Int, l : $[F]) = options.%{

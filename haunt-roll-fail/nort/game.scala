@@ -56,6 +56,8 @@ case object Squirrel extends Faction
 // The fan-made Lion Kingdom (lion.scala)
 case object Lion extends Faction
 
+// The prototype Eagle Clan is in eagle.scala
+
 
 // Player colors mark a player's units and starting cards; they are not tied to the clan
 trait PlayerColor extends NamedToString with Styling with Elementary with Record {
@@ -682,7 +684,7 @@ class Game(val players : $[Player], val initialOptions : $[Meta.O]) extends Base
     // Module expansions come first, so they can take over any core action; before them the Uncharted Horizons
     // Development cards, which only act on their own actions and specials (and in an Adset game, its draft)
     // Robotos goes first after the draft: it takes over what creatures do to its clans
-    def computeExpansions : $[Expansion] = options.has(CreaturesMoveFirst).$(CreaturesMoveFirstExpansion) ++ adset.$(AdsetExpansion) ++ (cheaters.any || options.of[RobotosSeatOption].any).$(RobotosExpansion) ++ modules.has(FameUpgradesModule).$(FameCreaturesExpansion) ++ $(HorizonDevsExpansion) ++ modules.sortBy(_.priority)./~(_.expansion) ++ $(MapExpansion, CardsExpansion, CommonExpansion)
+    def computeExpansions : $[Expansion] = options.has(CreaturesMoveFirst).$(CreaturesMoveFirstExpansion) ++ adset.$(AdsetExpansion) ++ (cheaters.any || options.of[RobotosSeatOption].any).$(RobotosExpansion) ++ modules.has(FameUpgradesModule).$(FameCreaturesExpansion) ++ $(HorizonDevsExpansion) ++ setup.has(Eagle).$(EagleExpansion) ++ modules.sortBy(_.priority)./~(_.expansion) ++ $(MapExpansion, CardsExpansion, CommonExpansion)
 
     var expansions : $[Expansion] = computeExpansions
 
@@ -1036,6 +1038,8 @@ class Game(val players : $[Player], val initialOptions : $[Meta.O]) extends Base
     var raidSteps : $[String] = $
     // Uncharted Journey: exploring from open neutral territories too
     var raidExplore = false
+    // The Eagle Clan card's Explore (eagle.scala): the tile may also go next to a neutral territory adjacent to the Eagle's
+    var eagleExplore = false
 
     // ALTERNATIVE VICTORY MODULE: the cards in play, the validation counts (they never go down) and who validated each card
     var victory : $[VictoryCard] = $

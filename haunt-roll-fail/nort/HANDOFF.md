@@ -979,6 +979,15 @@ Faith (hidden `LionFaith`, 2026-10-28) is `Faith`, a `Resource` left out of `Res
 `FactionState.faith`, `Resource.of(f)` for the trades, `LionExpansion.upgradeResource` for the upgrades, `game.lionLords`
 (set at `CombatResolveAction`, like `game.hildegard`) for the casualties' Faith, and the sixth ledger column (`styles.ledgerFaith`).
 
+## Eagle Clan and Dark Vaettir, prototype content (2026-12-12)
+
+Unpublished Kickstarter content the designers' side shared for feedback. The Eagle is a sixteenth clan like the Lion Kingdom
+(`nort/eagle.scala`, `EagleExpansion` after `HorizonDevsExpansion`; effects reached through `BearBorderExpansion`'s fallback; the
+Eagle Clan card's Explore sets `game.eagleExplore`, read by `explorable` in `nort/map.scala`, and `ExploreTurnAction` adds the
+adopted territories' fame and the clan power). Grif is a round portrait (`chief-eagle-<color>`), as no cut-out tool was at hand.
+The Dark Vaettir is a creature kind in `nort/creatures.scala` (`DarkVaettirOption`). `NORT_EAGLE=1` and `NORT_VAETTIR=1` in
+`nort.Host`. Rules and readings in `RULES.md`.
+
 ## Stoat Kingdom, a planned fan-made clan (notes, 2026-10-25)
 
 Not built yet. The video game's second kingdom, Kernev (the Stoat Kingdom), would follow the Lion Kingdom's pattern, with

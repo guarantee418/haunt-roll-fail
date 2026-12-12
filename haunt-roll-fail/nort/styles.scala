@@ -35,6 +35,7 @@ package object elem {
         Rat --> color("#8fa060")
         Squirrel --> color("#d98c3a")
         Lion --> color("#d9a62b")
+        Eagle --> color("#e0b52c")
 
         Blue --> color(Blue.ink)
         Red --> color(Red.ink)
@@ -265,5 +266,6 @@ package object elem {
         Rat --> outline.color("#43502c")
         Squirrel --> outline.color("#6b4216")
         Lion --> outline.color("#6b5012")
+        Eagle --> outline.color("#1f3a55")
     }
 }

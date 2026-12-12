@@ -34,7 +34,7 @@ object Meta extends MetaGame { mmm =>
     val label = "Northgard: Uncharted Lands"
 
     // The core clans, then New Blood's
-    val factions = $(Bear, Boar, Goat, Raven, Snake, Stag, Wolf) ++ NewBlood.clans :+ Lion :+ Automa
+    val factions = $(Bear, Boar, Goat, Raven, Snake, Stag, Wolf) ++ NewBlood.clans :+ Lion :+ Eagle :+ Automa
 
     // The clans with cards and boards (not the Automa)
     val clans = factions.but(Automa)
@@ -100,18 +100,18 @@ object Meta extends MetaGame { mmm =>
     // Bear variant); fan modules and options are rated, as Northgard has much modular content and few players (owner,
     // 2026-11-21; before, any fan module or option kept a game out of the ratings)
     // and a game picked as unranked (UnrankedGame, 2026-11-22)
-    def rankFan(game : Game) : Boolean = game.options.has(UnrankedGame) || game.setup.has(Lion) || game.options.exists(unapproved)
+    def rankFan(game : Game) : Boolean = game.options.has(UnrankedGame) || game.setup.has(Lion) || game.setup.has(Eagle) || game.options.exists(unapproved)
 
     def unapproved(o : O) : Boolean = o match {
-        case ModuleOption(DragonVariant) | ModuleOption(BearBorder) => true
+        case ModuleOption(DragonVariant) | ModuleOption(BearBorder) | DarkVaettirOption => true
         case _ => false
     }
     override def rankingUnapproved(o : O) = unapproved(o)
 
     // a ranked game with a fan clan is refused (the setup screen's Start), naming it
     def rankedCheck(factions : $[Faction], options : $[O]) : |[ValidationResult] = options.has(RankedGame).??{
-        val why = factions.has(Lion).$("the Lion Kingdom") ++ options.has(ModuleOption(DragonVariant)).$("the lower skill floor Dragon") ++ options.has(ModuleOption(BearBorder)).$("the Bear variant")
-        why.any.?(ErrorResult("Fan clans aren't approved for ranked play: pick Unranked to play " + why.mkString(" or ")))
+        val why = factions.has(Lion).$("the Lion Kingdom") ++ options.has(ModuleOption(DragonVariant)).$("the lower skill floor Dragon") ++ options.has(ModuleOption(BearBorder)).$("the Bear variant") ++ factions.has(Eagle).$("the prototype Eagle Clan") ++ options.has(DarkVaettirOption).$("the prototype Dark Vaettir")
+        why.any.?(ErrorResult("Fan and prototype content isn't approved for ranked play: pick Unranked to play " + why.mkString(" or ")))
     }
 
     def rankSides(game : Game, winners : $[Any]) : $[($[Faction], Boolean)] = {
@@ -139,7 +139,7 @@ object Meta extends MetaGame { mmm =>
     // New Blood has no option: picking one of its clans brings it in
     // The modules come in one section per box, as Robotos laid them out (2026-10-26): Base game, Warchief expansion, Wilderness and
     // Wastelands expansions (with their bans and the Central tile), Uncharted Horizons; Balanced starting tiles before them
-    val options : $[O] = RankingOption.all ++ ColorOption.all ++ TeamOption.all ++ YearsOption.all ++ $(StandardVictory, FameOnly, AltVictoryRandom, AltVictoryChosen, VictoryModeOption(false), VictoryModeOption(true)) ++ VictoryCardOption.all ++ $(FirstSeatStarts) ++ FameChoice.all ++ UndoChoice.all ++ EditionChoice.all ++ $(ModuleOption(Creatures), MoreCreatures) ++ WarchiefsChoice.all ++ $(WildernessTiles, WildernessCreatures, WastelandsTiles, WastelandsCreatures) ++ BanEnvironment.all ++ BanCreature.all ++ CentralChoice.all ++ $(ModuleOption(EventsModule), ModuleOption(Sea), HorizonsTiles) ++ $(NoDrawDevelopments, NoDefensiveStrategy, ExtraAchievement, HorizonsDevelopments) ++ BanDevelopment.all ++ AutomaLevelOption.all ++ $(BalancedStartTiles) ++ DevelopmentsChoice.fan ++ Module.all.%(_.fan).but(LionKingdom).but(DragonVariant).but(BearBorder).diff(FanVictories.modules)./(ModuleOption) ++ FanVictories.modules./(ModuleOption) ++ $(DominationVictory) ++ hiddenOptions
+    val options : $[O] = RankingOption.all ++ ColorOption.all ++ TeamOption.all ++ YearsOption.all ++ $(StandardVictory, FameOnly, AltVictoryRandom, AltVictoryChosen, VictoryModeOption(false), VictoryModeOption(true)) ++ VictoryCardOption.all ++ $(FirstSeatStarts) ++ FameChoice.all ++ UndoChoice.all ++ EditionChoice.all ++ $(ModuleOption(Creatures), MoreCreatures) ++ WarchiefsChoice.all ++ $(WildernessTiles, WildernessCreatures, WastelandsTiles, WastelandsCreatures) ++ BanEnvironment.all ++ BanCreature.all ++ CentralChoice.all ++ $(ModuleOption(EventsModule), ModuleOption(Sea), HorizonsTiles) ++ $(NoDrawDevelopments, NoDefensiveStrategy, ExtraAchievement, HorizonsDevelopments) ++ BanDevelopment.all ++ AutomaLevelOption.all ++ $(BalancedStartTiles, DarkVaettirOption) ++ DevelopmentsChoice.fan ++ Module.all.%(_.fan).but(LionKingdom).but(DragonVariant).but(BearBorder).diff(FanVictories.modules)./(ModuleOption) ++ FanVictories.modules./(ModuleOption) ++ $(DominationVictory) ++ hiddenOptions
 
     // Colors and teams only for the clans in the game, as many teams as players
     override def optionsFor(n : Int, l : $[F]) = options.%{
@@ -290,14 +290,16 @@ object Meta extends MetaGame { mmm =>
     // Random clans in the clan picker: one of the core clans, or one of all fourteen (a New Blood clan brings New Blood in)
     override def randomFactions = $(
         (Div("?".hlb.spn(styles.pickRandom), styles.pickRandomBox) ~ Div("Random".hlb) ~ Div("core seven".spn(xstyles.smaller85)), $(Bear, Boar, Goat, Raven, Snake, Stag, Wolf)),
-        (Div("?".hlb.spn(styles.pickRandom), styles.pickRandomBox) ~ Div("Random".hlb) ~ Div("all fourteen".spn(xstyles.smaller85)), clans.but(Lion))
+        (Div("?".hlb.spn(styles.pickRandom), styles.pickRandomBox) ~ Div("Random".hlb) ~ Div("all fourteen".spn(xstyles.smaller85)), clans.but(Lion).but(Eagle))
     )
     override def randomName = "Random Clan"
 
     // The fan-made clans have their own section of the clan picker (2026-10-26): the Lion Kingdom, and Robotos's Dragon,
     // picked as its own clan (it was the setup option "Lower skill floor Dragon", DragonVariant)
     val fanClans : Elem = "Fan-made clans".txt
-    override def factionGroup(f : Faction) = (f == Lion).?(fanClans)
+    // The prototype Eagle Clan (eagle.scala, 2026-12-12): the designers' unpublished clan, in a section of its own
+    val prototypeClans : Elem = "Prototype content (unpublished)".txt
+    override def factionGroup(f : Faction) = (f == Lion).?(fanClans).orElse((f == Eagle).?(prototypeClans))
     override def factionVariants = $(FactionVariant(Dragon, "Dragon Clan (variant)",
         Div(Image("clan-" + Dragon.style, styles.pickIcon)) ~ Div(Dragon.name.hlb) ~ Div("lower skill floor".spn(xstyles.smaller85)),
         Image("clan-" + Dragon.style, styles.menuIcon) ~ "Dragon Clan (variant)".spn(xstyles.bold),
@@ -402,6 +404,11 @@ object Meta extends MetaGame { mmm =>
         ("Faith: ".hl ~ ("a fourth resource, only yours. Gain 1 Faith for each casualty your enemy suffers in a combat where your Lords or Hildegard fight. Your clan upgrades cost Faith instead of lore (Replace and Remove still cost lore). Faith is traded like the other resources and counts towards your final fame.").txt).div(styles.menuText),
     ) ++ (f == Lion).$(
         ("Fan-made, not part of the published game.".styled(xstyles.warning)).div(styles.menuText),
+    ) ++ (f == Eagle).$(
+        // The prototype Eagle Clan's power is on its board; the clan card's "adjacent neutral territory" as read here (RULES.md)
+        ("Clan power: ".hl ~ "when you close your territory, collect 1 food. If any creature lair is present in it, you can collect 1 lore instead.".txt).div(styles.menuText),
+        ("Eagle Clan card: ".hl ~ "the tile may go next to a neutral territory adjacent to one you control; closing it gives you its closing fame and your clan power, as if it were yours.".txt).div(styles.menuText),
+        ("Prototype content: on the Kickstarter list but not in the published game, shared by the designers' side for feedback.".styled(xstyles.warning)).div(styles.menuText),
     ) ++ (f == Bear && CardVersions.options.has(ModuleOption(BearBorder))).$(
         // Robotos's border Bear: Kaija is a token on a border
         ("Clan power, Kaija: ".hl ~ "Kaija is a token, not a unit, and never lies in a territory. Before resolving one of your clan cards (not Borgild's Shield), you may place it on a regular border between a territory you control and an adjacent territory. Every clan, you too, treats that border as Rough; a clan may discard any 1 resource to cross it as a regular border for the rest of a Move action.".txt).div(styles.menuText),
@@ -505,6 +512,9 @@ object Meta extends MetaGame { mmm =>
         Creature.expansion./(c => ImageAsset(c.token.drop("creature-".length)))
     ) ::
     // Wastelands: its creatures, Hrimgandr and Jötunn Blainn
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(DarkVaettirOption), "card/creature", "card-creature-", "webp")(
+        Creature.darkVaettir./(c => ImageAsset(c.token.drop("creature-".length)))
+    ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => has(options, Wastelands), "card/creature", "card-creature-", "webp")(
         (Creature.waste :+ Creature.hrimgandr)./(c => ImageAsset(c.token.drop("creature-".length))) :+ ImageAsset("blainn")
     ) ::
@@ -616,6 +626,9 @@ object Meta extends MetaGame { mmm =>
     // Clan Fame upgrades: Goat's sheep
     ConditionalAssetsList((factions : $[F], options : $[O]) => has(options, FameUpgradesModule) || options.has(ModuleOption(PCVersion)), "token", "token-", "webp")(
         $(ImageAsset("sheep"))
+    ) ::
+    ConditionalAssetsList((factions : $[F], options : $[O]) => options.has(DarkVaettirOption), "token/creature", "creature-", "webp")(
+        Creature.darkVaettir./(c => ImageAsset(c.token.drop("creature-".length)))
     ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => has(options, Wastelands), "token/creature", "creature-", "webp")(
         (Creature.waste :+ Creature.hrimgandr)./(c => ImageAsset(c.token.drop("creature-".length)))

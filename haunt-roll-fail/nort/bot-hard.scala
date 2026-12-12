@@ -781,6 +781,9 @@ class HardEvaluation(val self : Faction)(implicit val game : Game) {
         case BorderAwakenEffect => recruitGain(2, RecruitNormal)
         case BorderProtectorEffect => 75 * math.min(3, BearBorderExpansion.roughTerritories(self).num)
         case StagClanEffect => recruitGain(1, RecruitNormal) + 15
+        // The prototype Eagle Clan
+        case EagleClanEffect => exploreGain(ExploreEffect()) + 20
+        case TrainingFieldEffect => recruitGain(2, RecruitNormal) + 30
         case StagMoveEffect => recruitGain(1, RecruitNormal) + 25
         case e : MoveEffect => moveGain(e)
         case e : ExploreEffect => exploreGain(e)

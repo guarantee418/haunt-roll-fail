@@ -1370,6 +1370,21 @@ case object LionKingdom extends Module("Lion Kingdom", "fan-made clan") {
     def about = $("The video game's Kingdom of Neustria as a clan: Lords on its Defense Towers, Chapels instead of Carved Stones, and Hildegard as its warchief.")
 }
 
+// The prototype Dark Vaettir (creatures.scala; asked for on 2026-12-12): a creature on the Kickstarter list that wasn't published,
+// shared by the designers' side for feedback; its two cards (beige and brown lair) go into the creature deck
+case object DarkVaettirOption extends GameOption with ToggleOption {
+    val group = "Prototype content".txt
+    override def fold = |("Prototype content")
+    def valueOn = "Dark Vaettir (creature)".txt
+    override val explain = $(
+        CombatText("Adds the Dark Vaettir's two cards to the creature deck: strength 7, 4 fame. It does not share its territory with players: it attacks a clan whose territory it appears or moves into, and units moving into its territory must fight it. When it attacks, the defender cannot spend food as a combat bonus."),
+        "It moves to the territory with the most resources, then the most units, then the most buildings.",
+        "Needs the " ~ "Creatures".hl ~ " module. Unranked.",
+        "Prototype content: on the Kickstarter list but not in the published game, shared by the designers' side for feedback.".styled(xstyles.warning),
+    )
+    override def required(all : $[BaseOption]) = $($(ModuleOption(Creatures)))
+}
+
 // Robotos's alternative starting deck for the Lion Kingdom (Discord, 2026-10-21): 2 Adventure (Explore or Move 1), 2 Toil (Build, or
 // 1 food or 1 wood) and 2 Prey (Recruit 1, or 1 fame) instead of the usual six cards. It was a setup option at first; it is the Lion's
 // own deck in every new game (LionOwnDeck, 2026-10-24), and this option, now hidden, stays for the games that picked it
