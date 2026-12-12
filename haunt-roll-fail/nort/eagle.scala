@@ -17,8 +17,8 @@ import nort.elem._
 
 // The Eagle Clan: prototype content of the published game, on the Kickstarter list but left out of the published boxes, shared by
 // the designers' side on Discord (2026-12-12) to get feedback. Its art is theirs (nort/tools/eagle-art.py). It plays like the
-// Lion Kingdom: on whenever the Eagle is picked (in the clan picker's "Prototype content" section), unranked, not in Adset or the
-// Random Clan picks. RULES.md (Eagle Clan) has the rules and the readings.
+// Lion Kingdom: on whenever the Eagle is picked (in the clan picker's "Prototype content" section), ranked and in the Adset draft
+// (Garrett, 2026-12-12), not in the Random Clan picks. RULES.md (Eagle Clan) has the rules and the readings.
 //
 // Clan power: when the Eagle closes one of its territories, it collects 1 food, or 1 lore instead if the territory has a creature lair.
 // Warchief Grif: 1 more combat point (3 in all) in a fight in a territory with a creature lair.

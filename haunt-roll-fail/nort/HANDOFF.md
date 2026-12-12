@@ -986,7 +986,8 @@ Unpublished Kickstarter content the designers' side shared for feedback. The Eag
 Eagle Clan card's Explore sets `game.eagleExplore`, read by `explorable` in `nort/map.scala`, and `ExploreTurnAction` adds the
 adopted territories' fame and the clan power). Grif is a round portrait (`chief-eagle-<color>`), as no cut-out tool was at hand.
 The Dark Vaettir is a creature kind in `nort/creatures.scala` (`DarkVaettirOption`). `NORT_EAGLE=1` and `NORT_VAETTIR=1` in
-`nort.Host`. Rules and readings in `RULES.md`.
+`nort.Host`. Both count in ranked games and the Eagle is in the Adset draft (Garrett, 2026-12-12; `rankFan`, `unapproved` in
+`nort/meta.scala`, `AdsetClansAction` in `nort/adset.scala`). Rules and readings in `RULES.md`.
 
 ## Stoat Kingdom, a planned fan-made clan (notes, 2026-10-25)
 

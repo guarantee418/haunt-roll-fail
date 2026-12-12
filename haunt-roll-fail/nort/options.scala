@@ -1379,7 +1379,7 @@ case object DarkVaettirOption extends GameOption with ToggleOption {
     override val explain = $(
         CombatText("Adds the Dark Vaettir's two cards to the creature deck: strength 7, 4 fame. It does not share its territory with players: it attacks a clan whose territory it appears or moves into, and units moving into its territory must fight it. When it attacks, the defender cannot spend food as a combat bonus."),
         "It moves to the territory with the most resources, then the most units, then the most buildings.",
-        "Needs the " ~ "Creatures".hl ~ " module. Unranked.",
+        "Needs the " ~ "Creatures".hl ~ " module. Ranked.",
         "Prototype content: on the Kickstarter list but not in the published game, shared by the designers' side for feedback.".styled(xstyles.warning),
     )
     override def required(all : $[BaseOption]) = $($(ModuleOption(Creatures)))

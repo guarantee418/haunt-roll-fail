@@ -190,7 +190,7 @@ object AdsetExpansion extends Expansion {
             log("Adset".hlb, "seat order:", l.zipWithIndex./{ case (p, i) => ((i + 1) + ". ").hl ~ seatElem(p) }.join(", "))
 
             // The fan-made Lion Kingdom isn't drafted
-            Shuffle[Faction](Meta.clans.but(Lion).but(Eagle), AdsetClansAction(_))
+            Shuffle[Faction](Meta.clans.but(Lion), AdsetClansAction(_))
 
         case AdsetClansAction(l) =>
             // The number of players plus two, one more with two players

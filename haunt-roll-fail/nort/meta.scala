@@ -100,18 +100,18 @@ object Meta extends MetaGame { mmm =>
     // Bear variant); fan modules and options are rated, as Northgard has much modular content and few players (owner,
     // 2026-11-21; before, any fan module or option kept a game out of the ratings)
     // and a game picked as unranked (UnrankedGame, 2026-11-22)
-    def rankFan(game : Game) : Boolean = game.options.has(UnrankedGame) || game.setup.has(Lion) || game.setup.has(Eagle) || game.options.exists(unapproved)
+    def rankFan(game : Game) : Boolean = game.options.has(UnrankedGame) || game.setup.has(Lion) || game.options.exists(unapproved)
 
     def unapproved(o : O) : Boolean = o match {
-        case ModuleOption(DragonVariant) | ModuleOption(BearBorder) | DarkVaettirOption => true
+        case ModuleOption(DragonVariant) | ModuleOption(BearBorder) => true
         case _ => false
     }
     override def rankingUnapproved(o : O) = unapproved(o)
 
     // a ranked game with a fan clan is refused (the setup screen's Start), naming it
     def rankedCheck(factions : $[Faction], options : $[O]) : |[ValidationResult] = options.has(RankedGame).??{
-        val why = factions.has(Lion).$("the Lion Kingdom") ++ options.has(ModuleOption(DragonVariant)).$("the lower skill floor Dragon") ++ options.has(ModuleOption(BearBorder)).$("the Bear variant") ++ factions.has(Eagle).$("the prototype Eagle Clan") ++ options.has(DarkVaettirOption).$("the prototype Dark Vaettir")
-        why.any.?(ErrorResult("Fan and prototype content isn't approved for ranked play: pick Unranked to play " + why.mkString(" or ")))
+        val why = factions.has(Lion).$("the Lion Kingdom") ++ options.has(ModuleOption(DragonVariant)).$("the lower skill floor Dragon") ++ options.has(ModuleOption(BearBorder)).$("the Bear variant")
+        why.any.?(ErrorResult("Fan content isn't approved for ranked play: pick Unranked to play " + why.mkString(" or ")))
     }
 
     def rankSides(game : Game, winners : $[Any]) : $[($[Faction], Boolean)] = {

@@ -1134,10 +1134,10 @@ figure on the map) from the Northgard wiki (`expansion/lion/`, asked for on 2026
 ## Prototype content: Eagle Clan and Dark Vaettir (2026-12-12)
 
 On the Kickstarter list but left out of the published boxes; the designers' side shared the cards and board on Discord to get
-feedback. The art is theirs (`nort/tools/eagle-art.py`, sources in `nort/tools/eagle-sources/`). Both are unranked.
+feedback. The art is theirs (`nort/tools/eagle-art.py`, sources in `nort/tools/eagle-sources/`). Both count in ranked games (Garrett, 2026-12-12).
 
-**Eagle Clan** (`nort/eagle.scala`): picked in the clan picker's "Prototype content (unpublished)" section; not in Adset or the
-Random Clan picks.
+**Eagle Clan** (`nort/eagle.scala`): picked in the clan picker's "Prototype content (unpublished)" section; in the Adset draft
+(Garrett, 2026-12-12), not in the Random Clan picks.
 - Clan power: when the Eagle closes one of its territories it collects 1 food, or, if the territory has a creature lair, 1 food or
   1 lore (its choice).
 - Warchief Grif: 3 combat points (1 more) in a fight in a territory with a creature lair.
