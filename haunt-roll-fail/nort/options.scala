@@ -1178,6 +1178,16 @@ case object HiddenWaysCreatures extends GameOption with ToggleOption {
     def valueOn = "Hidden Ways may attack creatures".txt
 }
 
+// Hunters, Woodcutters, Loremasters and Call to War recruit like any Recruit: the warchief or a companion (Kaija, Brok, a lynx)
+// may come instead of a unit (Iron for Fame, 2026-12-12: Bear's Loremasters placed only units, with Borgild and Kaija in the
+// reserve). In games with this hidden option, given to every new game (Meta.mandatoryFor), each territory's recruit offers them,
+// and "Done" ends it once something was placed; older games place only units. A running game can be switched over with
+// CardRecruitsCompanionsAction(X)
+case object CardRecruitsCompanions extends GameOption with ToggleOption {
+    val group = "Development cards".txt
+    def valueOn = "Recruit cards may bring the warchief".txt
+}
+
 case object PCOneUpgrade extends GameOption with ToggleOption {
     val group = "PC version".txt
     def valueOn = "One upgrade per Build".txt

@@ -72,6 +72,12 @@ case class Cap(area : AreaRef, n : Int) extends Record
 
 case class RecruitCapsAction(f : Faction, caps : $[Cap], placed : $[AreaRef], then : ForcedAction) extends ForcedAction
 case class RecruitCapAction(self : Faction, area : AreaRef, caps : $[Cap], placed : $[AreaRef], then : ForcedAction) extends BaseAction("Recruit in")(area) with MapTarget { def target = area }
+// CardRecruitsCompanions: the warchief or a companion (Kaija, Brok, a lynx) may be recruited instead of a unit, as with every Recruit
+case class RecruitCapAreaAction(self : Faction, area : AreaRef, caps : $[Cap], placed : $[AreaRef], then : ForcedAction) extends BaseAction("Recruit in")(area) with Soft with MapTarget { def target = area }
+case class RecruitCapUnitAction(self : Faction, area : AreaRef, caps : $[Cap], placed : $[AreaRef], then : ForcedAction) extends BaseAction("Recruit in", area)("Unit")
+case class RecruitCapKaijaAction(self : Faction, area : AreaRef, caps : $[Cap], placed : $[AreaRef], then : ForcedAction) extends BaseAction("Recruit in", area)(OneCompanion(self))
+case class RecruitCapChiefAction(self : Faction, area : AreaRef, caps : $[Cap], placed : $[AreaRef], then : ForcedAction) extends BaseAction("Recruit in", area)(WarchiefElem(self))
+case class RecruitCapsDoneAction(self : Faction, placed : $[AreaRef], then : ForcedAction) extends BaseAction(None)("Done")
 
 case class StagPullAction(f : Faction, then : ForcedAction) extends ForcedAction
 case class StagMoveOfferAction(f : Faction, then : ForcedAction) extends ForcedAction
@@ -340,6 +346,63 @@ object CardsExpansion extends Expansion {
 
     def perform(action : Action, soft : Void)(implicit game : Game) = action @@ {
         // RECRUIT A NUMBER PER TERRITORY
+        case RecruitCapsAction(f, caps, placed, then) if game.options.has(CardRecruitsCompanions) =>
+            val chiefIn = (c : Cap) => MapExpansion.recruitChief(f, game.board.territory(c.area), c.n)
+            val l = caps.%(_.n > 0).%(c => game.reserve(f) > 0 || game.kaijaReady(f) || chiefIn(c))
+            val total = l./(_.n).sum
+            val others = game.kaijaReady(f) || l.exists(chiefIn)
+
+            if (l.none)
+                Then(TrainingCampsAction(f, placed, then))
+            else
+            if (others.not && total <= game.reserve(f)) {
+                l.foreach { c =>
+                    game.addUnits(c.area, f, c.n)
+                    f.log("recruited", c.n.hl, "in", c.area)
+                }
+                Then(TrainingCampsAction(f, placed ++ l./(_.area), then))
+            }
+            else
+                Ask(f).each(l) { c =>
+                    val n = (game.reserve(f) > 0).??(1) + game.kaijaReady(f).??(1) + chiefIn(c).??(1)
+                    if (n > 1)
+                        RecruitCapAreaAction(f, c.area, l, placed, then)
+                    else
+                    if (game.reserve(f) > 0)
+                        RecruitCapAction(f, c.area, l, placed, then)
+                    else
+                    if (game.kaijaReady(f))
+                        RecruitCapKaijaAction(f, c.area, l, placed, then)
+                    else
+                        RecruitCapChiefAction(f, c.area, l, placed, then)
+                }
+                    .when(placed.any)(RecruitCapsDoneAction(f, placed, then))
+
+        case RecruitCapAreaAction(f, a, caps, placed, then) =>
+            val n = caps.%(_.area == a)./(_.n).sum
+            Ask(f)
+                .when(game.reserve(f) > 0)(RecruitCapUnitAction(f, a, caps, placed, then))
+                .when(game.kaijaReady(f))(RecruitCapKaijaAction(f, a, caps, placed, then))
+                .when(MapExpansion.recruitChief(f, game.board.territory(a), n))(RecruitCapChiefAction(f, a, caps, placed, then))
+                .cancel
+
+        case RecruitCapUnitAction(f, a, caps, placed, then) =>
+            Then(RecruitCapAction(f, a, caps, placed, then))
+
+        case RecruitCapKaijaAction(f, a, caps, placed, then) =>
+            MapExpansion.recruitKaija(f, a)
+            Then(RecruitCapsAction(f, caps./(c => (c.area == a).?(c.copy(n = c.n - 1)).|(c)), placed :+ a, then))
+
+        case RecruitCapChiefAction(f, a, caps, placed, then) =>
+            MapExpansion.recruitChief(f, a)
+            if (MapExpansion.campPays(f))
+                game.chiefCamp = |(a)
+            val price = MapExpansion.chiefPrice(f)
+            Then(RecruitCapsAction(f, caps./(c => (c.area == a).?(c.copy(n = (c.n - price) max 0)).|(c)), placed :+ a, then))
+
+        case RecruitCapsDoneAction(f, placed, then) =>
+            Then(TrainingCampsAction(f, placed, then))
+
         case RecruitCapsAction(f, caps, placed, then) =>
             val l = caps.%(_.n > 0)
             val total = l./(_.n).sum
