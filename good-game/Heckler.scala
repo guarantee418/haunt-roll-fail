@@ -83,15 +83,33 @@ object Heckler {
                 val otters = v == crow && tag == "turn" && faction == "RF" && !reminder
                 // (an Arcs player's own turn is mostly a lead; its side is "<color>:<leader or Fate>", spaces as '_', arcs/online.scala)
                 val ownTurn = tag == "turn" || (v == agitator && tag == "lead")
-                val own = if (ownTurn && !reminder && faction != "RF" && scala.util.Random.nextBoolean()) (if (v == crow) factionTurns.get(faction) else if (v == ratatoskr) clanTurns.get(faction) else if (v == sergeant) tacticsTurns.get(faction.split(":", 2)(0).stripSuffix("2")) else if (v == agitator) faction.split(":", 2).lift(1).map(_.replace('_', ' ').trim).flatMap(arcsTurns.get) else None) else None
+                // (a Company of Heroes seat with a Commander, "US:Airborne_Company": the Commander's lines half the time, the faction's a
+                // quarter, the general lines the rest; before its Commander, the faction's half the time, as before; CommanderLines.scala)
+                val own = if (!ownTurn || reminder || faction == "RF") None else if (v == sergeant) sergeantOwn(faction) else if (!scala.util.Random.nextBoolean()) None else (if (v == crow) factionTurns.get(faction) else if (v == ratatoskr) clanTurns.get(faction) else if (v == agitator) faction.split(":", 2).lift(1).map(_.replace('_', ' ').trim).flatMap(arcsTurns.get) else None)
                 val options = if (reminder) v.lines("reminder") else if (otters) otterLines else own.getOrElse(v.lines.getOrElse(tag, v.lines("turn")))
                 val line = pick(uid, options).replace("{name}", "<@" + uid + ">")
                 post(text + "\n" + line, persona(v) + (if (v == crow || v == ratatoskr) gifFor(if (reminder) "reminder" else if (otters) "otters" else tag, game, v, faction).getOrElse("") else ""))
             }
             else
-                post(text, "")
+                post(text + friendly(meta, tag, faction, uid, reminder), "")
         }
     }
+
+    // the Assault Specialist's own-turn lines: the Commander's half the time, the faction's a quarter (half, with no Commander yet), else
+    // None (the general lines)
+    def sergeantOwn(side : String) : Option[List[String]] = {
+        val factionLines = tacticsTurns.get(side.split(":", 2)(0).stripSuffix("2"))
+        val r = scala.util.Random.nextInt(4)
+        CommanderLines.roastFor(side) match {
+            case Some(l) => if (r < 2) Some(l) else if (r == 2) factionLines else None
+            case None => if (r < 2) factionLines else None
+        }
+    }
+
+    // the plain ping's second line on a Company of Heroes player's own turn: their Commander's friendly line (CommanderLines.scala; the
+    // owner's pick, 2026-12-12: every player gets one, the Roast Me members the jabs instead); none before a Commander is drawn
+    def friendly(meta : String, tag : String, faction : String, uid : String, reminder : Boolean) : String =
+        if (meta == "tactics" && tag == "turn" && !reminder) CommanderLines.friendlyFor(faction, uid).map("\n*" + _ + "*").getOrElse("") else ""
 
     // THE CROW'S GIFS (2026-11-25, asked for: "sometimes the crow just sends a trolling gif, with some context"): a Court Crow
     // post may carry a GIF under its line, only when the line gives it a reason (gifFor below). They are the crow's own (webp2/lfg/gifs/, by
