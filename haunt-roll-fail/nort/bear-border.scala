@@ -71,7 +71,7 @@ object BearBorderExpansion extends Expansion {
     def playable(f : Faction, e : Effect)(implicit game : Game) : Boolean = e match {
         case BorderAwakenEffect => true
         case BorderProtectorEffect => (roughTerritories(f).any || targets(f).any) && CommonExpansion.available(f) > 0
-        case _ => false
+        case e => EagleExpansion.playable(f, e)
     }
 
     def resolve(f : Faction, e : Effect, then : ForcedAction)(implicit game : Game) : Continue = e match {
@@ -85,7 +85,7 @@ object BearBorderExpansion extends Expansion {
             f.log("drew", n.hl, (n == 1).?("card").|("cards"), "for territories with a Rough border")
             Then(DrawCardsAction(f, n, then))
 
-        case _ => Then(then)
+        case e => EagleExpansion.resolve(f, e, then)
     }
 
     def perform(action : Action, soft : Void)(implicit game : Game) = action @@ {

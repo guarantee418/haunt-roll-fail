@@ -25,7 +25,7 @@ object Warchief {
 
     // The New Blood clans' warchiefs are pawns cut out of their clan card's art (nort/tools/warchief-pawns.py); the fan-made Lion
     // Kingdom's Hildegard is the video game's unit icon, outlined the same way (nort/tools/lion-art.py)
-    val pawns : $[Faction] = $(Dragon, Horse, Kraken, Lynx, Ox, Rat, Squirrel, Lion)
+    val pawns : $[Faction] = $(Dragon, Horse, Kraken, Lynx, Ox, Rat, Squirrel, Lion, Eagle)
 
     // The image of f's warchief on the map, outlined in its player's color; the Automa's Leader 1 is its white miniature
     // (nort/tools/automa-leaders.py), Leader 2 (the companion) the black one
@@ -61,6 +61,7 @@ object Warchief {
         case Rat => "Eir"
         case Squirrel => "Andhrimnir"
         case Lion => "Hildegard"
+        case Eagle => "Grif"
         case _ => "Leader 1"
     }
 
@@ -94,6 +95,7 @@ object Warchief {
         case Rat => "Eir gains 1 combat point when fighting in a territory with at least 1 food in it, excluding Food Silos."
         case Squirrel => "Before step 1 of a defensive combat involving Andhrimnir, you gain 1 food."
         case Lion => "After a combat involving Hildegard, collect 1 lore for each casualty the enemy suffered."
+        case Eagle => "During combat, Grif has a bonus of +1 combat point if there is at least one creature lair in her territory."
         case _ => "The Automa's Leaders count as units; with the Warchiefs module they are worth 3 combat points."
     }
 
@@ -127,7 +129,8 @@ object Warchief {
             3
         else
         // Mielikki with a Flash card in the active area, Eir where the tiles show food
-        if (f == Lynx && game.options.has(PrintedNewBlood).not && game.states(f).active.exists(_.flash) || f == Rat && t.areas.exists(a => game.board.spec(a).food > 0))
+        // (and the prototype Eagle's Grif in a territory with a creature lair)
+        if (f == Lynx && game.options.has(PrintedNewBlood).not && game.states(f).active.exists(_.flash) || f == Rat && t.areas.exists(a => game.board.spec(a).food > 0) || EagleExpansion.grif(f, t))
             3
         else
             2

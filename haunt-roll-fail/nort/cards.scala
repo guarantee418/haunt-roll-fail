@@ -306,6 +306,13 @@ object Cards {
             "lion-abundance" -> CardInfo("Abundance", "", 0, false, BuildEffect(special = AbundanceBuild), "Build. Then, if that territory has 3 or more buildings, collect its resources as if it were the Harvest phase."),
             "lion-hildegards-vow" -> CardInfo("Hildegard's Vow", "", 0, false, MoveEffect(2, special = VowMove), "Move 2. In each combat triggered by this card, gain 2 combat points for each of your Lords in a territory adjacent to the fight."),
         ),
+        // The prototype Eagle Clan (eagle.scala), the designers' unpublished cards
+        clanCards(Eagle,
+            "eagle" -> CardInfo("Eagle Clan", "", 0, true, EagleClanEffect, "Explore. When exploring, you can place the new tile in an adjacent neutral territory. If you close it, collect the rewards for it like it was yours."),
+            "eagle-nomadic-tribe" -> CardInfo("Nomadic Tribe", "", 0, true, NomadicEffect, "Move 1, OR move any number of your units from one territory you control to any territory with a creature lair on it."),
+            "eagle-training-field" -> CardInfo("Training Field", "", 0, false, TrainingFieldEffect, "Recruit 2. Add one more unit whenever recruiting in a territory with creature lair(s)."),
+            "eagle-blood-eagle" -> CardInfo("Blood Eagle", "", 0, false, MoveEffect(2, special = BloodEagleMove), "Move 2. During a combat triggered by this card, gain 1 combat point for each casualty you inflict."),
+        ),
     ).toMap
 
     private val dev = card("card-dev-") _

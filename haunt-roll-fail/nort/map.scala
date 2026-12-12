@@ -826,7 +826,7 @@ object MapExpansion extends Expansion {
     }
 
     def explorable(f : Faction, anywhere : Boolean)(implicit game : Game) : $[Territory] =
-        anywhere.?(game.board.territories.%(game.board.open)).|(game.controlled(f).%(game.board.open) ++ game.raidExplore.??(game.board.territories.%(game.board.open).%(t => game.present(t).none))).%(t => game.bearIn(t).not)
+        anywhere.?(game.board.territories.%(game.board.open)).|(game.controlled(f).%(game.board.open) ++ game.raidExplore.??(game.board.territories.%(game.board.open).%(t => game.present(t).none)) ++ EagleExpansion.explorable(f)).distinct.%(t => game.bearIn(t).not)
 
     // Each building f can build in each territory, with the free spaces it can go on (the first of each kind):
     // a small building on a small or Carved Stone space, a Carved Stone only on a Carved Stone space,
@@ -1975,7 +1975,7 @@ object MapExpansion extends Expansion {
                 pick.get
             else {
                 // The Wise One (Lynx): 1 point per casualty inflicted
-                val wise = (e.special == WiseOneMove).??(math.min(ac, du))
+                val wise = (e.special == WiseOneMove || e.special == BloodEagleMove).??(math.min(ac, du))
 
                 // Events: Conquests gives the attacker 1 point
                 val conquests = game.eventIs("conquests").??(1)
@@ -1996,7 +1996,7 @@ object MapExpansion extends Expansion {
                 if (game.chiefIn(t, attacker) || game.chiefIn(t, defender))
                     game.note("chief-fight")
 
-                attacker.log("scored", CombatIcon.axes(as), extra((FightPoints.others(attacker, t, true) ++ $(e.bonus -> "the card".txt, ab -> "Scorched Earth".hl) ++ NewBloodExpansion.pointParts(attacker, t, e, true, food(0)) ++ aws ++ $(wise -> "The Wise One".hl, conquests -> "Conquests".hl, robo -> "Robotos".hl)) : _*), (ac > 0 || halvard > 0).?("and inflicted " ~ CombatIcon.skulls(ac)).|(Empty), (halvard > 0).?("(" ~ 1.hl ~ " ignored by " ~ Warchief.elem(Goat) ~ ")").|(Empty))
+                attacker.log("scored", CombatIcon.axes(as), extra((FightPoints.others(attacker, t, true) ++ $(e.bonus -> "the card".txt, ab -> "Scorched Earth".hl) ++ NewBloodExpansion.pointParts(attacker, t, e, true, food(0)) ++ aws ++ $(wise -> (e.special == BloodEagleMove).?("Blood Eagle").|("The Wise One").hl, conquests -> "Conquests".hl, robo -> "Robotos".hl)) : _*), (ac > 0 || halvard > 0).?("and inflicted " ~ CombatIcon.skulls(ac)).|(Empty), (halvard > 0).?("(" ~ 1.hl ~ " ignored by " ~ Warchief.elem(Goat) ~ ")").|(Empty))
                 defender.log("scored", CombatIcon.axes(ds), extra((FightPoints.others(defender, t, false) ++ $(fortress -> Fortress.elem, db -> "Scorched Earth".hl) ++ NewBloodExpansion.pointParts(defender, t, e, false, food(1)) ++ dws) : _*), (dc > 0 || shield > 0).?("and inflicted " ~ CombatIcon.skulls(dc)).|(Empty), extra(towers -> DefenseTower.elem), (shield > 0).?("(" ~ 1.hl ~ " cancelled by " ~ "Shieldbearers".hl ~ ")").|(Empty))
 
                 val winner =
@@ -2011,7 +2011,7 @@ object MapExpansion extends Expansion {
                     FightSide(f, attacking, FightPoints.parts(f, t, attacking, extra), total, casualties, inflicted, lost)
 
                 game.fightReport = |(FightReport(a,
-                    report(attacker, true, $(e.bonus -> "the card".txt, ab -> "Scorched Earth".hl) ++ NewBloodExpansion.pointParts(attacker, t, e, true, food(0)) ++ aws ++ $(wise -> "The Wise One".hl, conquests -> "Conquests".hl, robo -> "Robotos".hl, food(0) -> Food.elem, faces(0).points -> "the die".txt),
+                    report(attacker, true, $(e.bonus -> "the card".txt, ab -> "Scorched Earth".hl) ++ NewBloodExpansion.pointParts(attacker, t, e, true, food(0)) ++ aws ++ $(wise -> (e.special == BloodEagleMove).?("Blood Eagle").|("The Wise One").hl, conquests -> "Conquests".hl, robo -> "Robotos".hl, food(0) -> Food.elem, faces(0).points -> "the die".txt),
                         $(faces(0).casualties -> "the die".txt, (e.special == EgilMove).??(1) -> "the card".txt) ++ NewBloodExpansion.casualtyParts(attacker, t, e, true) ++ $(eldrich -> "Eldrich".hl, moon -> "Blood Moon".hl, valorA -> "Valorous Leader".hl, painA -> "Pain Suppressant".hl,
                             -halvard -> ("ignored by " ~ Warchief.elem(Goat)), -NewBloodExpansion.ignored(defender) -> ("ignored by " ~ "Ancestral Equipment".hl), -urdar -> "ignored by Urdarbrunn".hl, -hallD -> ("ignored by the " ~ TownHall.elem)),
                         as, ac, math.min(dc, au)),
@@ -2400,6 +2400,15 @@ object MapExpansion extends Expansion {
                 }
             }
 
+            // The Eagle Clan card: a neutral territory it closed gives the closing fame as if it were the Eagle's
+            val adopted = EagleExpansion.adopted(f, closing)
+
+            adopted.foreach { t =>
+                val n = game.board.tiles(t)
+                f.addFame(n, FameExplore)
+                f.log("closed", t.anchor, "with the", "Eagle Clan".hl, "card and gained", n.hl, FameIcon())
+            }
+
             // Clan Fame upgrades: Raven's Rangers gather the resources of every territory closed, not only its own
             FameUpgradesExpansion.closed(f, closing.diff(closed))
 
@@ -2420,7 +2429,8 @@ object MapExpansion extends Expansion {
                 NewBloodExpansion.explored(f, tile, spot, closed)
 
             // The clan power report once the tile is placed (and any creature on it has appeared)
-            val next = ClanPowers.report(ExploreAction(f, 1, times - 1, false, e, then))
+            // (the Eagle's clan power first, which may ask for food or lore in a territory with a lair)
+            val next = EagleExpansion.power(f, closed ++ adopted, ClanPowers.report(ExploreAction(f, 1, times - 1, false, e, then)))
 
             // Horse Clan: 1 wood or a small building for each closed territory
             val horse = (f == Horse && closed.any).?(HorseClosedAction(f, closed./(_.anchor), next) : ForcedAction).|(next)

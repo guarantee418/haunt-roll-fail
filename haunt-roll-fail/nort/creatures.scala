@@ -74,6 +74,19 @@ case object FallenValkyrie extends CreatureKind {
     val text = "This creature does not share its territory with a player and attacks them when it appears or moves into a territory."
 }
 
+// Prototype content (DarkVaettirOption): on the Kickstarter list, not in the published game, shared by the designers' side
+// for feedback (2026-12-12). Like the Fallen Valkyrie it shares its territory with nobody, so it attacks a clan whose territory it
+// appears or moves into; the defender can't spend food in a fight it starts (CreatureFoodStartAction)
+case object DarkVaettir extends CreatureKind {
+    val id = "dark-vaettir"
+    val title = "Dark Vaettir"
+    val value = 7
+    val fame = 4
+    val shares = false
+    val priorities = $(MostResources, MostUnits, MostBuildings)
+    val text = "This creature does not share its territory with players. When it attacks, the defender cannot use food as a combat bonus."
+}
+
 // Not to be confused with the Wolf Clan
 case object CreatureWolf extends CreatureKind {
     val id = "wolf"
@@ -233,8 +246,11 @@ object Creature {
     val waste : $[Creature] = $(Creature(RockGolem, 1), Creature(RockGolem, 2), Creature(Myrkalf, 1), Creature(Myrkalf, 2), Creature(GiantBoar, 1), Creature(GiantBoar, 2), Creature(Kobold, 1), Creature(Kobold, 2), Creature(Valdemar, 1))
     val hrimgandr = Creature(Hrimgandr, 1)
 
+    // The prototype Dark Vaettir (DarkVaettirOption), beige and brown, added to the creature deck
+    val darkVaettir : $[Creature] = $(Creature(DarkVaettir, 1), Creature(DarkVaettir, 2))
+
     // The creature deck of a game
-    def deck(implicit game : Game) : $[Creature] = (all ++ Wild.creaturesOn.??(wild) ++ Waste.creaturesOn.??(waste)).%(c => BanCreature.allowed(c.kind, game.options))
+    def deck(implicit game : Game) : $[Creature] = (all ++ Wild.creaturesOn.??(wild) ++ Waste.creaturesOn.??(waste) ++ game.options.has(DarkVaettirOption).??(darkVaettir)).%(c => BanCreature.allowed(c.kind, game.options))
 }
 
 // A creature attacked by the current Move action, in the territory with this anchor
@@ -441,6 +457,11 @@ object CreaturesExpansion extends Expansion {
                     log(c, "attacks", o, "in", t.anchor)
                     Then(CreatureCombatAction(o, t.anchor, c, MoveEffect(0), false, then))
 
+                // The prototype Dark Vaettir shares its territory with nobody either
+                case (DarkVaettir, Some(o)) =>
+                    log(c, "attacks", o, "in", t.anchor)
+                    Then(CreatureCombatAction(o, t.anchor, c, MoveEffect(0), false, then))
+
                 case _ =>
                     Then(then)
             }
@@ -577,6 +598,12 @@ object CreaturesExpansion extends Expansion {
                 f.log("spent", spent./(_.elem).join(" "), "with", "Liv's Cunning".hl)
 
             Then(CreatureFoodPaidAction(f, a, c, e, true, spent.num, then))
+
+        // The prototype Dark Vaettir: a clan it attacks can't spend food
+        case CreatureFoodStartAction(f, a, c, e, attacking, then) if attacking.not && c.kind == DarkVaettir && game.noAbilities.not =>
+            if (f.food > 0)
+                f.log("can't spend", Food, "against", c)
+            Then(CreatureFoodAction(f, a, c, e, attacking, 0, then))
 
         case CreatureFoodStartAction(f, a, c, e, attacking, then) =>
             val t = game.board.territory(a)
