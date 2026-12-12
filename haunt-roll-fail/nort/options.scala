@@ -1188,6 +1188,16 @@ case object CardRecruitsCompanions extends GameOption with ToggleOption {
     def valueOn = "Recruit cards may bring the warchief".txt
 }
 
+// Military paths' reroll and Liv's (or Ox's Ancestral Equipment 3) are separate: a clan with both may use both in one fight. The
+// path's is offered first, and Liv's only when the path's die was kept (Iron for Fame, 2026-12-12: Raven rerolled with Leadership
+// against the Fallen Valkyrie and wasn't offered Liv's). In games with this hidden option, given to every new game
+// (Meta.mandatoryFor), Liv's (or Ox's) reroll is offered after the path's reroll too, against clans and creatures; older games
+// replay the old way. A running game can be switched over with BothRerollsAction(X)
+case object BothRerolls extends GameOption with ToggleOption {
+    val group = "Military paths".txt
+    def valueOn = "Liv's reroll after the path's reroll".txt
+}
+
 case object PCOneUpgrade extends GameOption with ToggleOption {
     val group = "PC version".txt
     def valueOn = "One upgrade per Build".txt
