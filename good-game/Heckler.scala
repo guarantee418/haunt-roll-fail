@@ -376,10 +376,11 @@ object Heckler {
                 val seats = lobby.lines.map(_.split(' ').toList).collect { case "user" :: f :: u :: _ => f -> u }.toMap
                 val table = TurnPings.table(game).nonEmpty
                 fresh.sortBy(_._1).take(3).foreach { case (_, tag :: seat :: rest) =>
-                    val other = rest.headOption.getOrElse("")
+                    // (Northgard's creature, "~Brown_Bear", likewise; 2026-12-12)
+                    val other = if (nort) rest.headOption.getOrElse("").replace('_', ' ') else rest.headOption.getOrElse("")
                     // Company of Heroes writes a space in a field as "_" (tactics/online.scala, "Rifle_Squad"; 2026-12-07), and Arcs too (a system,
-                    // "Arrow_4"; 2026-12-09: the name was cut at its space)
-                    val where = if (lobby.meta == "tactics" || lobby.meta.startsWith("arcs")) rest.lift(1).getOrElse("").replace('_', ' ') else rest.lift(1).getOrElse("")
+                    // "Arrow_4"; 2026-12-09: the name was cut at its space), and Northgard ("Territory_12"; 2026-12-12: "At Territory," the number cut)
+                    val where = if (lobby.meta == "tactics" || lobby.meta.startsWith("arcs") || nort) rest.lift(1).getOrElse("").replace('_', ' ') else rest.lift(1).getOrElse("")
                     // an event the Herald just reported: the Agitator comments on the report, posted after it, instead of reporting it again
                     val onHerald = heralded.contains((tag, seat, Herald.system(where)))
                     for { lines <- (if (onHerald) agitatorOnHerald.get(tag) else book.get(tag)) ; user <- seats.get(seat) ; id <- TurnPings.mentionOf(user, table) }
