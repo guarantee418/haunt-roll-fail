@@ -1032,7 +1032,10 @@ proposed there, to change if Marzaus answers otherwise.
   fight with the warchief, against a clan, and against a creature too in games
   with the hidden `MilitaryRerollCreatures` every new game gets
   (2026-11-04; `MilitaryRerollCreaturesAction(X)` switches a running game)
-  (as Liv's; with Liv, one each),
+  (as Liv's; with Liv, one each: the path's is offered first, and Liv's (or Ox's
+  Ancestral Equipment 3) after it, kept or rerolled, in games with the hidden
+  `BothRerolls` every new game gets; older games offered Liv's only after a kept
+  die (Iron for Fame, 2026-12-12); `BothRerollsAction(X)` switches a running game),
   +1 combat point where the warchief fights, and after a Move card's moves
   the warchief may cross one more regular border (`ChiefMoveAction`; not into
   the Swamp, a teammate's territory or a Brown Bear's), from a territory the

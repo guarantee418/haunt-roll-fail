@@ -573,6 +573,8 @@ case class PickLoneLossAction(then : ForcedAction) extends ForcedAction with Ski
 case class TeamVictoryAllCardsAction(then : ForcedAction) extends ForcedAction with SkipValidate
 // Switches a running game to MilitaryRerollCreatures (an hrf-games fix)
 case class MilitaryRerollCreaturesAction(then : ForcedAction) extends ForcedAction with SkipValidate
+// Switches a running game to BothRerolls (an hrf-games fix)
+case class BothRerollsAction(then : ForcedAction) extends ForcedAction with SkipValidate
 // The same for OxPicksSpace (Ox's Ancestral Equipment token on a small building space or a Carved Stone space, picked by Ox);
 // wrapped around Ox's ExploreTurnAction, it also asks for the token of that tile
 case class OxPicksSpaceAction(then : ForcedAction) extends ForcedAction with SkipValidate
@@ -837,6 +839,8 @@ class Game(val players : $[Player], val initialOptions : $[Meta.O]) extends Base
     // Alternative fame gains (FameRetreatKills): the winner of the fight against a clan whose loser is retreating
     var retreatWinner : |[Faction] = None
     var rerolled : $[Faction] = $
+    // BothRerolls: the clans whose die was just rerolled with their Military path, to be offered Liv's or Ox's reroll after it
+    var pathRerolled : $[Faction] = $
 
     // Alternative fame gains (fame-gains.scala): whether the Achievements were dealt, each clan's kept Achievement until resolved, the ones resolved
     var fameDealt = false
@@ -2542,6 +2546,12 @@ object CommonExpansion extends Expansion {
         case MilitaryRerollCreaturesAction(then) =>
             if (game.options.has(MilitaryRerollCreatures).not)
                 game.addOption(MilitaryRerollCreatures)
+
+            Then(then)
+
+        case BothRerollsAction(then) =>
+            if (game.options.has(BothRerolls).not)
+                game.addOption(BothRerolls)
 
             Then(then)
 

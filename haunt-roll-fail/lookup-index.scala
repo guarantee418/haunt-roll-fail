@@ -70,8 +70,12 @@ object LookupIndex {
                 case _ =>
             }
             root.Deck.capitalistsArt = false
-            // the deck's crafted effects on one sheet (2026-12-11, asked for: "/card capitalists and anarchists"), by root/tools/capitalists-sheet.py
+            // the deck's crafted effects on one sheet (2026-12-11, asked for: "/card capitalists and anarchists"), by root/tools/deck-effects-sheet.py
             add("root", "card", "Capitalists and Anarchists", "Every crafted effect in the deck", Some("webp2/root/images/card/capitalists/ca-effects-sheet.webp"))
+            // and the other decks' (2026-12-12, asked for)
+            add("root", "card", "Exiles and Partisans", "Every crafted effect in the deck", Some("webp2/root/images/card/deck/ep-effects-sheet.webp"))
+            add("root", "card", "Squires and Disciples", "Every crafted effect in the deck", Some("webp2/root/images/card/deck/sd-effects-sheet.webp"))
+            add("root", "card", "Dawn and Dusk", "Every crafted effect in the deck", Some("webp2/root/images/card/dusk/dd-effects-sheet.webp"))
 
             root.Quest.all.foreach(q => add("root", "quest", q.name + " (" + q.suit.name + ")", "Vagabond quest", src.get("quest:" + q.id)))
             $("ferry" -> "Ferry", "lost-city" -> "Lost City", "tower" -> "Tower", "mousehold" -> "Mousehold", "foxburrow" -> "Foxburrow", "rabbittown" -> "Rabbittown").foreach { case (id, n) =>

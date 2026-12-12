@@ -1133,6 +1133,7 @@ root	card	Crossbow	Might and Right	webp2/root/images/card/deck/bird-crossbow.web
 root	card	Crossbow	Might and Right	webp2/root/images/card/deck/mouse-crossbow.webp
 root	card	Cursed!	Dark Deck	webp2/root/images/card/dark/dark-cursed.webp
 root	card	Dark Dominance	Dark Deck	webp2/root/images/card/dark/dark-dark-dominance.webp
+root	card	Dawn and Dusk	Every crafted effect in the deck	webp2/root/images/card/dusk/dd-effects-sheet.webp
 root	faction	Dawn of the Marquistadors	Faction board	webp2/root/images/faction/marquistadors/dm-board.webp
 root	card	Deadly Deadly Poison	Dark Deck	webp2/root/images/card/dark/dark-deadly-deadly-poison.webp
 root	card	Devotion to the Deep	Dark Deck	webp2/root/images/card/dark/dark-devotion-to-the-deep.webp
@@ -1150,6 +1151,7 @@ root	quest	Errand (Rabbit)	Vagabond quest	webp2/root/images/card/quest/revised/e
 root	quest	Escort (Fox)	Vagabond quest	webp2/root/images/card/quest/revised/escort-fox.webp
 root	quest	Escort (Mouse)	Vagabond quest	webp2/root/images/card/quest/escort-mouse.webp
 root	quest	Escort (Mouse)	Vagabond quest	webp2/root/images/card/quest/revised/escort-mouse.webp
+root	card	Exiles and Partisans	Every crafted effect in the deck	webp2/root/images/card/deck/ep-effects-sheet.webp
 root	quest	Expel Bandits (Mouse)	Vagabond quest	webp2/root/images/card/quest/expel-bandits-mouse.webp
 root	quest	Expel Bandits (Rabbit)	Vagabond quest	webp2/root/images/card/quest/expel-bandits-rabbit.webp
 root	faction	Eyrie Dynasties	Faction board	webp2/root/images/faction/aviary/ed-board.webp
@@ -1371,6 +1373,7 @@ root	card	Spell of Flight	Sorcery of the Enchanted Woods	webp2/root/images/card/
 root	card	Spoil	Dawn and Dusk	webp2/root/images/card/dusk/spoil.webp
 root	hireling	Spring Uprising	Hireling	webp2/root/images/faction/hireling/card/sup-card.webp
 root	card	Spy Network	Might and Right	webp2/root/images/card/deck/spy-network.webp
+root	card	Squires and Disciples	Every crafted effect in the deck	webp2/root/images/card/deck/sd-effects-sheet.webp
 root	card	Stand and Deliver!	Capitalists and Anarchists	webp2/root/images/card/capitalists/ca-stand-and-deliver.webp
 root	card	Stand and Deliver!	Might and Right	webp2/root/images/card/deck/stand-and-deliver.webp
 root	card	Standard Bearer	Might and Right	webp2/root/images/card/deck/standard-bearer.webp
