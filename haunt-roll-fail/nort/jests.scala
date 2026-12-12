@@ -13,7 +13,8 @@ import hrf.colmat._
 // Root (root/jests.scala), the Roast Me role's Northgard heckler (good-game/Heckler.scala) mocks what happens to a player on anyone's
 // turn. The game notes each event with its victim as it plays out, numbered in order, and the clients send the last few with their turn
 // reports (Meta.jests); the server takes each number once. Display only, and from the public log alone: nothing about hidden fame.
-// An event: "<tag>/<victim>/<other>/<territory>", the other a clan's short name or "~<creature>".
+// An event: "<tag>/<victim>/<other>/<territory>", the other a clan's short name or "~<creature>", a space written "_", as the turn report
+// splits its jests at spaces (2026-12-12: pings said "At Territory," the number cut off, and "~Brown" for the Brown Bear).
 //   lostland   the victim, defending, lost the fight and the territory to a clan        repelled  the victim attacked a clan and lost
 //   wiped      a fight killed all the victim's units there                                creature  a creature beat the victim
 //   mutual     both sides were wiped out (noted for each clan)                            unrest    the victim couldn't pay for Winter
@@ -22,7 +23,7 @@ import hrf.colmat._
 object Jests {
     def see(action : Action)(implicit game : Game) : Unit = try {
         def note(tag : String, victim : Faction, other : String, where : String) = {
-            val e = tag + "/" + victim.short + "/" + other + "/" + where.replace('/', ' ')
+            val e = tag + "/" + victim.short + "/" + other.replace('/', ' ').replace(' ', '_') + "/" + where.replace('/', ' ').replace(' ', '_')
             if (game.jests.lastOption.has(e).not)
                 game.jests :+= e
         }
