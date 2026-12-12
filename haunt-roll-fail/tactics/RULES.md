@@ -424,8 +424,11 @@ plays rulebook 8.0 and 8.2 with the thirty core Commander cards (six a faction, 
   or Vehicle, may move once for free that turn). Strikes hit in the Damage Phase every unit in those hexes, allies too, and Buildings; they
   give no XP, need no sight and trigger no Cover but a Building's, nor Frontal Armor.
 - Smoke (Defensive Smoke, Smoke Canisters): at the start of the Damage Phase, in turn order, each vehicle may pay 2 Munitions to Smoke its
-  hex for the round: a unit in Smoke sees and attacks only next to it and is attacked only from next to it, and no one sees or fires (but
-  indirect fire) past a smoked hex.
+  hex for the round: a unit in Smoke sees and attacks only next to it and is attacked only from next to it, and no one sees or fires
+  past a smoked hex. In new games (hidden `SmokeByTheBook`, 2026-12-12, the rulebook's Smoke box, p. 16) a unit in Smoke can't spot: the
+  units next to it are visible to its team only through another unit, though it still attacks them itself (`spots`, `seenBy`, `seesHexBy`
+  in `game.scala`), and indirect fire doesn't go past a smoked hex either (`indirectPast`); older games let the smoked unit spot them and
+  indirect fire go over Smoke (`SmokeByTheBookAction(X)` switches a running game). Smoke doesn't disrupt Pins (see Commander readings).
 - Unit abilities: Defensive Stance (Riflemen, 1 CP: Heavy Cover this round even when assaulted, no more CP, moves or Retreats), Hull Down
   (1 CP: an adjacent vehicle gets 2 Defense Dice until it moves), Raid Point (after an Infantry's first CP, 1 Munitions for a free move),
   Armor Tactician (Infantry next to a Heavy Vehicle gets 2 Defense Dice as Cover, not in a Building).

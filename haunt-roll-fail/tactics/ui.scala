@@ -603,12 +603,12 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             val d = Board.distance(from, h)
             val arc = game.inArc(u, h)
             val dice = all.%(a => game.fixedGun(u, a).not || arc)
-            if (d < lo || d > hi || dice.none || (game.setsUp(u) && arc.not) || (game.smoke.contains(from) && d > 1))
+            if (d < lo || d > hi || dice.none || (game.setsUp(u) && arc.not) || ((game.smoke.contains(from) || game.smoke.contains(h)) && d > 1))
                 $
             else {
                 val clear = if (game.full) game.lineClear(from, h) else Board.clear(from, h)
                 if (clear) $(h -> true)
-                else if (dice.exists(_.indirect)) $(h -> false)
+                else if (dice.exists(_.indirect) && game.indirectPast(from, h)) $(h -> false)
                 else $
             }
         }.toMap
