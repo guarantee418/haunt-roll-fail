@@ -689,6 +689,14 @@ object MilitaryExpansion extends Expansion {
                 .add(MilitaryRerollAction(self, face, CombatRerollAction(attacker, defender, a, e, food, faces, then)))
                 .add(MilitaryKeepAction(self, keep))
 
+        // BothRerolls: after the path's reroll, on as if that die was kept (Liv's and Ox's rerolls offered)
+        case CombatRerolledAction(attacker, defender, a, e, food, faces, face, then) if game.pathRerolled.has((faces.num == 0).?(attacker).|(defender)) =>
+            val self = (faces.num == 0).?(attacker).|(defender)
+            game.pathRerolled = game.pathRerolled.but(self)
+            game.note("path-reroll-then")
+
+            Then(MilitaryKeptAction(attacker, defender, a, e, food, faces, face, false, then))
+
         // After Liv's or Ancestral Equipment's reroll, the path's
         case CombatRerolledAction(attacker, defender, a, e, food, faces, face, then) if reroll(game.board.territory(a), (faces.num == 0).?(attacker).|(defender)) =>
             val self = (faces.num == 0).?(attacker).|(defender)
@@ -701,6 +709,10 @@ object MilitaryExpansion extends Expansion {
 
         case MilitaryRerollAction(f, face, again) =>
             game.rerolled :+= f
+
+            // BothRerolls: Liv's or Ox's reroll is offered after this one (CombatRerolledAction here, CreatureRerolledAction in CreaturesExpansion)
+            if (game.options.has(BothRerolls))
+                game.pathRerolled :+= f
 
             f.log("rolled", face, "and rerolled with", rerollSource(f))
 

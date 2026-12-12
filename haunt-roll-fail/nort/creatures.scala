@@ -652,6 +652,13 @@ object CreaturesExpansion extends Expansion {
         case CreatureRerollAction(f, a, c, e, attacking, food, then) =>
             Random[DieFace](NorthgardDie.faces, CreatureRerolledAction(f, a, c, e, attacking, food, _, then))
 
+        // BothRerolls: after the Military path's reroll, on as if that die was kept (Liv's and Ox's rerolls offered)
+        case CreatureRerolledAction(f, a, c, e, attacking, food, face, then) if game.pathRerolled.has(f) =>
+            game.pathRerolled = game.pathRerolled.but(f)
+            game.note("path-reroll-then")
+
+            Then(MilitaryCreatureKeptAction(f, a, c, e, attacking, food, face, false, then))
+
         case CreatureRerolledAction(f, a, c, e, attacking, food, face, then) if MilitaryExpansion.creatureReroll(game.board.territory(a), f) =>
             // After Liv's or Ancestral Equipment's reroll, the Military path's
             MilitaryExpansion.creatureRerollAsk(f, a, c, e, attacking, food, face, true, then)
