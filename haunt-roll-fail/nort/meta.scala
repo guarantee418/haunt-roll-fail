@@ -80,8 +80,21 @@ object Meta extends MetaGame { mmm =>
         "HorizonsTiles" -> "ng_horizons")
     override def overview(g : G) = overviewOf(g)
     // and in Adset the drafted clans no seat took and those banned, grayed out ("off:" before their glyph, hrf.scala; 2026-11-22)
-    def overviewOf(g : Game) : $[String] = overviewOptions(g.options./(writeOption)) ++ g.seating./~(f => glyph(f)).distinct ++
+    // each seated clan is its emblem without the gold ring, ringed in its player's colour ("ring:ng-<color>:overview-clan-<clan>",
+    // .hrf-ring-ng-* in index.html, the images by tools/overview-clans.py; 2026-12-13, asked for: the rings were all gold)
+    def overviewOf(g : Game) : $[String] = overviewOptions(g.options./(writeOption)) ++ g.seating./~(f => ringed(f, g.colors.get(f))).distinct ++
         (g.draft.diff(g.setup).diff(g.banned) ++ g.banned)./~(f => glyph(f))./("off:" + _).distinct
+
+    def ringed(f : Faction, color : |[PlayerColor]) : |[String] = glyph(f)./(g => color./(c => "ring:ng-" + c.id + ":overview-clan-" + f.style).|(g))
+
+    // a game nobody has reported yet: the colours from the lobby's options, the clans without one taking the free ones in seating
+    // order, as Game.colors does (Adset's clans are drafted in the game, so it gives none)
+    override def overviewLobby(factions : $[String], options : $[String]) : $[String] = {
+        val seats = factions./~(parseFaction)
+        val chosen = options./~(o => scala.util.Try(parseOption(o) : $[O]).getOrElse($[O]())).of[ColorOption].%(o => seats.has(o.clan)).groupBy(_.clan)./{ case (f, l) => f -> l.head.color }.toMap
+        val colors = chosen ++ seats.%(f => chosen.contains(f).not).zip(PlayerColor.all.diff(chosen.values.$)).toMap
+        overviewOptions(options) ++ seats./~(f => ringed(f, colors.get(f))).distinct
+    }
 
     // the draft stats (MetaGame.rankingDraft, Adset): the clans drawn that no seat took, "U", and the one banned, "B"
     def rankDraft(g : Game) : $[(String, String)] = g.draft.diff(g.setup).diff(g.banned)./(f => "U" -> factionName(f)) ++ g.banned./(f => "B" -> factionName(f))
@@ -584,6 +597,10 @@ object Meta extends MetaGame { mmm =>
         (Tiles.wastelands ++ Tiles.central)./~(t => t.areas./(a => ImageAsset(t.id + "-" + a.id)))
     ) ::
     // The clan boards (clan power, warchief and power), shown below the Lore Tree; loaded when shown
+    // the clan emblems without their gold ring, for My Online Games (overviewOf)
+    ConditionalAssetsList((factions : $[F], options : $[O]) => true, "overview", "", "webp", lzy = Laziness.OnDemand)(
+        clans./(f => ImageAsset("overview-clan-" + f.style))
+    ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "expansion/board", "board-", "webp", lzy = Laziness.OnDemand)(
         mmm.clans./(f => ImageAsset(f.style, Warchief.boardFile(f))) ++
         Warchief.printedBoards./(f => ImageAsset(f.style + "-print", Warchief.printedFile(f))) :+
