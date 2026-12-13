@@ -50,6 +50,8 @@ import scala.concurrent.duration.Duration
 //   forum <url>                       a forum channel's webhook for the tables' threads (the file discord-forum-webhook;
 //                                     "forum off" removes it); delete the change file once its .result says "set"
 //   invite                            posts the invitation to sign up again
+//   signup-button <channel> [| text <text>]   the bot posts a "Sign up" button there (discordPress): a press signs the member up
+//                                     under the ranking name linked to their Discord, or takes them off the list
 //   turns <url>                       the webhook of the channel for turn pings and new games (TurnPings.scala; the file
 //                                     discord-turns-webhook, "turns off" removes it); delete the change file once its .result says "set"
 //   nort-turns <url>                  the same for Northgard's games (the file discord-nort-turns-webhook, "nort-turns off")
@@ -335,7 +337,14 @@ object Tournament {
         Files.createDirectories(dir)
         Files.write(template, (row(version.take(32), options.take(20000)) + "\n").getBytes(UTF_8))
 
-        event("signup", n, k, Ranking.sha(key))
+        admit(c, k, Ranking.sha(key))
+    }
+
+    // a sign-up taken: kept, and the tournament started with the last seat, or the count announced
+    def admit(c : Cup, k : String, hash : String) : String = {
+        val n = c.n
+
+        event("signup", n, k, hash)
 
         val count = c.signups.size + 1
 
@@ -359,6 +368,72 @@ object Tournament {
             case _ => "no"
         }
     }
+
+    // DISCORD SIGN-UP BUTTON (asked for on 2026-12-13: "Can people sign up by just reacting to the post?"; the bot sees no
+    // reactions, so a button): the change "signup-button <channel> [| text <text>]" has the bot post a "Sign up" button there
+    // (a webhook's post, Royal Claim's, can carry none). A press signs the member up under the ranking name linked to their Discord
+    // (storedId, as /mylinks), or takes them off the list when that name is already on it; with two names it asks which, and with
+    // none it points them to the Tournament page, where a sign-up claims the name and asks for the Discord. The reply is private.
+    // The game's version and options are the template a page sign-up left; with none yet, the first sign-up is on the page.
+    def discordPress(uid : String, custom : String) : String = synchronized {
+        val cc = cups()
+        val names = MyLinks.names(uid).toList.sorted
+        def say(text : String) = Lfg.privately(text)
+
+        openNumber(cc) match {
+            case None => say("No Root tournament is taking sign-ups right now.")
+            case Some(n) =>
+                val c = cc.find(_.n == n).getOrElse(Cup(n, Nil, Nil, None, false))
+                val count = c.signups.size
+                val asked = if (custom.startsWith("tourney:as:")) Some(custom.drop("tourney:as:".length)).filter(names.contains) else None
+
+                c.signups.map(_._1).find(names.contains) match {
+                    case Some(k) if asked.isEmpty || asked.contains(k) =>
+                        event("withdraw", n, k)
+                        say("You're off the list for Root Tournament " + n + " (" + display(k) + "). " + (count - 1) + " of " + size + " signed up. Tap Sign up again to come back.")
+                    case _ if names.isEmpty =>
+                        say("Your Discord isn't linked to a ranking name yet. Sign up once on the Tournament page, " + signUpLink + ", with the name you play under, and give your Discord there when it asks; after that this button works for you.")
+                    case _ if names.size > 1 && asked.isEmpty =>
+                        reply(4, "{\"content\":" + json("Your Discord is linked to more than one ranking name. Which one plays in Root Tournament " + n + "?") +
+                            ",\"flags\":64,\"allowed_mentions\":{\"parse\":[]},\"components\":[{\"type\":1,\"components\":[" +
+                            names.take(5).map(k => LfgSetup.button(display(k), 1, "tourney:as:" + k)).mkString(",") + "]}]}")
+                    case _ =>
+                        val k = asked.getOrElse(names.head)
+                        val hashes = Ranking.claims().get(k).map(_.hashes).getOrElse(Nil)
+                        if (hashes.isEmpty)
+                            say("Your ranking name has no player code on the server. Sign up on the Tournament page: " + signUpLink)
+                        else
+                        if (c.signups.exists(s => hashes.contains(s._2)))
+                            say("A device of yours already signed up another name for this tournament; one seat a player.")
+                        else
+                        if (cc.filter(x => x.started && !x.done).exists(x => x.tables.exists(t => t.winner.isEmpty && t.names.contains(k))))
+                            say("You're still playing at a table of the tournament running now.")
+                        else
+                        if (rows(template).headOption.forall(_.size < 2))
+                            say("The first sign-up has to be on the Tournament page: " + signUpLink)
+                        else {
+                            admit(c, k, hashes.last)
+                            say("You're signed up for Root Tournament " + n + " as " + display(k) + ": " + (count + 1) + " of " + size + ". " +
+                                (if (count + 1 >= size) "That was the last seat: the tournament has started!" else "Tap Sign up again to withdraw. Your games will be in My Online Games and /mylinks."))
+                        }
+                }
+        }
+    }
+
+    def reply(kind : Int, data : String) = "{\"type\":" + kind + ",\"data\":" + data + "}"
+
+    def signupButton(rest : String) : String = (for {
+        g <- DiscordBot.guild.toRight("no Discord server")
+        r <- {
+            val (ch, opts) = DiscordServer.split(rest)
+            val text = opts.find(_._1 == "text").map(_._2).getOrElse("**Sign up for the Root tournament**\nTap the button: it signs you up under the ranking name linked to your Discord, and tapping it again takes you off the list. Only you see the answer.")
+            DiscordServer.channels(g).flatMap(DiscordServer.findChannel(_, ch, k => k == 0 || k == 5)).flatMap { c =>
+                DiscordServer.call("POST", "/channels/" + c.id + "/messages", "{\"content\":" + json(text.take(1900)) +
+                    ",\"allowed_mentions\":{\"parse\":[]},\"components\":[{\"type\":1,\"components\":[" + LfgSetup.button("Sign up", 3, "tourney:signup") + "]}]}")
+                    .map(_ => "posted in #" + c.name)
+            }
+        }
+    } yield r).fold("not done: " + _, x => x)
 
     // the games of the tournaments still running at the tables of the names a code holds: tournament, table, title, player link
     def mine(key : String) : String = synchronized {
@@ -995,9 +1070,11 @@ object Tournament {
                 // announcements/<name>.md posted under Royal Claim's own name, in the tournament's thread, with {faction:<name>} as the
                 // faction's server emoji (2026-12-09: the final's picks went out as Informants, root-announce's persona)
                 case "royal-claim" => royalClaim(rest)
+                // the bot's "Sign up" button post for the tournament taking sign-ups (discordPress; 2026-12-13)
+                case "signup-button" => signupButton(rest)
                 // the General Announcements webhook's posts (Announce.scala; 2026-11-26)
                 case w if Announce.words(w) => Announce.change(w, rest)
-                case _ => "not done: not a change (remove, winner, replace, cancel, format, standings, scores, finalists, seat, webhook, forum, congratulate, turns, nort-turns, pincer-turns, tactics-turns, cyclades-turns, arcs-turns, bot, guild, discord, ping waiting, pings, status, no-discord, lfg-key, lfg-commands, invite, royal-claim, or the server changes roles, role, rename-role, merge-role, give-role, take-role, channels, category, channel, rename-channel, move-channel, order, webhooks, make-webhook, rename-webhook, test-ping, self-roles, self-role, self-role-off and role-picker, roast-role, roasts, announce, nort-announce, root-announce, pincer-announce, coh-announce, cyclades-announce, arcs-announce, announce-voices)"
+                case _ => "not done: not a change (remove, winner, replace, cancel, format, standings, scores, finalists, seat, webhook, forum, congratulate, turns, nort-turns, pincer-turns, tactics-turns, cyclades-turns, arcs-turns, bot, guild, discord, ping waiting, pings, status, no-discord, lfg-key, lfg-commands, invite, royal-claim, signup-button, or the server changes roles, role, rename-role, merge-role, give-role, take-role, channels, category, channel, rename-channel, move-channel, order, webhooks, make-webhook, rename-webhook, test-ping, self-roles, self-role, self-role-off and role-picker, roast-role, roasts, announce, nort-announce, root-announce, pincer-announce, coh-announce, cyclades-announce, arcs-announce, announce-voices)"
             }
 
             (if (word == "webhook" || word == "forum" || TurnPings.slot(word).nonEmpty || word == "bot") word else line) + ": " + result
