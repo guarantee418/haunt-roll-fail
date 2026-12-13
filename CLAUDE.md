@@ -1460,7 +1460,7 @@ server. No session can reach the server, and none needs to.
 - Final scores (owner, 2026-11-25: "when a game ends, always have Command Warren post the final scores with a congratulation message"): the
   first result a finished game reports (`/report-result`) is posted in its thread by its turns webhook (Command Warren for Root, and the
   Northgard, Pincer and Company of Heroes forums' own): the winners congratulated and mentioned when they can be pinged, then every seat's
-  faction and final score, winners first, each led by its faction's or clan's emoji (2026-11-25, asked for) (`TurnPings.finished`); the tournament change `final-scores <game> ...` posts it again, or for a game that ended before. A tournament table's game is left out, as `Tournament.reported`
+  faction and final score, winners first, each led by its faction's or clan's emoji (2026-11-25, asked for) (`TurnPings.finished`), a minute after the result comes in, so the game's last bulletins (the Propaganda War's last Damage Phase, the Herald's, the hecklers') go first and the scores are the thread's last post (`finishedLater`; 2026-12-13, asked for); the tournament change `final-scores <game> ...` posts it again, or for a game that ended before. A tournament table's game is left out, as `Tournament.reported`
   congratulates it.
 - Company of Heroes Damage Phase bulletins (2026-12-07, asked for: "whenever a unit dies, send a WW2 GIF to the game channel", then a
   summary of every Damage Phase): each Damage Phase of an online Company of Heroes game is one post in the game's thread (never split;
