@@ -1919,6 +1919,7 @@ case class ArcFromFrontAction(then : Action) extends ForcedAction with SkipValid
 // switches a running game to SmokeByTheBook through an hrf-games fix, from the step it wraps on
 case class SmokeByTheBookAction(then : Action) extends ForcedAction with SkipValidate
 case class GameOverWonAction(self : Faction, f : Faction) extends BaseInfo("Game Over")(f, "won")
+case class GameOverReportAction(self : Faction, message : Elem) extends BaseInfo("Game Over")(message)
 
 
 object Facing {
@@ -1939,6 +1940,11 @@ class Player(val faction : Faction) {
     var stock = Map[Res, Int](Manpower -> 4, Munitions -> 2, Fuel -> 3, VP -> 0, XP -> 0)
     var tier = 1
     var passed = false
+    // for the end screen (Victory): where the VP came from, the enemy units this player helped destroy, its units lost; rebuilt by replay
+    var vpFrom = Map[String, Int]()
+    var destroyed = 0
+    var lost = 0
+    def addVP(source : String, n : Int) { vpFrom += source -> (vpFrom.getOrElse(source, 0) + n) }
 }
 
 class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame with ContinueGame with LoggedGame { game =>
@@ -1997,15 +2003,19 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // a destroyed unit's VP: to the other team, or in a free-for-all to every player who assigned it Damage (11.0)
     def killed(x : Squad, by : $[Faction]) {
         Jests.note(this, "destroyed", x.faction, by.%(e => foe(e, x.faction)).headOption.|(other(x.faction)), x.utype.name, x.utype.kind.name)
+        x.faction.lost += 1
+        by.distinct.%(e => foe(e, x.faction)).foreach(e => e.destroyed += 1)
         if (has(x, HeroicSacrifice).not && (pos.contains(x) && valourAt(where(x))).not) {
             if (freeForAll)
                 by.distinct.%(e => foe(e, x.faction)).foreach { e =>
                     gain(e, VP, 1)
+                    e.addVP("kills", 1)
                     log(e, "gained", 1.hl, "VP for", x)
                 }
             else {
                 val e = other(x.faction)
                 gain(e, VP, 1)
+                e.addVP("kills", 1)
                 if (teamGame)
                     log(mates(e)./(_.elem).comma, "gained", 1.hl, "VP for", x)
                 else
@@ -5356,6 +5366,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 }
 
                 setup.foreach { e =>
+                    e.addVP("points", income(e, VP))
                     Res.points.foreach(r => gain(e, r, income(e, r)))
                     log(e, "collected", Res.points./(r => income(e, r).hl ~ r.icon).join(" "))
                 }
@@ -5372,6 +5383,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     vps.filter(_._2 == most).single.foreach { case (i, n) =>
                         val e = teams(i).head
                         gain(e, VP, 3)
+                        e.addVP("bonus", 3)
                         if (teamGame)
                             log(teams(i)./(_.elem).comma, "gained", 3.hl, "VP for holding the most Victory Point Control Points")
                         else
@@ -5763,12 +5775,80 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 if (teamGame) {
                     teams.foreach(t => log(t./(_.elem).comma, "together", teamVP(team(t.head)).hlb, "VP"))
                     log(mates(w)./(_.elem).comma, "won")
-                    GameOver(mates(w), "Game Over", mates(w)./(m => GameOverWonAction(null, m)))
+                    GameOver(mates(w), "Game Over", GameOverReportAction(null, Victory.message(mates(w))(this)) +: mates(w)./(m => GameOverWonAction(null, m)))
                 }
                 else {
                     log(w, "won")
-                    GameOver($(w), "Game Over", $(GameOverWonAction(null, w)))
+                    GameOver($(w), "Game Over", $(GameOverReportAction(null, Victory.message($(w))(this)), GameOverWonAction(null, w)))
                 }
         }
+    }
+}
+
+
+// The end screen, after Northgard's and Pincer's (2026-12-13, asked for): the winners' emblems, the line crowning them, how they won,
+// then a table of every player's game, VP by where they came from, the winners' columns in gold. Display only: the counts are kept
+// as the game is played (Player.vpFrom, destroyed, lost), so a replay of an older game shows them too.
+object Victory {
+    def and(l : $[Faction]) : Elem = (l.num > 1).?(l.dropRight(1)./(_.elem).join(", ") ~ " and " ~ l.last.elem).|(l.head.elem)
+
+    def message(winners : $[Faction])(implicit game : Game) : Elem = {
+        val one = winners.num == 1
+        val pictures = winners./(f => Image("emblem:" + f.id, styles.winnerEmblem) : Elem)
+
+        val line = and(winners) ~ one.?(" holds the field! ").|(" hold the field! ") ~ "High Command mentions " ~ one.?("them").|("them all") ~ " in dispatches: " ~
+            one.?("Victory".hl).|("Victory together".hl) ~ "."
+
+        val w = winners.head
+        val vp = game.teamGame.?(game.teamVP(game.team(w))).|(game.states(w).stock(VP))
+        val best = game.setup.%(f => winners.has(f).not)./(f => game.teamGame.?(game.teamVP(game.team(f))).|(game.states(f).stock(VP))).maxOption.|(0)
+        val reached = vp >= game.endVP
+        val how : Elem = (
+            (one.?(w.elem).|("Together, " ~ and(winners))) ~ " finished with " ~ vp.hlb ~ " " ~ VP.icon ~ (reached.?(" of the " ~ game.endVP.hl ~ " that end the game").|(Empty)) ~
+            ", against " ~ best.hl ~ ", on " ~ game.map.name.hl ~ " in round " ~ game.round.hl ~ "."
+        ).div
+
+        val bonus = game.setup.%(f => game.states(f).vpFrom.getOrElse("bonus", 0) > 0)
+        val held : Elem = bonus.any.?((and(bonus) ~ " held the most Victory Point Control Points at the end, for " ~ 3.hl ~ " more " ~ VP.icon ~ ".").div(styles.winnerHow)).|(Empty)
+
+        pictures.join(" ").div ~ line.div(styles.winnerLine) ~ how ~ held ~ table(winners)
+    }
+
+    // every player, a column each in seating order, the winners' gold; rows no player has anything in are left out
+    def table(winners : $[Faction])(implicit game : Game) : Elem = {
+        val l = game.setup
+        def from(s : String)(f : Faction) = game.states(f).vpFrom.getOrElse(s, 0)
+
+        val vpRows = $[(Elem, Faction => Int)](
+            ("VP from Control Points".txt, from("points")),
+            ("VP for enemy units destroyed".txt, from("kills")),
+            ("VP for the most VP Control Points".txt, from("bonus"))
+        )
+        val rows = $[(Elem, Faction => Int)](
+            ("Control Points held".txt, f => game.pointsOf(f).num),
+            ("Enemy units destroyed".txt, f => game.states(f).destroyed),
+            ("Units lost".txt, f => game.states(f).lost),
+            ("Units on the map".txt, f => game.units(f).num),
+            ("Tier".txt, f => game.states(f).tier),
+            ("XP".txt, f => game.states(f).stock(XP))
+        )
+        def shown(r : $[(Elem, Faction => Int)]) = r.filter { case (_, value) => l.exists(f => value(f) != 0) }
+
+        def cell(e : Elem, f : |[Faction], extra : $[Style] = $) : Elem =
+            (extra ++ f.%(winners.has).$./(_ => styles.endWinner : Style)).foldLeft(e.div(styles.endCell))((d, x) => d(x))
+
+        val cols = $[Style](styles.endCols1, styles.endCols2, styles.endCols3, styles.endCols4, styles.endCols5, styles.endCols6, styles.endCols7, styles.endCols8)((l.num - 1).clamp(0, 7))
+
+        def head(f : Faction) : Elem = winners.has(f).?("★".styled(styles.endStar).div).|(Empty) ~ Image("emblem:" + f.id, styles.token).div ~ f.elem.div ~
+            game.commanderOf.get(f)./(c => c.elem.spn(styles.small).div).|(Empty)
+
+        def value(n : Int) : Elem = (n == 0).?("–".spn(styles.ledgerNone)).|(n.hl)
+
+        val header = cell(Empty, None) +: l./(f => cell(head(f), |(f), $(styles.endHead)))
+        def body(r : $[(Elem, Faction => Int)]) = shown(r)./~ { case (name, v) => cell(name, None, $(styles.endLabel)) +: l./(f => cell(value(v(f)), |(f))) }
+        val total = cell("Victory Points".hlb, None, $(styles.endLabel, styles.endTotal)) +: l./(f => cell(VP.icon ~ " " ~ game.states(f).stock(VP).hlb, |(f), $(styles.endTotal)))
+        val teamRow = game.teamGame.??(cell("Team VP".txt, None, $(styles.endLabel)) +: l./(f => cell(game.teamVP(game.team(f)).hlb, |(f))))
+
+        (header ++ body(vpRows) ++ total ++ teamRow ++ body(rows)).merge.div(styles.endTable)(cols)
     }
 }
