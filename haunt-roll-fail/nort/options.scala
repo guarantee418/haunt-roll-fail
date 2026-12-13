@@ -1245,6 +1245,15 @@ case object TeamVictoryAllCards extends GameOption with ToggleOption {
     def valueOn = "With teams, a team needs every card".txt
 }
 
+// Alternative victory: the printed cards (the designer's print file, sent on Discord on 2026-12-13, "yours looks more prototype
+// like"): Building Possession needs 7 buildings (the TTS card's Building Ownership 9), and the random draw sets aside a card with
+// the same top left symbol as one already drawn (resources, lore, combat, buildings: VictoryCard.symbols), so none is drawn with
+// another of its kind. The names, texts and pictures are the printed cards' in every game. Hidden, and given to every new game
+case object PrintedVictoryCards extends GameOption with ToggleOption {
+    val group = "Victory conditions".txt
+    def valueOn = "Printed victory cards".txt
+}
+
 // Sea module: Port to Port costs 2 moves and the figures may go on with the moves left, stopping on the shore only for a fight, like any
 // Move (the newer Uncharted Horizons rulebook: "use a Move 2 (similar to crossing rough borders)", "use one Move to get on Port and two
 // to get to a different Port"; Discord, relayed on 2026-11-08). It used up all the moves left. Hidden, and given to
