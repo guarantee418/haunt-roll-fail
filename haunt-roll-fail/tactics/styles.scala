@@ -104,6 +104,25 @@ package object elem {
         object small extends CustomStyle(font.size("85%"))
         // what a roll came to for a unit, under its dice in the game info box (2026-12-07)
         object rollOutcome extends CustomStyle(font.size("90%"), margin.left("1.5ex"), margin.bottom("0.3ex"))
+        // the end screen (Victory in game.scala, after Pincer's): the winners' emblems, the line crowning them, how they won, the table
+        object winnerEmblem extends CustomStyle(display("inline-block"), height("9ex"), margin("0.4ex"), vertical.align("middle"), SimpleCSSRule("filter", "drop-shadow(0 0 0.6ex rgba(255, 196, 0, 0.7))"))
+        object winnerLine extends CustomStyle(font.size("125%"), margin.top("0.5ex"), margin.bottom("0.5ex"))
+        object winnerHow extends CustomStyle(margin.top("0.3ex"), font.size("90%"))
+        object endTable extends CustomStyle(display("grid"), SimpleCSSRule("width", "fit-content"), max.width("100%"), SimpleCSSRule("overflow-x", "auto"), margin("1ex auto"), white.space("nowrap"), SimpleCSSRule("border-top", "1px solid rgba(255, 255, 255, 0.3)"), SimpleCSSRule("border-left", "1px solid rgba(255, 255, 255, 0.3)"))
+        object endCols1 extends CustomStyle(SimpleCSSRule("grid-template-columns", "repeat(2, auto)"))
+        object endCols2 extends CustomStyle(SimpleCSSRule("grid-template-columns", "repeat(3, auto)"))
+        object endCols3 extends CustomStyle(SimpleCSSRule("grid-template-columns", "repeat(4, auto)"))
+        object endCols4 extends CustomStyle(SimpleCSSRule("grid-template-columns", "repeat(5, auto)"))
+        object endCols5 extends CustomStyle(SimpleCSSRule("grid-template-columns", "repeat(6, auto)"))
+        object endCols6 extends CustomStyle(SimpleCSSRule("grid-template-columns", "repeat(7, auto)"))
+        object endCols7 extends CustomStyle(SimpleCSSRule("grid-template-columns", "repeat(8, auto)"))
+        object endCols8 extends CustomStyle(SimpleCSSRule("grid-template-columns", "repeat(9, auto)"))
+        object endCell extends CustomStyle(padding("0.3ex 0.6ex"), display("flex"), SimpleCSSRule("align-items", "center"), SimpleCSSRule("justify-content", "center"), SimpleCSSRule("border-right", "1px solid rgba(255, 255, 255, 0.3)"), SimpleCSSRule("border-bottom", "1px solid rgba(255, 255, 255, 0.3)"))
+        object endHead extends CustomStyle(white.space("normal"), SimpleCSSRule("text-align", "center"), SimpleCSSRule("flex-direction", "column"))
+        object endStar extends CustomStyle(color("#ffc400"))
+        object endLabel extends CustomStyle(SimpleCSSRule("justify-content", "flex-start"))
+        object endWinner extends CustomStyle(SimpleCSSRule("background-color", "rgba(255, 196, 0, 0.22)"))
+        object endTotal extends CustomStyle(font.size("115%"), SimpleCSSRule("border-top", "2px solid rgba(255, 255, 255, 0.5)"))
 
         object status extends CustomStyle(
             border.width("4px"),

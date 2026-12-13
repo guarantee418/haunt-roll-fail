@@ -364,6 +364,15 @@ object TurnPings {
     // turns webhook (Command Warren for Root): the winners congratulated, mentioned when they can be pinged, then every seat's faction and
     // final score, winners first, best score first, seat order on ties. The sides are "W:" and "L:", each seat "<user>/<faction>/<seat>/
     // <players>/<score>" (RankingSeat.token), people only. A tournament table's game is left out: Tournament.reported congratulates it.
+    // a game's result as it is reported (/report-result): its turn pings stop at once, and the final scores wait a minute, so the
+    // bulletins of its last moves (the Propaganda War's last Damage Phase, the Herald's, the hecklers'), which come with the closing
+    // turn report a moment later, are posted first and the scores are the thread's last post (2026-12-13, asked for: Mill past
+    // Crossing's scores were missed under the last bulletin). The poster posts in order, so anything queued before then goes first.
+    def finishedLater(game : String, sides : String) : Unit = {
+        synchronized { ended += game }
+        timer.schedule(new Runnable { def run() = finished(game, sides) }, 60, java.util.concurrent.TimeUnit.SECONDS)
+    }
+
     def finished(game : String, sides : String) : Unit = try {
         synchronized { ended += game }
         if (table(game).isEmpty) lobbyOf(game).filter(l => metas.contains(l.meta) && webhookFor(l.meta).nonEmpty).foreach { lobby =>
