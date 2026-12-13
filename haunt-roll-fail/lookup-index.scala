@@ -106,6 +106,9 @@ object LookupIndex {
             EventCard.all.foreach(c => info("card", c.info, "Event"))
             VictoryCard.all.foreach(c => info("card", c.info, "Alternative victory"))
             RaidCard.all.foreach(c => info("card", c.info, "Raid"))
+            // Training Grounds' seven Action cards, the yellow ones as printed (2026-12-13, with the sharper print file's pictures)
+            Drill.all.foreach(d => add("nort", "card", d.label, "Training Grounds Action card, Combat Bonus " + d.bonus, src.get("training-yellow-" + d.id)))
+            add("nort", "card", "Action card back", "Training Grounds", src.get("training-yellow-back"))
             nort.Meta.clans.foreach(f => add("nort", "board", f.name + " Clan", "Clan board", src.get("board-" + f.style)))
             Warchief.printedBoards.foreach(f => add("nort", "board", f.name + " Clan", "Clan board, printed", src.get("board-" + f.style + "-print")))
         }
