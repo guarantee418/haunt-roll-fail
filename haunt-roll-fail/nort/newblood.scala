@@ -221,6 +221,15 @@ case class MoveOneLynxLabel(n : Int, chief : Boolean) extends GameElementary {
     def elem(implicit game : Game) = ($(game.lynxName(true).hl) ++ (n > 0).$((n == 1).?("1 unit").|(n.toString + " units").txt) ++ chief.$("the warchief".txt)).join(" and ")
 }
 case class NimbleAction(f : Faction, used : $[AreaRef], then : ForcedAction) extends ForcedAction
+// Nimble Paws as in the print file (NewBloodPrintFile): the enemy unit next to a lynx is forced to Move 1 anywhere, the Lynx picking
+case class NimbleForceAction(self : Faction, lynx : AreaRef, from : AreaRef, enemy : Faction, used : $[AreaRef], then : ForcedAction) extends BaseAction("Nimble Paws".hl, "force a Move 1 next to", lynx, "from")(from, InParens(enemy)) with Soft with MapTarget { def target = from }
+case class NimbleForceToAction(self : Faction, lynx : AreaRef, from : AreaRef, enemy : Faction, to : AreaRef, used : $[AreaRef], then : ForcedAction) extends BaseAction("Nimble Paws".hl, "move a unit of", enemy, "from", from, "to")(to) with MapTarget { def target = to }
+
+// Dragon Clan as in the print file (NewBloodPrintFile): after the Move, sacrifice 1 unit from the Pyre to place 1 unit in a territory
+// Dragon controls
+case class DragonPlaceAskAction(f : Faction, then : ForcedAction) extends ForcedAction
+case class DragonSacrificeAction(self : Faction, owner : Faction, then : ForcedAction) extends BaseAction("Dragon Clan".hl, "after the Move")("Sacrifice a unit of", owner, "to place a unit")
+case class DragonPlaceAction(self : Faction, area : AreaRef, then : ForcedAction) extends BaseAction("Dragon Clan".hl, "place a unit in")(area) with MapTarget { def target = area }
 case class NimblePullAction(self : Faction, lynx : AreaRef, from : AreaRef, enemy : Faction, used : $[AreaRef], then : ForcedAction) extends BaseAction("Nimble Paws".hl, "pull a unit to", lynx, "from")(from, InParens(enemy)) with MapTarget { def target = from }
 case class MielikkiLynxAction(self : Faction, from : AreaRef, area : AreaRef, then : ForcedAction) extends BaseAction(WarchiefElem(Lynx), "bring a lynx to her territory from")((g : Game) => g.lynxName(g.lynx2.has(from)).hl ~ " from " ~ from.elem(g)) with MapTarget { def target = from }
 // Mielikki attacking a creature (MielikkiAgainstCreatures): her step 1 before the clan's other step 1 powers
@@ -340,7 +349,7 @@ object NewBloodExpansion extends Expansion {
     def ignored(f : Faction)(implicit game : Game) : Int = (f == Ox && game.gearFight.has(7)).??(1)
 
     // After the casualties of a fight between players
-    def afterCombat(attacker : Faction, defender : Faction, t : Territory, e : MoveEffect, aUnits : Int, dUnits : Int, aLost : Int, dLost : Int, winner : |[Faction])(implicit game : Game) {
+    def afterCombat(attacker : Faction, defender : Faction, t : Territory, e : MoveEffect, aUnits : Int, dUnits : Int, aLost : Int, dLost : Int, winner : |[Faction], rolled : Int)(implicit game : Game) {
         // The Lion Kingdom: Hildegard's lore
         LionExpansion.afterCombat(attacker, defender, aLost, dLost)
 
@@ -371,13 +380,14 @@ object NewBloodExpansion extends Expansion {
         // Blood Ties: 1 lore per casualty suffered
         if (attacker == Rat && e.special == BloodTiesMove && aLost > 0) {
             attacker.lore += aLost
-            attacker.log("collected", aLost.hl, Lore, "with", "Blood Ties".hl)
+            attacker.log("collected", aLost.hl, Lore, "with", ClanCard(Rat, 3).name.hl)
         }
 
         // Howl from the Sea: a unit per casualty inflicted where Kraken wins, one where it retreats when it loses
         if (attacker == Kraken && e.special == HowlMove) {
             if (winner.has(attacker)) {
-                val k = math.min(dLost, game.reserve(attacker))
+                // NewBloodPrintFile: a unit per casualty rolled on the die, not per casualty inflicted
+                val k = math.min(printFile.?(rolled).|(dLost), game.reserve(attacker))
                 if (k > 0) {
                     game.addUnits(t.anchor, attacker, k)
                     attacker.log("added", k.hl, (k == 1).?("unit").|("units"), "with", ClanCard(Kraken, 3).name.hl)
@@ -482,6 +492,28 @@ object NewBloodExpansion extends Expansion {
 
     // NEW BLOOD AS PRINTED (PrintedNewBlood)
     def printed(implicit game : Game) = game.options.has(PrintedNewBlood)
+    def printFile(implicit game : Game) = game.options.has(NewBloodPrintFile)
+
+    // Kara's Devotion against a creature (NewBloodPrintFile): a unit per casualty rolled when Kraken wins, one where it retreats
+    // when it loses
+    def karaCreature(f : Faction, a : AreaRef, e : MoveEffect, won : Boolean, rolled : Int, retreats : Boolean)(implicit game : Game) {
+        if (f == Kraken && e.special == HowlMove && printFile) {
+            if (won) {
+                val k = math.min(rolled, game.reserve(f))
+                if (k > 0) {
+                    game.addUnits(a, f, k)
+                    f.log("added", k.hl, (k == 1).?("unit").|("units"), "with", ClanCard(Kraken, 3).name.hl)
+                }
+            }
+            else
+            if (retreats)
+                game.howl = true
+        }
+    }
+
+    // Nimble Paws as in the print file: where the enemy unit may be forced to (any territory next to it but a creature's or the Swamp)
+    def nimbleDestinations(from : Territory)(implicit game : Game) : $[Territory] =
+        game.board.adjacent(from).map(_._1).%(o => game.creaturesIn(o).none && game.swampIn(o).not && game.bearIn(o).not)
 
     // Lynx's bonus Move: the territories with lynxes, and where they can go (a Move 1, into any territory, without creatures)
     def lynxSources(implicit game : Game) : $[Territory] = game.lynxes./(game.board.territory).distinct.%(t => game.bearIn(t).not && game.hostileIn(t).not && lynxGoals(t).any)
@@ -797,6 +829,31 @@ object NewBloodExpansion extends Expansion {
                 Then(then)
 
         // DRAGON
+        // Dragon Clan as in the print file: after the Move, may sacrifice 1 unit from the Pyre to place 1 unit in a territory it controls
+        case DragonPlaceAskAction(f, then) =>
+            val owners = game.pyre.distinct.%(g => game.reserve(f) > 0 || g == f)
+
+            if (owners.none || game.controlled(f).none)
+                Then(then)
+            else
+                Ask(f).each(owners)(g => DragonSacrificeAction(f, g, then)).add(then.as("Sacrifice no unit")("Dragon Clan".hl, "after the Move"))
+
+        case DragonSacrificeAction(f, g, then) =>
+            game.pyre = game.pyre.diff($(g))
+            f.log("sacrificed a unit of", g, "from the", "Sacrificial Pyre".hl)
+            game.note("pyre-sacrifice")
+
+            val l = game.controlled(f)
+            if (l.none || game.reserve(f) <= 0)
+                Then(then)
+            else
+                Ask(f).each(l)(t => DragonPlaceAction(f, t.anchor, then))
+
+        case DragonPlaceAction(f, a, then) =>
+            game.addUnits(a, f, 1)
+            f.log("placed a unit in", a, "with", "Dragon Clan".hl)
+            Then(then)
+
         case PyreAskAction(f, optional, then) =>
             val owners = game.pyre.distinct
             val from = (room > 0).??(deployed(f))
@@ -1492,6 +1549,34 @@ object NewBloodExpansion extends Expansion {
         case ExploreRedrawAction(f, _, _, _, _) if f == Lynx && printed =>
             game.lynxForgone = true
             UnknownContinue
+
+        case NimbleAction(f, used, then) if printFile =>
+            val l = nimbleTargets(f, used).%{ case (_, o, _) => nimbleDestinations(o).any }
+
+            if (l.none)
+                Then(then)
+            else
+                Ask(f).each(l) { case (t, o, g) => NimbleForceAction(f, t.anchor, o.anchor, g, used, then) }.add(then.as("Force no more")("Nimble Paws".hl))
+
+        case NimbleForceAction(f, a, from, g, used, then) =>
+            Ask(f).each(nimbleDestinations(game.board.territory(from)))(o => NimbleForceToAction(f, a, from, g, o.anchor, used, then)).cancel
+
+        case NimbleForceToAction(f, a, from, g, to, used, then) =>
+            val t = game.board.territory(to)
+            game.removeUnits(game.board.territory(from), g, 1)
+            game.addUnits(to, g, 1)
+            f.log("moved a unit of", g, "from", from, "to", to, "with", "Nimble Paws".hl)
+
+            val next = NimbleAction(f, used :+ game.board.territory(a).anchor, then)
+            val others = game.present(t).%(h => h != g && game.enemy(g, h))
+
+            // The fight: Lynx attacking where it has figures (as the pull did), else the moved unit attacks
+            if (others.any) {
+                game.combats :+= t.anchor
+                Then(CombatsAction(others.has(f).?(f).|(g), MoveEffect(0), next))
+            }
+            else
+                Then(next)
 
         case NimbleAction(f, used, then) =>
             val l = nimbleTargets(f, used)

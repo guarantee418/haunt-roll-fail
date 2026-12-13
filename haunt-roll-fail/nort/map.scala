@@ -1137,6 +1137,7 @@ object MapExpansion extends Expansion {
             val n = math.min(max, bigClosed(f).num)
             f.log("drew", n.hl, (n == 1).?("card").|("cards"), "for closed territories of 3 or more tiles")
             Then(DrawCardsAction(f, n, then))
+        case e : MoveEffect if e.special == DragonClanMove => Then(MoveStartAction(f, e, DragonPlaceAskAction(f, then)))
         case e : MoveEffect => Then(MoveStartAction(f, e, then))
         case e : ExploreEffect => Then(ExploreAction(f, e.draw, e.times, e.redraw, e, then))
         case e : BuildEffect => Then(BuildAction(f, e, e.times, false, then))
@@ -2022,7 +2023,7 @@ object MapExpansion extends Expansion {
 
                 game.fightReport = |(FightReport(a,
                     report(attacker, true, $(e.bonus -> "the card".txt, ab -> "Scorched Earth".hl) ++ NewBloodExpansion.pointParts(attacker, t, e, true, food(0)) ++ aws ++ $(wise -> (e.special == BloodEagleMove).?("Blood Eagle").|("The Wise One").hl, conquests -> "Conquests".hl, robo -> "Robotos".hl, food(0) -> Food.elem, faces(0).points -> "the die".txt),
-                        $(faces(0).casualties -> "the die".txt, (e.special == EgilMove).??(1) -> "the card".txt) ++ NewBloodExpansion.casualtyParts(attacker, t, e, true) ++ $(eldrich -> "Eldrich".hl, moon -> "Blood Moon".hl, valorA -> "Valorous Leader".hl, painA -> "Pain Suppressant".hl, frenzyA -> "Draconic Frenzy".hl, -boneD -> ("ignored with the " ~ "Boneyard".hl),
+                        $(faces(0).casualties -> "the die".txt, (e.special == EgilMove).??(1) -> "the card".txt) ++ NewBloodExpansion.casualtyParts(attacker, t, e, true) ++ $(eldrich -> ClanCard(Squirrel, 3).name.hl, moon -> "Blood Moon".hl, valorA -> "Valorous Leader".hl, painA -> "Pain Suppressant".hl, frenzyA -> "Draconic Frenzy".hl, -boneD -> ("ignored with the " ~ "Boneyard".hl),
                             -halvard -> ("ignored by " ~ Warchief.elem(Goat)), -NewBloodExpansion.ignored(defender) -> ("ignored by " ~ "Ancestral Equipment".hl), -urdar -> "ignored by Urdarbrunn".hl, -hallD -> ("ignored by the " ~ TownHall.elem)),
                         as, ac, math.min(dc, au)),
                     report(defender, false, $(fortress -> Fortress.elem, db -> "Scorched Earth".hl) ++ NewBloodExpansion.pointParts(defender, t, e, false, food(1)) ++ dws ++ $(food(1) -> Food.elem, faces(1).points -> "the die".txt),
@@ -2053,7 +2054,7 @@ object MapExpansion extends Expansion {
                 EventsExpansion.afterCombat(attacker, defender, math.min(dc, au), math.min(ac, du), winner)
 
                 // Sacrificial Pyre, Blood Ties, Howl from the Sea
-                NewBloodExpansion.afterCombat(attacker, defender, t, e, before - game.count(t, attacker), dbefore - game.count(t, defender), math.min(dc, au), math.min(ac, du), winner)
+                NewBloodExpansion.afterCombat(attacker, defender, t, e, before - game.count(t, attacker), dbefore - game.count(t, defender), math.min(dc, au), math.min(ac, du), winner, faces(0).casualties)
 
                 // Mielikki's Wisdom: 1 lore once a casualty is rolled
                 NewBloodExpansion.wisdom(attacker, e, faces.exists(_.casualties > 0))
