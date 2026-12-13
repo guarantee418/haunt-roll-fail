@@ -597,8 +597,8 @@ object Meta extends MetaGame { mmm =>
         (Tiles.wastelands ++ Tiles.central)./~(t => t.areas./(a => ImageAsset(t.id + "-" + a.id)))
     ) ::
     // The clan boards (clan power, warchief and power), shown below the Lore Tree; loaded when shown
-    // the clan emblems without their gold ring, for My Online Games (overviewOf)
-    ConditionalAssetsList((factions : $[F], options : $[O]) => true, "overview", "", "webp", lzy = Laziness.OnDemand)(
+    // the clan emblems without their gold ring, for My Online Games (overviewOf) and, ringed in the player's color, the player panels' names
+    ConditionalAssetsList((factions : $[F], options : $[O]) => true, "overview", "", "webp")(
         clans./(f => ImageAsset("overview-clan-" + f.style))
     ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "expansion/board", "board-", "webp", lzy = Laziness.OnDemand)(

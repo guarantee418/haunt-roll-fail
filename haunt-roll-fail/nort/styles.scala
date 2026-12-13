@@ -234,6 +234,8 @@ package object elem {
 
         // the clan emblem before the clan name on a player panel
         object nameEmblem extends CustomStyle(height("1.25em"), vertical.align("middle"))
+        // the clan emblem without its gold ring, in a ring of the player's color (.hrf-ring-ng-<color> in index.html), as in My Online Games
+        object nameRing extends CustomStyle(height("1.3em"), width("1.3em"), vertical.align("middle"), box.sizing("border-box"), border.radius("50%"), SimpleCSSRule("border-width", "0.12em"), SimpleCSSRule("border-style", "solid"), background.color("#161310"), SimpleCSSRule("object-fit", "cover"))
         object titleLine extends CustomStyle(margin.top("-0.1ex"), margin.bottom("-0.4ex"))
     }
 
