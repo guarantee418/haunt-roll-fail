@@ -765,6 +765,10 @@ object CreaturesExpansion extends Expansion {
                 // Clan Fame upgrades: Kraken's Spectral Warriors
                 FameUpgradesExpansion.creatureFight(f, attacking, before - game.count(t, f), false)
 
+                // Kara's Devotion (NewBloodPrintFile): against creatures too
+                if (attacking)
+                    NewBloodExpansion.karaCreature(f, a, e, won, face.casualties, won.not && game.figures(t, f) > 0 && game.aggressive(c))
+
                 // Alternative victory: Valhalla counts units lost to creatures too
                 game.advance(f, "valhalla", math.min(pc, units))
 

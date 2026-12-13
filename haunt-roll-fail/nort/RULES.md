@@ -529,6 +529,22 @@ the full module, the upgrade cards only ("Warchief upgrade cards only", as the
 box allows) or the warchiefs only ("Warchief pawns only", no third upgrade; the
 Knowledge victory card then counts as played without Warchiefs).
 
+### The designer's print file (2026-12-13)
+
+The print file of the New Blood cards (addidinu; sent by the owner, not in the repository) has all 28 clan cards and the second
+edition's Stag Clan, Protector of the Land and Rapacious Exploitation. Its pictures replace the photographed and TTS ones
+(`nort/tools/newblood-cards.py`); the cards the photos didn't show (Kraken Clan, Knowledge from Beyond, Craftsmen, Rat Clan,
+Proliferation, and the two renamed ones) are `PrintedNewBlood` versions with the same rules. Renamed: Eldrich is Andhrimnir's Grit,
+Blood Ties is Eir's Bloodthirst. Wording only: Enslavement puts its full-Pyre sacrifice first, Caring Siblings says "in the same
+territory as the moving Lynx", Proliferation's header shows "x?" (still up to 3). Three rules differ, in new games only
+(hidden `NewBloodPrintFile`):
+
+| Card | Photographed (older games) | Print file (new games) |
+| --- | --- | --- |
+| Dragon Clan | (TTS card) sacrifice 1 unit or place 1 deployed unit on the Pyre, then draw 1 and collect 1 food | Move 1. After it, may sacrifice 1 unit (from the Pyre, back to its owner's reserve) to place 1 of Dragon's units from the reserve in any territory it controls (`DragonPlaceAskAction`) |
+| Kara's Devotion | 1 unit per casualty inflicted where Kraken wins; nothing against creatures | 1 unit per casualty rolled on Kraken's die where it wins, against creatures too; a lost fight against an aggressive creature adds the unit where Kraken retreats (`karaCreature`) |
+| Nimble Paws | pull 1 enemy unit next to a lynx into its territory | force 1 enemy unit next to a lynx to Move 1, ignoring Rough borders, to any territory next to that unit but a creature's, the Swamp or Kaija's, the Lynx player picking (Garrett's reading, 2026-12-13); a fight there is resolved, Lynx attacking where it has figures, else the moved unit (`NimbleForceAction`) |
+
 ## Uncharted Horizons: Events module (2026-10-04)
 
 From the Uncharted Horizons rulebook on Tabletopia (work in progress) and

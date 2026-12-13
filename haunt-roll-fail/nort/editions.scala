@@ -24,7 +24,9 @@ import nort.elem._
 case class CardVersion(card : Card, option : GameOption, info : CardInfo) {
     def edition : String = option match {
         case o : EditionChoice => o.short
-        case PrintedNewBlood | PrintedSquirrelClan => "Printed card"
+        // (the photographed cards, shown beside the print file's in the games that play those)
+        case PrintedNewBlood | PrintedSquirrelClan => "Earlier printing"
+        case NewBloodPrintFile => "Printed card"
         case _ => "Fan version"
     }
 }
@@ -80,9 +82,35 @@ object CardVersions {
             "Build. After this Build action, you may also build one Food Silo for free, in any territory you control. It does not require a building space.")),
         CardVersion(ClanCard(Squirrel, 2), PrintedNewBlood, CardInfo("Economics", "card-clan-squirrel-economics-print", 0, false, EconomicsPrintEffect,
             "Draw 1 card. You may pay 1 food to draw a second card. You may pay 2 more food to draw a third and final card.")),
+        // (the cards the photos of 2026-10-23 didn't show; the same rules, with the print file's names, text and pictures, 2026-12-13)
+        CardVersion(ClanCard(Kraken, 0), PrintedNewBlood, CardInfo("Kraken Clan", "card-clan-kraken-print", 0, true, KrakenClanEffect,
+            "Collect 1 food or 1 wood from a territory you control with a High Tide token on it. Then, you may draw 1 card.")),
+        CardVersion(ClanCard(Kraken, 2), PrintedNewBlood, CardInfo("Knowledge from Beyond", "card-clan-kraken-knowledge-from-beyond-print", 0, false, KnowledgeEffect,
+            "For each territory you control with a High Tide token on it, choose to either: Recruit 1 unit on it, Collect 1 resource from it, or Draw 1 card.")),
+        CardVersion(ClanCard(Horse, 1), PrintedNewBlood, CardInfo("Craftsmen", "card-clan-horse-craftsmen-print", 0, false, CraftsmenEffect,
+            "Recruit 2. After this Recruit action, you may replace any building you control with another building of the same size, with no other restrictions.")),
+        CardVersion(ClanCard(Rat, 0), PrintedNewBlood, CardInfo("Rat Clan", "card-clan-rat-print", 0, true, RatClanEffect,
+            "Build. During this Build action, you may remove up to 2 units from territories you control. Gain 1 wood for each unit removed, which must be used for this Build action.")),
+        CardVersion(ClanCard(Rat, 2), PrintedNewBlood, CardInfo("Proliferation", "card-clan-rat-proliferation-print", 0, false, RecruitEffect(3, RecruitClosed),
+            "Recruit 1 unit in up to 3 closed territories you control.")),
+        CardVersion(ClanCard(Rat, 3), PrintedNewBlood, CardInfo("Eir's Bloodthirst", "card-clan-rat-eirs-bloodthirst", 0, false, MoveEffect(2, special = BloodTiesMove),
+            "Move 2. Collect 1 lore for each casualty you suffer during combats triggered by this card.")),
+        CardVersion(ClanCard(Squirrel, 3), PrintedNewBlood, CardInfo("Andhrimnir's Grit", "card-clan-squirrel-andhrimnirs-grit", 0, false, MoveEffect(2, special = EldrichMove),
+            "Move 2. During all combats triggered by this card, each casualty rolled by your enemy is also applied to their units.")),
         // (missed on 2026-10-23, so with its own option: Marzaus, 2026-11-06; the card the owner sent)
         CardVersion(ClanCard(Squirrel, 0), PrintedSquirrelClan, CardInfo("Squirrel Clan", "card-clan-squirrel-print", 0, true, SquirrelPrintEffect,
             "Recruit 1. After this Recruit action, collect 1 food if the unit was placed on a territory producing food.")),
+    )
+
+    // The designer's print file (NewBloodPrintFile, 2026-12-13; pictures by nort/tools/newblood-cards.py): the cards whose rules
+    // differ from the photographed ones; before printedNewBlood, which they replace
+    val printFile : $[CardVersion] = $(
+        CardVersion(ClanCard(Dragon, 0), NewBloodPrintFile, CardInfo("Dragon Clan", "card-clan-dragon-print", 0, true, MoveEffect(1, special = DragonClanMove),
+            "Move 1. After this Move action, you may Sacrifice 1 unit to place 1 of your regular units in any territory you control.")),
+        CardVersion(ClanCard(Kraken, 3), NewBloodPrintFile, CardInfo("Kara's Devotion", "card-clan-kraken-karas-devotion-print", 0, false, MoveEffect(2, special = HowlMove),
+            "Move 2. For each combat triggered by this card and won, add to the territory 1 unit per casualty you rolled (even against Creatures). And for each combat lost, add 1 unit on a territory you retreated to.")),
+        CardVersion(ClanCard(Lynx, 1), NewBloodPrintFile, CardInfo("Nimble Paws", "card-clan-lynx-nimble-paws-print", 0, true, NimblePawsEffect,
+            "Each Lynx may force 1 adjacent enemy unit to do a Move 1 action, ignoring rough borders. Immediately resolve any combats triggered.")),
     )
 
     // Robotos's fan-made Dragon (DragonVariant, 2026-10-24): in place of both the TTS and the printed Dragon cards, so it comes first
@@ -129,7 +157,7 @@ object CardVersions {
             "Recruit 1. Then you may pay up to 4 Faith: recruit 1 more unit in that territory for each Faith paid.")),
     )
 
-    val all : $[CardVersion] = dragonVariant ++ bearBorder ++ secondEdition ++ printedNewBlood ++ lionFaith ++ lionOst
+    val all : $[CardVersion] = dragonVariant ++ bearBorder ++ secondEdition ++ printFile ++ printedNewBlood ++ lionFaith ++ lionOst
 
     // Fan-made versions are shown in the clan info only in the games that play them
     def fan(v : CardVersion) : Boolean = v.option match {
@@ -140,7 +168,7 @@ object CardVersions {
 
     // The options of the game being played, set by the Game (one game runs on a page; the JVM checks run one at a time);
     // before a game, as in the clan picker, the cards new games start with
-    var options : $[GameOption] = $(EditionChoice.default, PrintedNewBlood, PrintedSquirrelClan, LordsInEveryFight, LionOst, LionChapelPeers, LionChapelVow, LionChapelLore, LionFaith, PrintedVictoryCards)
+    var options : $[GameOption] = $(EditionChoice.default, PrintedNewBlood, PrintedSquirrelClan, NewBloodPrintFile, LordsInEveryFight, LionOst, LionChapelPeers, LionChapelVow, LionChapelLore, LionFaith, PrintedVictoryCards)
 
     def apply(c : Card, printed : CardInfo) : CardInfo = all.find(v => v.card == c && options.has(v.option))./(_.info).|(printed)
 
@@ -157,7 +185,7 @@ object CardVersions {
             val current = all.find(v => v.card == c && options.has(v.option))
             // New Blood's cards before the print are the TTS mod's prototype ones, not a first edition
             // and a card only a fan version changes is the original
-            val base = l.exists(v => v.option == PrintedNewBlood || v.option == PrintedSquirrelClan).?("Earlier version").|(l.forall(fan).?("Original").|(FirstEdition.short))
+            val base = l.exists(v => v.option == PrintedNewBlood || v.option == PrintedSquirrelClan || v.option == NewBloodPrintFile).?("Earlier version").|(l.forall(fan).?("Original").|(FirstEdition.short))
             // (a fan version another one in play replaces, like the Lion's Ost before its Faith, isn't shown)
             (current.any.$(base -> c.printed) ++ l.%(v => current.contains(v).not).%(v => fan(v).not)./(v => v.edition -> v.info))
         }
