@@ -440,6 +440,7 @@ object HRFR {
         "home-arcs-admiral" -> "/hrf/webp2/arcs/images/home/admiral.webp",
         "home-arcs-believer" -> "/hrf/webp2/arcs/images/home/believer.webp",
         "home-arcs-partisan" -> "/hrf/webp2/arcs/images/home/partisan.webp",
+        "home-arcs-blight" -> "/hrf/webp2/arcs/images/figure/blight.webp",
         "home-le-zeus" -> "/hrf/webp2/cycladesle/images/god/head-zeus.webp",
         "home-le-hera" -> "/hrf/webp2/cycladesle/images/god/head-hera.webp",
         "home-le-poseidon" -> "/hrf/webp2/cycladesle/images/god/head-poseidon.webp",
@@ -3082,18 +3083,20 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
     val onlineFilterKey = "hrf.online-filter"
     var onlineFilter : |[|[String]] = None
 
-    // each game title's games together, its modes too (Root's Advanced Setup and Mirror, Northgard's Adset, Arcs' campaign,
-    // Cyclades' Legendary Edition), with a short name and one of its home page emblems
+    // each game title's games together, its modes too (Root's Advanced Setup and Mirror, Northgard's Adset,
+    // Cyclades' Legendary Edition), with a short name and one of its home page emblems; Arcs' campaign (arcs-br) is a title of its own,
+    // with a Blight piece (2026-12-13, asked for), the longest key matching a meta's name winning
     case class GameTitle(key : String, label : String, emblem : String)
     val gameTitles = $(
         GameTitle("root", "Root", "home-mc"),
         GameTitle("nort", "Northgard", "home-wolf"),
         GameTitle("arcs", "Arcs", "home-arcs-noble"),
+        GameTitle("arcs-br", "Arcs: The Blighted Reach", "home-arcs-blight"),
         GameTitle("tactics", "Company of Heroes", "home-us"),
         GameTitle("pincer", "Pincer", "home-musketeer"),
         GameTitle("cyclades", "Cyclades", "home-zeus"),
         GameTitle("oath", "Oath", "home-order"))
-    def gameTitleOf(name : String) : GameTitle = gameTitles.find(t => name == t.key || name.startsWith(t.key)).|(GameTitle(name, HRF.metas.find(_.name == name)./(_.label).|(name), ""))
+    def gameTitleOf(name : String) : GameTitle = gameTitles.%(t => name == t.key || name.startsWith(t.key)).maxByOption(_.key.length).|(GameTitle(name, HRF.metas.find(_.name == name)./(_.label).|(name), ""))
 
     def onlineGame(tour : |[$[$[String]]] = None, mine : |[$[$[String]]] = None, doneOpen0 : |[Boolean] = None, held : |[$[String]] = None, fetch : Boolean = true, unrankedOpen : |[Boolean] = None) {
         val prefix = meta.settingsKey + ".online.game."
