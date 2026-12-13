@@ -517,12 +517,15 @@ on. To implement one:
 - Headless: `NORT_TRAINING=1 NORT_PLAYERS=2 sbt "runMain nort.Host"` plays
   training games (`NORT_TTRACE=1` prints every bot choice). On 2026-10-05,
   Hard beat Easy in 29 of 50, median 473 steps, no serialization errors.
-- Action cards: `card/training/<color>-<card>.webp` and `<color>-back`,
-  cut from screenshots of the Tabletopia module the owner sent on
-  2026-10-06 (green and gold fronts, one back). Yellow and green are the
-  real ones; blue, red, purple and orange are the gold ones recolored (the
-  gold background shifted to the color, the icons kept), and the backs are
-  the one back recolored. `DrillCard` draws a player's card (its back while
+- Action cards: `card/training/<color>-<card>.webp` and `<color>-back`.
+  The fronts are cut from the designer's print file (pages 37 to 50 of
+  "Northgard UH cards 65x100 FACE EN.pdf", 2026-12-13) by
+  `nort/tools/training-cards.py`: yellow and green are the printed ones;
+  blue, red, purple and orange are the yellow ones recolored to the colors
+  of the earlier cards (the background, ring and dark ground in it shifted,
+  the icons and axes kept). The file has no backs, so the backs are still
+  the one back from the Tabletopia screenshots the owner sent on 2026-10-06,
+  recolored. `DrillCard` draws a player's card (its back while
   face down) at `styles.drillCard` size; on your turn they are the choices,
   otherwise `DrillInfoAction`s in the action pane. See Interpretations in
   `RULES.md`.
