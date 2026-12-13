@@ -459,11 +459,16 @@ object EventsExpansion extends Expansion {
 // ALTERNATIVE VICTORY CONDITIONS
 
 // mapControl: a Map Control card (otherwise Wealth); counter: the validation count it needs (None: checked on the map)
+// The names, texts and pictures are the printed cards' (the designer's print file, 2026-12-13); the ids are the TTS mod's, kept so
+// saved games load: Spreading is Diaspora, Creature Territories Creature Lairs, Large Territories Built Territories, Two Larger
+// Territories Two Large Territories, Mountains Natural Borders, Building Ownership Building Possession
 case class VictoryCard(id : String) extends Card {
-    def info = VictoryCard.info(id)
+    def info = (id == "building-ownership" && CardVersions.options.has(PrintedVictoryCards).not).?(VictoryCard.buildingsNine).|(VictoryCard.info(id))
     override def elem = name.styled(styles.fame)
     def mapControl = VictoryCard.mapControl.has(id)
     def target = VictoryCard.targets.get(id)
+    // The symbol at the top left of the card: two cards with the same one are never drawn together (PrintedVictoryCards)
+    def symbol = VictoryCard.symbols.get(id)
 }
 
 object VictoryCard {
@@ -471,30 +476,33 @@ object VictoryCard {
 
     val maps = $(
         card("many-territories", "Many Territories", "Control at least 6 closed territories of any size."),
-        card("large-buildings", "Large Buildings", "Have at least 4 large buildings across all territories you control."),
-        card("spreading", "Spreading", "Control at least 8 closed or open territories of any size."),
-        card("creature-territories", "Creature Territories", "Control at least 3 closed territories with at least 1 Creature lair in each."),
-        card("vast-territory", "Vast Territory", "Control one closed territory of six or more tiles, containing at least one large building in it."),
-        card("large-territories", "Large Territories", "Have at least one large building in each of 3 closed territories you control."),
-        card("two-larger-territories", "Two Larger Territories", "Control at least 2 closed territories made of 5 or more tiles, containing at least 1 large building in each."),
-        card("mountains", "Mountains", "Control at least 6 closed territories, each bordered by at least one rough or impassable border."),
+        card("large-buildings", "Large Buildings", "Have at least 4 large buildings total across all territories you control."),
+        card("spreading", "Diaspora", "Control at least 8 open or closed territories of any size."),
+        card("creature-territories", "Creature Lairs", "Control at least 3 closed territories with at least one creature lair in each."),
+        card("vast-territory", "Vast Territory", "Control a closed territory across six or more tiles, with at least one large building in it."),
+        card("large-territories", "Built Territories", "Control at least 3 closed territories with at least one large building in each."),
+        card("two-larger-territories", "Two Large Territories", "Control at least 2 closed territories of 5 or more tiles, with at least one large building in each."),
+        card("mountains", "Natural Borders", "Control at least 6 closed territories bordered by at least one rough (yellow) and/or one impassable (orange) border."),
     )
 
     val wealth = $(
         card("exploration", "Exploration", "Close at least 6 territories you control."),
         card("architecture", "Architecture", "Build at least 5 buildings of any size."),
         card("conquest", "Conquest", "Win at least 5 combats against other players."),
-        card("hunting", "Hunting", "Defeat at least 3 creatures (Creatures module)."),
-        card("knowledge", "Knowledge", "Have 3 Upgrades in play. (If you play without Warchiefs, have 2 Upgrades AND at least 3 lore in your reserve.)"),
-        card("prosperity", "Prosperity", "Have at least 50 fame (as Fame tokens only)."),
-        card("population", "Population", "Have maximum 1 unit left in your reserve AND have no Unrest cards remaining in your deck."),
-        card("valhalla", "Valhalla", "Lose at least 6 units in combat versus players and/or creatures."),
-        card("development", "Development", "Have at least 6 fame from Development cards only (without Achievement cards)."),
-        card("production", "Production", "Have at least 5 of each resource type in their reserve (food, wood, lore)."),
-        card("building-ownership", "Building Ownership", "Control at least 9 buildings in your territories."),
-        card("trading", "Trading", "Trade resources at least 6 times during the Harvest phase."),
-        card("refinement", "Refinement", "Improve or remove at least 4 cards from your deck."),
+        card("hunting", "Hunting", "Defeat at least 3 creatures (Creature module)."),
+        card("knowledge", "Knowledge", "Have 3 Clan upgrade cards in your deck. (If playing without Warchiefs, have 2 Clan upgrade cards AND at least 3 lore in your reserve.)"),
+        card("prosperity", "Prosperity", "Have at least 50 fame. (Only fame tokens count.)"),
+        card("population", "Population", "Have at most 1 unit in your reserve AND no Unrest cards."),
+        card("valhalla", "Valhalla", "Lose at least 6 units in combat with other players and/or creatures."),
+        card("development", "Development", "Gain at least 6 fame from Development cards only (not Achievement cards)."),
+        card("production", "Production", "Have at least 5 of each resource type in your reserve (food, wood, lore)."),
+        card("building-ownership", "Building Possession", "Have at least 7 buildings total across all territories you control."),
+        card("trading", "Trading", "Trade resources at least 6 times, over one or several Harvest phases (not including Creature, Environment, or Raid effects)."),
+        card("refinement", "Refinement", "Remove at least 4 cards from your deck. (Includes Clan upgrades.)"),
     )
+
+    // Games before PrintedVictoryCards: the TTS card, 9 buildings
+    val buildingsNine = CardInfo("Building Ownership", "card-victory-building-ownership-9", 0, false, MapEffect, "Control at least 9 buildings in your territories.")
 
     val info : Map[String, CardInfo] = (maps ++ wealth).toMap
     val mapControl : $[String] = maps.map(_._1)
@@ -502,8 +510,17 @@ object VictoryCard {
     val wealthCards : $[VictoryCard] = wealth.map(x => VictoryCard(x._1))
     val all = mapCards ++ wealthCards
 
-    // The validation cards and their counts (Development keeps the best total reached)
+    // The validation cards and their counts (Development keeps the best total reached); the printed cards mark them
+    // with a helmet at the top right
     val targets : Map[String, Int] = Map("exploration" -> 6, "architecture" -> 5, "conquest" -> 5, "hunting" -> 3, "valhalla" -> 6, "development" -> 6, "trading" -> 6, "refinement" -> 4)
+
+    // The printed cards' top left symbols: resources, lore, combat and buildings
+    val symbols : Map[String, String] = Map(
+        "production" -> "resources", "trading" -> "resources",
+        "knowledge" -> "lore", "refinement" -> "lore",
+        "conquest" -> "combat", "valhalla" -> "combat",
+        "architecture" -> "buildings", "building-ownership" -> "buildings", "large-buildings" -> "buildings",
+    )
 }
 
 case class ShuffledMapControlAction(shuffled : $[VictoryCard], achievements : $[Card]) extends ShuffledAction[VictoryCard]
@@ -529,6 +546,9 @@ object VictoryExpansion extends Expansion {
         case _ => false
     }
 
+    // Building Possession: 7 buildings on the printed card, 9 on the TTS one
+    def buildingsNeeded(implicit game : Game) = options.has(PrintedVictoryCards).?(7).|(9)
+
     def developmentFame(f : Faction)(implicit game : Game) = game.states(f).deck.of[Development]./(_.fame).sum
 
     def fulfilled(f : Faction, c : VictoryCard)(implicit game : Game) : Boolean = {
@@ -551,7 +571,7 @@ object VictoryExpansion extends Expansion {
                 case "prosperity" => s.fame >= 50
                 case "population" => game.reserve(f) <= 1 && s.unrest == 0
                 case "production" => s.food >= 5 && s.wood >= 5 && s.lore >= 5
-                case "building-ownership" => mine./~(game.buildingsIn).num >= 9
+                case "building-ownership" => mine./~(game.buildingsIn).num >= buildingsNeeded
                 case _ => false
             }
         }
@@ -572,7 +592,7 @@ object VictoryExpansion extends Expansion {
             case "two-larger-territories" => Some((closed.count(t => game.board.tiles(t) >= 5 && large(t)), 2))
             case "mountains" => Some((closed.count(rough), 6))
             case "knowledge" => Some((upgrades(f), game.warchiefCards.?(3).|(2)))
-            case "building-ownership" => Some((mine./~(game.buildingsIn).num, 9))
+            case "building-ownership" => Some((mine./~(game.buildingsIn).num, buildingsNeeded))
             case _ => None
         }
     }
@@ -592,7 +612,8 @@ object VictoryExpansion extends Expansion {
     }
 
     def perform(action : Action, soft : Void)(implicit game : Game) = action @@ {
-        // SETUP: 1 Map Control card and 2 Wealth cards (3 with teams) at random; cards for modules not played are skipped
+        // SETUP: 1 Map Control card and 2 Wealth cards (3 with teams) at random; cards for modules not played are skipped,
+        // and with PrintedVictoryCards a card sharing its symbol with one already drawn
         // Cards chosen on the setup screen instead
         case ShuffledAchievementsAction(l) if game.victory.none && options.has(AltVictoryChosen) =>
             game.victory = options.of[VictoryCardOption]./(_.card).sortBy(c => VictoryCard.all.indexOf(c)).sortBy(_.mapControl.not)
@@ -607,7 +628,16 @@ object VictoryExpansion extends Expansion {
             Shuffle[VictoryCard](VictoryCard.wealthCards, ShuffledWealthAction(_, achievements))
 
         case ShuffledWealthAction(l, achievements) =>
-            game.victory ++= l.%(c => needsCreatures(c).not || game.has(Creatures)).take(game.teams.?(3).|(2))
+            val n = game.teams.?(3).|(2)
+            val usable = l.%(c => needsCreatures(c).not || game.has(Creatures))
+            // The printed cards: a card with the same symbol as one already drawn is set aside and another drawn
+            if (options.has(PrintedVictoryCards))
+                usable.foreach { c =>
+                    if (game.victory.count(_.mapControl.not) < n && c.symbol.forall(s => game.victory.exists(_.symbol.has(s)).not))
+                        game.victory :+= c
+                }
+            else
+                game.victory ++= usable.take(n)
             log("Victory conditions", "(" ~ options.has(VictoryModeOption(true)).?("Jarl").|("Thane").hl ~ "):", game.victory./(_.elem).join(", "))
             game.internalPerform(ShuffledAchievementsAction(achievements), soft)
 

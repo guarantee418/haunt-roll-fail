@@ -34,7 +34,7 @@ object HRF {
 
     // Images are kept in Cache Storage under this name and never refetched, so bump it whenever an image
     // changes in place (same file name), or browsers keep showing the old one
-    val imageDataVersion = "as-of-2026-12-08-arcs-doctrine-hex"
+    val imageDataVersion = "as-of-2026-12-13-nort-victory-cards"
 
     def now() = new scalajs.js.Date()
 

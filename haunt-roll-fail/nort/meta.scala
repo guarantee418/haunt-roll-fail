@@ -80,8 +80,21 @@ object Meta extends MetaGame { mmm =>
         "HorizonsTiles" -> "ng_horizons")
     override def overview(g : G) = overviewOf(g)
     // and in Adset the drafted clans no seat took and those banned, grayed out ("off:" before their glyph, hrf.scala; 2026-11-22)
-    def overviewOf(g : Game) : $[String] = overviewOptions(g.options./(writeOption)) ++ g.seating./~(f => glyph(f)).distinct ++
+    // each seated clan is its emblem without the gold ring, ringed in its player's colour ("ring:ng-<color>:overview-clan-<clan>",
+    // .hrf-ring-ng-* in index.html, the images by tools/overview-clans.py; 2026-12-13, asked for: the rings were all gold)
+    def overviewOf(g : Game) : $[String] = overviewOptions(g.options./(writeOption)) ++ g.seating./~(f => ringed(f, g.colors.get(f))).distinct ++
         (g.draft.diff(g.setup).diff(g.banned) ++ g.banned)./~(f => glyph(f))./("off:" + _).distinct
+
+    def ringed(f : Faction, color : |[PlayerColor]) : |[String] = glyph(f)./(g => color./(c => "ring:ng-" + c.id + ":overview-clan-" + f.style).|(g))
+
+    // a game nobody has reported yet: the colours from the lobby's options, the clans without one taking the free ones in seating
+    // order, as Game.colors does (Adset's clans are drafted in the game, so it gives none)
+    override def overviewLobby(factions : $[String], options : $[String]) : $[String] = {
+        val seats = factions./~(parseFaction)
+        val chosen = options./~(o => scala.util.Try(parseOption(o) : $[O]).getOrElse($[O]())).of[ColorOption].%(o => seats.has(o.clan)).groupBy(_.clan)./{ case (f, l) => f -> l.head.color }.toMap
+        val colors = chosen ++ seats.%(f => chosen.contains(f).not).zip(PlayerColor.all.diff(chosen.values.$)).toMap
+        overviewOptions(options) ++ seats./~(f => ringed(f, colors.get(f))).distinct
+    }
 
     // the draft stats (MetaGame.rankingDraft, Adset): the clans drawn that no seat took, "U", and the one banned, "B"
     def rankDraft(g : Game) : $[(String, String)] = g.draft.diff(g.setup).diff(g.banned)./(f => "U" -> factionName(f)) ++ g.banned./(f => "B" -> factionName(f))
@@ -130,7 +143,7 @@ object Meta extends MetaGame { mmm =>
     // Team play comes from the choice above the clan picker (pickerModes), the old fixed team variants are no longer offered
     // The Tutorial's practice game has its tips on
     // Chosen casualties are on in every new game (mandatoryFor), not in older ones
-    override val hiddenOptions = $(ModuleOption(VictoryModule), ModuleOption(Wilderness), ModuleOption(Wastelands), TrainingFieldsOption, TrainingExploreSides, TutorialOption, TeamPlay, CombatReportAttackers, CombatReportDefenders, ChooseCasualties, TakeUnrestCard, ClanPowerReports, MendFigures, OxPicksSpace, JoinedTilesOnly, NastrondWood, SimultaneousCurse, KrakenFromTerritory, DragonExtraFromTerritory, KnowledgeEachTerritory, KrakenMovesTide, ReportsDontWait, FutureSightLastYear, TamerSparesHrimgandr, CreaturesMoveFirst, AchievementsAside, EndOfYearAfterGeysers, PrintedNewBlood, PrintedSquirrelClan, LynxBothAtSetup, LynxesCostWinter, LynxCampRecruitsLynx, MielikkiAgainstCreatures, ChiefMoveFromHeld, ChiefMoveAfterMove, MilitaryRerollCreatures, HorseTwoGuards, PickLoneLoss, GuardBeforeChief, ScorchedAfterEvents, PCChiefCampPays, FameRetreatKills, FameAltarClosed, GuardCasualtyAsked, TeamVictoryAllCards, SailOnFromPort, ThreePlayerBeaches, PCVersionUpdate, PCVedrfolnirReveal, PCVedrfolnirNoTile, PCMineChoice, PCRangersScout, PCSeenOnly, PCMinePerMine, PCOneUpgrade, BuildOrUpgrade, PCNavalPort, PCHallShield, PCHallSafe, PCArmyCap, PCTowerPoints, PCScoutFame, PCScorchedSeen, PCJotnarCamp, PCDominationChoice, DominationOnly, LionStartingDeck, LionOwnDeck, LordsWhileContested, LordsInEveryFight, LionOst, LionChapelPeers, LionChapelVow, LionChapelLore, LionFaith, FameUpgradesNewBlood, FameUpgradesEagleDragon, WartimeAnyResource, GloryCollectFirst, HiddenWaysCreatures, CardRecruitsCompanions, BothRerolls, NormalDevelopments, ModuleOption(DragonVariant), ModuleOption(BearBorder)) ++ RobotosOption.all ++ BotClanOption.all ++ Module.teams.keys.$./(ModuleOption)
+    override val hiddenOptions = $(ModuleOption(VictoryModule), ModuleOption(Wilderness), ModuleOption(Wastelands), TrainingFieldsOption, TrainingExploreSides, TutorialOption, TeamPlay, CombatReportAttackers, CombatReportDefenders, ChooseCasualties, TakeUnrestCard, ClanPowerReports, MendFigures, OxPicksSpace, JoinedTilesOnly, NastrondWood, SimultaneousCurse, KrakenFromTerritory, DragonExtraFromTerritory, KnowledgeEachTerritory, KrakenMovesTide, ReportsDontWait, FutureSightLastYear, TamerSparesHrimgandr, CreaturesMoveFirst, AchievementsAside, EndOfYearAfterGeysers, PrintedNewBlood, PrintedSquirrelClan, LynxBothAtSetup, LynxesCostWinter, LynxCampRecruitsLynx, MielikkiAgainstCreatures, ChiefMoveFromHeld, ChiefMoveAfterMove, MilitaryRerollCreatures, HorseTwoGuards, PickLoneLoss, GuardBeforeChief, ScorchedAfterEvents, PCChiefCampPays, FameRetreatKills, FameAltarClosed, GuardCasualtyAsked, TeamVictoryAllCards, SailOnFromPort, ThreePlayerBeaches, PCVersionUpdate, PCVedrfolnirReveal, PCVedrfolnirNoTile, PCMineChoice, PCRangersScout, PCSeenOnly, PCMinePerMine, PCOneUpgrade, BuildOrUpgrade, PCNavalPort, PCHallShield, PCHallSafe, PCArmyCap, PCTowerPoints, PCScoutFame, PCScorchedSeen, PCJotnarCamp, PCDominationChoice, DominationOnly, LionStartingDeck, LionOwnDeck, LordsWhileContested, LordsInEveryFight, LionOst, LionChapelPeers, LionChapelVow, LionChapelLore, LionFaith, FameUpgradesNewBlood, FameUpgradesEagleDragon, WartimeAnyResource, GloryCollectFirst, HiddenWaysCreatures, CardRecruitsCompanions, BothRerolls, PrintedVictoryCards, NormalDevelopments, ModuleOption(DragonVariant), ModuleOption(BearBorder)) ++ RobotosOption.all ++ BotClanOption.all ++ Module.teams.keys.$./(ModuleOption)
 
     // Options no longer offered on the setup screen that games still have, and log at the start (the Dragon is picked as its
     // own clan in the picker since 2026-10-26, factionVariants)
@@ -208,7 +221,7 @@ object Meta extends MetaGame { mmm =>
     }
 
     // Chosen casualties, taking the Unrest card and the clan power report: every new game gets them; a loaded game keeps the options it was started with
-    override def mandatoryFor(n : Int, l : $[F]) = $(ChooseCasualties, TakeUnrestCard, ClanPowerReports, MendFigures, OxPicksSpace, JoinedTilesOnly, NastrondWood, SimultaneousCurse, KrakenFromTerritory, DragonExtraFromTerritory, KnowledgeEachTerritory, KrakenMovesTide, ReportsDontWait, FutureSightLastYear, TamerSparesHrimgandr, AchievementsAside, EndOfYearAfterGeysers, PrintedNewBlood, PrintedSquirrelClan, LynxBothAtSetup, LynxesCostWinter, LynxCampRecruitsLynx, MielikkiAgainstCreatures, ChiefMoveFromHeld, ChiefMoveAfterMove, MilitaryRerollCreatures, HorseTwoGuards, PickLoneLoss, GuardBeforeChief, ScorchedAfterEvents, PCChiefCampPays, FameRetreatKills, FameAltarClosed, GuardCasualtyAsked, TeamVictoryAllCards, SailOnFromPort, ThreePlayerBeaches, PCVersionUpdate, PCVedrfolnirReveal, PCVedrfolnirNoTile, PCMineChoice, PCRangersScout, PCSeenOnly, PCMinePerMine, PCOneUpgrade, BuildOrUpgrade, PCNavalPort, PCHallShield, PCHallSafe, PCArmyCap, PCTowerPoints, PCScoutFame, PCScorchedSeen, PCJotnarCamp, PCDominationChoice, LionOwnDeck, LordsWhileContested, LordsInEveryFight, LionOst, LionChapelPeers, LionChapelVow, LionChapelLore, LionFaith, FameUpgradesNewBlood, FameUpgradesEagleDragon, WartimeAnyResource, GloryCollectFirst, HiddenWaysCreatures, CardRecruitsCompanions, BothRerolls)
+    override def mandatoryFor(n : Int, l : $[F]) = $(ChooseCasualties, TakeUnrestCard, ClanPowerReports, MendFigures, OxPicksSpace, JoinedTilesOnly, NastrondWood, SimultaneousCurse, KrakenFromTerritory, DragonExtraFromTerritory, KnowledgeEachTerritory, KrakenMovesTide, ReportsDontWait, FutureSightLastYear, TamerSparesHrimgandr, AchievementsAside, EndOfYearAfterGeysers, PrintedNewBlood, PrintedSquirrelClan, LynxBothAtSetup, LynxesCostWinter, LynxCampRecruitsLynx, MielikkiAgainstCreatures, ChiefMoveFromHeld, ChiefMoveAfterMove, MilitaryRerollCreatures, HorseTwoGuards, PickLoneLoss, GuardBeforeChief, ScorchedAfterEvents, PCChiefCampPays, FameRetreatKills, FameAltarClosed, GuardCasualtyAsked, TeamVictoryAllCards, SailOnFromPort, ThreePlayerBeaches, PCVersionUpdate, PCVedrfolnirReveal, PCVedrfolnirNoTile, PCMineChoice, PCRangersScout, PCSeenOnly, PCMinePerMine, PCOneUpgrade, BuildOrUpgrade, PCNavalPort, PCHallShield, PCHallSafe, PCArmyCap, PCTowerPoints, PCScoutFame, PCScorchedSeen, PCJotnarCamp, PCDominationChoice, LionOwnDeck, LordsWhileContested, LordsInEveryFight, LionOst, LionChapelPeers, LionChapelVow, LionChapelLore, LionFaith, FameUpgradesNewBlood, FameUpgradesEagleDragon, WartimeAnyResource, GloryCollectFirst, HiddenWaysCreatures, CardRecruitsCompanions, BothRerolls, PrintedVictoryCards)
 
     // Quick games take only the selected options, not the mandatory ones
     override def randomQuickGame() = super.randomQuickGame() match { case (f, l, d, o) => (f, l, d, (o :+ ChooseCasualties :+ TakeUnrestCard :+ ClanPowerReports :+ ReportsDontWait :+ MendFigures :+ OxPicksSpace :+ JoinedTilesOnly :+ NastrondWood :+ DragonExtraFromTerritory).distinct) }
@@ -530,7 +543,7 @@ object Meta extends MetaGame { mmm =>
         EventCard.all./(c => ImageAsset(c.id))
     ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => has(options, VictoryModule), "card/victory", "card-victory-", "webp")(
-        VictoryCard.all./(c => ImageAsset(c.id))
+        VictoryCard.all./(c => ImageAsset(c.id)) ++ $(ImageAsset("building-ownership-9"))
     ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "tile", "tile-", "webp")(
         Tiles.all.diff(Tiles.environment).diff(Tiles.wastelands).diff(Tiles.central).diff(Tiles.beach).diff(Tiles.horizons)./(t => ImageAsset(t.id))
@@ -584,6 +597,10 @@ object Meta extends MetaGame { mmm =>
         (Tiles.wastelands ++ Tiles.central)./~(t => t.areas./(a => ImageAsset(t.id + "-" + a.id)))
     ) ::
     // The clan boards (clan power, warchief and power), shown below the Lore Tree; loaded when shown
+    // the clan emblems without their gold ring, for My Online Games (overviewOf) and, ringed in the player's color, the player panels' names
+    ConditionalAssetsList((factions : $[F], options : $[O]) => true, "overview", "", "webp")(
+        clans./(f => ImageAsset("overview-clan-" + f.style))
+    ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "expansion/board", "board-", "webp", lzy = Laziness.OnDemand)(
         mmm.clans./(f => ImageAsset(f.style, Warchief.boardFile(f))) ++
         Warchief.printedBoards./(f => ImageAsset(f.style + "-print", Warchief.printedFile(f))) :+

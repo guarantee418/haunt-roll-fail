@@ -331,7 +331,7 @@ class HardEvaluation(val self : Faction)(implicit val game : Game) {
                 case "prosperity" => frac(f.fame, 50)
                 case "population" => frac(game.onMap(f), game.unitLimit(f) - 1) * (f.unrest == 0).?(1.0).|(0.5)
                 case "production" => (math.min(f.food, 5) + math.min(f.wood, 5) + math.min(f.lore, 5)) / 15.0
-                case "building-ownership" => frac(mine./~(game.buildingsIn).num, 9)
+                case "building-ownership" => frac(mine./~(game.buildingsIn).num, VictoryExpansion.buildingsNeeded)
                 case _ => 0.0
             }
         }

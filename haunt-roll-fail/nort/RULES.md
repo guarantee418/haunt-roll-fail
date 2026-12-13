@@ -605,6 +605,22 @@ setup would draw), and Thane (default) or Jarl.
   Development cards, the best total reached), Trading (6 Harvest trades),
   Refinement (upgrade or remove 4 cards). The status panes show each card
   with ✓ when fulfilled and the counts.
+- Printed cards (2026-12-13, from the designer's print file, "Northgard UH
+  cards 65x100 FACE EN.pdf", sent on Discord as the site's cards looked "more
+  prototype like"; pictures cut by `nort/tools/victory-cards.py`): the names
+  are the printed ones in every game (Diaspora for Spreading, Creature Lairs,
+  Built Territories, Two Large Territories, Natural Borders, Building
+  Possession; the ids stay, so saved games load). In games with the hidden
+  `PrintedVictoryCards` every new game gets, Building Possession needs 7
+  buildings (the TTS card 9), and the random draw sets aside a card with the
+  same top left symbol as one already drawn and takes the next: resources
+  (Production, Trading), lore (Knowledge, Refinement), combat (Conquest,
+  Valhalla), buildings (Architecture, Building Possession, and the Map Control
+  Large Buildings) (`VictoryCard.symbols`). Reading: the cards say only that
+  the symbols keep them apart; the setup with chosen cards doesn't check them.
+  The helmet at the top right marks the cards with a validation count (the
+  site's `targets`), so it changes nothing. Older games keep the TTS Building
+  Ownership card and its 9.
 
 ## Uncharted Horizons: Solo module, the Automa (2026-10-04)
 

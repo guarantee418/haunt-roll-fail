@@ -1946,10 +1946,11 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
     def factionStatus(f : Faction) {
         val container = statusPane(game.ftp(f))
 
-        // The player's name (human players in online games) in the player's color, after the clan's emblem (2026-12-13, asked for);
+        // The player's name (human players in online games) in the player's color, after the clan's emblem without its gold ring, in a ring of the player's color as in My Online Games (2026-12-13, asked for);
         // tapping the name swaps every panel to the clans, the clan's emblem and name, and back, as in Root (2026-12-04, asked for).
         // Tapping the emblem, or the clan's name where there is no player name, shows the clan's abilities, upgrades and warchief
-        val clanName = ((f != Automa).?(OnClick(ClanInfo(f), Image("clan-" + f.style, styles.nameEmblem)(xlo.pointer)) ~ " ".txt).|(Empty) : Elem)
+            val emblem = game.colors.get(f)./(c => Image("overview-clan-" + f.style, styles.nameRing, ExternalStyle("hrf-ring-ng-" + c.id))).|(Image("clan-" + f.style, styles.nameEmblem))
+            val clanName = ((f != Automa).?(OnClick(ClanInfo(f), emblem(xlo.pointer)) ~ " ".txt).|(Empty) : Elem)
         val name = resources.getName(game.ftp(f))./(n =>
             if (showClans)
                 clanName ~ OnClick("swap-names", f.name.styled(colorOf(f))(styles.title).spn(styles.tappable)(xlo.pointer))
