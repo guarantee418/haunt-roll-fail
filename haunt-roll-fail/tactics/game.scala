@@ -1487,6 +1487,13 @@ case object ArcFromFront extends GameOption with ToggleOption {
     val group = "Firing Arcs".txt
     def valueOn = "Firing Arc from the hex in front".txt
 }
+// every new game (2026-12-12, asked for: Smoke as the rulebook's box on p. 16 says): a unit in a smoked hex can't spot, so the enemies
+// next to it are visible to its team only through another unit (it still attacks them itself), and indirect fire doesn't go past a
+// smoked hex either; games made before let a smoked unit spot the units next to it and indirect fire over Smoke
+case object SmokeByTheBook extends GameOption with ToggleOption {
+    val group = "Smoke".txt
+    def valueOn = "Smoke blocks spotting and indirect fire".txt
+}
 case object MultiHexMoves extends GameOption with ToggleOption {
     val group = "Maneuver".txt
     def valueOn = "Multi-hex moves".txt
@@ -1909,6 +1916,8 @@ case class SmokeDoneAction(self : Faction, order : $[Faction]) extends BaseActio
 case class GameOverAction(winner : Faction) extends ForcedAction
 // switches a running game to ArcFromFront through an hrf-games fix, from the step it wraps on (a player's move too, as Company of Heroes logs few forced steps)
 case class ArcFromFrontAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to SmokeByTheBook through an hrf-games fix, from the step it wraps on
+case class SmokeByTheBookAction(then : Action) extends ForcedAction with SkipValidate
 case class GameOverWonAction(self : Faction, f : Faction) extends BaseInfo("Game Over")(f, "won")
 
 
@@ -2631,7 +2640,20 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def eyed(f : Faction, h : Hex) = eyes.getOrElse(f, Set()).exists(e => e == h || Board.adjacent(e, h))
 
     // (a Retreating unit doesn't spot, in the Full Game Rules)
-    def visible(f : Faction, t : Squad) = isPassenger(t).not && (mates(f)./~(units).exists(s => sees(s, t) && (full && retreating.contains(s)).not) || (pos.contains(t) && mates(f).exists(eyed(_, where(t)))))
+    // SmokeByTheBook: a unit in Smoke can't spot (5.1, Smoke), so it adds nothing to what its team sees, but still attacks what it sees
+    // itself (seenBy, seesHexBy); SmokeByTheBookAction(X) turns it on in a running game
+    var smokeByTheBook = options.has(SmokeByTheBook)
+
+    def spots(s : Squad) = smokeByTheBook.not || pos.get(s).forall(h => smoke.contains(h).not)
+
+    // indirect fire goes past a smoked hex only in games made before SmokeByTheBook
+    def indirectPast(a : Hex, b : Hex) = smokeByTheBook.not || smoke.none || Board.lineBlocked(a, b, smoke.contains).not
+
+    def seenBy(u : Squad, t : Squad) = visible(u.faction, t) || (spots(u).not && isPassenger(t).not && sees(u, t))
+
+    def seesHexBy(u : Squad, h : Hex) = seesHex(u.faction, h) || (spots(u).not && Board.distance(where(u), h) <= 1 && lineClear(where(u), h))
+
+    def visible(f : Faction, t : Squad) = isPassenger(t).not && (mates(f)./~(units).exists(s => sees(s, t) && spots(s) && (full && retreating.contains(s)).not) || (pos.contains(t) && mates(f).exists(eyed(_, where(t)))))
 
     // ATTACKS
 
@@ -3203,9 +3225,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // HE SPLASH: on a hex in range and sight, hitting every unit in it and around it that the attacker's team sees (its own always)
     def area(h : Hex) : $[Hex] = h +: Board.neighbors(h)
 
-    def seesHex(f : Faction, h : Hex) = mates(f).exists(eyed(_, h)) || mates(f)./~(units).exists(s => retreating.contains(s).not && Board.distance(where(s), h) <= sightOf(s) && lineClear(where(s), h) && (smoke.contains(where(s)).not || Board.distance(where(s), h) <= 1))
+    def seesHex(f : Faction, h : Hex) = mates(f).exists(eyed(_, h)) || mates(f)./~(units).exists(s => retreating.contains(s).not && spots(s) && Board.distance(where(s), h) <= sightOf(s) && lineClear(where(s), h) && (smoke.contains(where(s)).not || Board.distance(where(s), h) <= 1))
 
-    def splashed(a : Squad, h : Hex) : $[Squad] = area(h)./~(standing).%(t => foe(t.faction, a.faction).not || visible(a.faction, t))
+    def splashed(a : Squad, h : Hex) : $[Squad] = area(h)./~(standing).%(t => foe(t.faction, a.faction).not || seenBy(a, t))
 
     def splashNote(u : Squad, h : Hex) : Elem = {
         val l = splashed(u, h)
@@ -3217,8 +3239,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         val dice = remaining(u).%(_.dmg == HE)
         (hasSplash(u) && dice.any && canFire(u)).??(Board.hexes.%{ h =>
             val d = Board.distance(where(u), h)
-            d >= max(1, minRangeOf(u)) && d <= rangeOf(u) && seesHex(u.faction, h) &&
-            dice.forall(a => (a.indirect || lineClear(where(u), h)) && (fixedGun(u, a).not || inArc(u, h))) && (smoke.contains(where(u)).not || d <= 1) &&
+            d >= max(1, minRangeOf(u)) && d <= rangeOf(u) && seesHexBy(u, h) &&
+            dice.forall(a => ((a.indirect && indirectPast(where(u), h)) || lineClear(where(u), h)) && (fixedGun(u, a).not || inArc(u, h))) && (smoke.contains(where(u)).not || d <= 1) &&
             (setsUp(u).not || inArc(u, h)) &&
             splashed(u, h).exists(v => foe(v.faction, u.faction))
         })
@@ -3228,11 +3250,11 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def shotChoices(u : Squad) : $[(Hex, $[Attack])] = (full && canFire(u) && hasSplash(u).not).??(Board.hexes.%(h => terrainAt(h) == Building || wire.contains(h) || traps.contains(h) || barricades.exists(_._1 == h))./~{ h =>
         val d = Board.distance(where(u), h)
         // a Building takes HE and Flame; barbed wire and tank traps any damage assigned to them
-        val dice = remaining(u).%(a => a.dmg == HE || a.dmg == Flame || terrainAt(h) != Building).%(a => a.indirect || lineClear(where(u), h)).%(a => fixedGun(u, a).not || inArc(u, h)).%(_ => smoke.contains(where(u)).not || d <= 1)
+        val dice = remaining(u).%(a => a.dmg == HE || a.dmg == Flame || terrainAt(h) != Building).%(a => (a.indirect && indirectPast(where(u), h)) || lineClear(where(u), h)).%(a => fixedGun(u, a).not || inArc(u, h)).%(_ => smoke.contains(where(u)).not || d <= 1)
         // a unit of the team assaulting the defense there doesn't stop the shot, and the assaulting unit fires at it from its own hex
         val empty = standing(h).%(t => (defAssaults.contains(t) && foe(t.faction, u.faction).not).not).%(t => foe(t.faction, u.faction).not || visible(u.faction, t)).none
         val own = d == 0 && defAssaults.contains(u) && minRangeOf(u) <= 1
-        ((own || d >= max(1, minRangeOf(u))) && d <= rangeOf(u) && seesHex(u.faction, h) && empty && dice.any && (setsUp(u).not || inArc(u, h))).?((h, dice)).$
+        ((own || d >= max(1, minRangeOf(u))) && d <= rangeOf(u) && seesHexBy(u, h) && empty && dice.any && (setsUp(u).not || inArc(u, h))).?((h, dice)).$
     })
 
     def diceOnFull(u : Squad, t : Squad) : $[Attack] = {
@@ -3259,7 +3281,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         if (d > 0 && (d < minRangeOf(u) || d > rangeOf(u)))
             return $
 
-        if (visible(u.faction, t).not)
+        if (seenBy(u, t).not)
             return $
 
         if (setsUp(u) && inArc(u, where(t)).not)
@@ -3279,7 +3301,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
         val flamed = (u.utype == Guastatori && pair.not && ((t.kind == Infantry && inBuilding(where(t))) || t.kind == Emplacement)).?(inside./(a => (a.dmg == AI).?(UnitType.flame).|(a))).|(inside)
 
-        flamed.%(a => clear || a.indirect).%(a => fixedGun(u, a).not || inArc(u, where(t))).%(a => a.dmg != HE || hasSplash(u).not)
+        flamed.%(a => clear || (a.indirect && indirectPast(where(u), where(t)))).%(a => fixedGun(u, a).not || inArc(u, where(t))).%(a => a.dmg != HE || hasSplash(u).not)
     }
 
     // the Ice checks: each unit attacked on an Ice tile rolls the most dice the Ice Matrix gives any damage type assigned to it
@@ -5728,6 +5750,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             case ArcFromFrontAction(then) =>
                 arcFromFront = true
+                Then(then)
+
+            case SmokeByTheBookAction(then) =>
+                smokeByTheBook = true
                 Then(then)
 
             case GameOverAction(w) =>
