@@ -856,6 +856,8 @@ object Lfg {
                 case "3" if uid.nonEmpty && str(data.get("custom_id")).startsWith("roles:") =>
                     SelfRoles.press(uid, member.get("roles").collect { case l : List[_] => l.collect { case v : String => v } }.getOrElse(Nil), str(data.get("custom_id")),
                         data.get("values").collect { case l : List[_] => l.collect { case v : String => v } }.getOrElse(Nil))
+                // the tournament's Sign up button (Tournament.discordPress)
+                case "3" if uid.nonEmpty && str(data.get("custom_id")).startsWith("tourney:") => Tournament.discordPress(uid, str(data.get("custom_id")))
                 case "3" if uid.nonEmpty && str(data.get("custom_id")).startsWith("lfgs:") =>
                     LfgSetup.press(uid, str(data.get("custom_id")), data.get("values").collect { case l : List[_] => l.collect { case v : String => v } }.getOrElse(Nil), str(i.get("application_id")), str(i.get("token")))
                 case "3" if uid.nonEmpty => press(uid, name, str(data.get("custom_id")), str(i.get("application_id")), str(i.get("token")),
