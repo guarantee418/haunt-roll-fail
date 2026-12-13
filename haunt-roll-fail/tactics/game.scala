@@ -5809,7 +5809,7 @@ object Victory {
         ).div
 
         val bonus = game.setup.%(f => game.states(f).vpFrom.getOrElse("bonus", 0) > 0)
-        val held : Elem = bonus.any.?((and(bonus) ~ " held the most Victory Point Control Points at the end, for " ~ 3.hl ~ " more " ~ VP.icon ~ ".").div(styles.winnerHow)).|(Empty)
+        val held : Elem = bonus.any.?((and(bonus) ~ " got " ~ 3.hl ~ " " ~ VP.icon ~ " at the end for holding the most Victory Point Control Points, already included in the totals above.").div(styles.winnerHow)).|(Empty)
 
         pictures.join(" ").div ~ line.div(styles.winnerLine) ~ how ~ held ~ table(winners)
     }
