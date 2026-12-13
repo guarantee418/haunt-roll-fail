@@ -526,6 +526,16 @@
                 pointer-events: none;
             }
 
+            /* the maps, or the factions: wraps as a whole to its own line, and within itself only when wider than the card */
+            .hrf-overview-group {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: center;
+                align-items: center;
+                gap: 0.5ex;
+                max-width: 100%;
+            }
+
             .hrf-overview-map {
                 height: 1.9em;
                 width: 1.9em;

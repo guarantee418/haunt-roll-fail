@@ -3218,10 +3218,15 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                 val ring = j.startsWith("ring:").?(j.drop(5).takeWhile(_ != ':'))
                 (ring./(r => j.drop(5 + r.length + 1)).|(j), off, ring)
             }.filter { case (i, _, _) => overviewSources.contains(i.toLowerCase) }
-            shown.none.?(Break : Elem).|(Div(shown.map { case (i, off, ring) =>
+            def image(i : String, off : Boolean, ring : |[String]) : Elem = {
                 val style = ring./(r => $(ExternalStyle("hrf-overview-ring"), ExternalStyle("hrf-ring-" + r))).|($(ExternalStyle(i.startsWith("lfg:").?("hrf-overview-map").|("hrf-overview-faction"))))
-                Image(i, style ++ off.$(ExternalStyle("hrf-overview-off")), None) : Elem
-            }.merge, $(ExternalStyle("hrf-overview"))))
+                Image(i, style ++ off.$(ExternalStyle("hrf-overview-off")), None)
+            }
+            // the maps and expansions in one group, the factions in another: a group that doesn't fit beside the other
+            // goes to its own line whole, so the factions are never split off one by one (2026-12-13, asked for)
+            val (maps, sides) = shown.partition { case (i, _, ring) => ring.none && i.startsWith("lfg:") }
+            val groups = $(maps, sides).%(_.any)./(g => Div(g./{ case (i, off, ring) => image(i, off, ring) }.merge, $(ExternalStyle("hrf-overview-group"))))
+            shown.none.?(Break : Elem).|(Div(groups.merge, $(ExternalStyle("hrf-overview"))))
         }
 
         // the game has a bot or fan content and counts toward no rating (the server's tenth field: its result, or the last turn report)
