@@ -524,6 +524,10 @@ case class PCMineChoiceAction(then : ForcedAction) extends ForcedAction with Ski
 // Turns Alternative fame gains on in a running game (an hrf-games fix; Winter for Clan, 2026-11-13): each clan gets the fame
 // the module would have given it so far (worked out from the game's log), then the Achievements are dealt as at setup
 case class FameGainsOnAction(clans : $[Faction], fame : $[Int], then : ForcedAction) extends ForcedAction with SkipValidate
+// Turns Clan Fame upgrades off in a running game (an hrf-games fix; Valhalla in Fame, 2026-12-13: the prototype Eagle Clan has no
+// upgrades): the abilities, sheep and tamed creature go, and the fame the module gave for cards and took for Unrest is put back, as the
+// game now counts them at the end (finalFame)
+case class FameUpgradesOffAction(then : ForcedAction) extends ForcedAction with SkipValidate
 // Switches a running game to PCNavalPort, PCHallShield or PCHallSafe (an hrf-games fix)
 case class PCNavalPortAction(then : ForcedAction) extends ForcedAction with SkipValidate
 case class PCArmyCapAction(then : ForcedAction) extends ForcedAction with SkipValidate
@@ -693,6 +697,14 @@ class Game(val players : $[Player], val initialOptions : $[Meta.O]) extends Base
     // An Adset choice turned an option on (Wilderness or Wastelands, the central tile)
     def addOption(o : Meta.O) {
         options :+= o
+        CardVersions.options = options
+        modules = computeModules
+        expansions = computeExpansions
+    }
+
+    // A fix turned an option off (FameUpgradesOffAction)
+    def removeOption(o : Meta.O) {
+        options = options.but(o)
         CardVersions.options = options
         modules = computeModules
         expansions = computeExpansions
@@ -2580,6 +2592,30 @@ object CommonExpansion extends Expansion {
         case PCMineChoiceAction(then) =>
             if (game.options.has(PCMineChoice).not)
                 game.addOption(PCMineChoice)
+
+            Then(then)
+
+        case FameUpgradesOffAction(then) =>
+            if (game.has(FameUpgradesModule)) {
+                game.factions.%(_ != Automa).foreach { f =>
+                    val cards = FameGainsExpansion.on.not.??(game.fameFrom.getOrElse((f, FameCards), 0))
+                    val unrest = -5 * f.unrest
+                    if (cards != 0)
+                        f.addFame(-cards, FameCards)
+                    if (unrest != 0)
+                        f.addFame(-unrest, FameUnrest)
+                }
+
+                game.tamed.foreach { c => game.creatureDiscard :+= c }
+                game.tamed = None
+                game.sheep = $
+                game.sheepDue = 0
+                game.fameUnlocked = $
+
+                game.removeOption(ModuleOption(FameUpgradesModule))
+
+                log("Clan Fame upgrades were turned off; the cards' fame counts at the end of the game again")
+            }
 
             Then(then)
 
