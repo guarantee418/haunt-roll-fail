@@ -663,12 +663,14 @@ cyclades	creature	The Fates	Creature	webp2/cyclades/images/creature/fates.webp
 cyclades	building	University	Building, Athena	webp2/cyclades/images/building/university.webp
 cyclades	god	Zeus	God	webp2/cyclades/images/god/zeus.webp
 nort	card	Abundance	Lion Clan	webp2/nort/images/card/clan/lion-abundance.webp
+nort	card	Action card back	Training Grounds	webp2/nort/images/card/training/yellow-back.webp
 nort	card	Adventure	Starting card	webp2/nort/images/card/start/blue-adventure.webp
 nort	card	Allies from the Wild	Development	webp2/nort/images/card/dev/allies-from-the-wild.webp
 nort	card	Amenities	Development	webp2/nort/images/card/dev/amenities.webp
 nort	card	Ancestral Curse	Development	webp2/nort/images/card/dev/ancestral-curse.webp
-nort	card	Ancient Battlegrounds	Printed card, Ox Clan	webp2/nort/images/card/clan/ox-ancient-battlegrounds.webp
+nort	card	Ancient Battlegrounds	Earlier printing, Ox Clan	webp2/nort/images/card/clan/ox-ancient-battlegrounds.webp
 nort	card	Ancient Wisdom	Raid	webp2/nort/images/card/raid/ancient-wisdom.webp
+nort	card	Andhrimnir's Grit	Earlier printing, Squirrel Clan	webp2/nort/images/card/clan/squirrel-andhrimnirs-grit.webp
 nort	card	Annexation	Stag Clan	webp2/nort/images/card/clan/stag-annexation.webp
 nort	card	Archery Range	Development	webp2/nort/images/card/dev/archery-range.webp
 nort	card	Architecture	Alternative victory	webp2/nort/images/card/victory/architecture.webp
@@ -677,6 +679,7 @@ nort	card	Bear Clan	Bear Clan	webp2/nort/images/card/clan/bear.webp
 nort	board	Bear Clan	Clan board	webp2/nort/images/expansion/board/bear.webp
 nort	card	Bear Clan	Fan version, Bear Clan	webp2/nort/images/card/clan/bear-border.webp
 nort	card	Blizzard	Event	webp2/nort/images/card/event/blizzard.webp
+nort	card	Blood Eagle	Eagle Clan	webp2/nort/images/card/clan/eagle-blood-eagle.webp
 nort	card	Blood Moon	Event	webp2/nort/images/card/event/blood-moon.webp
 nort	card	Blood Ties	Rat Clan	webp2/nort/images/card/clan/rat-blood-ties.webp
 nort	card	Boar Clan	Boar Clan	webp2/nort/images/card/clan/boar.webp
@@ -693,57 +696,66 @@ nort	card	Brotherhood of Arms	Raid	webp2/nort/images/card/raid/brotherhood-of-ar
 nort	creature	Brown Bear	Creature, card 1	webp2/nort/images/card/creature/brown-bear-1.webp
 nort	creature	Brown Bear	Creature, card 2	webp2/nort/images/card/creature/brown-bear-2.webp
 nort	card	Build	Starting card	webp2/nort/images/card/start/blue-build.webp
+nort	card	Build	Training Grounds Action card, Combat Bonus 1	webp2/nort/images/card/training/yellow-build.webp
 nort	card	Builder	Achievement	webp2/nort/images/card/achievement/builder.webp
-nort	card	Building Ownership	Alternative victory	webp2/nort/images/card/victory/building-ownership.webp
+nort	card	Building Possession	Alternative victory	webp2/nort/images/card/victory/building-ownership.webp
+nort	card	Built Territories	Alternative victory	webp2/nort/images/card/victory/large-territories.webp
 nort	card	Call to War	Wolf Clan	webp2/nort/images/card/clan/wolf-call-to-war.webp
 nort	card	Calm the Storm	Raid	webp2/nort/images/card/raid/calm-the-storm.webp
 nort	card	Capture	Development	webp2/nort/images/card/dev/capture.webp
 nort	card	Capture for Sacrifice	Dragon Clan	webp2/nort/images/card/clan/dragon-capture-for-sacrifice.webp
-nort	card	Caring Siblings	Printed card, Lynx Clan	webp2/nort/images/card/clan/lynx-caring-siblings.webp
+nort	card	Caring Siblings	Earlier printing, Lynx Clan	webp2/nort/images/card/clan/lynx-caring-siblings.webp
 nort	card	Carpentry Mastery	Development	webp2/nort/images/card/dev/carpentry-mastery.webp
 nort	card	Ceremonial Bonfire	Event	webp2/nort/images/card/event/ceremonial-bonfire.webp
+nort	card	City Builder	Earlier printing, Ox Clan	webp2/nort/images/card/clan/ox-city-builder-print.webp
 nort	card	City Builder	Ox Clan	webp2/nort/images/card/clan/ox-city-builder.webp
-nort	card	City Builder	Printed card, Ox Clan	webp2/nort/images/card/clan/ox-city-builder-print.webp
 nort	card	Clear the Frontlines	Raid	webp2/nort/images/card/raid/clear-the-frontlines.webp
 nort	card	Conqueror	Development	webp2/nort/images/card/dev/conqueror.webp
 nort	card	Conqueror's Tribute	Raid	webp2/nort/images/card/raid/conquerors-tribute.webp
 nort	card	Conquest	Alternative victory	webp2/nort/images/card/victory/conquest.webp
 nort	card	Conquests	Event	webp2/nort/images/card/event/conquests.webp
-nort	card	Cooking Mastery	Printed card, Squirrel Clan	webp2/nort/images/card/clan/squirrel-cooking-mastery-print.webp
+nort	card	Cooking Mastery	Earlier printing, Squirrel Clan	webp2/nort/images/card/clan/squirrel-cooking-mastery-print.webp
 nort	card	Cooking Mastery	Squirrel Clan	webp2/nort/images/card/clan/squirrel-cooking-mastery.webp
+nort	card	Craftsmen	Earlier printing, Horse Clan	webp2/nort/images/card/clan/horse-craftsmen-print.webp
 nort	card	Craftsmen	Horse Clan	webp2/nort/images/card/clan/horse-craftsmen.webp
-nort	card	Creature Territories	Alternative victory	webp2/nort/images/card/victory/creature-territories.webp
+nort	card	Creature Lairs	Alternative victory	webp2/nort/images/card/victory/creature-territories.webp
 nort	card	Cunning Merchant	Development	webp2/nort/images/card/dev/cunning-merchant.webp
 nort	card	Defensive Strategy	Development	webp2/nort/images/card/dev/defensive-strategy.webp
 nort	card	Development	Alternative victory	webp2/nort/images/card/victory/development.webp
+nort	card	Diaspora	Alternative victory	webp2/nort/images/card/victory/spreading.webp
 nort	board	Dragon Clan	Clan board	webp2/nort/images/expansion/board/dragon.webp
 nort	board	Dragon Clan	Clan board, printed	webp2/nort/images/expansion/board/dragon-print.webp
 nort	card	Dragon Clan	Dragon Clan	webp2/nort/images/card/clan/dragon.webp
 nort	card	Dragon Clan	Fan version, Dragon Clan	webp2/nort/images/card/clan/dragon-variant.webp
+nort	card	Dragon Clan	Printed card, Dragon Clan	webp2/nort/images/card/clan/dragon-print.webp
 nort	creature	Draugr	Creature, card 1	webp2/nort/images/card/creature/draugr-1.webp
 nort	creature	Draugr	Creature, card 2	webp2/nort/images/card/creature/draugr-2.webp
 nort	card	Draugr Invasion	Event	webp2/nort/images/card/event/draugr-invasion.webp
 nort	creature	Draugr Jötunn	Creature, card 1	webp2/nort/images/card/creature/draugr-jotunn-1.webp
 nort	creature	Draugr Jötunn	Creature, card 2	webp2/nort/images/card/creature/draugr-jotunn-2.webp
+nort	board	Eagle Clan	Clan board	webp2/nort/images/expansion/board/eagle.webp
+nort	card	Eagle Clan	Eagle Clan	webp2/nort/images/card/clan/eagle.webp
 nort	card	Early Spring	Event	webp2/nort/images/card/event/early-spring.webp
 nort	card	Earthquake	Event	webp2/nort/images/card/event/earthquake.webp
-nort	card	Economics	Printed card, Squirrel Clan	webp2/nort/images/card/clan/squirrel-economics-print.webp
+nort	card	Economics	Earlier printing, Squirrel Clan	webp2/nort/images/card/clan/squirrel-economics-print.webp
 nort	card	Economics	Squirrel Clan	webp2/nort/images/card/clan/squirrel-economics.webp
 nort	card	Egil's Fury	Wolf Clan	webp2/nort/images/card/clan/wolf-egils-fury.webp
+nort	card	Eir's Bloodthirst	Earlier printing, Rat Clan	webp2/nort/images/card/clan/rat-eirs-bloodthirst.webp
+nort	card	Eitria and Brok's Precision	Earlier printing, Horse Clan	webp2/nort/images/card/clan/horse-eitria-and-broks-precision-print.webp
 nort	card	Eitria and Brok's Precision	Horse Clan	webp2/nort/images/card/clan/horse-eitria-and-broks-precision.webp
-nort	card	Eitria and Brok's Precision	Printed card, Horse Clan	webp2/nort/images/card/clan/horse-eitria-and-broks-precision-print.webp
 nort	card	Elder's Wisdom	Raid	webp2/nort/images/card/raid/elders-wisdom.webp
 nort	card	Eldrich	Squirrel Clan	webp2/nort/images/card/clan/squirrel-eldrich.webp
 nort	creature	Eldthurs	Creature, card 1	webp2/nort/images/card/creature/eldthurs-1.webp
 nort	creature	Eldthurs	Creature, card 2	webp2/nort/images/card/creature/eldthurs-2.webp
 nort	card	Emissary	Development	webp2/nort/images/card/dev/emissary.webp
+nort	card	Endless Tide	Earlier printing, Kraken Clan	webp2/nort/images/card/clan/kraken-endless-tide-print.webp
 nort	card	Endless Tide	Kraken Clan	webp2/nort/images/card/clan/kraken-endless-tide.webp
-nort	card	Endless Tide	Printed card, Kraken Clan	webp2/nort/images/card/clan/kraken-endless-tide-print.webp
 nort	card	Enemy Secrets	Development	webp2/nort/images/card/dev/enemy-secrets.webp
-nort	card	Enslavement	Printed card, Dragon Clan	webp2/nort/images/card/clan/dragon-enslavement.webp
+nort	card	Enslavement	Earlier printing, Dragon Clan	webp2/nort/images/card/clan/dragon-enslavement.webp
 nort	card	Enthrall	Fan version, Dragon Clan	webp2/nort/images/card/clan/dragon-enthrall.webp
 nort	card	Exploration	Alternative victory	webp2/nort/images/card/victory/exploration.webp
 nort	card	Explore	Starting card	webp2/nort/images/card/start/blue-explore.webp
+nort	card	Explore	Training Grounds Action card, Combat Bonus 3	webp2/nort/images/card/training/yellow-explore.webp
 nort	card	Explorer	Achievement	webp2/nort/images/card/achievement/explorer.webp
 nort	card	Explorer	Development	webp2/nort/images/card/dev/explorer.webp
 nort	creature	Fallen Valkyrie	Creature, card 1	webp2/nort/images/card/creature/fallen-valkyrie-1.webp
@@ -780,8 +792,8 @@ nort	card	Hildegard's Vow	Fan version, Lion Clan	webp2/nort/images/card/clan/lio
 nort	card	Hildegard's Vow	Lion Clan	webp2/nort/images/card/clan/lion-hildegards-vow.webp
 nort	board	Horse Clan	Clan board	webp2/nort/images/expansion/board/horse.webp
 nort	board	Horse Clan	Clan board, printed	webp2/nort/images/expansion/board/horse-print.webp
+nort	card	Horse Clan	Earlier printing, Horse Clan	webp2/nort/images/card/clan/horse-print.webp
 nort	card	Horse Clan	Horse Clan	webp2/nort/images/card/clan/horse.webp
-nort	card	Horse Clan	Printed card, Horse Clan	webp2/nort/images/card/clan/horse-print.webp
 nort	card	House	Development	webp2/nort/images/card/dev/house.webp
 nort	card	Howl from the Sea	Kraken Clan	webp2/nort/images/card/clan/kraken-howl-from-the-sea.webp
 nort	creature	Hrimgandr	Creature, card 1	webp2/nort/images/card/creature/hrimgandr-1.webp
@@ -797,17 +809,19 @@ nort	card	Infiltrate and Conquer	Raid	webp2/nort/images/card/raid/infiltrate-and
 nort	card	Infiltration	Development	webp2/nort/images/card/dev/infiltration.webp
 nort	card	Intimidate	Development	webp2/nort/images/card/dev/intimidate.webp
 nort	creature	Jötunn Blainn	Creature	webp2/nort/images/card/creature/blainn.webp
-nort	card	Kara's Devotion	Printed card, Kraken Clan	webp2/nort/images/card/clan/kraken-karas-devotion.webp
+nort	card	Kara's Devotion	Earlier printing, Kraken Clan	webp2/nort/images/card/clan/kraken-karas-devotion.webp
+nort	card	Kara's Devotion	Printed card, Kraken Clan	webp2/nort/images/card/clan/kraken-karas-devotion-print.webp
 nort	card	Knowledge	Alternative victory	webp2/nort/images/card/victory/knowledge.webp
+nort	card	Knowledge from Beyond	Earlier printing, Kraken Clan	webp2/nort/images/card/clan/kraken-knowledge-from-beyond-print.webp
 nort	card	Knowledge from Beyond	Kraken Clan	webp2/nort/images/card/clan/kraken-knowledge-from-beyond.webp
 nort	creature	Kobold	Creature, card 1	webp2/nort/images/card/creature/kobold-1.webp
 nort	creature	Kobold	Creature, card 2	webp2/nort/images/card/creature/kobold-2.webp
 nort	board	Kraken Clan	Clan board	webp2/nort/images/expansion/board/kraken.webp
 nort	board	Kraken Clan	Clan board, printed	webp2/nort/images/expansion/board/kraken-print.webp
+nort	card	Kraken Clan	Earlier printing, Kraken Clan	webp2/nort/images/card/clan/kraken-print.webp
 nort	card	Kraken Clan	Kraken Clan	webp2/nort/images/card/clan/kraken.webp
 nort	card	Kraken's Attack	Event	webp2/nort/images/card/event/krakens-attack.webp
 nort	card	Large Buildings	Alternative victory	webp2/nort/images/card/victory/large-buildings.webp
-nort	card	Large Territories	Alternative victory	webp2/nort/images/card/victory/large-territories.webp
 nort	card	Lay of the Land	Boar Clan	webp2/nort/images/card/clan/boar-lay-of-the-land.webp
 nort	card	Legendary Heroes	Development	webp2/nort/images/card/dev/legendary-heroes.webp
 nort	board	Lion Clan	Clan board	webp2/nort/images/expansion/board/lion.webp
@@ -818,35 +832,39 @@ nort	card	Lore Mastery	Development	webp2/nort/images/card/dev/lore-mastery.webp
 nort	card	Loremasters	Development	webp2/nort/images/card/dev/loremasters.webp
 nort	board	Lynx Clan	Clan board	webp2/nort/images/expansion/board/lynx.webp
 nort	board	Lynx Clan	Clan board, printed	webp2/nort/images/expansion/board/lynx-print.webp
+nort	card	Lynx Clan	Earlier printing, Lynx Clan	webp2/nort/images/card/clan/lynx-print.webp
 nort	card	Lynx Clan	Lynx Clan	webp2/nort/images/card/clan/lynx.webp
-nort	card	Lynx Clan	Printed card, Lynx Clan	webp2/nort/images/card/clan/lynx-print.webp
 nort	card	Many Territories	Alternative victory	webp2/nort/images/card/victory/many-territories.webp
 nort	card	Market Place	Development	webp2/nort/images/card/dev/market-place.webp
 nort	card	Mercenary	Development	webp2/nort/images/card/dev/mercenary.webp
 nort	card	Merchant	Development	webp2/nort/images/card/dev/merchant.webp
-nort	card	Mielikki's Wisdom	Printed card, Lynx Clan	webp2/nort/images/card/clan/lynx-mielikkis-wisdom.webp
+nort	card	Mielikki's Wisdom	Earlier printing, Lynx Clan	webp2/nort/images/card/clan/lynx-mielikkis-wisdom.webp
 nort	card	Militia	Development	webp2/nort/images/card/dev/militia.webp
 nort	card	Mountaineer	Achievement	webp2/nort/images/card/achievement/mountaineer.webp
-nort	card	Mountains	Alternative victory	webp2/nort/images/card/victory/mountains.webp
 nort	card	Move	Starting card	webp2/nort/images/card/start/blue-move.webp
+nort	card	Move 1	Training Grounds Action card, Combat Bonus 1	webp2/nort/images/card/training/yellow-move1.webp
+nort	card	Move 2	Training Grounds Action card, Combat Bonus 2	webp2/nort/images/card/training/yellow-move2.webp
 nort	creature	Myrkalf	Creature, card 1	webp2/nort/images/card/creature/myrkalf-1.webp
 nort	creature	Myrkalf	Creature, card 2	webp2/nort/images/card/creature/myrkalf-2.webp
 nort	card	Myrkálfar's Levy	Event	webp2/nort/images/card/event/myrkalfars-levy.webp
+nort	card	Natural Borders	Alternative victory	webp2/nort/images/card/victory/mountains.webp
 nort	card	Negociation	Development	webp2/nort/images/card/dev/negociation.webp
 nort	card	New Horizons	Event	webp2/nort/images/card/event/new-horizons.webp
-nort	card	Nimble Paws	Printed card, Lynx Clan	webp2/nort/images/card/clan/lynx-nimble-paws.webp
+nort	card	Nimble Paws	Earlier printing, Lynx Clan	webp2/nort/images/card/clan/lynx-nimble-paws.webp
+nort	card	Nimble Paws	Printed card, Lynx Clan	webp2/nort/images/card/clan/lynx-nimble-paws-print.webp
+nort	card	Nomadic Tribe	Eagle Clan	webp2/nort/images/card/clan/eagle-nomadic-tribe.webp
 nort	card	Offerings	Event	webp2/nort/images/card/event/offerings.webp
 nort	card	Osmosis	Boar Clan	webp2/nort/images/card/clan/boar-osmosis.webp
 nort	card	Ost	Fan version, Lion Clan	webp2/nort/images/card/clan/lion-ost-lords.webp
 nort	card	Ost	Fan version, Lion Clan	webp2/nort/images/card/clan/lion-ost.webp
 nort	card	Outpost	Development	webp2/nort/images/card/dev/outpost.webp
 nort	card	Outpost Establishment	Raid	webp2/nort/images/card/raid/outpost-establishment.webp
-nort	card	Overwork	Printed card, Rat Clan	webp2/nort/images/card/clan/rat-overwork-print.webp
+nort	card	Overwork	Earlier printing, Rat Clan	webp2/nort/images/card/clan/rat-overwork-print.webp
 nort	card	Overwork	Rat Clan	webp2/nort/images/card/clan/rat-overwork.webp
 nort	board	Ox Clan	Clan board	webp2/nort/images/expansion/board/ox-2.webp
 nort	board	Ox Clan	Clan board, printed	webp2/nort/images/expansion/board/ox-print.webp
+nort	card	Ox Clan	Earlier printing, Ox Clan	webp2/nort/images/card/clan/ox-print.webp
 nort	card	Ox Clan	Ox Clan	webp2/nort/images/card/clan/ox.webp
-nort	card	Ox Clan	Printed card, Ox Clan	webp2/nort/images/card/clan/ox-print.webp
 nort	card	Paladins	Fan version, Lion Clan	webp2/nort/images/card/clan/lion-paladins.webp
 nort	card	Plunder	Wolf Clan	webp2/nort/images/card/clan/wolf-plunder.webp
 nort	card	Poaching	Lynx Clan	webp2/nort/images/card/clan/lynx-poaching.webp
@@ -854,13 +872,14 @@ nort	card	Population	Alternative victory	webp2/nort/images/card/victory/populati
 nort	card	Predator's Pride	Raid	webp2/nort/images/card/raid/predators-pride.webp
 nort	card	Prey	Starting card	webp2/nort/images/card/start/blue-prey.webp
 nort	card	Production	Alternative victory	webp2/nort/images/card/victory/production.webp
+nort	card	Proliferation	Earlier printing, Rat Clan	webp2/nort/images/card/clan/rat-proliferation-print.webp
 nort	card	Proliferation	Rat Clan	webp2/nort/images/card/clan/rat-proliferation.webp
 nort	card	Prosperity	Alternative victory	webp2/nort/images/card/victory/prosperity.webp
 nort	card	Protector of the Land	2nd edition, Bear Clan	webp2/nort/images/card/clan/bear-protector-of-the-land-2e.webp
 nort	card	Protector of the Land	Bear Clan	webp2/nort/images/card/clan/bear-protector-of-the-land.webp
 nort	card	Protector of the Land	Fan version, Bear Clan	webp2/nort/images/card/clan/bear-protector-of-the-land-border.webp
+nort	card	Quality of Life	Earlier printing, Horse Clan	webp2/nort/images/card/clan/horse-quality-of-life-print.webp
 nort	card	Quality of Life	Horse Clan	webp2/nort/images/card/clan/horse-quality-of-life.webp
-nort	card	Quality of Life	Printed card, Horse Clan	webp2/nort/images/card/clan/horse-quality-of-life-print.webp
 nort	card	Raider's Reward	Raid	webp2/nort/images/card/raid/raiders-reward.webp
 nort	card	Raiding Party	Raven Clan	webp2/nort/images/card/clan/raven-raiding-party.webp
 nort	card	Rangers	Development	webp2/nort/images/card/dev/rangers.webp
@@ -868,15 +887,18 @@ nort	card	Rapacious Exploitation	2nd edition, Snake Clan	webp2/nort/images/card/
 nort	card	Rapacious Exploitation	Snake Clan	webp2/nort/images/card/clan/snake-rapacious-exploitation.webp
 nort	board	Rat Clan	Clan board	webp2/nort/images/expansion/board/rat.webp
 nort	board	Rat Clan	Clan board, printed	webp2/nort/images/expansion/board/rat-print.webp
+nort	card	Rat Clan	Earlier printing, Rat Clan	webp2/nort/images/card/clan/rat-print.webp
 nort	card	Rat Clan	Rat Clan	webp2/nort/images/card/clan/rat.webp
 nort	board	Raven Clan	Clan board	webp2/nort/images/expansion/board/raven.webp
 nort	card	Raven Clan	Raven Clan	webp2/nort/images/card/clan/raven.webp
 nort	card	Raven Mercenaries	Raven Clan	webp2/nort/images/card/clan/raven-mercenaries.webp
 nort	card	Raze and Conquer	Raid	webp2/nort/images/card/raid/raze-and-conquer.webp
 nort	card	Recruit	Starting card	webp2/nort/images/card/start/blue-recruit.webp
+nort	card	Recruit	Training Grounds Action card, Combat Bonus 3	webp2/nort/images/card/training/yellow-recruit.webp
 nort	card	Recruitment	Development	webp2/nort/images/card/dev/recruitment.webp
 nort	card	Refinement	Alternative victory	webp2/nort/images/card/victory/refinement.webp
-nort	card	Reluctant Forces	Printed card, Dragon Clan	webp2/nort/images/card/clan/dragon-reluctant-forces.webp
+nort	card	Refresh	Training Grounds Action card, Combat Bonus 0	webp2/nort/images/card/training/yellow-refresh.webp
+nort	card	Reluctant Forces	Earlier printing, Dragon Clan	webp2/nort/images/card/clan/dragon-reluctant-forces.webp
 nort	card	Reluctant Workforce	Dragon Clan	webp2/nort/images/card/clan/dragon-reluctant-workforce.webp
 nort	card	Reluctant Workforce	Fan version, Dragon Clan	webp2/nort/images/card/clan/dragon-reluctant-workforce-variant.webp
 nort	card	Renewal Ritual	Raid	webp2/nort/images/card/raid/renewal-ritual.webp
@@ -899,20 +921,20 @@ nort	card	Simple Living	Development	webp2/nort/images/card/dev/simple-living.web
 nort	card	Simple Trading	Development	webp2/nort/images/card/dev/simple-trading.webp
 nort	board	Snake Clan	Clan board	webp2/nort/images/expansion/board/snake.webp
 nort	card	Snake Clan	Snake Clan	webp2/nort/images/card/clan/snake.webp
+nort	card	Special	Training Grounds Action card, Combat Bonus 2	webp2/nort/images/card/training/yellow-special.webp
 nort	creature	Spectral Warrior	Creature, card 1	webp2/nort/images/card/creature/spectral-warrior-1.webp
 nort	creature	Spectral Warrior	Creature, card 2	webp2/nort/images/card/creature/spectral-warrior-2.webp
-nort	card	Spreading	Alternative victory	webp2/nort/images/card/victory/spreading.webp
 nort	card	Spy	Development	webp2/nort/images/card/dev/spy.webp
 nort	board	Squirrel Clan	Clan board	webp2/nort/images/expansion/board/squirrel.webp
 nort	board	Squirrel Clan	Clan board, printed	webp2/nort/images/expansion/board/squirrel-print.webp
-nort	card	Squirrel Clan	Printed card, Squirrel Clan	webp2/nort/images/card/clan/squirrel-print.webp
+nort	card	Squirrel Clan	Earlier printing, Squirrel Clan	webp2/nort/images/card/clan/squirrel-print.webp
 nort	card	Squirrel Clan	Squirrel Clan	webp2/nort/images/card/clan/squirrel.webp
 nort	card	Stag Clan	2nd edition, Stag Clan	webp2/nort/images/card/clan/stag-2e.webp
 nort	board	Stag Clan	Clan board	webp2/nort/images/expansion/board/stag.webp
 nort	card	Stag Clan	Stag Clan	webp2/nort/images/card/clan/stag.webp
 nort	card	Stolen Lore	Snake Clan	webp2/nort/images/card/clan/snake-stolen-lore.webp
 nort	card	Supply from Homeland	Event	webp2/nort/images/card/event/supply-from-homeland.webp
-nort	card	Surtr's Wrath	Printed card, Dragon Clan	webp2/nort/images/card/clan/dragon-surtrs-wrath.webp
+nort	card	Surtr's Wrath	Earlier printing, Dragon Clan	webp2/nort/images/card/clan/dragon-surtrs-wrath.webp
 nort	card	Svarn's Menders	Boar Clan	webp2/nort/images/card/clan/boar-svarns-menders.webp
 nort	card	Tamer	Development	webp2/nort/images/card/dev/tamer.webp
 nort	card	Teamwork	Goat Clan	webp2/nort/images/card/clan/goat-teamwork.webp
@@ -922,13 +944,14 @@ nort	card	The Bear Awakens	Fan version, Bear Clan	webp2/nort/images/card/clan/be
 nort	card	The True Hero	Ox Clan	webp2/nort/images/card/clan/ox-the-true-hero.webp
 nort	card	The Wise One	Lynx Clan	webp2/nort/images/card/clan/lynx-the-wise-one.webp
 nort	card	Toil	Starting card	webp2/nort/images/card/start/blue-toil.webp
-nort	card	Torfin's Ferocity	Printed card, Ox Clan	webp2/nort/images/card/clan/ox-torfins-ferocity.webp
+nort	card	Torfin's Ferocity	Earlier printing, Ox Clan	webp2/nort/images/card/clan/ox-torfins-ferocity.webp
 nort	card	Town Hall	Development	webp2/nort/images/card/dev/town-hall.webp
 nort	card	Trade and Triumph	Raid	webp2/nort/images/card/raid/trade-and-triumph.webp
 nort	card	Trading	Alternative victory	webp2/nort/images/card/victory/trading.webp
 nort	card	Trading Post	Development	webp2/nort/images/card/dev/trading-post.webp
+nort	card	Training Field	Eagle Clan	webp2/nort/images/card/clan/eagle-training-field.webp
 nort	card	Trapper	Achievement	webp2/nort/images/card/achievement/trapper.webp
-nort	card	Two Larger Territories	Alternative victory	webp2/nort/images/card/victory/two-larger-territories.webp
+nort	card	Two Large Territories	Alternative victory	webp2/nort/images/card/victory/two-larger-territories.webp
 nort	card	Uncharted Journey	Raid	webp2/nort/images/card/raid/uncharted-journey.webp
 nort	card	Unrest	Unrest	webp2/nort/images/card/unrest.webp
 nort	card	Upgraded Market Place	Development	webp2/nort/images/card/dev/upgraded-market-place.webp
