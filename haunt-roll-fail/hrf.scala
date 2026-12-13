@@ -2606,6 +2606,18 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             postF(server + "/tournament/withdraw", PlayerKey.get + "\n" + name) { _ => load() } { unreachable() }
         }
 
+        // a round robin finalist's seat for the final (Tournament.pickSeat in good-game; 2026-12-13)
+        def pickSeat(name : String, seat : Int) {
+            postF(server + "/tournament/seat", PlayerKey.get + "\n" + name + "\n" + seat) { r =>
+                r.trim match {
+                    case "ok" => load()
+                    case "turn" => says("It isn't ".txt ~ name.hlb ~ "'s turn to pick a seat.")
+                    case "taken" => says("That seat is taken.".txt)
+                    case _ => says("Only the device that holds the name can pick its seat.".txt)
+                }
+            } { unreachable() }
+        }
+
         def askName() {
             ui.action.asker.iask(InputOption("Your name for the rankings and the tournament", "", Nil, v => signUp(v)) :: BasicOption(" ", "Cancel", Nil, () => load()))
         }
@@ -2642,6 +2654,13 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             val tables = lines("table").%(_.num >= 6)
             val champions = lines("champion").%(_.num >= 3)
             val cancelled = lines("cancelled")./~(_.lift(1))
+            // the round robin (Tournament 2 on): each tournament's format, its standings and its finalists' seat picks
+            val formats = lines("format").%(_.num >= 4)./(r => r(1) -> r(2)).toMap
+            val standings = lines("standing").%(_.num >= 7)
+            val finalists = lines("finalist").%(_.num >= 4)
+            val openRobin = open./~(o => formats.get(o(1))).has("robin")
+            def roundOf(id : String) = (id.length == 2 && id(0).isDigit).?(id(0).asDigit)
+            def tableLabel(id : String) = (id == "F").?("Final").|(roundOf(id)./(r => "Round " + r + " · Table " + id.drop(1)).|("Table " + id))
             def isGolden(n : String) = champion.exists(_.toLowerCase == n.toLowerCase)
             def name(n : String) : Elem = isGolden(n).?(golden(n)).|(n.hh)
             def names(l : $[String]) : Elem = l./(name).join(", ")
@@ -2652,7 +2671,18 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             ui.action.asker.zask(
                 $(ZOption(title, Empty)) ++
                 champion./(c => note("Champion".hl, golden(c) ~ " won the last tournament.")).$ ++
-                mine./(r => ZOption("Your Tournament Game".hl, linked(url(r(3)), r(2).hh ~ Break ~ ("as " + r(4) + " against " + r(5)).spn(xstyles.smaller75)))) ++
+                mine./(r => ZOption((mine.num > 1).?("Your Tournament Games").|("Your Tournament Game").hl, linked(url(r(3)), r(2).hh ~ Break ~ ("as " + r(4) + " against " + r(5)).spn(xstyles.smaller75)))) ++
+                finalists.groupBy(_(1)).toList.sortBy(-_._1.toIntOption.|(0)).take(1)./~{ case (n, l) =>
+                    val group = ("Tournament " + n + " · final seats").hl
+                    val taken = l./~(_.lift(4)./~(_.toIntOption))
+                    val picker = l.find(_.lift(5).has("picking"))
+                    $(note(group, l.sortBy(_(2).toIntOption.|(9))./(f => ("" + f(2) + ". ").txt ~ name(f(3)) ~ ": " ~ f.lift(4).%(_.nonEmpty)./(x => ("seat " + x).txt).|(f.lift(5).has("picking").?("picking now".txt).|("waiting".txt))).join(Break) ~
+                        Break ~ ("First place picks a seat first, then second, then third; fourth gets the seat left.").spn(xstyles.smaller75))) ++
+                    picker.%(p => owned.exists(_.toLowerCase == p(3).toLowerCase)).$./~(p => $(1, 2, 3, 4).diff(taken)./(seat => ZBasic(group, "Take seat " ~ seat.hh ~ " as " ~ p(3).hh, () => pickSeat(p(3), seat))))
+                } ++
+                standings.groupBy(_(1)).toList.sortBy(-_._1.toIntOption.|(0)).take(1)./{ case (n, l) =>
+                    note(("Tournament " + n + " · standings").hl, l.sortBy(_(2).toIntOption.|(99))./(r => (r(2) + ". ").txt ~ name(r(3)) ~ (": " + r(4) + " of " + r(5) + " won · " + r(6) + " VP" + r.lift(8).%(_.nonEmpty)./(h => " (" + h + ")").|("") + r.lift(7).exists(_.nonEmpty).??(" · tied")).txt).join(Break))
+                } ++
                 open./(_ => note(signGroup, signups.any.?(names(signups)).|("No one has signed up yet.".txt))).$ ++
                 open.any.??(owned.diff(signed)./(n => ZBasic(signGroup, "Sign up as " ~ n.hh, () => signUp(n)))) ++
                 open.any.$(ZBasic(signGroup, owned.any.?("Sign up with another name").|("Sign up"), () => askName())) ++
@@ -2660,14 +2690,14 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                 owned./(n => ZBasic("Discord".hl, "Discord for " ~ n.hh ~ ": " ~ discord.find(_.lift(1).exists(_.toLowerCase == n.toLowerCase))./~(_.lift(2))./(v => (v.forall(_.isDigit) || discord.exists(d => d.lift(2).has(v) && d.lift(3).has("ping"))).?(v.hh).|(v.hh ~ " (not found on the Discord server yet: tap to give it again)".txt)).|("not set".txt), () => askDiscord(n, false))) ++
                 open.none.$(note("Sign-ups".hl, "Sign-ups for the next tournament open when the final of this one starts.".txt)) ++
                 tables.groupBy(_(1)).toList.sortBy(-_._1.toIntOption.|(0))./~{ case (n, l) =>
-                    val group = ("Tournament " + n + champions.find(_(1) == n)./(c => " · champion " + c(2)).|("") + cancelled.has(n).??(" · cancelled")).hl
-                    l.sortBy(_(2).replace("F", "Z"))./{ t =>
-                        val label = (t(2) == "F").?("Final").|("Table " + t(2))
+                    def group(t : $[String]) : Elem = ("Tournament " + n + roundOf(t(2))./(r => " · round " + r).|("") + champions.find(_(1) == n)./(c => " · champion " + c(2)).|("") + cancelled.has(n).??(" · cancelled")).hl
+                    l.sortBy(t => (t(2) == "F").?("0").|(t(2)))./{ t =>
+                        val label = tableLabel(t(2))
                         val winner = t(4)
-                        ZOption(group, linked(url(t(3)), label.hh ~ ": " ~ names(t.drop(5)) ~ Break ~ (winner.nonEmpty.?("Won by " ~ name(winner) ~ " · ").|(Empty) ~ "Spectate").spn(xstyles.smaller75)))
+                        ZOption(group(t), linked(url(t(3)), label.hh ~ ": " ~ names(t.drop(5)) ~ Break ~ (winner.nonEmpty.?("Won by " ~ name(winner) ~ " · ").|(Empty) ~ "Spectate").spn(xstyles.smaller75)))
                     }
                 } ++
-                $(note("How it works".hl, "Sign up with your ranking name. The tournament starts by itself when " ~ size.hl ~ " players have signed up: four tables of four, each an " ~ "Advanced Setup".hh ~ " game. Each table's winner goes to the final, and the final's winner is the champion, whose name is golden until the next champion." ~ Break ~ "The draft: the flop of five factions, then the first seat picks the deck (" ~ "Capitalists and Anarchists".hh ~ ", " ~ "Exiles and Partisans".hh ~ " or " ~ "Squires and Disciples".hh ~ ") and the second the map. On the " ~ "Mountain".hh ~ ", the third seat picks the one landmark for " ~ "Pass".hh ~ ", where the " ~ "Tower".hh ~ " usually stands: the " ~ "Tower".hh ~ ", or instead " ~ "Lost City".hh ~ ", " ~ "Mousehold".hh ~ ", " ~ "Foxburrow".hh ~ ", " ~ "Rabbittown".hh ~ " or the " ~ "Birdsong Tower".hh ~ " (rule its clearing at the start of your Birdsong to score 1). Then the factions are picked, last seat first. Official factions, decks and maps, no " ~ "Vagabond".hh ~ ".")) ++
+                $(note("How it works".hl, openRobin.?("Sign up with your ranking name. The tournament starts by itself when " ~ size.hl ~ " players have signed up. First a round robin: everyone plays " ~ 5.hl ~ " " ~ "Advanced Setup".hh ~ " games at tables of four and meets each other player exactly once (the tables are a fixed pattern the players are shuffled into, with the seats spread so nobody sits in the same seat more than twice). The four with the best win rates go to the final; ties go to whoever finished ahead where the tied players met (the winner, else more VP; with three or more tied, how many of the others each finished ahead of), then to the most VP over the five games, a dominance counting 30. Before the final's flop is seen, first place picks a seat, then second, then third; fourth gets the seat left. The final's winner is the champion, whose name is golden until the next champion." ~ Break ~ "The draft: the flop of five factions, then the first seat picks the deck (" ~ "Capitalists and Anarchists".hh ~ ", " ~ "Exiles and Partisans".hh ~ ", " ~ "Squires and Disciples".hh ~ " or " ~ "Dawn and Dusk".hh ~ ") and the second the map.").|("Sign up with your ranking name. The tournament starts by itself when " ~ size.hl ~ " players have signed up: four tables of four, each an " ~ "Advanced Setup".hh ~ " game. Each table's winner goes to the final, and the final's winner is the champion, whose name is golden until the next champion." ~ Break ~ "The draft: the flop of five factions, then the first seat picks the deck (" ~ "Capitalists and Anarchists".hh ~ ", " ~ "Exiles and Partisans".hh ~ " or " ~ "Squires and Disciples".hh ~ ") and the second the map.") ~ " On the " ~ "Mountain".hh ~ ", the third seat picks the one landmark for " ~ "Pass".hh ~ ", where the " ~ "Tower".hh ~ " usually stands: the " ~ "Tower".hh ~ ", or instead " ~ "Lost City".hh ~ ", " ~ "Mousehold".hh ~ ", " ~ "Foxburrow".hh ~ ", " ~ "Rabbittown".hh ~ " or the " ~ "Birdsong Tower".hh ~ " (rule its clearing at the start of your Birdsong to score 1). Then the factions are picked, last seat first. Official factions, decks and maps, no " ~ "Vagabond".hh ~ ".")) ++
                 $(note("Your player code".hl, owned.any.?("Your names on this device: " ~ owned./(_.hlb).join(", ") ~ ". On another device, use your player code under " ~ "Rankings".hl ~ " to play there under the same names.").|(Empty ~ "No name is claimed on this device yet. Signing up claims one; if you have one on another device, use its player code under " ~ "Rankings".hl ~ " first."))) ++
                 $(back)
             )

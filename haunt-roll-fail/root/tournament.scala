@@ -40,6 +40,13 @@ case object TournamentCapitalists extends GameOption with ToggleOption {
     val valueOn = "Capitalists and Anarchists".hh ~ " in the tournament"
 }
 
+// Dawn and Dusk among the decks the first seat picks from (the owner, 2026-12-13, for Tournament 2); every new tournament game gets it
+// (MetaAdset.tournamentOptions), older ones keep the three decks, as their recorded pick must be one offered
+case object TournamentDusk extends GameOption with ToggleOption {
+    val group = "Tournament"
+    val valueOn = "Dawn and Dusk".hh ~ " in the tournament"
+}
+
 case object TournamentFlopAction extends ForcedAction
 case object TournamentDeckAskAction extends ForcedAction
 case object TournamentMapAskAction extends ForcedAction
@@ -52,7 +59,7 @@ case class TournamentLandmarkAction(self : Player, l : Landmark) extends BaseAct
 object TournamentExpansion extends Expansion {
     def active(factions : $[Faction], options : $[Meta.O]) = options.has(TournamentDraft)
 
-    def decks(options : $[Meta.O]) : $[DeckOption] = options.has(TournamentCapitalists).?($[DeckOption](CapitalistsDeck, ExilesDeck, SquiresDeck)).|($(StandardDeck, ExilesDeck, SquiresDeck))
+    def decks(options : $[Meta.O]) : $[DeckOption] = options.has(TournamentCapitalists).?($[DeckOption](CapitalistsDeck, ExilesDeck, SquiresDeck)).|($(StandardDeck, ExilesDeck, SquiresDeck)) ++ options.has(TournamentDusk).$(DuskDeck)
     val maps : $[MapOption] = $(AutumnMap, WinterMap, LakeMap, MountainMap, GorgeMap, MarshMap)
     // the Birdsong Tower, official on the site, is one of them (the owner, 2026-11-20)
     val landmarks : $[Landmark] = $(TowerLandmark, LostCityLandmark, MouseholdLandmark, FoxburrowLandmark, RabbittownLandmark, BirdsongTowerLandmark)

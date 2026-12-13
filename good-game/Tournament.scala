@@ -32,6 +32,13 @@ import scala.concurrent.duration.Duration
 //
 // Changes by hand go through the games backup (hrf-games) like the ranking's: each file tournament-changes/<name>.txt there is
 // applied once (Backup.scala), its outcome in tournament-changes/<name>.result. One change a line:
+//   format classic|robin [all|rounds] the format of the tournament taking sign-ups (the round robin from Tournament 2 on; RoundRobin.scala):
+//                                     every game at once (all, the default) or a round at a time
+//   standings                         posts the round robin's standings
+//   scores <table> <name>:<vp>, ...   a round robin table's final scores by hand (D for a dominance), for a game that reported none
+//   finalists <a>, <b>, <c>, <d>      the round robin's finalists by hand, in order (a tie the rules can't break)
+//   seat <name> <1 to 4>              a finalist's seat by hand (one who doesn't pick on the Tournament page)
+//   replace * <name> -> <new>         a player replaced at every table of theirs not yet won
 //   remove <name>                     takes a name off the sign-ups
 //   congratulate [<n>] <table>        posts a won table's (or the final's, F) congratulation again, from its game's reported result
 //   winner <table> <name>             the table's winner (a shared win, or a table that won't finish), A to D or F
@@ -119,6 +126,17 @@ object Tournament {
             case Some(n) =>
                 val count = cc.find(_.n == n).map(_.signups.size).getOrElse(0)
 
+                val robin = cc.find(_.n == n).getOrElse(Cup(n, Nil, Nil, None, false)).robin
+
+                if (robin)
+                announce("**Root Tournament " + n + ": sign-ups are open!**\n" +
+                    size + " players in a round robin: everyone plays " + RoundRobin.rounds + " Advanced Setup games at tables of " + seats + " and meets each other player exactly once. " +
+                    "The four with the best win rates go to the final (ties: head to head, then total VP), where first, second and third place pick their seats before the flop. " +
+                    "The tournament draft: the first seat picks the deck, the second the map, and the factions are drafted from a flop of five (official factions, no Vagabond). " +
+                    "The champion's name is golden on the Rankings until the next champion. Every game counts toward the rankings.\n" +
+                    "**Sign up with your ranking name:** " + signUpLink + "\n" +
+                    count + " of " + size + " signed up so far. It starts by itself when the " + size + "th player signs up.", n)
+                else
                 announce("**Root Tournament " + n + ": sign-ups are open!**\n" +
                     size + " players, four tables of " + seats + ", each an Advanced Setup game with the tournament draft: the first seat picks the deck, the second the map, and the factions are drafted from a flop of five (official factions, no Vagabond). " +
                     "Each table's winner goes to the final, and the champion's name is golden on the Rankings until the next champion. Every game counts toward the rankings.\n" +
@@ -138,20 +156,43 @@ object Tournament {
     }
 
     case class Table(id : String, names : List[String], lobby : String, game : String, spectate : String, users : List[String], secrets : List[String], winner : Option[String]) {
-        def title(n : Int) = "Tournament " + n + (if (id == finalId) " Final" else " Table " + id)
+        def title(n : Int) = "Tournament " + n + " " + label
+        // "Final", "Table A", or a round robin's "Round 3 Table B"
+        def label = tableLabel(id)
     }
 
-    case class Cup(n : Int, signups : List[(String, String)], tables : List[Table], champion : Option[String], cancelled : Boolean) {
+    def tableLabel(id : String) = if (id == finalId) "Final" else RoundRobin.roundOf(id).map(r => "Round " + r + " Table " + id.drop(1)).getOrElse("Table " + id)
+
+    // ROUND ROBIN (asked for on 2026-12-13, from Tournament 2 on; RoundRobin.scala): format "robin" plays the 20 tables of the round robin
+    // (pace "all": every game at once; "rounds": a round's games start once the round before is over), then the four best pick their
+    // final seats, first place first (the fourth gets the seat left), before the final's game is made; "classic" is four tables and a
+    // final of their winners, as Tournament 1 was. The events: format <classic|robin> <all|rounds>, schedule <id>=<names> ...,
+    // scores <table> <name>:<score>,... (each finished table's final scores, from its reported result), finalists <names in order>,
+    // seat <name> <seat 1 to 4>
+    case class Cup(n : Int, signups : List[(String, String)], tables : List[Table], champion : Option[String], cancelled : Boolean,
+            format : String = "", pace : String = "", schedule : List[(String, List[String])] = Nil, scores : Map[String, Map[String, String]] = Map(),
+            finalists : List[String] = Nil, picks : Map[String, Int] = Map()) {
         def started = tables.nonEmpty
         def heats = tables.filter(_.id != finalId)
         def fin = tables.find(_.id == finalId)
         def done = champion.nonEmpty || cancelled
+        // Tournament 1 was classic; the round robin from Tournament 2 on, unless the format change says otherwise
+        def robin = (if (format == "") (if (n >= 2) "robin" else "classic") else format) == "robin"
+        def allAtOnce = pace != "rounds"
+        def results = heats.filter(_.winner.nonEmpty).map(t => RoundRobin.Result(t.id, t.names, t.winner, scores.getOrElse(t.id, Map())))
+        def players = schedule.flatMap(_._2).distinct
+        def standings = RoundRobin.standings(players, results)
+        def heatsDone = if (robin) schedule.nonEmpty && schedule.forall(s => heats.exists(t => t.id == s._1 && t.winner.nonEmpty)) else heats.size == heatIds.size && heats.forall(_.winner.nonEmpty)
+        // the finalist who picks a seat now (first place first), None once three have picked
+        def picking = if (fin.nonEmpty) None else finalists.take(seats - 1).find(k => !picks.contains(k))
+        def seatOf(k : String) = picks.get(k)
     }
 
     def cups() : List[Cup] = {
         var m = Map[Int, Cup]()
 
         def cup(n : Int) = m.getOrElse(n, Cup(n, Nil, Nil, None, false))
+        def pairs(l : List[String]) = l.flatMap(_.split(',').toList).map(_.split(':').toList).collect { case k :: v :: Nil => k -> v }.toMap
 
         def table(c : Cup, id : String)(f : Table => Table) = c.copy(tables = c.tables.map(t => if (t.id == id) f(t) else t))
 
@@ -166,8 +207,15 @@ object Tournament {
                         c.copy(tables = c.tables.filter(_.id != id) :+ Table(id, names.split(',').toList, lobby, game, spectate, users.split(',').toList, secrets.split(',').toList, None))
                     case ("winner", id :: name :: _) => table(c, id)(_.copy(winner = Some(name)))
                     case ("replace", id :: from :: to :: _) => table(c, id)(t => t.copy(names = t.names.map(x => if (x == from) to else x)))
+                        .copy(schedule = c.schedule.map(s => if (s._1 == id) s._1 -> s._2.map(x => if (x == from) to else x) else s))
                     case ("champion", name :: _) => c.copy(champion = Some(name))
                     case ("cancel", _) => c.copy(cancelled = true)
+                    case ("format", f :: p :: _) => c.copy(format = f, pace = p)
+                    case ("schedule", l) => c.copy(schedule = l.map(_.split('=').toList).collect { case id :: names :: Nil => id -> names.split(',').toList })
+                    case ("scores", id :: l) => c.copy(scores = c.scores + (id -> pairs(l)))
+                    case ("finalists", names :: _) => c.copy(finalists = names.split(',').toList, picks = Map())
+                    case ("seat", name :: seat :: _) if seat.toIntOption.exists(s => s >= 1 && s <= seats) =>
+                        c.copy(picks = c.picks.filter(x => x._1 != name && x._2 != seat.toInt) + (name -> seat.toInt))
                     case _ => c
                 }
                 m += n -> next
@@ -203,13 +251,23 @@ object Tournament {
             List(row("open", n, c.signups.size, size)) ++ c.signups.map(s => row("signup", n, d(s._1)))
         }.getOrElse(List(row("closed")))
 
+        // the format of each tournament shown: "format", n, "robin" or "classic", "all" or "rounds"
+        val formats = (openNumber(cc).toList ++ cc.filter(_.started).map(_.n)).distinct.map { n =>
+            val c = cc.find(_.n == n).getOrElse(Cup(n, Nil, Nil, None, false))
+            row("format", n, if (c.robin) "robin" else "classic", if (c.allAtOnce) "all" else "rounds")
+        }
+
         val running = cc.filter(c => c.started).flatMap { c =>
             c.tables.map(t => row((List[Any]("table", c.n, t.id, t.spectate, t.winner.map(d).getOrElse("")) ++ t.names.map(d)) : _*)) ++
+            // the round robin's standings (rank, name, wins, games played, VP, "tied", how a tie was broken) and the finalists (place,
+            // name, seat or "", "picking" for the one picking now)
+            (if (c.robin) c.standings.map(x => row("standing", c.n, x.rank, d(x.name), x.wins, x.played, x.vp, if (x.tied) "tied" else "", x.how)) else Nil) ++
+            c.finalists.zipWithIndex.map { case (k, i) => row("finalist", c.n, i + 1, d(k), c.picks.get(k).map(_.toString).getOrElse(""), if (c.picking.contains(k)) "picking" else "") } ++
             c.champion.map(x => row("champion", c.n, d(x))).toList ++
             (if (c.cancelled) List(row("cancelled", c.n)) else Nil)
         }
 
-        (List(row("size", size, seats)) ++ champion(cc).map(x => row("golden", d(x))).toList ++ open ++ running).mkString("\n")
+        (List(row("size", size, seats)) ++ champion(cc).map(x => row("golden", d(x))).toList ++ formats ++ open ++ running).mkString("\n")
     }
 
     // the names a player code holds, in lower case
@@ -310,7 +368,8 @@ object Tournament {
             case None => "not done: no tournament has started"
             case Some(c) =>
                 def seatName(t : Table, seat : String) = seat.stripPrefix("P").toIntOption.flatMap(i => t.names.lift(i - 1)).map(display).getOrElse(seat)
-                val parts = c.tables.map { t =>
+                val shown = if (c.robin) c.tables.filter(t => t.winner.isEmpty) else c.tables
+                val parts = shown.map { t =>
                     val head = "**" + t.title(c.n).replace("Tournament " + c.n + " ", "") + "**"
                     val watch = "Watch: <" + site + "/play/" + meta + "/" + t.spectate + ">"
                     val ss = Turns.status(t.game)
@@ -327,8 +386,9 @@ object Tournament {
                     }
                     head + ": " + state + "\n" + (if (players.nonEmpty) players else t.names.map(display)).mkString(" · ") + "\n" + watch
                 }
-                announce("**Root Tournament " + c.n + "** status\n\n" + parts.mkString("\n\n"), c.n)
-                "posted " + c.tables.size + " tables"
+                val standings = if (c.robin && c.fin.isEmpty) "\n\n**Standings**\n" + standingLines(c) else ""
+                announceLong("**Root Tournament " + c.n + "** status\n\n" + parts.mkString("\n\n") + standings, c.n)
+                "posted " + shown.size + " tables"
         }
     }
 
@@ -345,6 +405,9 @@ object Tournament {
         val c = cups().find(_.n == n).get
         val names = scala.util.Random.shuffle(c.signups.map(_._1)).take(size)
 
+        if (c.robin)
+            return beginRobin(c, names)
+
         heatIds.zip(names.grouped(seats).toList).foreach { case (id, l) => create(n, id, l) }
 
         val dd = Ranking.displays()
@@ -352,6 +415,116 @@ object Tournament {
             heatIds.zip(names.grouped(seats).toList).map { case (id, l) => "Table " + id + ": " + l.map(k => dd.getOrElse(k, k)).mkString(", ") }.mkString("\n"), n)
 
         cups().find(_.n == n).toList.flatMap(_.heats).foreach(t => tableThread(n, t))
+    }
+
+    // the round robin's start: the schedule (RoundRobin.schedule), then the games of every round, or of round 1 with pace "rounds"
+    def beginRobin(c : Cup, names : List[String]) {
+        val n = c.n
+        val sch = RoundRobin.schedule(names)
+
+        event("format", n, "robin", if (c.allAtOnce) "all" else "rounds")
+        event("schedule", n, sch.map { case (id, l) => id + "=" + l.mkString(",") } : _*)
+
+        val now = if (c.allAtOnce) sch else sch.filter(s => RoundRobin.roundOf(s._1).contains(1))
+        now.foreach { case (id, l) => create(n, id, l) }
+
+        announceLong("**Root Tournament " + n + " has started!** " + size + " players, a round robin of " + RoundRobin.rounds + " rounds: everyone plays " + RoundRobin.rounds + " games and meets each other player exactly once. " +
+            (if (c.allAtOnce) "Every game starts now; find yours at the top of Play Online, or on the Tournament page." else "Round 1 starts now; each round starts when the one before is over. Find your game at the top of Play Online, or on the Tournament page.") +
+            "\n\n" + roundLines(sch), n)
+
+        val made = now.map(_._1).toSet
+        cups().find(_.n == n).toList.flatMap(_.heats).filter(t => made.contains(t.id)).foreach(t => tableThread(n, t))
+    }
+
+    // the schedule a round a paragraph, a table a line, in seat order
+    def roundLines(sch : List[(String, List[String])]) =
+        sch.groupBy(s => RoundRobin.roundOf(s._1).getOrElse(0)).toList.sortBy(_._1).map { case (r, l) =>
+            "**Round " + r + "**\n" + l.sortBy(_._1).map { case (id, names) => "Table " + id.drop(1) + ": " + names.map(display).mkString(", ") }.mkString("\n")
+        }.mkString("\n\n")
+
+    // the standings, a line a player: rank, name, wins of games played, total VP, and how a tie was broken
+    def standingLines(c : Cup) = c.standings.map { s =>
+        s.rank + ". **" + display(s.name) + "**: " + s.wins + (if (s.wins == 1) " win" else " wins") + " of " + s.played + " · " + s.vp + " VP" + (if (s.how.nonEmpty) " (" + s.how + ")" else "") + (if (s.tied) " · tied" else "")
+    }.mkString("\n")
+
+    // a long post in parts of at most 1800 characters, cut between paragraphs, else between lines
+    def announceLong(text : String, n : Int = 0, table : String = "") {
+        def parts(t : String, sep : String) : List[String] = t.split(java.util.regex.Pattern.quote(sep)).toList.foldLeft(List[String]()) {
+            case (Nil, p) => List(p)
+            case (last :: rest, p) => if ((last + sep + p).length <= 1800) (last + sep + p) :: rest else p :: last :: rest
+        }.reverse
+        parts(text, "\n\n").flatMap(p => if (p.length <= 1800) List(p) else parts(p, "\n")).foreach(p => announce(p, n, table))
+    }
+
+    // the round robin moves on after a table is won: the next round's games (pace "rounds"), and once every table is won, the
+    // standings and the finalists' seat picks
+    def robinNext(n : Int) {
+        val c = cups().find(_.n == n).get
+
+        if (!c.allAtOnce) {
+            val made = c.heats.map(_.id).toSet
+            val next = c.schedule.filter(s => !made.contains(s._1)).flatMap(s => RoundRobin.roundOf(s._1)).sorted.headOption
+            next.filter(r => c.heats.filter(t => RoundRobin.roundOf(t.id).exists(_ < r)).forall(_.winner.nonEmpty)).foreach { r =>
+                val l = c.schedule.filter(s => RoundRobin.roundOf(s._1).contains(r))
+                l.foreach { case (id, names) => create(n, id, names) }
+                announceLong("**Round " + r + " of Root Tournament " + n + " has started.**\n" + roundLines(l) + "\n\n**Standings**\n" + standingLines(c), n)
+                val ids = l.map(_._1).toSet
+                cups().find(_.n == n).toList.flatMap(_.heats).filter(t => ids.contains(t.id)).foreach(t => tableThread(n, t))
+            }
+        }
+
+        if (c.heatsDone && c.finalists.isEmpty && c.fin.isEmpty) {
+            RoundRobin.finalists(c.standings) match {
+                case Some(l) =>
+                    event("finalists", n, l.mkString(","))
+                    announceLong("**The round robin of Root Tournament " + n + " is over!**\n\n**Standings**\n" + standingLines(c) + "\n\n" +
+                        "The final: " + l.map(boldTagged).mkString(", ") + ". Before the flop is seen, first place picks their seat, then second, then third; fourth gets the seat left. Pick yours on the Tournament page: " + signUpLink, n)
+                    askSeat(n)
+                case None =>
+                    announceLong("**The round robin of Root Tournament " + n + " is over!**\n\n**Standings**\n" + standingLines(c) + "\n\n" +
+                        "A tie the rules can't break reaches into the top four, so the organizer decides the finalists.", n)
+            }
+        }
+    }
+
+    // the finalist whose turn it is to pick a seat is told so; once three have picked, the fourth gets the seat left and the final starts
+    def askSeat(n : Int) {
+        val c = cups().find(_.n == n).get
+
+        if (c.finalists.size == seats && c.fin.isEmpty) c.picking match {
+            case Some(k) =>
+                val place = c.finalists.indexOf(k) + 1
+                val free = 1.to(seats).filter(s => !c.picks.values.toList.contains(s))
+                announce(boldTagged(k) + ", " + ordinal(place) + " in the round robin, picks their seat for the final now (" + free.map(s => "seat " + s).mkString(", ") + " free), on the Tournament page: " + signUpLink, n)
+            case None =>
+                val last = c.finalists.filter(k => !c.picks.contains(k))
+                val free = 1.to(seats).filter(s => !c.picks.values.toList.contains(s))
+                last.zip(free).foreach { case (k, s) => event("seat", n, k, s) }
+                val d = cups().find(_.n == n).get
+                val l = d.finalists.sortBy(k => d.picks.getOrElse(k, 9))
+                create(n, finalId, l)
+                announce("**The final of Root Tournament " + n + " has started:** " + l.zipWithIndex.map { case (k, i) => "seat " + (i + 1) + " " + display(k) }.mkString(", ") + ". Sign-ups for Tournament " + (n + 1) + " are open.", n)
+                cups().find(_.n == n).flatMap(_.fin).foreach(t => tableThread(n, t))
+                invite(false)
+        }
+    }
+
+    def ordinal(i : Int) = i match { case 1 => "first" case 2 => "second" case 3 => "third" case 4 => "fourth" case _ => i + "th" }
+
+    // a finalist's seat pick from the Tournament page: their turn, a name the code holds, a seat still free
+    def pickSeat(key : String, name : String, seat : Int) : String = synchronized {
+        val k = Ranking.clean(name).toLowerCase
+        cups().filter(c => c.started && !c.done && c.robin).lastOption match {
+            case Some(c) if !ownedKeys(key).contains(k) => "no"
+            case Some(c) if !c.picking.contains(k) => "turn"
+            case Some(c) if seat < 1 || seat > seats || c.picks.values.toList.contains(seat) => "taken"
+            case Some(c) =>
+                event("seat", c.n, k, seat)
+                announce(display(k) + " picked seat " + seat + " for the final.", c.n)
+                askSeat(c.n)
+                "ok"
+            case None => "no"
+        }
     }
 
     // a table's game, made as the client makes an online game (arrangeOnlineGame in hrf.scala): a host, a lobby, the game and a
@@ -412,6 +585,10 @@ object Tournament {
                 val ww = won.flatMap(u => t.users.indexOf(u) match { case -1 => None ; case i => Some(t.names(i)) }).distinct
                 val ff = finals(t, sides)
 
+                // the round robin's tiebreak counts each game's final scores
+                if (c.robin && t.id != finalId && ff.exists(_.score.nonEmpty))
+                    event("scores", c.n, t.id, ff.filter(_.score.nonEmpty).map(f => f.name + ":" + f.score).mkString(","))
+
                 ww match {
                     case w :: Nil => win(c.n, t.id, w, ff)
                     case _ =>
@@ -455,6 +632,8 @@ object Tournament {
     def congratulation(n : Int, id : String, k : String, ff : List[Final]) =
         if (id == finalId)
             "🏆 Congratulations to " + boldTagged(k) + ", the champion of **Root Tournament " + n + "**! They won the final" + winnerLine(k, ff) + ", and their name is golden on the Rankings until the next champion." + scoresLine(ff)
+        else if (RoundRobin.roundOf(id).nonEmpty)
+            "🎉 Congratulations to " + boldTagged(k) + " on winning **" + tableLabel(id) + "** of **Root Tournament " + n + "**" + winnerLine(k, ff) + "!" + scoresLine(ff)
         else
             "🎉 Congratulations to " + boldTagged(k) + " on winning **Table " + id + "** of **Root Tournament " + n + "**" + winnerLine(k, ff) + "! They go on to the final." + scoresLine(ff)
 
@@ -468,6 +647,11 @@ object Tournament {
             event("champion", n, k)
             announce(congratulation(n, id, k, ff), n)
             announce("🏆 **" + display(k) + "** won the final" + winnerLine(k, ff) + " and is the champion!" + after, n, id)
+        }
+        else if (c.robin) {
+            announce(congratulation(n, id, k, ff), n)
+            announce("🎉 **" + display(k) + "** won this table" + winnerLine(k, ff) + "!" + after, n, id)
+            robinNext(n)
         }
         else {
             announce(congratulation(n, id, k, ff), n)
@@ -523,6 +707,72 @@ object Tournament {
                             case None => "not done: the table has no winner yet"
                         }
                         case None => "not done: congratulate <table>, or congratulate <tournament> <table>"
+                    }
+                // the format of the tournament taking sign-ups (before it starts): format classic, format robin, format robin rounds
+                case "format" =>
+                    val ww = rest.split(' ').toList.filter(_.nonEmpty).map(_.toLowerCase)
+                    openNumber(cc).filter(n => !cc.find(_.n == n).exists(_.started)) match {
+                        case Some(n) => ww match {
+                            case "classic" :: Nil => event("format", n, "classic", "all"); "Tournament " + n + ": classic"
+                            case "robin" :: p :: Nil if p == "all" || p == "rounds" => event("format", n, "robin", p); "Tournament " + n + ": round robin, " + p
+                            case "robin" :: Nil => event("format", n, "robin", "all"); "Tournament " + n + ": round robin, all"
+                            case _ => "not done: format classic, format robin [all|rounds]"
+                        }
+                        case None => "not done: no tournament taking sign-ups"
+                    }
+                // the round robin's standings, posted
+                case "standings" =>
+                    cc.filter(c => c.started && c.robin).lastOption match {
+                        case Some(c) => announceLong("**Root Tournament " + c.n + "** standings\n" + standingLines(c), c.n); "posted"
+                        case None => "not done: no round robin has started"
+                    }
+                // a finished round robin table's scores, given by hand (a game that reported none): scores <table> <name>:<vp>, ... (D for dominance)
+                case "scores" =>
+                    val id = rest.takeWhile(_ != ' ').toUpperCase
+                    val pp = rest.dropWhile(_ != ' ').split(",").toList.map(_.split(":").toList.map(_.trim)).collect { case k :: v :: Nil => key(k) -> v }
+                    running.flatMap(c => c.tables.find(_.id == id).map(t => (c, t))) match {
+                        case Some((c, t)) if pp.nonEmpty && pp.forall(x => t.names.contains(x._1) && (x._2 == "D" || x._2.toIntOption.nonEmpty)) =>
+                            event("scores", c.n, id, pp.map(x => x._1 + ":" + x._2).mkString(","))
+                            "set"
+                        case _ => "not done: scores <table> <name>:<vp>, ... with names at that table"
+                    }
+                // the four finalists by hand, in order (a tie the rules can't break): finalists <first>, <second>, <third>, <fourth>
+                case "finalists" =>
+                    val ll = rest.split(",").toList.map(key).filter(_.nonEmpty)
+                    running.filter(_.robin) match {
+                        case Some(c) if c.fin.nonEmpty => "not done: the final has started"
+                        case Some(c) if ll.size == seats && ll.distinct.size == seats && ll.forall(c.players.contains) =>
+                            event("finalists", c.n, ll.mkString(","))
+                            announce("The finalists of Root Tournament " + c.n + ", as the organizer decided: " + ll.map(boldTagged).mkString(", ") + ". First, second and third place pick their seats in that order on the Tournament page: " + signUpLink, c.n)
+                            askSeat(c.n)
+                            "set"
+                        case _ => "not done: finalists <four names of the round robin, in order>"
+                    }
+                // a finalist's seat set by hand (one who doesn't pick): seat <name> <1 to 4>
+                case "seat" =>
+                    val (name, seat) = (key(rest.reverse.dropWhile(_ != ' ').reverse), rest.reverse.takeWhile(_ != ' ').reverse.toIntOption.getOrElse(0))
+                    running.filter(_.robin) match {
+                        case Some(c) if c.fin.isEmpty && c.finalists.contains(name) && seat >= 1 && seat <= seats && !c.picks.exists(x => x._2 == seat && x._1 != name) =>
+                            event("seat", c.n, name, seat)
+                            announce(display(name) + " has seat " + seat + " in the final.", c.n)
+                            askSeat(c.n)
+                            "set"
+                        case _ => "not done: seat <finalist> <a free seat, 1 to 4>"
+                    }
+                case "replace" if rest.startsWith("* ") =>
+                    // a player replaced at every table of theirs not yet won (the round robin)
+                    rest.drop(2).split(" -> ").toList.map(key) match {
+                        case from :: to :: Nil if to.nonEmpty =>
+                            running.toList.flatMap(c => c.tables.filter(t => t.winner.isEmpty && t.names.contains(from) && !t.names.contains(to)).map(t => (c, t))) match {
+                                case Nil => "not done: no table of theirs to replace them at"
+                                case l =>
+                                    l.foreach { case (c, t) =>
+                                        event("replace", c.n, t.id, from, to)
+                                        Ranking.append(Ranking.seats, row(t.users(t.names.indexOf(from)), to))
+                                    }
+                                    "replaced at " + l.map(_._2.id).mkString(", ")
+                            }
+                        case _ => "not done: replace * <name> -> <new name>"
                     }
                 case "replace" =>
                     val id = rest.takeWhile(_ != ' ').toUpperCase
@@ -684,7 +934,7 @@ object Tournament {
                 case "royal-claim" => royalClaim(rest)
                 // the General Announcements webhook's posts (Announce.scala; 2026-11-26)
                 case w if Announce.words(w) => Announce.change(w, rest)
-                case _ => "not done: not a change (remove, winner, replace, cancel, webhook, forum, congratulate, turns, nort-turns, pincer-turns, tactics-turns, cyclades-turns, arcs-turns, bot, guild, discord, ping waiting, pings, status, no-discord, lfg-key, lfg-commands, invite, royal-claim, or the server changes roles, role, rename-role, merge-role, give-role, take-role, channels, category, channel, rename-channel, move-channel, order, webhooks, make-webhook, rename-webhook, test-ping, self-roles, self-role, self-role-off and role-picker, roast-role, roasts, announce, nort-announce, root-announce, pincer-announce, coh-announce, cyclades-announce, arcs-announce, announce-voices)"
+                case _ => "not done: not a change (remove, winner, replace, cancel, format, standings, scores, finalists, seat, webhook, forum, congratulate, turns, nort-turns, pincer-turns, tactics-turns, cyclades-turns, arcs-turns, bot, guild, discord, ping waiting, pings, status, no-discord, lfg-key, lfg-commands, invite, royal-claim, or the server changes roles, role, rename-role, merge-role, give-role, take-role, channels, category, channel, rename-channel, move-channel, order, webhooks, make-webhook, rename-webhook, test-ping, self-roles, self-role, self-role-off and role-picker, roast-role, roasts, announce, nort-announce, root-announce, pincer-announce, coh-announce, cyclades-announce, arcs-announce, announce-voices)"
             }
 
             (if (word == "webhook" || word == "forum" || TurnPings.slot(word).nonEmpty || word == "bot") word else line) + ": " + result
@@ -745,7 +995,7 @@ object Tournament {
     val discords = dir.resolve("discord.tsv")
 
     def threadKey(n : Int, id : String = "") = if (id == "") n.toString else n + " " + id
-    def threadName(n : Int, id : String = "") = "Root Tournament " + n + (if (id == "") "" else if (id == finalId) " · Final" else " · Table " + id)
+    def threadName(n : Int, id : String = "") = "Root Tournament " + n + (if (id == "") "" else " · " + tableLabel(id).replace(" Table", " · Table"))
 
     def threadOf(key : String, file : Path = threads) : Option[String] = rows(file).filter(_.headOption.contains(key)).lastOption.flatMap(_.lift(1))
 

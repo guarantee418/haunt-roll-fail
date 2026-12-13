@@ -2200,7 +2200,7 @@ object Meta extends MetaGame {
         settled ++
         retired ++
         RulesVersion.all ++
-        $(TournamentDraft, TournamentCapitalists)
+        $(TournamentDraft, TournamentCapitalists, TournamentDusk)
 
     // The hidden options of rules fixes, each gating a fix so the games started before it replay the same (most new games get through
     // their RulesVersion); not listed in a game's log (OptionsAction)
@@ -4353,7 +4353,7 @@ object Meta extends MetaGame {
     $) ::
     ConditionalAssetsList((factions, options) => true, "card/deck/fr", "fr:", lzy = Laziness.OnDemand, scale = 50)(French.cards./(ImageAsset(_))) ::
     ConditionalAssetsList((factions, options) => true, "faction/fr", "fr:", lzy = Laziness.OnDemand)(French.boards./(ImageAsset(_))) ::
-    ConditionalAssetsList((factions, options) => options.has(DuskDeck) || options.has(FrankenDeck) || options.has(CapitalistsDeck) || options.has(TournamentCapitalists), "card/dusk", lzy = Laziness.Later)(
+    ConditionalAssetsList((factions, options) => options.has(DuskDeck) || options.has(FrankenDeck) || options.has(CapitalistsDeck) || options.has(TournamentCapitalists) || options.has(TournamentDusk), "card/dusk", lzy = Laziness.Later)(
         ImageAsset("adventurers"                ) ::
         ImageAsset("breaking-dawn"              ) ::
         ImageAsset("dusk-awakening"             ) ::

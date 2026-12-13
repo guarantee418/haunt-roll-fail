@@ -1317,6 +1317,15 @@ server. No session can reach the server, and none needs to.
   spectator link (`Tournament.status`); a table with no status reported lists its players and whoever its last turn report waits on. The round and scores come from the clients' turn reports, a sixth line (`Meta.status`, Root's
   `statusOf`: "r<round>" then "<seat>:<faction>:<VP>"), kept in `statuses.tsv` (`Turns.setStatus`); a table nobody has opened since
   says "no progress reported yet".
+  From Tournament 2 on (owner, 2026-12-13) the tournament is a round robin (`RoundRobin.scala`, the cup's `robin`; Tournament 1 stays
+  "classic"): the 16 players are shuffled onto the affine plane of order 4, 5 rounds of 4 tables (ids `1A` to `5D`), so each meets every
+  other exactly once, seats spread so nobody sits in a seat more than twice; every game starts at once (the change `format robin rounds`
+  before the start plays a round at a time). Each finished table's scores are kept (`scores` events); the standings are win rate, then
+  head to head (who finished ahead where the tied met: the winner, else more VP; three or more tied, how many of the others each finished
+  ahead of), then total VP (a dominance 30). The top four's seats in the final are picked on the Tournament page, first place first, the
+  fourth getting the seat left (`pickSeat`, `/tournament/seat`), before the final's game is made; the changes `standings`, `scores`,
+  `finalists` and `seat` and `replace * <name> -> <new>` are the organizer's. Tournament games from then on offer Dawn and Dusk too
+  (hidden `TournamentDusk`). `sbt "runMain hrf.gg.RoundRobinCheck"` in `good-game` checks the schedule.
   `Tournament.start` takes the server's URL argument for the link. The games have the hidden `TournamentDraft` (`root/tournament.scala`):
   the factions are drawn first (the flop), the first seat picks the deck (Capitalists and Anarchists, Exiles and Partisans or Squires and Disciples, in games with the hidden `TournamentCapitalists` every new tournament game gets, 2026-11-21; older ones offered Might and Right in its place), the second the map, on the Mountain the third the one
   landmark for the Tower's clearing (the Tower, a suited landmark or the Birdsong Tower), then the factions are picked as usual; the game starts with no
