@@ -634,6 +634,16 @@ object GoodGame {
                     }
                 }
             } ~
+            // a round robin finalist's seat pick for the final (Tournament.pickSeat): player code, name, seat
+            (post & path("tournament" / "seat")) {
+                decodeRequest {
+                    entity(as[String]) { body =>
+                        val l = body.split('\n').toList
+                        if (l.size < 3) complete(StatusCodes.Forbidden, "")
+                        else plain(Tournament.pickSeat(l(0).trim.ascii, l(1).trim.safeplus, l(2).trim.toIntOption.getOrElse(0)))
+                    }
+                }
+            } ~
             (post & path("tournament" / "mine")) {
                 decodeRequest {
                     entity(as[String]) { body =>
