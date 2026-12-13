@@ -520,7 +520,7 @@ cd haunt-roll-fail && sbt fullOptJS
 - The main page (`/play`) lists the games alphabetically by label (`topMenu` sorts `HRF.menuMetas`; 2026-12-05, asked for).
 - The main page (`/play`) has "My Online Games" and "My Account" above About (`topMenu` in `hrf.scala`; asked for on 2026-11-22),
   each its own page, `/play/my-games` and `/play/account` (served like a meta's page, `data-meta` naming them, and shown by a Root
-  `HRFMetaUI` with `siteWide` set, whose Back loads `/play`). My Online Games is Play Online's list for every game (`onlineGame` with
+  `HRFMetaUI` with `siteWide` set, whose Back loads `/play`). My Online Games is Play Online's list for every game (a seat is listed only under a claimed name, `Ranking.seatsOf`, so a name typed in a game with no Rankings, Cyclades' or Oath's, is claimed too since 2026-12-13, `claimName`; a Cyclades LFG game didn't show for a player whose Discord had no ranking name) (`onlineGame` with
   `siteWide`: the account row opens My Account, no New Online Game or Archived Games, "Start a new online game" buttons opening each
   game's `/play/<meta>/online/new`, Root's being Root Adset's, 2026-11-23). My Account (`myAccount`) gathers the names this device holds, each name's rating on every ladder
   (from `/rankings/<metas>`, tapping opens that game's Rankings), Discord and turn pings, other devices and codes, Switch account and

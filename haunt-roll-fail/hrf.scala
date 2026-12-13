@@ -1327,11 +1327,13 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                             askName(name)
                     }
 
-                    // Ranked games (Meta.ranking) claim the name with this browser's key first (Rankings); a name another
-                    // player holds is refused. When the server can't be reached the name is used unclaimed.
+                    // The name is claimed with this browser's key first (Rankings); a name another player holds is refused. When
+                    // the server can't be reached the name is used unclaimed. Games with no Rankings (Cyclades, Oath) claim it too
+                    // since 2026-12-13, as a seat is listed in My Online Games only under a claimed name (Ranking.seatsOf): a Cyclades
+                    // LFG game didn't show there for a player whose Discord wasn't linked to a ranking name
                     def claimName(value : String) {
                         val name = value.split(' ').filter(_ != "").join(" ").sanitize(32)
-                        if (meta.ranking.none || HRF.server.none || name != value)
+                        if (HRF.server.none || name != value)
                             postName(value, 0)
                         else
                             postF(HRF.server.get + "/claim-name/" + user + "/" + HRF.secret.get, name + "\n" + PlayerKey.get) { r =>
@@ -1395,8 +1397,9 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
 
                     HRF.spectator = self.none && HRF.replay.not
 
-                    // A seat named before rankings (or offline then) claims its name now, if no one holds it
-                    if (meta.ranking.any && HRF.replay.not)
+                    // A seat named before rankings (or offline then, or in a game with no Rankings before 2026-12-13) claims its name
+                    // now, if no one holds it, so the game shows in My Online Games
+                    if (HRF.server.any && HRF.replay.not)
                         self.single.foreach { f =>
                             enteredNames.get(user).foreach { n =>
                                 postF(HRF.server.get + "/claim-name/" + user + "/" + HRF.secret.get, n + "\n" + PlayerKey.get)(_ => ())(())
