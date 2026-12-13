@@ -1323,7 +1323,7 @@ server. No session can reach the server, and none needs to.
   before the start plays a round at a time). Each finished table's scores are kept (`scores` events); the standings are win rate, then
   head to head (who finished ahead where the tied met: the winner, else more VP; three or more tied, how many of the others each finished
   ahead of), then total VP (a dominance 30). The top four's seats in the final are picked on the Tournament page, first place first, the
-  fourth getting the seat left (`pickSeat`, `/tournament/seat`), before the final's game is made; the changes `standings`, `scores`,
+  fourth getting the seat left (`pickSeat`, `/tournament/seat`), before the final's game is made; the final is a series (owner, 2026-12-13): the four keep playing in those seats until one has won two games, 2 to 5 games, `F`, `F2`... (`isFinal`, `finalWins`, `winsToChampion`; a classic final is one game), all in the final's Discord thread, and `winner F3 <name>` settles a game with no single winner; the changes `standings`, `scores`,
   `finalists` and `seat` and `replace * <name> -> <new>` are the organizer's. Tournament games from then on offer Dawn and Dusk and Might and Right too
   (hidden `TournamentFiveDecks`). `sbt "runMain hrf.gg.RoundRobinCheck"` in `good-game` checks the schedule.
   `Tournament.start` takes the server's URL argument for the link. The games have the hidden `TournamentDraft` (`root/tournament.scala`):

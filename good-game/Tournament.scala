@@ -11,6 +11,7 @@ import scala.concurrent.duration.Duration
 // The Root tournament (asked for on 2026-11-20). Players sign up with a ranking name (Ranking.scala) on the Tournament page
 // (/play/root/tournament); the 16th sign-up starts it: the server shuffles the players into four tables of four and creates
 // their games itself, Advanced Setup games (root-adset) with the tournament draft (TournamentDraft in root/tournament.scala).
+// (From Tournament 2 on, a round robin, and a final series to two wins: see ROUND ROBIN and THE FINAL SERIES below.)
 // Each table's winner, as the game reports it to the rankings (/report-result), goes to the final, created as soon as the four
 // winners are known, and the final's winner is the champion, whose name is drawn in gold until the next tournament has one.
 // Sign-ups for the next tournament open as soon as a final is created.
@@ -94,6 +95,13 @@ object Tournament {
     val heatIds = List("A", "B", "C", "D")
     val finalId = "F"
 
+    // THE FINAL SERIES (owner, 2026-12-13, from Tournament 2 on): in a round robin tournament the four finalists keep playing, in the
+    // seats they picked, until one of them has won two games (2 to 5 games); the games are "F", "F2", "F3"..., all in the final's
+    // thread. A classic tournament's final is one game, "F"
+    def isFinal(id : String) = id == finalId || (id.startsWith(finalId) && id.drop(1).toIntOption.exists(_ >= 2))
+    def finalNumber(id : String) = if (id == finalId) 1 else id.drop(1).toIntOption.getOrElse(1)
+    def finalGameId(k : Int) = if (k <= 1) finalId else finalId + k
+
     val dir = Paths.get("tournament")
     val events = dir.resolve("events.tsv")
     val template = dir.resolve("template.tsv")
@@ -131,7 +139,7 @@ object Tournament {
                 if (robin)
                 announce("**Root Tournament " + n + ": sign-ups are open!**\n" +
                     size + " players in a round robin: everyone plays " + RoundRobin.rounds + " Advanced Setup games at tables of " + seats + " and meets each other player exactly once. " +
-                    "The four with the best win rates go to the final (ties: head to head, then total VP), where first, second and third place pick their seats before the flop. " +
+                    "The four with the best win rates go to the final (ties: head to head, then total VP), where first, second and third place pick their seats before the flop and the four keep playing until one of them has won two games. " +
                     "The tournament draft: the first seat picks the deck (Capitalists and Anarchists, Exiles and Partisans, Squires and Disciples, Dawn and Dusk or Might and Right), the second the map, and the factions are drafted from a flop of five (official factions, no Vagabond). " +
                     "The final's winner is crowned the new champion. Every game counts toward the rankings.\n" +
                     "**Sign up with your ranking name:** " + signUpLink + "\n" +
@@ -161,7 +169,7 @@ object Tournament {
         def label = tableLabel(id)
     }
 
-    def tableLabel(id : String) = if (id == finalId) "Final" else RoundRobin.roundOf(id).map(r => "Round " + r + " Table " + id.drop(1)).getOrElse("Table " + id)
+    def tableLabel(id : String) = if (id == finalId) "Final" else if (isFinal(id)) "Final · game " + finalNumber(id) else RoundRobin.roundOf(id).map(r => "Round " + r + " Table " + id.drop(1)).getOrElse("Table " + id)
 
     // ROUND ROBIN (asked for on 2026-12-13, from Tournament 2 on; RoundRobin.scala): format "robin" plays the 20 tables of the round robin
     // (pace "all": every game at once; "rounds": a round's games start once the round before is over), then the four best pick their
@@ -173,8 +181,12 @@ object Tournament {
             format : String = "", pace : String = "", schedule : List[(String, List[String])] = Nil, scores : Map[String, Map[String, String]] = Map(),
             finalists : List[String] = Nil, picks : Map[String, Int] = Map()) {
         def started = tables.nonEmpty
-        def heats = tables.filter(_.id != finalId)
+        def heats = tables.filterNot(t => isFinal(t.id))
         def fin = tables.find(_.id == finalId)
+        // the final's games, in order, each finalist's wins in them, and the wins that make the champion
+        def finalGames = tables.filter(t => isFinal(t.id)).sortBy(t => finalNumber(t.id))
+        def finalWins = finalGames.flatMap(_.winner).groupBy(identity).map(x => x._1 -> x._2.size)
+        def winsToChampion = if (robin) 2 else 1
         def done = champion.nonEmpty || cancelled
         // Tournament 1 was classic; the round robin from Tournament 2 on, unless the format change says otherwise
         def robin = (if (format == "") (if (n >= 2) "robin" else "classic") else format) == "robin"
@@ -478,7 +490,7 @@ object Tournament {
                 case Some(l) =>
                     event("finalists", n, l.mkString(","))
                     announceLong("**The round robin of Root Tournament " + n + " is over!**\n\n**Standings**\n" + standingLines(c) + "\n\n" +
-                        "The final: " + l.map(boldTagged).mkString(", ") + ". Before the flop is seen, first place picks their seat, then second, then third; fourth gets the seat left. Pick yours on the Tournament page: " + signUpLink, n)
+                        "The final: " + l.map(boldTagged).mkString(", ") + ". Before the flop is seen, first place picks their seat, then second, then third; fourth gets the seat left. The four then keep playing, in those seats, until one of them has won two games. Pick yours on the Tournament page: " + signUpLink, n)
                     askSeat(n)
                 case None =>
                     announceLong("**The round robin of Root Tournament " + n + " is over!**\n\n**Standings**\n" + standingLines(c) + "\n\n" +
@@ -503,7 +515,7 @@ object Tournament {
                 val d = cups().find(_.n == n).get
                 val l = d.finalists.sortBy(k => d.picks.getOrElse(k, 9))
                 create(n, finalId, l)
-                announce("**The final of Root Tournament " + n + " has started:** " + l.zipWithIndex.map { case (k, i) => "seat " + (i + 1) + " " + display(k) }.mkString(", ") + ". Sign-ups for Tournament " + (n + 1) + " are open.", n)
+                announce("**The final of Root Tournament " + n + " has started:** " + l.zipWithIndex.map { case (k, i) => "seat " + (i + 1) + " " + display(k) }.mkString(", ") + ". The same four keep playing, in these seats, until one of them has won two games. Sign-ups for Tournament " + (n + 1) + " are open.", n)
                 cups().find(_.n == n).flatMap(_.fin).foreach(t => tableThread(n, t))
                 invite(false)
         }
@@ -586,7 +598,7 @@ object Tournament {
                 val ff = finals(t, sides)
 
                 // the round robin's tiebreak counts each game's final scores
-                if (c.robin && t.id != finalId && ff.exists(_.score.nonEmpty))
+                if (c.robin && !isFinal(t.id) && ff.exists(_.score.nonEmpty))
                     event("scores", c.n, t.id, ff.filter(_.score.nonEmpty).map(f => f.name + ":" + f.score).mkString(","))
 
                 ww match {
@@ -630,12 +642,27 @@ object Tournament {
 
     // the congratulation the announcements' webhook (Royal Claim) posts for a table's winner or the champion
     def congratulation(n : Int, id : String, k : String, ff : List[Final]) =
-        if (id == finalId)
+        if (isFinal(id) && cups().find(_.n == n).exists(_.robin)) {
+            val c = cups().find(_.n == n).get
+            val wins = c.finalWins.getOrElse(k, 0)
+            if (wins >= c.winsToChampion)
+                "🏆 Congratulations to " + boldTagged(k) + ", the new champion of **Root Tournament " + n + "**! They won game " + finalNumber(id) + " of the final" + winnerLine(k, ff) + ", their second win." + seriesLine(c) + scoresLine(ff)
+            else
+                "🎉 Congratulations to " + boldTagged(k) + " on winning game " + finalNumber(id) + " of the final of **Root Tournament " + n + "**" + winnerLine(k, ff) + "! The first to win two games is the champion." + seriesLine(c) + scoresLine(ff)
+        }
+        else if (id == finalId)
             "🏆 Congratulations to " + boldTagged(k) + ", the champion of **Root Tournament " + n + "**! They won the final" + winnerLine(k, ff) + ", and their name is golden on the Rankings until the next champion." + scoresLine(ff)
         else if (RoundRobin.roundOf(id).nonEmpty)
             "🎉 Congratulations to " + boldTagged(k) + " on winning **" + tableLabel(id) + "** of **Root Tournament " + n + "**" + winnerLine(k, ff) + "!" + scoresLine(ff)
         else
             "🎉 Congratulations to " + boldTagged(k) + " on winning **Table " + id + "** of **Root Tournament " + n + "**" + winnerLine(k, ff) + "! They go on to the final." + scoresLine(ff)
+
+    // the final series' wins so far, most first: "Wins in the final: A 1, B 1"
+    def seriesLine(c : Cup) = {
+        val ww = c.finalWins
+        val l = c.finalists.sortBy(x => -ww.getOrElse(x, 0)).map(x => display(x) + " " + ww.getOrElse(x, 0))
+        if (l.isEmpty) "" else "\nWins in the final: " + l.mkString(", ")
+    }
 
     def win(n : Int, id : String, k : String, ff : List[Final] = Nil) {
         event("winner", n, id, k)
@@ -643,7 +670,25 @@ object Tournament {
         val c = cups().find(_.n == n).get
         val after = scoresLine(ff)
 
-        if (id == finalId) {
+        if (isFinal(id) && c.robin) {
+            if (c.finalWins.getOrElse(k, 0) >= c.winsToChampion) {
+                event("champion", n, k)
+                announce(congratulation(n, id, k, ff), n)
+                announce("🏆 **" + display(k) + "** won game " + finalNumber(id) + winnerLine(k, ff) + ", their second win, and is the new champion!" + seriesLine(c) + after, n, id)
+            }
+            else if (c.champion.isEmpty) {
+                announce(congratulation(n, id, k, ff), n)
+                // the next game: the same four in the same seats
+                val next = finalGameId(c.finalGames.size + 1)
+                val l = c.fin.map(_.names).getOrElse(c.finalists.sortBy(x => c.picks.getOrElse(x, 9)))
+                create(n, next, l)
+                announce("🎉 **" + display(k) + "** won game " + finalNumber(id) + winnerLine(k, ff) + "!" + seriesLine(c) + after + "\n\n" +
+                    "**Game " + finalNumber(next) + " of the final has started**, same seats: " + l.zipWithIndex.map { case (x, i) => "seat " + (i + 1) + " " + tagged(x) }.mkString(", ") + ". The first to win two games is the champion.\n" +
+                    "Your game is at the top of Play Online, or on the Tournament page: " + signUpLink, n, id)
+                cups().find(_.n == n).flatMap(_.tables.find(_.id == next)).foreach(t => announce("Watch game " + finalNumber(next) + ": " + site + "/play/" + meta + "/" + t.spectate, n, next))
+            }
+        }
+        else if (id == finalId) {
             event("champion", n, k)
             announce(congratulation(n, id, k, ff), n)
             announce("🏆 **" + display(k) + "** won the final" + winnerLine(k, ff) + " and is the champion!" + after, n, id)
@@ -994,8 +1039,9 @@ object Tournament {
     val threads = dir.resolve("threads.tsv")
     val discords = dir.resolve("discord.tsv")
 
-    def threadKey(n : Int, id : String = "") = if (id == "") n.toString else n + " " + id
-    def threadName(n : Int, id : String = "") = "Root Tournament " + n + (if (id == "") "" else " · " + tableLabel(id).replace(" Table", " · Table"))
+    // the final's games share the final's thread
+    def threadKey(n : Int, id : String = "") = if (id == "") n.toString else n + " " + (if (isFinal(id)) finalId else id)
+    def threadName(n : Int, id : String = "") = "Root Tournament " + n + (if (id == "") "" else " · " + tableLabel(if (isFinal(id)) finalId else id).replace(" Table", " · Table"))
 
     def threadOf(key : String, file : Path = threads) : Option[String] = rows(file).filter(_.headOption.contains(key)).lastOption.flatMap(_.lift(1))
 
