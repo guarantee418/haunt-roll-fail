@@ -386,11 +386,14 @@ object Tournament {
                 val c = cc.find(_.n == n).getOrElse(Cup(n, Nil, Nil, None, false))
                 val count = c.signups.size
                 val asked = if (custom.startsWith("tourney:as:")) Some(custom.drop("tourney:as:".length)).filter(names.contains) else None
+                // who has signed up so far, in sign-up order (the Tournament page lists them too)
+                def who(l : List[String]) = if (l.isEmpty) "No one has signed up yet." else "Signed up (" + l.size + " of " + size + "): " + l.map(display).mkString(", ") + "."
 
                 c.signups.map(_._1).find(names.contains) match {
+                    case _ if custom == "tourney:list" => say(who(c.signups.map(_._1)))
                     case Some(k) if asked.isEmpty || asked.contains(k) =>
                         event("withdraw", n, k)
-                        say("You're off the list for Root Tournament " + n + " (" + display(k) + "). " + (count - 1) + " of " + size + " signed up. Tap Sign up again to come back.")
+                        say("You're off the list for Root Tournament " + n + " (" + display(k) + "). Tap Sign up again to come back.\n" + who(c.signups.map(_._1).filter(_ != k)))
                     case _ if names.isEmpty =>
                         say("Your Discord isn't linked to a ranking name yet. Sign up once on the Tournament page, " + signUpLink + ", with the name you play under, and give your Discord there when it asks; after that this button works for you.")
                     case _ if names.size > 1 && asked.isEmpty =>
@@ -414,7 +417,8 @@ object Tournament {
                         else {
                             admit(c, k, hashes.last)
                             say("You're signed up for Root Tournament " + n + " as " + display(k) + ": " + (count + 1) + " of " + size + ". " +
-                                (if (count + 1 >= size) "That was the last seat: the tournament has started!" else "Tap Sign up again to withdraw. Your games will be in My Online Games and /mylinks."))
+                                (if (count + 1 >= size) "That was the last seat: the tournament has started!" else "Tap Sign up again to withdraw. Your games will be in My Online Games and /mylinks.") +
+                                "\n" + who(c.signups.map(_._1) :+ k))
                         }
                 }
         }
@@ -426,10 +430,10 @@ object Tournament {
         g <- DiscordBot.guild.toRight("no Discord server")
         r <- {
             val (ch, opts) = DiscordServer.split(rest)
-            val text = opts.find(_._1 == "text").map(_._2).getOrElse("**Sign up for the Root tournament**\nTap the button: it signs you up under the ranking name linked to your Discord, and tapping it again takes you off the list. Only you see the answer.")
+            val text = opts.find(_._1 == "text").map(_._2).getOrElse("**Sign up for the Root tournament**\nTap the button: it signs you up under the ranking name linked to your Discord, and tapping it again takes you off the list. \"Who's signed up?\" lists everyone so far. Only you see the answers.")
             DiscordServer.channels(g).flatMap(DiscordServer.findChannel(_, ch, k => k == 0 || k == 5)).flatMap { c =>
                 DiscordServer.call("POST", "/channels/" + c.id + "/messages", "{\"content\":" + json(text.take(1900)) +
-                    ",\"allowed_mentions\":{\"parse\":[]},\"components\":[{\"type\":1,\"components\":[" + LfgSetup.button("Sign up", 3, "tourney:signup") + "]}]}")
+                    ",\"allowed_mentions\":{\"parse\":[]},\"components\":[{\"type\":1,\"components\":[" + LfgSetup.button("Sign up", 3, "tourney:signup") + "," + LfgSetup.button("Who's signed up?", 2, "tourney:list") + "]}]}")
                     .map(_ => "posted in #" + c.name)
             }
         }
