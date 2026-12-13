@@ -622,9 +622,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                 return
             }
 
-            val rulers = game.systems./~(s => game.colors.%(game.states.contains).%(c => game.states(c).rules(s)).single./(s -> _)).toMap
+            // a system can have two rulers: the Empire and, on their turn, the Regent who commands its fresh ships there (striped)
+            val rulers = game.systems./(s => s -> game.colors.%(game.states.contains).%(c => game.states(c).rules(s))).%((_, l) => l.any).toMap
 
-            val key = rulers.$./{ case (s, c) => s.toString + c.toString }.sorted.mkString(",")
+            val key = rulers.$./{ case (s, l) => s.toString + l.mkString("+") }.sorted.mkString(",")
 
             if (controlKey.has(key))
                 return
@@ -636,7 +637,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                 return
 
             val pl = regions.select.place
-            val byColor = rulers.$./{ case (s, c) => regions.select.center(s) -> controlColor(c) }./{ case (xy, rgb) => pl(xy.x.~)(xy.y.~) -> rgb }.toMap
+            val byColor = rulers.$./{ case (s, l) => regions.select.center(s) -> l./(controlColor).toArray }./{ case (xy, rgbs) => pl(xy.x.~)(xy.y.~) -> rgbs }.toMap
 
             val w = width / 2
             val h = height / 2
@@ -654,7 +655,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                     if (px < pl.length && py < pl(0).length) {
                         val k = pl(px)(py)
                         if (k != 0)
-                            byColor.get(k).foreach { case (r, g, b) =>
+                            byColor.get(k)./(l => l(((x + y) / 12) % l.length)).foreach { case (r, g, b) =>
                                 val i = (y * w + x) * 4
                                 d(i) = r
                                 d(i + 1) = g
@@ -1562,7 +1563,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
     def showSystem(s : System) {
         val colors = game.colors.%(game.states.contains)
         val here = colors.%(c => game.states(c).at(s).any)
-        val ruler = colors.%(c => game.states(c).rules(s)).single
+        val rulers = colors.%(c => game.states(c).rules(s))
 
         def ships(c : Color) = {
             val l = game.states(c).at(s)
@@ -1582,7 +1583,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
             s.elem.larger.larger.larger.styled(xstyles.bold).div ~
             HGap ~
             HGap ~
-            ruler./(c => game.desc(c.elem, "rules it").div).|(game.desc((here.any).?("No one rules it: no color has more fresh ships than every other").|("No one is here")).div) ~
+            (if (rulers.num > 1) game.desc(rulers./(_.elem).commaAnd.join(" "), "rule it" + rulers.has(Empire).??(": the Regent whose turn it is commands the Imperial ships there")).div else
+            rulers.single./(c => game.desc(c.elem, "rules it").div).|(game.desc((here.any).?("No one rules it: no color has more fresh ships than every other").|("No one is here")).div)) ~
             HGap ~
             here./{ c =>
                 val l = game.states(c).at(s)
