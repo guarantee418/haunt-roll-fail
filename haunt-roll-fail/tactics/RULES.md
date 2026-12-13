@@ -874,7 +874,11 @@ Vehicles: 3 of each tier 1 and 2 vehicle, 2 of each tier 3 one, at a time.
    Overwatch) is "a cone from the hex in front", as 4.1.3 says and its picture shows (ironhide on Discord, 2026-12-10): the hex in
    front, then the hexes within 60 degrees either side of the faced side as seen from that hex, so at distance 1 only the hex in
    front, 3 at distance 2, 5 at distance 3. Vision is all around. New games get the hidden `ArcFromFront`; older games keep the
-   120 degree arc from the unit's own hex for every unit (and Overwatch with it), so they replay unchanged.
+   120 degree arc from the unit's own hex for every unit (and Overwatch with it), so they replay unchanged. A Heavy Vehicle's fixed
+   guns and Frontal Armor use the same cone from the hex in front (4.1.3 names "Heavy Vehicles with fixed guns" with the Weapon Teams;
+   5.7: "Both Firing Arcs and Frontal Armor use similar arcs", and its picture leaves the Wolverine beside the Tiger's front out;
+   ironhide on Discord, 2026-12-13: a Command Tiger beside an M10's front got its Frontal Armor), in games with the hidden
+   `HeavyArcFromFront` every new game gets; older games keep the 120 degree arc from the vehicle's own hex for it.
 8. **Retreat paths**: the player picks the Retreat Point; the unit goes along a shortest way to it (the first in reading
    order where there are several) and stops in the last empty hex of its six. The final Retreats move a Retreating unit
    the player doesn't move toward the nearest Retreat Point. A unit may Retreat on its turn only while its team has CP left
