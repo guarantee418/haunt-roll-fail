@@ -1487,6 +1487,14 @@ case object ArcFromFront extends GameOption with ToggleOption {
     val group = "Firing Arcs".txt
     def valueOn = "Firing Arc from the hex in front".txt
 }
+// every new game (2026-12-13, ironhide on Discord: a Command Tiger beside the Wolverine's front got its Frontal Armor): a Heavy Vehicle's
+// Firing Arc (fixed guns) and Frontal Armor are the same cone from the hex in front as a Weapon Team's (4.1.3: "Weapon Teams,
+// Emplacements, and Heavy Vehicles with fixed guns"; 5.7: "Both Firing Arcs and Frontal Armor use similar arcs", its picture leaving the
+// Wolverine beside the Tiger's front out); games made before keep the 120 degree arc from the vehicle's own hex
+case object HeavyArcFromFront extends GameOption with ToggleOption {
+    val group = "Firing Arcs".txt
+    def valueOn = "Heavy Vehicle arcs from the hex in front".txt
+}
 // every new game (2026-12-12, asked for: Smoke as the rulebook's box on p. 16 says): a unit in a smoked hex can't spot, so the enemies
 // next to it are visible to its team only through another unit (it still attacks them itself), and indirect fire doesn't go past a
 // smoked hex either; games made before let a smoked unit spot the units next to it and indirect fire over Smoke
@@ -1916,6 +1924,8 @@ case class SmokeDoneAction(self : Faction, order : $[Faction]) extends BaseActio
 case class GameOverAction(winner : Faction) extends ForcedAction
 // switches a running game to ArcFromFront through an hrf-games fix, from the step it wraps on (a player's move too, as Company of Heroes logs few forced steps)
 case class ArcFromFrontAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to HeavyArcFromFront through an hrf-games fix, from the step it wraps on
+case class HeavyArcFromFrontAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to SmokeByTheBook through an hrf-games fix, from the step it wraps on
 case class SmokeByTheBookAction(then : Action) extends ForcedAction with SkipValidate
 case class GameOverWonAction(self : Faction, f : Faction) extends BaseInfo("Game Over")(f, "won")
@@ -2001,22 +2011,22 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             if (freeForAll)
                 by.distinct.%(e => foe(e, x.faction)).foreach { e =>
                     gain(e, VP, 1)
-                    log(e, "gained", 1.hl, "VP for", x)
+                    log(e, "gained", 1.hl, VP.icon, "for", x)
                 }
             else {
                 val e = other(x.faction)
                 gain(e, VP, 1)
                 if (teamGame)
-                    log(mates(e)./(_.elem).comma, "gained", 1.hl, "VP for", x)
+                    log(mates(e)./(_.elem).comma, "gained", 1.hl, VP.icon, "for", x)
                 else
-                    log(e, "gained", 1.hl, "VP for", x)
+                    log(e, "gained", 1.hl, VP.icon, "for", x)
             }
         }
         else
         if (has(x, HeroicSacrifice))
-            log("No VP for", x, "(Heroic Sacrifice)")
+            log("No", VP.icon, "for", x, "(Heroic Sacrifice)")
         else
-            log("No VP for", x, "(Valour)")
+            log("No", VP.icon, "for", x, "(Valour)")
     }
 
     // who assigned Damage to a unit in this Damage Phase
@@ -2945,13 +2955,15 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // a unit's Firing Arc, and a Heavy Vehicle's frontal arc: its own hex, and the hexes within 60 degrees either side of the hex side it
     // faces (a hex on the edge of the cone is in it); a unit with no facing fires in any direction
     def inArc(u : Squad, h : Hex) : Boolean = facing.get(u) match {
-        case Some(e) => h == where(u) || (arcFromFront && u.kind != HeavyVehicle).?(Board.inConeFromFront(where(u), h, e)).|(Board.inCone(where(u), h, e))
+        case Some(e) => h == where(u) || (arcFromFront && (u.kind != HeavyVehicle || heavyArcFromFront)).?(Board.inConeFromFront(where(u), h, e)).|(Board.inCone(where(u), h, e))
         case None => true
     }
 
-    // a set-up unit's cone starts at the hex in front (ArcFromFront); Heavy Vehicles keep the wider arc of the rulebook's picture
+    // a set-up unit's cone starts at the hex in front (ArcFromFront), and a Heavy Vehicle's too with HeavyArcFromFront
     // ArcFromFrontAction(X) turns it on in a running game
     var arcFromFront = options.has(ArcFromFront)
+    // HeavyArcFromFront: Heavy Vehicles' arcs (fixed guns, Frontal Armor) start at the hex in front too; HeavyArcFromFrontAction(X)
+    var heavyArcFromFront = options.has(HeavyArcFromFront)
 
     def facingNote(u : Squad) : Elem = facing.get(u)./(e => Facing.elem(e)).|(Empty)
 
@@ -4028,7 +4040,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     log("Saved game version", version.hlb)
 
                 log("Players", setup./(_.elem).comma)
-                log("The game ends at", endVP.hlb, "Victory Points", teamGame.?("(a team's together)").|(""))
+                log("The game ends at", endVP.hlb, VP.icon, teamGame.?("(a team's together)").|(""))
 
                 if (full)
                     Shuffle[OpCard](Operations.deck, OpsShuffledAction(_))
@@ -5368,14 +5380,14 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     val vps = sides./(i => i -> teams(i)./(e => pointsOf(e).count(h => Board.points(h).has(VP))).sum)
                     val most = vps.map(_._2).max
                     if (vps.count(_._2 == most) > 1)
-                        log("No one gained the", 3.hl, "VP for the most Victory Point Control Points, as", vps.count(_._2 == most).hl, teamGame.?("teams").|("players"), "tied with", most.hl)
+                        log("No one gained the", 3.hl, VP.icon, "for the most Victory Point Control Points, as", vps.count(_._2 == most).hl, teamGame.?("teams").|("players"), "tied with", most.hl)
                     vps.filter(_._2 == most).single.foreach { case (i, n) =>
                         val e = teams(i).head
                         gain(e, VP, 3)
                         if (teamGame)
-                            log(teams(i)./(_.elem).comma, "gained", 3.hl, "VP for holding the most Victory Point Control Points")
+                            log(teams(i)./(_.elem).comma, "gained", 3.hl, VP.icon, "for holding the most Victory Point Control Points")
                         else
-                            log(e, "gained", 3.hl, "VP for holding the most Victory Point Control Points")
+                            log(e, "gained", 3.hl, VP.icon, "for holding the most Victory Point Control Points")
                     }
                     val best = sides./(teamVP).max
                     val winner = sides.%(i => teamVP(i) == best).single./(teams(_).head).|(teams(team(gameFirst)).head)
@@ -5752,6 +5764,11 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 arcFromFront = true
                 Then(then)
 
+            case HeavyArcFromFrontAction(then) =>
+                arcFromFront = true
+                heavyArcFromFront = true
+                Then(then)
+
             case SmokeByTheBookAction(then) =>
                 smokeByTheBook = true
                 Then(then)
@@ -5759,9 +5776,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             case GameOverAction(w) =>
                 isOver = true
                 current = null
-                setup.foreach(f => log(f, "finished with", f.stock(VP).hlb, "VP"))
+                setup.foreach(f => log(f, "finished with", f.stock(VP).hlb, VP.icon))
                 if (teamGame) {
-                    teams.foreach(t => log(t./(_.elem).comma, "together", teamVP(team(t.head)).hlb, "VP"))
+                    teams.foreach(t => log(t./(_.elem).comma, "together", teamVP(team(t.head)).hlb, VP.icon))
                     log(mates(w)./(_.elem).comma, "won")
                     GameOver(mates(w), "Game Over", mates(w)./(m => GameOverWonAction(null, m)))
                 }
