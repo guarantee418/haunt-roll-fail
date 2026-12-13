@@ -132,8 +132,8 @@ object Tournament {
                 announce("**Root Tournament " + n + ": sign-ups are open!**\n" +
                     size + " players in a round robin: everyone plays " + RoundRobin.rounds + " Advanced Setup games at tables of " + seats + " and meets each other player exactly once. " +
                     "The four with the best win rates go to the final (ties: head to head, then total VP), where first, second and third place pick their seats before the flop. " +
-                    "The tournament draft: the first seat picks the deck, the second the map, and the factions are drafted from a flop of five (official factions, no Vagabond). " +
-                    "The champion's name is golden on the Rankings until the next champion. Every game counts toward the rankings.\n" +
+                    "The tournament draft: the first seat picks the deck (Capitalists and Anarchists, Exiles and Partisans, Squires and Disciples, Dawn and Dusk or Might and Right), the second the map, and the factions are drafted from a flop of five (official factions, no Vagabond). " +
+                    "The final's winner is crowned the new champion. Every game counts toward the rankings.\n" +
                     "**Sign up with your ranking name:** " + signUpLink + "\n" +
                     count + " of " + size + " signed up so far. It starts by itself when the " + size + "th player signs up.", n)
                 else
