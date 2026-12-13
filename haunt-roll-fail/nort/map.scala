@@ -1956,17 +1956,27 @@ object MapExpansion extends Expansion {
             // Clan Fame upgrades: Stag's Valorous Leader, 1 more casualty where Brand fights
             val valorA = FameUpgradesExpansion.casualties(attacker, t)
             val valorD = FameUpgradesExpansion.casualties(defender, t)
-            val ac0 = math.max(0, faces(0).casualties - halvard + (e.special == EgilMove).??(1) + NewBloodExpansion.casualties(attacker, t, e, true) + eldrich + moon + valorA - NewBloodExpansion.ignored(defender) - urdar - hallD)
+            // Dragon's Draconic Frenzy: 1 more casualty with a single unit in the fight
+            val frenzyA = FameUpgradesExpansion.frenzy(attacker, t)
+            val frenzyD = FameUpgradesExpansion.frenzy(defender, t)
+            val ac0 = math.max(0, faces(0).casualties - halvard + (e.special == EgilMove).??(1) + NewBloodExpansion.casualties(attacker, t, e, true) + eldrich + moon + valorA + frenzyA - NewBloodExpansion.ignored(defender) - urdar - hallD)
             // Shieldbearers cancel 1 casualty inflicted by the defender
             val shield = ((e.special == ShieldMove || e.special == BorgildMove) && faces(1).casualties + towers > 0 && game.towerShield.not).??(1)
-            val dc0 = math.max(0, faces(1).casualties + towers - shield + NewBloodExpansion.casualties(defender, t, e, false) + moon + valorD - NewBloodExpansion.ignored(attacker) - hallA)
+            val dc0 = math.max(0, faces(1).casualties + towers - shield + NewBloodExpansion.casualties(defender, t, e, false) + moon + valorD + frenzyD - NewBloodExpansion.ignored(attacker) - hallA)
             // Clan Fame upgrades: Rat's Pain Suppressant, 1 more casualty for each one Rat suffers
             val painA = FameUpgradesExpansion.pain(attacker).??(math.min(dc0, au))
             val painD = FameUpgradesExpansion.pain(defender).??(math.min(ac0, du))
-            val ac = ac0 + painA
-            val dc = dc0 + painD
+            // Eagle's Boneyard: every casualty inflicted on it in the Boneyard's territory is ignored
+            val boneD = FameUpgradesExpansion.boneyard(defender, t).??(ac0 + painA)
+            val boneA = FameUpgradesExpansion.boneyard(attacker, t).??(dc0 + painD)
+            val ac = ac0 + painA - boneD
+            val dc = dc0 + painD - boneA
             if (painA + painD > 0)
                 game.note("fame-pain")
+            if (frenzyA + frenzyD > 0)
+                game.note("fame-frenzy")
+            if (boneA + boneD > 0)
+                game.note("fame-boneyard")
 
             // Each side picks its casualties when it has a choice (ChooseCasualties), before anything is told
             val pick = pickCasualties($(attacker -> math.min(dc, au), defender -> math.min(ac, du)), t, CombatResolveAction(attacker, defender, a, e, food, faces, then))
@@ -2012,11 +2022,11 @@ object MapExpansion extends Expansion {
 
                 game.fightReport = |(FightReport(a,
                     report(attacker, true, $(e.bonus -> "the card".txt, ab -> "Scorched Earth".hl) ++ NewBloodExpansion.pointParts(attacker, t, e, true, food(0)) ++ aws ++ $(wise -> (e.special == BloodEagleMove).?("Blood Eagle").|("The Wise One").hl, conquests -> "Conquests".hl, robo -> "Robotos".hl, food(0) -> Food.elem, faces(0).points -> "the die".txt),
-                        $(faces(0).casualties -> "the die".txt, (e.special == EgilMove).??(1) -> "the card".txt) ++ NewBloodExpansion.casualtyParts(attacker, t, e, true) ++ $(eldrich -> "Eldrich".hl, moon -> "Blood Moon".hl, valorA -> "Valorous Leader".hl, painA -> "Pain Suppressant".hl,
+                        $(faces(0).casualties -> "the die".txt, (e.special == EgilMove).??(1) -> "the card".txt) ++ NewBloodExpansion.casualtyParts(attacker, t, e, true) ++ $(eldrich -> "Eldrich".hl, moon -> "Blood Moon".hl, valorA -> "Valorous Leader".hl, painA -> "Pain Suppressant".hl, frenzyA -> "Draconic Frenzy".hl, -boneD -> ("ignored with the " ~ "Boneyard".hl),
                             -halvard -> ("ignored by " ~ Warchief.elem(Goat)), -NewBloodExpansion.ignored(defender) -> ("ignored by " ~ "Ancestral Equipment".hl), -urdar -> "ignored by Urdarbrunn".hl, -hallD -> ("ignored by the " ~ TownHall.elem)),
                         as, ac, math.min(dc, au)),
                     report(defender, false, $(fortress -> Fortress.elem, db -> "Scorched Earth".hl) ++ NewBloodExpansion.pointParts(defender, t, e, false, food(1)) ++ dws ++ $(food(1) -> Food.elem, faces(1).points -> "the die".txt),
-                        $(faces(1).casualties -> "the die".txt, towers -> DefenseTower.elem) ++ NewBloodExpansion.casualtyParts(defender, t, e, false) ++ $(moon -> "Blood Moon".hl, valorD -> "Valorous Leader".hl, painD -> "Pain Suppressant".hl,
+                        $(faces(1).casualties -> "the die".txt, towers -> DefenseTower.elem) ++ NewBloodExpansion.casualtyParts(defender, t, e, false) ++ $(moon -> "Blood Moon".hl, valorD -> "Valorous Leader".hl, painD -> "Pain Suppressant".hl, frenzyD -> "Draconic Frenzy".hl, -boneA -> ("ignored with the " ~ "Boneyard".hl),
                             -shield -> ("cancelled by " ~ "Shieldbearers".hl), -NewBloodExpansion.ignored(attacker) -> ("ignored by " ~ "Ancestral Equipment".hl), -hallA -> ("ignored by the " ~ TownHall.elem)),
                         ds, dc, math.min(ac, du)),
                     winner./(_ == attacker), winner.exists(w => (w == attacker).?(ac >= du).|(dc >= au))))
@@ -2064,7 +2074,8 @@ object MapExpansion extends Expansion {
                 // For the bot game summaries (host.scala)
                 game.note(winner.has(attacker).?("attack-won").|("attack-lost"))
 
-                def next(then : ForcedAction) = Then(CombatReportAction(readers, ClanPowers.report(then)))
+                // Clan Fame upgrades: Dragon's Capture and Eagle's Boneyard are asked after the reports (FameUpgradesExpansion.after)
+                def next(then : ForcedAction) = Then(CombatReportAction(readers, ClanPowers.report(FameUpgradesExpansion.after(then))))
 
                 winner match {
                     case None =>
@@ -2075,6 +2086,9 @@ object MapExpansion extends Expansion {
                         val loser = (w == attacker).?(defender).|(attacker)
 
                         w.log(CombatReport.link("won"), "the fight in", a)
+
+                        // Clan Fame upgrades: Eagle's Boneyard may go there
+                        FameUpgradesExpansion.won(w, a)
 
                         if (w == attacker)
                             attackWon(attacker, a)

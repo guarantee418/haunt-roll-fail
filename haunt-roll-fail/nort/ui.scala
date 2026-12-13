@@ -1206,6 +1206,14 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
                     pieces.addBeside(XY(sx(x), sy(y)))(Sprite($(at("ui-count-" + sheep, 80)), $))(sx(x) + 50, sy(y) + 50)
                 taken :+= ((x, y, z / T / 2))
             }
+
+            // Clan Fame upgrades: Eagle's Boneyard token (drawn by nort/tools/boneyard-token.py)
+            if (game.boneyard.exists(a => t.areas.contains(a))) {
+                val z = 150
+                val (x, y) = freeSpot(t, z / T / 2, taken, |(board.point(t.anchor)), 0.5)
+                pieces.add(Sprite($(at("token-boneyard", z)), $(Rectangle(-z / 2, -z / 2, z, z)), tag :+ FameUpgradesView(Eagle)))(sx(x), sy(y))
+                taken :+= ((x, y, z / T / 2))
+            }
         }
 
         // "Creature Moves" (a button under the action pane that shows and hides them; Discord northgard-feedback, 2026-11-26): an arrow from each creature

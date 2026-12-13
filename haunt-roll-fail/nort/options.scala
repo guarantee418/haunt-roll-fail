@@ -1306,6 +1306,14 @@ case object FameUpgradesNewBlood extends GameOption with ToggleOption {
     def valueOn = "New Blood clans' upgrades".txt
 }
 
+// Clan Fame upgrades: Marzaus's 20 and 50 fame upgrades for the prototype Eagle Clan (Boneyard, Foraging) and the Dragon Clan (Capture,
+// Draconic Frenzy; Discord, 2026-12-13). Hidden, and given to every new game (Meta.mandatoryFor); older games keep those clans without
+// upgrades, so their replays don't change. FameUpgradesEagleDragonAction(X) switches a running game
+case object FameUpgradesEagleDragon extends GameOption with ToggleOption {
+    val group = "Clan Fame upgrades".txt
+    def valueOn = "Eagle and Dragon clans' upgrades".txt
+}
+
 // Clan Fame upgrades: Raven's Wartime Economy pays 1 resource of any kind (food, wood or lore) for each unit, as Marzaus updated it
 // (Discord, 2026-12-07); before it, 1 food. Hidden, and given to every new game; older games keep paying food
 case object WartimeAnyResource extends GameOption with ToggleOption {

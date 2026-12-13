@@ -55,7 +55,7 @@ import nort.elem._
 //   for 2 food; a sheep is lost when another clan has figures in its territory and Goat none. Below 20 fame the sheep stay but do
 //   nothing
 
-case class FameUpgrade(clan : Faction, fame : Int, name : String, text : String, ready : Boolean = true, warchief : Boolean = false, newBlood : Boolean = false)
+case class FameUpgrade(clan : Faction, fame : Int, name : String, text : String, ready : Boolean = true, warchief : Boolean = false, newBlood : Boolean = false, eagleDragon : Boolean = false)
 
 object FameUpgrade {
     val all : $[FameUpgrade] = $(
@@ -87,12 +87,17 @@ object FameUpgrade {
         FameUpgrade(Kraken, 50, "Howl of the Sea Master", "Before each fight you are in, you can move a High Tide token into its territory, attacking too.", newBlood = true),
         FameUpgrade(Lynx, 20, "Spoils of Plenty", "At the Harvest, 1 food for each small territory (1 or 2 tiles) you control that gives no food.", newBlood = true),
         FameUpgrade(Lynx, 50, "Archery Mastery", "In a fight, 1 combat point for each of your units in the territories next to it that aren't fighting.", newBlood = true),
+        // Marzaus, Discord, 2026-12-13 (FameUpgradesEagleDragon); he named the Eagle's 20 "Shepherd" too, Goat's name, so it goes by its token
+        FameUpgrade(Eagle, 20, "Boneyard", "After you win a fight in a territory, you may put your Boneyard token there (one at a time): you ignore every casualty inflicted on you in that territory.", eagleDragon = true),
+        FameUpgrade(Eagle, 50, "Foraging", "At the Harvest, each territory with a creature lair you control gives 1 more fame, food and wood.", eagleDragon = true),
+        FameUpgrade(Dragon, 20, "Capture", "After a fight against a clan, instead of putting the enemy units lost on the Sacrificial Pyre, you may add as many of your units from your reserve to the territory, if you still have figures there.", eagleDragon = true),
+        FameUpgrade(Dragon, 50, "Draconic Frenzy", "In a fight against a clan where you have only 1 unit, you inflict 1 more casualty.", eagleDragon = true),
     )
 
     def of(f : Faction) : $[FameUpgrade] = all.%(_.clan == f)
 
     // Those a game plays: the New Blood clans' only with FameUpgradesNewBlood
-    def in(f : Faction)(implicit game : Game) : $[FameUpgrade] = of(f).%(u => u.newBlood.not || game.options.has(FameUpgradesNewBlood))./(u =>
+    def in(f : Faction)(implicit game : Game) : $[FameUpgrade] = of(f).%(u => u.newBlood.not || game.options.has(FameUpgradesNewBlood)).%(u => u.eagleDragon.not || game.options.has(FameUpgradesEagleDragon))./(u =>
         (u.name == "Wartime Economy" && game.options.has(WartimeAnyResource)).?(u.copy(text = "On your turn, pay 1 resource (food, wood or lore) for 1 unit in a territory with your Training Camp, as often as you like. Harvest trades are 2 for 1.")).|(u))
 }
 
@@ -102,7 +107,8 @@ case class FameUpgradesLabel(f : Faction) extends GameElementary {
         val l = game.fameUnlocked.%(_.clan == f)
         val sheep = (f == Goat && game.sheep.any).?(" (" ~ game.sheep.num.hl ~ (game.sheep.num == 1).?(" sheep)").|(" sheep)")).|(Empty)
         val tamed = (f == Boar).??(game.tamed)./(c => " (tamed " ~ c.kind.title.styled(styles.creature) ~ ")").|(Empty)
-        FameIcon() ~ " " ~ l.any.?(l./(_.name.hl).join(", ")).|("no fame upgrade yet".spn(xstyles.smaller85)) ~ sheep ~ tamed
+        val boneyard = (f == Eagle).??(game.boneyard)./(a => " (Boneyard in " ~ a.elem ~ ")").|(Empty)
+        FameIcon() ~ " " ~ l.any.?(l./(_.name.hl).join(", ")).|("no fame upgrade yet".spn(xstyles.smaller85)) ~ sheep ~ tamed ~ boneyard
     }
 }
 
@@ -129,6 +135,13 @@ case class SheepMovesAction(self : Faction, e : MoveEffect, then : ForcedAction)
 case class SheepFromAction(self : Faction, from : AreaRef, e : MoveEffect, then : ForcedAction) extends BaseAction("Shepherd".hl, "move a sheep (up to", e.n.hl, ") from")(from) with Soft with MapTarget { def target = from }
 case class SheepToAction(self : Faction, from : AreaRef, to : AreaRef, e : MoveEffect, then : ForcedAction) extends BaseAction("Shepherd".hl, "move the sheep from", from, "to")(to) with MapTarget { def target = to }
 case class SheepMovesDoneAction(self : Faction, e : MoveEffect, then : ForcedAction) extends BaseAction("Shepherd".hl)("Done moving sheep")
+
+// Eagle's Boneyard and Dragon's Capture, asked after a fight's reports
+case class FameAfterFightAction(then : ForcedAction) extends ForcedAction
+case class BoneyardAction(self : Faction, area : AreaRef, then : ForcedAction) extends BaseAction("Boneyard".hl)("Put the", "Boneyard".hl, "token in", area) with MapTarget { def target = area }
+case class BoneyardSkipAction(self : Faction, area : AreaRef, then : ForcedAction) extends BaseAction("Boneyard".hl)((g : Game) => g.boneyard.any.?("Leave the " ~ "Boneyard".hl ~ " token where it is").|("Don't put the " ~ "Boneyard".hl ~ " token there"))
+case class DragonCaptureAction(self : Faction, area : AreaRef, enemy : Faction, n : Int, then : ForcedAction) extends BaseAction("Capture".hl, "instead of the", "Sacrificial Pyre".hl)("Add", n.hl, (n == 1).?("unit").|("units"), "in", area)
+case class DragonCapturePyreAction(self : Faction, area : AreaRef, enemy : Faction, k : Int, then : ForcedAction) extends BaseAction("Capture".hl, "instead of the", "Sacrificial Pyre".hl)((g : Game) => (k > 0).?("Put " ~ k.hl ~ (k == 1).?(" unit").|(" units") ~ " of " ~ enemy.elem(g) ~ " on the " ~ "Sacrificial Pyre".hl).|("Add no units (the " ~ "Sacrificial Pyre".hl ~ " is full)"))
 
 // Boar's Taming: the warchief tames a creature in its territory
 case class TameAction(self : Faction, c : Creature, stage : Int) extends BaseAction("Taming".hl, "(once a year)")("Tame", c) with ViewObject[Creature] { def obj = c }
@@ -166,7 +179,7 @@ object FameUpgradesExpansion extends Expansion {
     // (2026-11-12). Supplies is given only the first time
     def sweep(implicit game : Game) {
         if (on && game.isOver.not) {
-            val held = FameUpgrade.all.%(_.ready).%(u => game.states.contains(u.clan)).%(u => u.clan.fame >= u.fame / Debug.fameUpgradeDiv).%(u => u.warchief.not || game.has(Warchiefs)).%(u => u.newBlood.not || game.options.has(FameUpgradesNewBlood))
+            val held = FameUpgrade.all.%(_.ready).%(u => game.states.contains(u.clan)).%(u => u.clan.fame >= u.fame / Debug.fameUpgradeDiv).%(u => u.warchief.not || game.has(Warchiefs)).%(u => u.newBlood.not || game.options.has(FameUpgradesNewBlood)).%(u => u.eagleDragon.not || game.options.has(FameUpgradesEagleDragon))
 
             game.fameUnlocked.diff(held).foreach { u =>
                 game.fameUnlocked = game.fameUnlocked.but(u)
@@ -403,6 +416,25 @@ object FameUpgradesExpansion extends Expansion {
 
     def casualties(f : Faction, t : Territory)(implicit game : Game) : Int = (valorous(f) && game.chiefIn(t, f)).??(1)
 
+    // EAGLE: Boneyard, every casualty inflicted on it in the token's territory is ignored
+    def boneyard(f : Faction, t : Territory)(implicit game : Game) : Boolean = has(f, "Boneyard") && game.boneyard.exists(a => t.areas.contains(a))
+
+    // A fight Eagle won (against a clan or a creature): the Boneyard token may go there, unless it is there already
+    def won(f : Faction, a : AreaRef)(implicit game : Game) {
+        val t = game.board.territory(a)
+        if (has(f, "Boneyard") && game.boneyard.exists(x => t.areas.contains(x)).not && game.figures(t, f) > 0)
+            game.boneyardOffer = |(a)
+    }
+
+    // DRAGON: Capture, units from the reserve where it still has figures, instead of the Pyre
+    def captures(f : Faction, t : Territory)(implicit game : Game) : Boolean = has(f, "Capture") && game.figures(t, f) > 0 && game.reserve(f) > 0
+
+    // Draconic Frenzy: 1 more casualty inflicted with a single unit in the fight
+    def frenzy(f : Faction, t : Territory)(implicit game : Game) : Int = (has(f, "Draconic Frenzy") && game.count(t, f) == 1).??(1)
+
+    // After a fight's reports: Capture and Boneyard, asked only when one is due (so older games' recorded steps are unchanged)
+    def after(then : ForcedAction)(implicit game : Game) : ForcedAction = (game.captureDue.any || game.boneyardOffer.any).?(FameAfterFightAction(then)).|(then)
+
     // HARVEST: Boar's Legacy (1 food, wood and lore for each Altar of Kings) and Stag's Glory of the Clan (1 food for each Food Silo)
     def harvest(f : Faction)(implicit game : Game) : (Int, Int, Int) = {
         if (on.not)
@@ -417,8 +449,14 @@ object FameUpgradesExpansion extends Expansion {
         // Lynx's Spoils of Plenty: 1 food for each small territory (1 or 2 tiles) it controls that gives no food
         val plenty = has(f, "Spoils of Plenty").??(game.controlled(f).%(t => game.board.tiles(t) <= 2).%(t => game.produce(t)._1 == 0).num)
 
-        (altars + silos + sheep + plenty, altars, altars)
+        // Eagle's Foraging: 1 food and 1 wood for each territory with a creature lair (and 1 fame, HarvestAction)
+        val dens = foraging(f)
+
+        (altars + silos + sheep + plenty + dens, altars + dens, altars)
     }
+
+    // Eagle's Foraging: the territories with a creature lair it controls
+    def foraging(f : Faction)(implicit game : Game) : Int = has(f, "Foraging").??(game.controlled(f).%(EagleExpansion.lair).num)
 
     // Boar's Legacy: an Altar of Kings for 1 wood less
     def discount(f : Faction, b : Building)(implicit game : Game) : Int = (b == AltarOfKings && has(f, "Legacy")).??(1)
@@ -535,6 +573,50 @@ object FameUpgradesExpansion extends Expansion {
             game.sheepMoved = $
             game.sheepAsked = true
             Then(MoveStartAction(f, e, then))
+
+        // DRAGON: Capture, then EAGLE: Boneyard, after a fight's reports
+        case FameAfterFightAction(then) if game.captureDue.any =>
+            val (a, g, n, k) = game.captureDue.get
+            val m = math.min(n, game.reserve(Dragon))
+            if (m > 0)
+                Ask(Dragon).add(DragonCaptureAction(Dragon, a, g, m, then)).add(DragonCapturePyreAction(Dragon, a, g, k, then))
+            else
+                Then(DragonCapturePyreAction(Dragon, a, g, k, then))
+
+        case DragonCaptureAction(f, a, g, n, then) =>
+            game.captureDue = None
+            game.addUnits(a, f, n)
+            game.note("fame-capture")
+            f.log("added", n.hl, (n == 1).?("unit").|("units"), "in", a, "for the units of", g, "lost, with", "Capture".hl)
+            Then(FameAfterFightAction(then))
+
+        case DragonCapturePyreAction(f, a, g, k, then) =>
+            game.captureDue = None
+            val n = math.min(k, NewBloodExpansion.room)
+            if (n > 0) {
+                game.pyre ++= 1.to(n).$./(_ => g)
+                f.log("put", n.hl, (n == 1).?("unit").|("units"), "of", g, "on the", "Sacrificial Pyre".hl)
+                game.note("pyre-capture")
+            }
+            Then(FameAfterFightAction(then))
+
+        case FameAfterFightAction(then) if game.boneyardOffer.any =>
+            val a = game.boneyardOffer.get
+            Ask(Eagle).add(BoneyardAction(Eagle, a, then)).add(BoneyardSkipAction(Eagle, a, then))
+
+        case BoneyardAction(f, a, then) =>
+            game.boneyardOffer = None
+            game.boneyard = |(a)
+            game.note("fame-boneyard-place")
+            f.log("put the", "Boneyard".hl, "token in", a)
+            Then(FameAfterFightAction(then))
+
+        case BoneyardSkipAction(f, a, then) =>
+            game.boneyardOffer = None
+            Then(FameAfterFightAction(then))
+
+        case FameAfterFightAction(then) =>
+            Then(then)
 
         // BOAR: Taming
         case TameAction(f, c, stage) =>

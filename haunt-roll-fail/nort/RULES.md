@@ -1912,9 +1912,16 @@ had upgrades at first ("rest of the clans soon"); the New Blood clans' came on 2
 | Kraken | 50 | Howl of the Sea Master | before each fight Kraken is in (against a clan or a creature, attacking or defending), it may move one of its High Tide tokens on the map into the fight's territory, enemy ground too; the token gives its usual 1 combat point |
 | Lynx | 20 | Spoils of Plenty | 1 food at the Harvest for each small territory (1 or 2 tiles) Lynx controls whose tiles and buildings give no food |
 | Lynx | 50 | Archery Mastery | in a fight, 1 combat point for each Lynx unit (not Brundr, Kaelinn or the warchief) in a territory next to it that isn't fighting |
+| Eagle | 20 | Boneyard | (Marzaus named it "Shepherd", Goat's name, so here it goes by its token) after Eagle wins a fight (against a clan or a creature, attacking or defending) in a territory it still has figures in, it may put its one Boneyard token there (moving it from where it was); in the Boneyard's territory every casualty inflicted on Eagle in a fight is ignored, against clans and creatures. The token stays when the territory changes hands, and does nothing below 20 fame |
+| Eagle | 50 | Foraging | at the Harvest, each territory with a creature lair Eagle controls gives 1 more fame, food and wood |
+| Dragon | 20 | Capture | after a fight against a clan (step 6, casualties removed), when Dragon still has figures in the territory and units in its reserve, it picks: as many of its units from the reserve as enemy units lost there (as many as it has) are added to the territory, or the enemy units go on the Sacrificial Pyre as usual. Units added to a lost fight retreat with the rest |
+| Dragon | 50 | Draconic Frenzy | in a fight against a clan, with exactly 1 Dragon unit there (its warchief and companions aside), Dragon inflicts 1 more casualty; not against creatures, which ignore casualties |
 
 The New Blood clans' upgrades (Discord, 2026-12-06; Rat, Squirrel, Kraken and Lynx marked "untested ideas") are in games with the
 hidden `FameUpgradesNewBlood`, which every new game gets; older games keep only the core clans' upgrades.
+The prototype Eagle Clan's and the Dragon Clan's (Discord, 2026-12-13) are in games with the hidden `FameUpgradesEagleDragon`, which
+every new game gets (`FameUpgradesEagleDragonAction(X)` switches a running game); the Lion Kingdom has none yet. Capture and Boneyard
+are asked after the fight's reports (`FameAfterFightAction`).
 
 Readings (open questions sent to the owner on 2026-11-12):
 - A clan has an ability while its fame is at the amount or more: it loses it when its fame drops below, and gets it back with the
