@@ -26,6 +26,9 @@ import hrf.ui.again._
 import hrf.ui.sprites._
 
 
+// a god's tile tapped on the gods board: what it does
+case class GodInfo(g : God)
+
 object UI extends BaseUI {
     val mmeta = Meta
 
@@ -349,16 +352,86 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             container.attach.parent.style.outline = ""
     }
 
-    def gameStatus() {
-        def offer(g : God) : Elem = g match {
-            case Apollo => game.apollo.some./(l => " " ~ l./(_.elem).comma).|(Empty)
-            case _ => game.bids.get(g)./{ case (f, n) => " " ~ f.elem ~ " " ~ n.hl }.|(Empty)
+    // THE GODS BOARD, as on the table (Marzaus on Discord, 2026-12-13: what each god does, their order, the offerings):
+    // the gods' tiles numbered top to bottom in this cycle's order, each offering beside its tile, Apollo last with his markers on his
+    // spaces, the face-down tiles under them and which way the row turns next cycle; the god acting is framed in gold, the gods done or
+    // won by no one dimmed; a tap offers to that god when it is offered, else shows what it does
+    def offerFor(g : God) : |[UserAction] = lastActions.find(_.unwrap @@ {
+        case a : BidMenuAction => a.g == g
+        case _ : ApolloBidAction => g == Apollo
+        case _ => false
+    })
+
+    def actingGod(g : God) = game.acted.any && game.currentGod == g && game.isOver.not
+
+    def disc(f : Faction, n : |[Int], k : Style*) : Elem =
+        Span(n./(_.toString).|("").txt, $(styles.disc, discs.get(f)) ++ k.$)
+
+    def godRow(g : God, i : Int, faceDown : Boolean) : Elem = {
+        val bid = game.bids.get(g)
+        val players = (g == Apollo).?(game.apollo).|(bid./(_._1).$)
+        val now = actingGod(g)
+        val done = game.acted.any && now.not && (players.none || players.forall(game.acted.has))
+        val offer = faceDown.not.??(offerFor(g))
+
+        val side = Div(
+            Div((i + 1).toString.txt, styles.godOrder) ~
+            bid./{ case (f, n) => disc(f, |(n)) }.|(Empty)
+        , styles.godSide)
+
+        // Apollo's markers on his numbered spaces, the first on the cornucopia
+        val spots = (g == Apollo).??(game.apollo.take(5).zipWithIndex./{ case (f, k) => disc(f, None, styles.apolloSpot, styles.apolloSpots(k)) })
+
+        val tile = Div(Image("god:" + g.id + faceDown.??("-down"), faceDown.?(styles.godDownTile).|(styles.godBoardTile)) ~ spots.merge, $(styles.godTileBox) ++
+            now.$(styles.godActing) ++ offer.any.$(styles.godOffered) ++ (done || faceDown).$(styles.godDone))
+
+        Div(side ~ OnClick(offer.|(GodInfo(g)), tile.pointer), styles.godRowBox)
+    }
+
+    def godsBoard : Elem = {
+        val up = game.gods
+        val face = up.zipWithIndex./{ case (g, i) => godRow(g, i, false) }
+        val apollo = godRow(Apollo, up.num, false)
+        val down = game.hidden.zipWithIndex./{ case (g, i) => godRow(g, up.num + 1 + i, true) }
+        // the row turns at the start of each cycle: the first tile goes to the back, face down
+        val turn = up.headOption./(first => Div(("Next cycle: " ~ first.elem ~ game.hidden.any.?(" goes to the back, face down, and " ~ game.hidden.head.elem ~ " turns face up").|(" goes to the back" : Elem)), styles.small)).|(Empty)
+        Div(face.merge ~ apollo ~ game.hidden.any.?(Div("Face down".txt, styles.small)).|(Empty) ~ down.merge ~ turn, styles.godsBoard)
+    }
+
+    // what each god does, as the tiles show it
+    def godText(g : God) : Elem = {
+        val common = Div("Call a Creature from the track (2 to 5 GP; each Temple takes 1 GP off once a cycle), Heroic Moves (1 GP, then 2, 3 ... for that Hero; not with Ares), and sacrifice a Hero recruited before this turn.".txt)
+        g match {
+            case Zeus => Div("A free Temple and a free Priestess; a second Priestess for 4 GP. Look at the top Creature of the deck once and play it for 1 GP, or put it back.".txt) ~ common
+            case Athena => Div("A free University and a free Philosopher; a second Philosopher for 4 GP.".txt) ~ common
+            case Poseidon => Div("A free Port and a free Fleet; more Fleets for 1, 2 and 3 GP. Sea Moves, 1 GP each: some or all Fleets of a sea area to the next one, attacking an enemy Fleet there.".txt) ~ common
+            case Ares => Div("A free Fortress and a free Troop; more Troops for 2, 3 and 4 GP. Land Moves, 1 GP each: Troops, mercenaries and Heroes to a neighbouring land area, or to another island along a chain of your Fleets.".txt) ~ common
+            case Hera => Div("A free building of a type you have none of, and a free mercenary; more mercenaries for 1, 3 and 5 GP, and one Hero from the Hero track for 4 GP.".txt) ~ common
+            case Apollo => Div("Free, and any number of players may turn to him. Take 2 GP, and put a Prosperity token on a land area and one on a sea area you control.".txt)
         }
+    }
 
-        val gods = (game.gods :+ Apollo)./(g => Div(Image("god:head-" + g.id, styles.godHead) ~ " " ~ g.elem ~ offer(g))).merge
+    // the gods board shrinks until the game info pane holds it all, as overlayFit doesn't scale its contents
+    def fitGods() {
+        val pane = statusGame.attach.parent
+        pane.style.setProperty("--cyclades-tile", "100%")
+        val tiles = pane.querySelectorAll("[class*='god-tile-box']")
+        val inner = pane.querySelector("[class*='gstatus']")
+        // measured again once a tile's picture has loaded
+        val pictures = pane.querySelectorAll("[class*='god-tile-box'] img")
+        0.until(pictures.length)./(i => pictures(i).asInstanceOf[dom.html.Image]).%(_.complete.not).foreach(_.addEventListener("load", (_ : dom.Event) => fitGods()))
+        if (tiles.length > 0 && inner != null) {
+            val tileH = 0.until(tiles.length)./(i => tiles(i).asInstanceOf[dom.html.Element].offsetHeight).sum
+            val width = 0.until(tiles.length)./(i => tiles(i).asInstanceOf[dom.html.Element].offsetWidth).max
+            val over = inner.asInstanceOf[dom.html.Element].scrollHeight - pane.clientHeight
+            if (over > 0 && tileH > 0) {
+                val k = max(0.3, (tileH - over - 4).toDouble / tileH)
+                pane.style.setProperty("--cyclades-tile", (width * k).toInt + "px")
+            }
+        }
+    }
 
-        val hidden = game.hidden.any.?(Div(("Face down: ".txt ~ game.hidden./(_.elem).comma))(styles.small)).|(Empty)
-
+    def gameStatus() {
         val track = Div(game.track.zipWithIndex./{ case (c, i) =>
             Span(c./(c => OnClick(c, Image("creature:" + c.id, styles.trackCard, xlo.pointer)) : Elem).|(Span(" — ".txt)) ~ Div(Creature.prices(i).hl ~ " GP")(styles.small), styles.trackSlot)
         }.merge)
@@ -369,7 +442,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         val dice = game.battle.any.?(Div("Dice ".txt ~ game.lastRoll./(_.hl).comma)).|(Empty)
 
-        statusGame.replace(overlayFit(Div(Div("Cycle " ~ game.cycle.hl) ~ gods ~ hidden ~ Div("Creatures".txt)(styles.small) ~ track ~ Div("Heroes".txt)(styles.small) ~ heroes ~ dice, styles.gstatus)), resources, onClick)
+        statusGame.replace(overlayFit(Div(Div("Cycle " ~ game.cycle.hl) ~ godsBoard ~ Div("Creatures".txt)(styles.small) ~ track ~ Div("Heroes".txt)(styles.small) ~ heroes ~ dice, styles.gstatus)), resources, onClick)
+
+        fitGods()
     }
 
     def updateStatus() {
@@ -392,7 +467,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     val layouts = $(Layout("base",
         $(
             BasicPane("status", 14, narrow.?(22.0).|(11.5), Priorities(top = 3, right = 2, maxXscale = 1.8, maxYscale = 1.8)),
-            BasicPane("status-game", 18, 34, Priorities(maxXscale = 1.2, maxYscale = 1.2)),
+            BasicPane("status-game", 26, 58, Priorities(maxXscale = 1.2, maxYscale = 1.2)),
             BasicPane("log", 30, 13, Priorities(right = 1)),
             BasicPane("map-small", 60, 60, Priorities(top = 2, left = 1, grow = -1)),
             BasicPane("action-a", 64, 26, Priorities(bottom = 1, right = 3, grow = 1)),
@@ -437,7 +512,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     val settingsKey = Meta.settingsKey
 
-    val layoutKey = "v" + 1 + "." + "arity-" + arity + narrow.??(".narrow")
+    val layoutKey = "v" + 2 + "." + "arity-" + arity + narrow.??(".narrow")
 
     def overlayScrollX(e : Elem) = overlayScroll(e)(styles.seeThroughInner).onClick
     def overlayFitX(e : Elem) = overlayFit(e)(styles.seeThroughInner).onClick
@@ -475,7 +550,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 }.merge), onClick)
 
         case "gods" =>
-            showOverlay(overlayScrollX(Div("The Gods".hlb) ~ (God.tiles :+ Apollo)./(g => Div(Image("god:" + g.id, styles.godTile))).merge), onClick)
+            showOverlay(overlayScrollX(Div("The Gods".hlb) ~ (God.tiles :+ Apollo)./(g => Div(Image("god:" + g.id, styles.godTile)) ~ Div(godText(g), styles.godText)).merge), onClick)
+
+        case GodInfo(g) =>
+            showOverlay(overlayScrollX(Div(g.elem.hlb) ~ Div(Image("god:" + g.id, styles.godTile)) ~ Div(godText(g), styles.godText)), onClick)
 
         case TutorialLessonView(n) =>
             showOverlay(overlayScrollX(tutorialLesson(n)).onClick, onClick)
