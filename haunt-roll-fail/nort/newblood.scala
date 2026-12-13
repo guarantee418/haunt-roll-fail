@@ -349,6 +349,10 @@ object NewBloodExpansion extends Expansion {
         $((attacker, defender, dUnits), (defender, attacker, (e.special != SvarnMove).??(aUnits))).foreach { case (f, g, n) =>
             if (f == Dragon && game.enemy(f, g)) {
                 val k = math.min(n, room)
+                // Clan Fame upgrades: Dragon's Capture may add as many of its units there instead (asked after the reports)
+                if (n > 0 && FameUpgradesExpansion.captures(f, t))
+                    game.captureDue = |((t.anchor, g, n, k))
+                else
                 if (k > 0) {
                     game.pyre ++= 1.to(k).$./(_ => g)
                     f.log("put", k.hl, (k == 1).?("unit").|("units"), "of", g, "on the", "Sacrificial Pyre".hl)

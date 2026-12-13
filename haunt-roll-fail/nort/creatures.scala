@@ -716,7 +716,7 @@ object CreaturesExpansion extends Expansion {
             val vow = LionExpansion.vowChapelPoints(f, t, e, attacking)
             val ps = game.strength(t, f, attacking) + bonus + axe + fortress + snake + robo + grudge + surtr + gear + tower + ost + lords + vow + food + face.points + pw
             // Shieldbearers cancel 1 casualty; Halvard defending ignores 1 inflicted by the attacking creature
-            val shield = math.min(cface.casualties, (attacking && (e.special == ShieldMove || e.special == BorgildMove)).??(1) + Warchief.shield(t, f, attacking) + urdar + NewBloodExpansion.ignored(f) + PCExpansion.hallShield(f, t))
+            val shield = math.min(cface.casualties, (attacking && (e.special == ShieldMove || e.special == BorgildMove)).??(1) + Warchief.shield(t, f, attacking) + urdar + NewBloodExpansion.ignored(f) + PCExpansion.hallShield(f, t) + FameUpgradesExpansion.boneyard(f, t).??(cface.casualties))
             val pc = cface.casualties - shield
             val cs = c.kind.value + cface.points + cw
 
@@ -751,7 +751,8 @@ object CreaturesExpansion extends Expansion {
                 game.fightReport = |(FightReport(a, attacking.?(player).|(creature), attacking.?(creature).|(player), |(won == attacking), won.not && pc >= units))
 
                 val readers = CombatReport.readers(attacking.?(f), attacking.not.?(f))
-                def next(then : ForcedAction) = (readers.any).?(Then(CombatReportAction(readers, ClanPowers.report(then)))).|(Then(ClanPowers.report(then)))
+                // Clan Fame upgrades: Eagle's Boneyard is asked after the reports (FameUpgradesExpansion.after)
+                def next(then : ForcedAction) = (readers.any).?(Then(CombatReportAction(readers, ClanPowers.report(FameUpgradesExpansion.after(then))))).|(Then(ClanPowers.report(FameUpgradesExpansion.after(then))))
 
                 val before = game.count(t, f)
                 val specials = game.specialsIn(t, f)
@@ -779,6 +780,10 @@ object CreaturesExpansion extends Expansion {
                     f.addFame(2, FameCreatures)
                     f.log("gained", 2.hl, FameIcon(), "for winning with", RaidCard("bold-maneuver"))
                 }
+
+                // Clan Fame upgrades: Eagle's Boneyard may go there
+                if (won)
+                    FameUpgradesExpansion.won(f, a)
 
                 if (won && den.any) {
                     game.creatureAt += c -> den.head

@@ -263,7 +263,7 @@ object Harvest {
         val (wildFame, wildFood) = game.has(Wilderness).?(WildernessExpansion.forecast(f)).|((0, 0))
         val (wasteFame, wasteFood, wasteLore) = game.has(Wastelands).?(WastelandsExpansion.forecast(f)).|((0, 0, 0))
 
-        HarvestForecast(food + wildFood + wasteFood, wood, lore + wasteLore + LionExpansion.chapelLore(f), territoryFame(f) + altarFame(f) + LionExpansion.chapelFame(f) + wildFame + wasteFame, LionExpansion.chapelFaith(f))
+        HarvestForecast(food + wildFood + wasteFood, wood, lore + wasteLore + LionExpansion.chapelLore(f), territoryFame(f) + altarFame(f) + FameUpgradesExpansion.foraging(f) + LionExpansion.chapelFame(f) + wildFame + wasteFame, LionExpansion.chapelFaith(f))
     }
 }
 
@@ -581,6 +581,8 @@ case class TeamVictoryAllCardsAction(then : ForcedAction) extends ForcedAction w
 case class MilitaryRerollCreaturesAction(then : ForcedAction) extends ForcedAction with SkipValidate
 // Switches a running game to BothRerolls (an hrf-games fix)
 case class BothRerollsAction(then : ForcedAction) extends ForcedAction with SkipValidate
+// Switches a running game to FameUpgradesEagleDragon (an hrf-games fix): the Eagle's and the Dragon's Clan Fame upgrades
+case class FameUpgradesEagleDragonAction(then : ForcedAction) extends ForcedAction with SkipValidate
 // The same for OxPicksSpace (Ox's Ancestral Equipment token on a small building space or a Carved Stone space, picked by Ox);
 // wrapped around Ox's ExploreTurnAction, it also asks for the token of that tile
 case class OxPicksSpaceAction(then : ForcedAction) extends ForcedAction with SkipValidate
@@ -876,6 +878,11 @@ class Game(val players : $[Player], val initialOptions : $[Meta.O]) extends Base
     var sheepMoved : $[AreaRef] = $
     var sheepAsked : Boolean = false
     var tamed : |[Creature] = None
+    // Eagle's Boneyard (FameUpgradesEagleDragon): where its token is, and the territory of the fight it just won, where it may go;
+    // Dragon's Capture: the fight's territory, the enemy, its units lost and the room the Pyre had for them
+    var boneyard : |[AreaRef] = None
+    var boneyardOffer : |[AreaRef] = None
+    var captureDue : |[(AreaRef, Faction, Int, Int)] = None
     // New Blood upgrades (FameUpgradesNewBlood): Kraken's unit kept on the Move card (Spectral Warriors), the fight a High Tide token
     // was already offered for (Howl of the Sea Master), the Recruit whose extra units were asked (Kitchen Nightmare), the cards Forges
     // built this Build draw (Quality of Life)
@@ -2300,6 +2307,13 @@ object CommonExpansion extends Expansion {
                     f.log("gained", altars.hl, FameIcon(), "from", AltarOfKings)
                 }
 
+                // Clan Fame upgrades: Eagle's Foraging, 1 fame for each territory with a creature lair
+                val foraging = FameUpgradesExpansion.foraging(f)
+                if (foraging > 0) {
+                    f.addFame(foraging, FameHarvest)
+                    f.log("gained", foraging.hl, FameIcon(), "from creature lairs with", "Foraging".hl)
+                }
+
                 // The Lion Kingdom's Chapels
                 val chapels = LionExpansion.chapelFame(f)
                 if (chapels > 0) {
@@ -2571,6 +2585,12 @@ object CommonExpansion extends Expansion {
 
             Then(then)
 
+        case FameUpgradesEagleDragonAction(then) =>
+            if (game.options.has(FameUpgradesEagleDragon).not)
+                game.addOption(FameUpgradesEagleDragon)
+
+            Then(then)
+
         case SailOnFromPortAction(then) =>
             if (game.options.has(SailOnFromPort).not)
                 game.addOption(SailOnFromPort)
@@ -2608,6 +2628,7 @@ object CommonExpansion extends Expansion {
 
                 game.tamed.foreach { c => game.creatureDiscard :+= c }
                 game.tamed = None
+                game.boneyard = None
                 game.sheep = $
                 game.sheepDue = 0
                 game.fameUnlocked = $
