@@ -88,6 +88,8 @@ case object GrudgeMove extends MoveSpecial
 case object PrecisionMove extends MoveSpecial
 // Howl from the Sea (Kraken): units for casualties inflicted in won combats, 1 where a lost combat retreats
 case object HowlMove extends MoveSpecial
+// Dragon Clan as in the print file (NewBloodPrintFile): after the Move, a unit sacrificed from the Pyre places one of Dragon's units
+case object DragonClanMove extends MoveSpecial
 // Blood Ties (Rat): 1 lore per casualty suffered
 case object BloodTiesMove extends MoveSpecial
 // Fire Arrows (Lynx): +1 combat point and +1 casualty

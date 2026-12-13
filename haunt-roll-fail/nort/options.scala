@@ -772,6 +772,15 @@ case object PrintedSquirrelClan extends GameOption with ToggleOption {
     def valueOn = "Printed Squirrel Clan card".txt
 }
 
+// The New Blood cards as the designer's print file has them (addidinu, sent by the owner on 2026-12-13; CardVersions.printFile):
+// Dragon Clan is Move 1, then a unit sacrificed from the Pyre places one of Dragon's units in a territory it controls; Kara's
+// Devotion adds a unit per casualty rolled, against creatures too; Nimble Paws moves the enemy unit anywhere 1 step away (the
+// owner's reading). Hidden, and given to every new game (Meta.mandatoryFor): older games keep the cards as photographed
+case object NewBloodPrintFile extends GameOption with ToggleOption {
+    val group = "New Blood".txt
+    def valueOn = "Clan cards as in the print file".txt
+}
+
 // The clan power report (ClanPowers in map.scala; asked for on 2026-10-12). Hidden, and given to every new game
 // (Meta.mandatoryFor), like ChooseCasualties: older games' replays must not stop on a step they never recorded
 case object ClanPowerReports extends GameOption with ToggleOption {
