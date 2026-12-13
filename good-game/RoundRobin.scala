@@ -3,8 +3,8 @@ package hrf.gg
 // The Root tournament's round robin (asked for on 2026-12-13, from Tournament 2 on; Tournament.scala): 16 players, each playing 5
 // games at tables of 4 and meeting each of the 15 others exactly once. That is the affine plane of order 4: the players are the 16
 // points of GF(4)², each round one of its 5 parallel classes and each table one of the class's 4 lines. "Random tables" is a random
-// placing of the players on the points, a random order of the rounds and tables, and seats spread so each player sits in every seat
-// once or twice. The four best go to the final: most wins, then head to head, then the total of their VP over the five games.
+// placing of the players on the points, a random order of the rounds and tables, and a random seat order at each table (the owner,
+// 2026-12-13: the seats are left random, not balanced). The four best go to the final: most wins, then head to head, then the total of their VP over the five games.
 object RoundRobin {
     val rounds = 5
     val tablesPerRound = 4
@@ -40,27 +40,7 @@ object RoundRobin {
         val placed = random.shuffle(names).toVector
         val tables = random.shuffle(classes).map(cl => random.shuffle(cl).map(line => random.shuffle(line.map(placed))))
 
-        // seats spread: hill climbing on swaps within a table, until every player sits in each seat once or twice
         val t = tables.map(_.map(_.toArray).toArray).toArray
-        def counts = {
-            val m = scala.collection.mutable.Map[(String, Int), Int]().withDefaultValue(0)
-            t.foreach(_.foreach(_.zipWithIndex.foreach { case (k, s) => m((k, s)) += 1 }))
-            m
-        }
-        def cost = { val c = counts ; names.map(k => 0.until(seats).map(s => { val x = c((k, s)) ; if (x == 0) 4 else if (x > 2) 9 * (x - 2) else 0 }).sum).sum }
-        var best = cost
-        var tries = 0
-        while (best > 0 && tries < 20000) {
-            val (r, l, a, b) = (random.nextInt(rounds), random.nextInt(tablesPerRound), random.nextInt(seats), random.nextInt(seats))
-            if (a != b) {
-                val row = t(r)(l)
-                val x = row(a) ; row(a) = row(b) ; row(b) = x
-                val now = cost
-                if (now <= best) best = now
-                else { row(b) = row(a) ; row(a) = x }
-            }
-            tries += 1
-        }
 
         t.toList.zipWithIndex.flatMap { case (round, r) => round.toList.zipWithIndex.map { case (table, l) => (tableId(r, l), table.toList) } }
     }

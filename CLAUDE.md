@@ -1319,7 +1319,7 @@ server. No session can reach the server, and none needs to.
   says "no progress reported yet".
   From Tournament 2 on (owner, 2026-12-13) the tournament is a round robin (`RoundRobin.scala`, the cup's `robin`; Tournament 1 stays
   "classic"): the 16 players are shuffled onto the affine plane of order 4, 5 rounds of 4 tables (ids `1A` to `5D`), so each meets every
-  other exactly once, seats spread so nobody sits in a seat more than twice; every game starts at once (the change `format robin rounds`
+  other exactly once, the seats at each table random (owner: not balanced); every game starts at once (the change `format robin rounds`
   before the start plays a round at a time). Each finished table's scores are kept (`scores` events); the standings are win rate, then
   head to head (who finished ahead where the tied met: the winner, else more VP; three or more tied, how many of the others each finished
   ahead of), then total VP (a dominance 30). The top four's seats in the final are picked on the Tournament page, first place first, the
