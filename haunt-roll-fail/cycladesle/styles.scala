@@ -39,6 +39,30 @@ package object elem {
 
         object card extends CustomStyle(width("9.5ex"), margin("0.3ex"), border.radius("0.8ex"))
         object godTile extends CustomStyle(width("100%"), max.width("40ex"), margin("0.2ex"))
+        // the gods board (gameStatus in ui.scala)
+        object godsBoard extends CustomStyle(margin.top("0.4ex"), margin.bottom("0.4ex"))
+        object godRowBox extends CustomStyle(display("flex"), align.items("center"), justify.content("center"), margin.bottom("0.35ex"))
+        object godSide extends CustomStyle(width("3.4ex"), min.width("3.4ex"), display("flex"), flex.direction("column"), align.items("center"), justify.content("center"))
+        object godOrder extends CustomStyle(font.size("80%"), color("#b8ad90"), margin.bottom("0.2ex"))
+        object godTileBox extends CustomStyle(position("relative"), flex("1"), max.width("var(--cyclades-tile, 100%)"), line.height("0"), border.radius("0.4ex"), outline.offset("0.15ex"))
+        object godBoardTile extends CustomStyle(width("100%"), border.radius("0.4ex"))
+        object godDownTile extends CustomStyle(width("72%"), border.radius("0.4ex"))
+        object godActing extends CustomStyle(outline.width("0.4ex"), outline.style("solid"), outline.color("#f0d58a"))
+        object godOffered extends CustomStyle(outline.width("0.3ex"), outline.style("dashed"), outline.color("#f3eee2"))
+        object godDone extends CustomStyle(opacity("0.45"))
+        object godText extends CustomStyle(text.align("left"), max.width("40ex"), margin.left("auto"), margin.right("auto"), margin.bottom("1.2ex"), font.size("90%"))
+        object disc extends CustomStyle(display("inline-block"), width("2.6ex"), height("2.6ex"), line.height("2.6ex"), border.radius("50%"), text.align("center"), font.weight("bold"), color("#14181f"), SimpleCSSRule("box-shadow", "0 0 0 0.2ex #14181f, 0 0.2ex 0.5ex rgba(0,0,0,0.6)"))
+        object apolloSpot extends CustomStyle(position("absolute"), width("7%"), height("auto"), SimpleCSSRule("aspect-ratio", "1"), SimpleCSSRule("transform", "translate(-50%, -50%)"))
+
+        // Apollo's five numbered spaces on his tile, the first on the cornucopia
+        object apollo1 extends CustomStyle(left("65%"), top("33%"))
+        object apollo2 extends CustomStyle(left("79.5%"), top("27%"))
+        object apollo3 extends CustomStyle(left("90.5%"), top("27%"))
+        object apollo4 extends CustomStyle(left("79.5%"), top("77%"))
+        object apollo5 extends CustomStyle(left("90.5%"), top("77%"))
+
+        def apolloSpots(k : Int) : Style = $[Style](apollo1, apollo2, apollo3, apollo4, apollo5)(k)
+
         object godHead extends CustomStyle(height("3.2ex"), vertical.align("middle"), margin("0.1ex"))
         object piece extends CustomStyle(height("2.4ex"), vertical.align("middle"))
         object buildingIcon extends CustomStyle(height("2.2ex"), vertical.align("middle"), border.radius("0.3ex"), margin("0.1ex"))
@@ -78,6 +102,18 @@ package object elem {
         object gstatus extends CustomStyle(text.align("center"))
         object artwork extends CustomStyle(max.width("100%"), max.height("100%"), margin("auto"))
         object seeThroughInner extends CustomStyle()
+    }
+
+    // the offering markers on the gods board, in the players' colors
+    object discs extends BaseStyleMapping("cycladesle-disc") {
+        import rules._
+
+        Red --> background.color("#f0473f")
+        Yellow --> background.color("#f2cb2a")
+        Blue --> background.color("#5a9cff")
+        Black --> background.color("#c8c8d0")
+        Green --> background.color("#46c25a")
+        Purple --> background.color("#a874e8")
     }
 
     object borders extends BaseStyleMapping("cycladesle-border") {
