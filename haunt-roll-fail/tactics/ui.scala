@@ -992,7 +992,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         val maneuver = (game.phase == "Maneuver" && (f == game.current || undoers.has(f))).?(Div(
             (f == game.current).?(Div(game.cpCubes(f))).|(Empty) ~
             (game.turnNum > 0).?(Div(("Turn " ~ game.turnNum.hl ~ "/" ~ opsKnown.?(game.opsTurns).|(game.maxTurns).hl).spn(styles.small))).|(Empty) ~
-            (game.full && game.opsCard.any).?(Div(opsKnown.?(("Operation " ~ game.opsUpper.?("top").|("bottom").hl ~ ": " ~ game.opsTurns.hl ~ " turns").spn(styles.small)).|(("Operation " ~ Operations.side(game.opsUpper).hl ~ " turns").spn(styles.small)))).|(Empty)) : Elem).|(Empty)
+            (game.full && game.opsCard.any).?(Div(opsKnown.?(("Operation " ~ game.opsUpper.?("top").|("bottom").hl ~ ": " ~ game.opsTurns.hl ~ " turns").spn(styles.small)).|(("Operation " ~ Operations.side(game.opsUpper).hl).spn(styles.small)))).|(Empty)) : Elem).|(Empty)
 
         // As Pincer's and Northgard's panels (2026-12-04, asked for): one grid with a column each for the three resources, the VPs, the
         // XP, the Control Points and the tier (a thumbnail of its Building Board, as the boards have no tier icon), the icon over the count, the next Supply Phase's income in green under it
