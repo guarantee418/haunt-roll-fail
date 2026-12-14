@@ -169,7 +169,7 @@ object Lfg {
     val nort = Kind("nort-adset", "Northgard: Adset", "Northgard", "northgard", "Look for players for an online Northgard game (standard, or Adset with a clan draft) on the site", List("northgard", "ng-lfg", "northgard-lfg"), "title-nort", bots = nortBots)
 
     val pincer = Kind("pincer", "Pincer", "Pincer", "pincer", "Look for players for an online game of Pincer: A Gentleman's War on the site", List("pincer-lfg", "pincer"), "title-pincer", maxSeats = 4, picks = Some(pincerPicks), panel = false, size = 2)
-    val coh = Kind("tactics", "Company of Heroes", "Company of Heroes", "coh", "Look for players for an online Company of Heroes game on the site", List("coh-lfg", "tactics-lfg", "coh"), "title-tactics", maxSeats = 8, picks = Some(cohPicks), size = 2, bots = List("Easy"), botSide = "Random")
+    val coh = Kind("tactics", "Company of Heroes", "Company of Heroes", "coh", "Look for players for an online Company of Heroes game on the site", List("coh-lfg", "tactics-lfg", "coh"), "title-tactics", maxSeats = 8, picks = Some(cohPicks), size = 2, bots = List("Easy", "Hard", "Ironbotos"), botSide = "Random")
 
     // (a command with several kinds picks one with its "mode" option, the first by default)
     // (its edition, 2026-12-07, asked for: the command asks whether the table plays the classic game or the Legendary Edition, the
@@ -981,6 +981,7 @@ object Lfg {
         case "Easy" => "Plays at random"
         case "Hard" => "Tries each choice and keeps the best"
         case "Robotos" => "The Hard bot, with cheats"
+        case "Ironbotos" => "The Hard bot, with cheats: more Infantry and supply"
         case _ => ""
     }
 
