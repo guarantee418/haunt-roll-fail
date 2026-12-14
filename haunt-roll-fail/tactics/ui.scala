@@ -987,8 +987,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         // the team that picked the Operation knows its real number of turns, so its players see it here (Discord, 2026-12-14: a
         // player picked a 4 and the panel said "Turn 1/5"); the other team, spectators and a device playing both teams see the side's max
         val opsKnown = game.full && game.opsCard.any && undoers.exists(v => game.mates(game.opsPicker).has(v)) && undoers.exists(v => game.mates(game.opsPicker).has(v).not).not
-        val maneuver = (game.phase == "Maneuver" && f == game.current).?(Div(
-            Div(game.cpCubes(f)) ~
+        // the turn count and the Operation also stay on the player's own panel while another player takes the turn, the cubes only
+        // under the current player's (Discord, 2026-12-14, asked for)
+        val maneuver = (game.phase == "Maneuver" && (f == game.current || undoers.has(f))).?(Div(
+            (f == game.current).?(Div(game.cpCubes(f))).|(Empty) ~
             (game.turnNum > 0).?(Div(("Turn " ~ game.turnNum.hl ~ "/" ~ opsKnown.?(game.opsTurns).|(game.maxTurns).hl).spn(styles.small))).|(Empty) ~
             (game.full && game.opsCard.any).?(Div(opsKnown.?(("Operation " ~ game.opsUpper.?("top").|("bottom").hl ~ ": " ~ game.opsTurns.hl ~ " turns").spn(styles.small)).|(("Operation " ~ Operations.side(game.opsUpper).hl ~ " turns").spn(styles.small)))).|(Empty)) : Elem).|(Empty)
 
