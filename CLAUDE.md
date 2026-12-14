@@ -404,6 +404,7 @@ deck options; a color picked on Join, Pink in a game of any size since 2026-12-0
 game updates in #arcs-announcements as the Archivist (`arcs-announce <name>`), the Roast Me heckler the Agitator (avatars
 `arcs-quartermaster.png`, `arcs-archivist.png`, `heckler-arcs.png`, by `tools/webhook-avatars.py`), its court cards, leaders, lore and
 Fates in `/card`; the category "Arcs: Conflict and Collapse in the Reach" is private to the `arcs` role (owner's choices).
+"Tutorial" on the Arcs Base Game menu (2026-12-14, asked for; the core `tutorialMenu`, URL `/play/arcs/tutorial`) teaches the base game in nine lessons (`Tutorial.lessons` in `arcs/tutorial.scala`, with Arcs' own art: the suit plaques, dice, resources, pieces and ambition markers, also shown on the menu through `Meta.menuImages`), then a practice game as Red against the White and Blue Easy bots on the 3-player Frontiers card without Leaders and Lore (hidden `TutorialOption`) with a "Tutorial tip" above each choice (`Tutorial.tip`, `preinfo` in `arcs/ui.scala`), "Hide tips" (`arcs.tutorial-tips-hidden`) and "Tutorial Lessons" as in Northgard's; the campaign has none; `ARCS_TUTORIAL=1` in `arcs.BaseGameHost` lists the choices with and without a tip.
 
 Brass: Pittsburgh (Gavan Brown, Roxley Games, 2026; asked for on 2026-11-27 by the owner, who reviews it for Roxley) is parked until
 the other games are done: `haunt-roll-fail/brass/RULES.md` has the rules from Roxley's rulebook v2026.01 with the readings and open

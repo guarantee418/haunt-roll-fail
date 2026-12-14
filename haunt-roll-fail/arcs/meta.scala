@@ -544,8 +544,8 @@ object Meta extends CommonMeta {
     // online, online.scala); the Discord LFG games (good-game/Lfg.scala, /arcs; 2026-12-05) start from these
     override def defaultsFor(n : Int, l : $[F]) : $[O] = $(RandomSetupCard, RandomPlayerOrder, RankedGame)
 
-    // every new game gets the rules fixes; older games keep playing as they were
-    override def hiddenOptions : $[O] = $(SetupAfterVoxReveal)
+    // every new game gets the rules fixes; older games keep playing as they were; and the Tutorial's practice game (tutorial.scala)
+    override def hiddenOptions : $[O] = $(SetupAfterVoxReveal, TutorialOption)
     override def mandatoryFor(n : Int, l : $[F]) : $[O] = $(SetupAfterVoxReveal)
 
     // the cards Random draws from, those printed for the player count
@@ -558,6 +558,13 @@ object Meta extends CommonMeta {
         }).|(options)
 
     override def lfgPlayers = $(2, 3, 4, 5)
+
+    // The Base Game menu's "Tutorial" (tutorial.scala; 2026-12-14): lessons on the rules and on the site, then a practice game as Red
+    // against the White and Blue Easy bots
+    override def tutorialAbout = Tutorial.about
+    override def tutorialLessons = Tutorial.lessons
+    override def tutorialGame = |((Tutorial.seating, Tutorial.bots, Tutorial.options))
+    override def menuImages = super.menuImages ++ Tutorial.menuImages
     override def lfgOptions : $[O] = $(RandomPlayerOrder, RankedGame)
 
     // the Reach Politics heading's ?: the cards go with either Court deck
