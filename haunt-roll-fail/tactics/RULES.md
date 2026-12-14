@@ -368,7 +368,9 @@ Range and a Munitions +1 AI, the Churchill only the Defense XP upgrade (no Remov
 - **British**: the Infantry Section builds the Mortar and Bofors Emplacements of the Platoon Command Post in the Supply Phase, paying
   their board cost, one per Wrench a round, on an empty open hex next to it, not the round it spawned (the British Operating Manual on
   the board's back); they aren't spawned. The Universal Carrier's two Munitions upgrades are a Flame die each; the first ends its
-  Transport and Capture, and its passenger falls back to the nearest empty hex toward a Retreat Point. The Centaur's **Strafing Fire**:
+  Transport and Capture, and its passenger leaves to an empty hex next to it that its player picks (with none, it falls back to the
+  nearest empty hex toward a Retreat Point, or is destroyed with nowhere to go); games made before the hidden `PickPassengerExit`
+  (2026-12-14, a Bad Crow tester: "you have to choose where you exit the infantry") put it in that nearest hex by itself. The Centaur's **Strafing Fire**:
   once its dice are on a target, the same dice may also go to one more enemy it could fire them at, next to that target, with full
   damage to each. The Churchill is Slow.
 - **Soviet**: Conscripts have a Speed Die and a Wrench; the Sniper Squad fires only at range 3 (two gray range circles), and its
@@ -389,12 +391,16 @@ Range and a Munitions +1 AI, the Churchill only the Defense XP upgrade (no Remov
   cuts them saved as `dak-1.jpg` ... in `<dir>`). DAK Headquarters: Assault Grenadiers (Speed Die; two XP upgrades of +1 Close Range
   Firepower each, read off the soldier-with-lightning icon), Panzerjaeger (a Wrench), Flakvierling (a Light Vehicle that pins like a
   machine gun and sets up with a Firing Arc like a Weapon Team). DAK Mechanized Kompanie: the **SdKfz 250 Half-Track** (no attack,
-  Transport, Capture, Reinforce; Infantry spawned into it on the round it spawned cost 2 Manpower less; its Munitions upgrade makes it
+  Transport, Capture, Reinforce; Infantry spawned into it on the round it spawned cost 2 Manpower less, and can be bought when only that price is in reach (2026-12-14: with 2 Manpower left the Grenadiers weren't offered); its Munitions upgrade makes it
   the Mortar Halftrack: 2 indirect HE, range 2 to 4, sets up with a Firing Arc, no more Transport, its passenger falling back as from the
   Universal Carrier), the StuG III D (HE Splash, fixed HE and AI), the 8-Rad (a No-Fire Capture mode like the T-70). DAK Panzerarmee
   Kommand: Panzer III (turreted, Heroic Sacrifice for XP, two +1 AI), the 88mm FLAK 36 (a Light Vehicle that sets up like a Weapon Team,
-  Slow), the **Command Tiger** (one at a time; its XP upgrade lets the DAK, once a round in its Maneuver Phase, put the command marker on one
-  of its Vehicles, which captures that round: the board's "gain Capture for next round" read as the round it is placed). Its Commanders
+  Slow; its 3 Munitions upgrade gives +1 Health and removes Slow together, as its board prints no OR there, in games with the hidden
+  `Flak88BothUpgrades` every new game gets, 2026-12-14, a Bad Crow tester; older games pick one), the **Command Tiger** (one at a time; its XP upgrade lets the DAK, once a round in its Maneuver Phase, put the command marker on one
+  of its Vehicles, which captures that round: the board's "gain Capture for next round" read as the round it is placed; in games with the
+  hidden `CommandMarkerEachRound` every new game gets, as Bad Crow's That Dutch Guy said on 2026-12-14, it isn't permanent: the DAK buys
+  it in each Supply Phase, for 2 XP, while a Command Tiger is on the map, picking then the Vehicle that captures the next round,
+  `commandTigers`, `CommandBuyAction`; `CommandMarkerEachRoundAction(X)` switches a running game). Its Commanders
   (8 core, 4 Desert Warfare) and Lost Brigades are on the same sheet and not in yet: a DAK player draws none.
 
 ## Commanders
@@ -884,7 +890,8 @@ Vehicles: 3 of each tier 1 and 2 vehicle, 2 of each tier 3 one, at a time.
    the player doesn't move toward the nearest Retreat Point. A unit may Retreat on its turn only while its team has CP left
    that turn (the turn ends by itself at 0 CP); the final Retreats come after every turn anyway.
 9. **Forced Retreats** (a failed Assault, a destroyed Building) go to the nearest empty hex, the one nearest a Retreat Point
-   among them; a unit with nowhere to go is destroyed.
+   among them; a unit with nowhere to go is destroyed. Out of a destroyed Building, each unit's player picks among the nearest
+   empty hexes when there are several (5.6.1, "towards any chosen allied Retreat Point"; new games, `PickBuildingRetreat`).
 10. **Overwatch** counts each hex moved onto, the hex passed through by a 2 CP move too (it is moved onto).
 11. **Splash on Sandbags**: each splash die counts once for each unit it hits in the hex and once for the hex toward the
     two Damage that destroy Sandbags.

@@ -1270,6 +1270,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             case SightUp => |("sight")
             case SightRangeUp => |("sight-range")
             case RemoveSlow => |("slow")
+            case HealthNoSlow => |("health-up+slow")
             case FlameRefit | DetachmentKit => |("atk-flame")
             case _ => None
         }
@@ -1288,6 +1289,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             case SightUp => "it sees 1 hex farther."
             case SightRangeUp => "it sees and fires 1 hex farther."
             case RemoveSlow => "it is no longer Slow."
+            case HealthNoSlow => "1 more health, and it is no longer Slow."
             case _ => ""
         }
 
@@ -1346,7 +1348,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             line(Empty, "Upgrades".hl ~ ", the strip under the row: each is bought once per unit in the Supply phase, the gold medal with XP (Experience) and the red circle with Munitions, the number on it being the price. Where the strip says OR, you pick one of them.".txt) ~
             t.upgrades./{ s =>
                 line(gn(s.xp.?("xp").|("mun"), s.cost), (s.cost + " " + s.xp.?("XP").|("Munitions")).hlb ~ (s.times > 1).?(" (can be bought twice)".txt).|(Empty) ~ ": ".txt ~
-                    s.options./(e => effectGlyph(e)./(x => x.split('+').$./(g).merge).|(Empty) ~ " " ~ e.elem ~ (effectText(e) != "").?((" — " + effectText(e)).txt).|(Empty)).join(" OR "))
+                    s.options./(e => effectGlyph(e)./(x => x.split('+').$./(g).merge).|(Empty) ~ " " ~ e.elem ~ (effectText(e) != "").?((" — " + effectText(e)).txt).|(Empty)).join(game.bothSlot(t, s).?(" AND ").|(" OR ")) ~ game.bothSlot(t, s).?(" (one upgrade, both for its price)".txt).|(Empty))
             }.merge
         ).|(Empty) ~
         Div("Each unit can take 3 CP (Command Points) a round: 1 CP moves it a hex. It fires at the end of the round, in the Damage phase, at an enemy in range that your side can see (2 hexes, more with an eye symbol).".txt, styles.small)
