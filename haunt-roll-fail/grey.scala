@@ -639,31 +639,59 @@ trait GreyUI { gui : Gaming =>
 
             val g = "Game state after".spn.div ~ " ".pre ~ n.hlb ~ " ".pre ~ "actions".spn.div
 
-            // Where "Undo to here" goes: the state after n actions, or, when the game's undo rules refuse that (a Ranked game
-            // can't go back past a die roll or a random pick), the state right after the random picks recorded next, as the log
-            // line tapped was written before them: "stole a card from" is logged before the card is picked at random, so the
-            // state between the steal and the next move had no line, and a recruit right after a steal couldn't be undone
-            // (Wind versus Betrayal, 2026-12-02). The roll or pick stays as it was. None when neither may be undone to
+            // Where "Undo to here" goes: the state after n actions, or, when the game's undo rules refuse that, the earliest state
+            // after it they allow, so a player can always go back as far as the rules let them (Garrett, 2026-12-14: in Northgard's
+            // Limited undo the log line before his Feast was another clan's, with that clan's last recorded steps after it, so no line
+            // let him take back the card he had just played). That is the state right after the random picks recorded next (the
+            // log line tapped was written before them: "stole a card from" is logged before the card is picked at random, so the
+            // state between the steal and the next move had no line, and a recruit right after a steal couldn't be undone; Wind
+            // versus Betrayal, 2026-12-02), or right after another player's last move. Never past an undo that went back before it,
+            // nor to the latest state. None when nothing may be undone
             val target : |[Int] =
                 if (undoRefused(n, actions).none)
                     |(n)
                 else {
-                    val t = n + actions.drop(n).takeWhile(_.unwrap.is[OracleAction]).num
-                    val undone = actions.drop(t).exists {
+                    def crossed(t : Int) = actions.drop(t).exists {
                         case UndoAction(_, _, back) => back < t
                         case _ => false
                     }
 
-                    (t > n && undone.not && undoRefused(t, actions).none).?(t)
+                    // the rules refuse fewer states the later they are (fewer rolls, draws and other players' moves after them), so the
+                    // earliest allowed one is found by halving, each state looked at rebuilt (stateAfter), as the rules may
+                    // look at it (a card drawn since)
+                    val viewed = overrideGame
+
+                    def allowed(t : Int) : Boolean = {
+                        overrideGame = stateAfter(t).orElse(viewed)
+
+                        try undoRefused(t, actions).none
+                        finally overrideGame = viewed
+                    }
+
+                    var lo = n
+                    var hi = actions.num
+                    while (hi - lo > 1) {
+                        val mid = (lo + hi) / 2
+                        if (allowed(mid))
+                            hi = mid
+                        else
+                            lo = mid
+                    }
+
+                    (hi < actions.num && crossed(hi).not && movesIn(hi, actions.num) > 0 && allowed(hi)).?(hi)
                 }
+
+            // the random picks right after n are all that was skipped
+            val keepsRoll = target.exists(t => t > n && actions.drop(n).take(t - n).forall(_.unwrap.is[OracleAction]))
 
             def top() {
                 undoAsker.zask($(
                     ZBasic(g, "Replay from here".hh, () => {
                         playback(hrf.HRF.paramInt("replay-speed").|(300))
                         top()
-                    }),
-                    target./(t => ZBasic(g, (t > n).?("Undo to here (keeping the roll or random pick)").|("Undo to here").styled(xstyles.warning), () => {
+                    })
+                ) ++ target.%(_ > n).%(_ => keepsRoll.not)./(_ => ZBasic(g, undoRefused(n, actions).get.div)).$ ++ $(
+                    target./(t => ZBasic(g, (t > n).?(keepsRoll.?("Undo to here (keeping the roll or random pick)").|("Undo as far back as allowed")).|("Undo to here").styled(xstyles.warning), () => {
                         val dd = actions.drop(t)./~(describeActionForUndo(_, None))
                         val m = movesIn(t, actions.num).max(1)
                         val ee = (dd.distinct.num > 1).?(", including ").|((dd.distinct.num > 0).?(", namely ").|("")).spn ~ dd.distinct./(d => (dd.count(d) > 3).?("multiple ".spn) ~ d.elem(dd.count(d))).join(", ")
