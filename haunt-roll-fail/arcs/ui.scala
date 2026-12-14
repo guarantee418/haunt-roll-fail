@@ -1076,7 +1076,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                     }
 
                     if (edenAbove) {
-                        put("ambition-edenguard-box", Rectangle(0, 0, 366, 170), 1.0, x2 + 23, 430+y2 - 37 - 178)
+                        put("ambition-edenguard-box", Rectangle(0, 0, 387, 180), 1.0, x2 + 15, 430+y2 - 40 - 178)
 
                         game.declared.get(Edenguard)./(l => l.indexed./{ (m, i) => marker(m, 154 + 120*(2*i - l.num + 1)/2 + x2, 430+y2 - 178) })
                     }
