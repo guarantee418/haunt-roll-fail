@@ -237,6 +237,8 @@ case class AddAttacks(attack : Attack) extends Effect("+2 " + attack.dmg.short) 
     override def elem : Elem = "+2".hl ~ " " ~ attack.icon ~ attack.icon ~ " " ~ attack.dmg.name
 }
 case object RemoveSlow extends Effect("Remove Slow") { override def icons = $("slow") }
+// the 88mm FLAK 36's Munitions upgrade in games with Flak88BothUpgrades: +1 Health and Remove Slow together, one purchase (its board prints no OR)
+case object HealthNoSlow extends Effect("+1 Health and Remove Slow") { override def icons = $("health-up", "slow") }
 case object HeroicSacrifice extends Effect("Heroic Sacrifice (no VP for the enemy when destroyed)")
 case object FlameRefit extends Effect("+1 Flame (no more Transport or Capture)") { override def icons = $("flame") }
 // the British Thompson SMGs (Lend Lease Assault Tactics): two Close Range Firepower dice
@@ -1498,6 +1500,13 @@ case object HeavyArcFromFront extends GameOption with ToggleOption {
 // every new game (2026-12-12, asked for: Smoke as the rulebook's box on p. 16 says): a unit in a smoked hex can't spot, so the enemies
 // next to it are visible to its team only through another unit (it still attacks them itself), and indirect fire doesn't go past a
 // smoked hex either; games made before let a smoked unit spot the units next to it and indirect fire over Smoke
+// every new game (2026-12-14, a Bad Crow tester on Discord: "flak 88 +1 health / remove slow is not an OR, you get both for the mun
+// cost"; the board prints no OR there, where every other two-symbol slot has one): the 88mm FLAK 36's Munitions upgrade gives +1 Health
+// and removes Slow, both for its 3 Munitions; games made before offer one or the other
+case object Flak88BothUpgrades extends GameOption with ToggleOption {
+    val group = "Upgrades".txt
+    def valueOn = "88mm FLAK 36: +1 Health and Remove Slow together".txt
+}
 case object SmokeByTheBook extends GameOption with ToggleOption {
     val group = "Smoke".txt
     def valueOn = "Smoke blocks spotting and indirect fire".txt
@@ -1929,6 +1938,8 @@ case class ArcFromFrontAction(then : Action) extends ForcedAction with SkipValid
 case class HeavyArcFromFrontAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to SmokeByTheBook through an hrf-games fix, from the step it wraps on
 case class SmokeByTheBookAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to Flak88BothUpgrades through an hrf-games fix, from the step it wraps on
+case class Flak88BothUpgradesAction(then : Action) extends ForcedAction with SkipValidate
 case class GameOverWonAction(self : Faction, f : Faction) extends BaseInfo("Game Over")(f, "won")
 case class GameOverReportAction(self : Faction, message : Elem) extends BaseInfo("Game Over")(message)
 
@@ -2813,7 +2824,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def upgrades(f : Faction) : $[(Squad, Int, Effect)] = units(f)./~{ u =>
         slotsOf(u)./~{ case (i, s) =>
             val n = bought.getOrElse(u, $[Bought]()).count(_.slot == i)
-            (n < s.times && f.stock(s.res) >= slotPrice(u, i)).??(s.options.%(e => s.times > 1 || n == 0).%(e => (u.utype == Churchill && e == AddAttack(UnitType.ai) && unlocked(f, OperationCrocodile)).not).%(e => (e == MortarRefit && (has(u, SpotsCamo) || unlocked(f, Funkpanzerwagen))).not).%(e => e != SplashUp || full).%(e => e != SplashUp || has(u, PrecisionUp).not).%(e => e != SpotsCamo || has(u, SpotsCamo).not).%(e => freeEffects(u).has(e).not).%(e => i < 10 || has(u, e).not).%(e => (i < 2 && u.utype == DevilsBrigade && unlocked(f, VeteranDevils)).not)./(e => (u, i, e)))
+            (n < s.times && f.stock(s.res) >= slotPrice(u, i)).??(slotOptions(u, s).%(e => e != HealthNoSlow || (freeEffects(u).has(HealthUp) && freeEffects(u).has(RemoveSlow)).not).%(e => s.times > 1 || n == 0).%(e => (u.utype == Churchill && e == AddAttack(UnitType.ai) && unlocked(f, OperationCrocodile)).not).%(e => (e == MortarRefit && (has(u, SpotsCamo) || unlocked(f, Funkpanzerwagen))).not).%(e => e != SplashUp || full).%(e => e != SplashUp || has(u, PrecisionUp).not).%(e => e != SpotsCamo || has(u, SpotsCamo).not).%(e => freeEffects(u).has(e).not).%(e => i < 10 || has(u, e).not).%(e => (i < 2 && u.utype == DevilsBrigade && unlocked(f, VeteranDevils)).not)./(e => (u, i, e)))
         }
     }
 
@@ -2975,6 +2986,12 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     var arcFromFront = options.has(ArcFromFront)
     // HeavyArcFromFront: Heavy Vehicles' arcs (fixed guns, Frontal Armor) start at the hex in front too; HeavyArcFromFrontAction(X)
     var heavyArcFromFront = options.has(HeavyArcFromFront)
+
+    // Flak88BothUpgrades: the 88mm FLAK 36's Munitions slot is one upgrade giving both (HealthNoSlow, bought as HealthUp and RemoveSlow);
+    // Flak88BothUpgradesAction(X) turns it on in a running game
+    var flak88Both = options.has(Flak88BothUpgrades)
+    def bothSlot(t : UnitType, s : Slot) = flak88Both && t == Flak88 && s.options == $(HealthUp, RemoveSlow)
+    def slotOptions(u : Squad, s : Slot) : $[Effect] = bothSlot(u.utype, s).?($[Effect](HealthNoSlow)).|(s.options)
 
     def facingNote(u : Squad) : Elem = facing.get(u)./(e => Facing.elem(e)).|(Empty)
 
@@ -5690,10 +5707,11 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 val n = slotPrice(u, i)
                 gain(f, s.res, -n)
                 val wasCarrier = carries(u)
-                bought += u -> (bought.getOrElse(u, $[Bought]()) :+ Bought(i, e))
+                // the 88mm FLAK 36's +1 Health and Remove Slow are kept as the two effects, so everything that looks for either sees it
+                bought += u -> (bought.getOrElse(u, $[Bought]()) ++ (e == HealthNoSlow).?($(Bought(i, HealthUp), Bought(i, RemoveSlow))).|($(Bought(i, e))))
                 log(f, "upgraded", u, "with", e, "for", n.hl, s.res.icon)
                 // the British, Soviet and OKW health upgrades add the health at once
-                if (e == HealthUp)
+                if (e == HealthUp || e == HealthNoSlow)
                     health += u -> (health(u) + 1)
                 if (e == BredaUp || e == HealthTwo)
                     health += u -> (health(u) + 2)
@@ -5784,6 +5802,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             case SmokeByTheBookAction(then) =>
                 smokeByTheBook = true
+                Then(then)
+
+            case Flak88BothUpgradesAction(then) =>
+                flak88Both = true
                 Then(then)
 
             case GameOverAction(w) =>
