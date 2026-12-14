@@ -15,6 +15,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from importlib import import_module
 art = import_module('tactics-art')
 
+# the units built from another unit's row, cut from it: (board, box on the 900x1100 board). The OKW Flak Gun is the
+# "Construct Flak Gun" part of the Sturmpioneers' upgrade strip (2026-12-14: tapping one showed the whole OKW HQ board)
+PARTS = {'flak-okw': ('okw-1', (463, 303, 836, 428))}
+
 def rows(img):
     w, h = img.size
     px = img.convert('L').load()
@@ -182,6 +186,8 @@ def main(d):
             row = img.crop((68, max(0, y0 - 4), 836, min(img.size[1], y1 + 4)))
             row.save(os.path.join(d, 'row', unit + '-' + f + '.webp'), 'WEBP', quality=88, method=6)
             print(board, unit, y0, y1)
+    for n, (b, box) in PARTS.items():
+        Image.open(os.path.join(d, 'board', b + '.webp')).convert('RGB').crop(box).save(os.path.join(d, 'row', n + '.webp'), 'WEBP', quality=88, method=6)
     # the Transport icon: the brown bracket with a down arrow, in the Willys Jeep's row
     jeep = Image.open(os.path.join(d, 'board', 'us-1.webp')).convert('RGBA').crop((506, 793, 582, 869))
     # on a rounded cream tile with a dark edge, as a badge readable on the map

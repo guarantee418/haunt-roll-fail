@@ -1325,12 +1325,23 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             line(g("nofire"), "Weapon Team".hl ~ " (the mark on its picture): it must spend 1 CP to set up before it can fire, and 1 CP to pack up before it can move.".txt) ~
             line(g("no-trans"), "Cannot Setup in Transports".hl ~ ": aboard a vehicle it can't set up, so it doesn't fire.".txt)
         ).|(Empty) ~
+        // an Emplacement that sets up (the Flak Gun, the Mortar and Bofors Emplacements) has the same mark on its picture
+        (t.kind == Emplacement && t.setsUp && t.weaponTeam.not).?(
+            line(g("nofire"), "Sets up".hl ~ " (the red mark on the boards, as on a Weapon Team): it must spend 1 CP to set up, facing one way, before it can fire. Packing up (1 CP) only lets it set up facing another way, as an Emplacement never moves.".txt)
+        ).|(Empty) ~
         t.noBuildingSetup.?(line(g("no-bldg"), "Cannot Setup in Buildings".hl ~ ": it can't set up in a Building's hex.".txt)).|(Empty) ~
         t.purchasable.?(line(t.cost.list./{ case (r, n) => r @@ {
             case Manpower => gn("cost-mp", n)
             case Fuel => gn("cost-fuel", n)
             case _ => r.icon
         } }.merge, "Price".hl ~ ", in the circles: ".txt ~ t.cost.elem ~ ", paid in the Supply phase to bring it in. The olive circle is Manpower, the green one Fuel, the red one Munitions.".txt)).|(Empty) ~
+        // an Emplacement another unit builds: the price on the builder's row
+        (t.builtBy.any && t.cost.list.any).?(line(t.cost.list./{ case (r, n) => r @@ {
+            case Manpower => gn("cost-mp", n)
+            case Fuel => gn("cost-fuel", n)
+            case Munitions => gn("mun", n)
+            case _ => r.icon
+        } }.merge, "Price".hl ~ ": ".txt ~ t.cost.elem ~ (", paid when the " + builders(t, u.faction)./(_.name).mkString(" or ") + " build it, in the Supply phase, on an empty open hex next to them (one for each Wrench a round).").txt)).|(Empty) ~
         t.upgrades.any.?(
             line(Empty, "Upgrades".hl ~ ", the strip under the row: each is bought once per unit in the Supply phase, the gold medal with XP (Experience) and the red circle with Munitions, the number on it being the price. Where the strip says OR, you pick one of them.".txt) ~
             t.upgrades./{ s =>
@@ -1342,6 +1353,12 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     }
 
     // the heart of the Building Boards for a kind of unit (icon/)
+    // the units that build an Emplacement for a faction, a Commander's (the Veteran Coastal Reserves) only once one is on the map
+    def builders(t : UnitType, f : Faction) : $[UnitType] = {
+        val l = t.builtBy.%(_.faction == f)
+        l.%(b => b.commander.not || game.pos.keys.exists(_.utype == b)).some.|(l)
+    }
+
     def squadInfo(u : Squad) : Elem = {
         val t = u.utype
         val f = u.faction
@@ -1356,6 +1373,11 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             // a plane is no Commander's (3rd printing Planes; 2026-12-05: its info showed the Commander's card)
             if (t.kind == Plane)
                 Div(Image("token:" + row, styles.planeToken)) ~ Div(("Plane (3rd printing): unlocked once a game for 2 XP in the purchases, spawned for 2 Fuel").spn(styles.small))
+            // a unit another builds, from the builder's row (the Flak Gun: "Construct Flak Gun" on the Sturmpioneers' strip; 2026-12-14,
+            // tapping one showed the whole OKW HQ board)
+            else if (Meta.boardRows.has(row) && t.builtBy.any)
+                Div(Image("row:" + row, Meta.rowParts.has(row).?(styles.unitRowPart).|(styles.unitRow))) ~
+                    Div(("Built by the " + builders(t, f)./(_.name).mkString(" or ") + " (Building Board: Tier " + t.tier + ", " + Tiers.name(f, t.tier) + ")").spn(styles.small))
             else if (Meta.boardRows.has(row))
                 Div(Image("row:" + row, styles.unitRow)) ~ Div(("Building Board: Tier " + t.tier + ", " + Tiers.name(f, t.tier)).spn(styles.small))
             else if (t.commander && game.commanderOf.contains(f) && game.brigadeBrings(f, t).not)
@@ -1392,7 +1414,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         // its state this round
         game.pinned.contains(u).?(Div(Image("icon:pinned", styles.icon) ~ "Pinned".hl ~ ": can't attack, neutralize or capture this round")).|(Empty) ~
         game.slowed.get(u).has(game.round).?(Div(Image("icon:slow", styles.icon) ~ "Slow".hl ~ ": " ~ game.cap(u).hl ~ " CP at most this round")).|(Empty) ~
-        (game.setsUp(u) && passenger.not).?(Div(Image(game.setUp.contains(u).?("status:setup").|("icon:nofire"), styles.icon) ~ game.setUp.contains(u).?("Set up".hl ~ ": fires, can't move").|("Packed up".hl ~ ": moves, can't fire"))).|(Empty) ~
+        (game.setsUp(u) && passenger.not).?(Div(Image(game.setUp.contains(u).?("status:setup").|("icon:nofire"), styles.icon) ~ game.setUp.contains(u).?("Set up".hl ~ ": fires, can't move").|((t.kind == Emplacement).?("Not set up".hl ~ ": can't fire until it spends 1 CP to set up, facing one way (an Emplacement never moves)").|("Packed up".hl ~ ": moves, can't fire")))).|(Empty) ~
         game.facing.get(u)./(e => Div("Facing " ~ Facing.elem(e))).|(Empty) ~
         game.camouflaged(u).?(Div(Image("icon:camouflage", styles.icon) ~ "Camouflage".hl ~ ": seen only from next to it, or by a unit that spots Camouflage")).|(Empty) ~
         game.spotsCamo(u).?(Div(Image("icon:spots-camo", styles.icon) ~ "Spots Camouflage".hl)).|(Empty) ~

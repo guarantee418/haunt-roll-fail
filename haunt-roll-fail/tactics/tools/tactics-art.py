@@ -78,7 +78,23 @@ BOARDS = {
 
 # tokens cut from elsewhere on a board (1350x1650 coordinates): the Flak Gun drawn in the Sturmpioneers' upgrade, the OKW Tier
 # Buildings with their board's emblem
-EXTRA = [('okw-1', (838, 500, 984, 632), 'flak', 'P', None), ('okw-2', (62, 62, 340, 300), 'battlegroup', 'P', 'II'), ('okw-3', (62, 62, 340, 300), 'schwerer-hq', 'P', 'III')]
+# The Flak Gun's picture has the boards' red set-up mark (it must set up to fire) on its lower right, which the token showed beside the site's own
+# red "not set up" badge (2026-12-14): ERASE paints a box of a board over with the background right of it, row by row, before the crop.
+EXTRA = [('okw-1', (832, 494, 972, 634), 'flak', 'P', None), ('okw-2', (62, 62, 340, 300), 'battlegroup', 'P', 'II'), ('okw-3', (62, 62, 340, 300), 'schwerer-hq', 'P', 'III')]
+ERASE = {'flak': (928, 574, 982, 632)}
+
+def erase(img, box, k):
+    x0, y0, x1, y1 = [int(v * k) for v in box]
+    px = img.load()
+    for y in range(y0, y1):
+        c = px[x1 + 3, y]
+        # a soft edge of 3 pixels on the left, where the gun went on behind the icon
+        for x in range(x0 - 3, x0):
+            a = (x - x0 + 4) / 4
+            o = px[x, y]
+            px[x, y] = tuple(int(o[i] * (1 - a) + c[i] * a) for i in range(3))
+        for x in range(x0, x1):
+            px[x, y] = c
 
 # the boards' rows differ a little: the Soviet and OKW boards' rows, where they aren't ROWS
 BOARD_ROWS = {'british-3': [300, 715, 1160], 'soviet-3': [300, 720, 1160], 'okw-2': [300, 690, 1065], 'okw-3': [300, 690, 1065]}
@@ -200,6 +216,8 @@ def make_boards(d, out, factions):
         img = src(board).convert('RGB')
         k = img.size[0] / 1350
         f = board.rsplit('-', 1)[0]
+        if unit in ERASE:
+            erase(img, ERASE[unit], k)
         p = img.crop((int(x0 * k), int(y0 * k), int(x1 * k), int(y1 * k)))
         t = token(p, kind, COLORS[f])
         if label:
