@@ -2814,7 +2814,12 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         f.stock += r -> (f.stock(r) + n)
     }
 
-    def buyable(f : Faction) : $[UnitType] = (UnitType.of(f).%(t => t.tier <= f.tier && t.commander.not) ++ calledIn(f)).distinct.%(_.purchasable).%(t => affordable(f, costOf(f, t)) && onBoard(f, t) < t.limit && spawnHexes(f, t).any)
+    def buyable(f : Faction) : $[UnitType] = (UnitType.of(f).%(t => t.tier <= f.tier && t.commander.not) ++ calledIn(f)).distinct.%(_.purchasable).%(t => onBoard(f, t) < t.limit && paidSpawnHexes(f, t).any)
+
+    // the spawn hexes a unit can be paid for in: all of them when its full cost is affordable, else only those with a discount
+    // that brings it within reach (Infantry into an SdKfz 250 spawned this round, 2026-12-14: with 2 Manpower left the
+    // Grenadiers couldn't be bought for the 250, as the full cost was checked); only adds choices, so older games replay the same
+    def paidSpawnHexes(f : Faction, t : UnitType) : $[Hex] = affordable(f, costOf(f, t)).?(spawnHexes(f, t)).|(spawnHexes(f, t).%(h => affordable(f, spawnCost(f, t, h))))
 
     def slotCost(u : Squad, slot : Int) : Elem = {
         val s = slotAt(u, slot)
@@ -5453,7 +5458,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 }
 
             case SpawnMenuAction(f, t) =>
-                Ask(f).each(spawnHexes(f, t))(h => SpawnAction(f, t, h)).cancel
+                Ask(f).each(paidSpawnHexes(f, t))(h => SpawnAction(f, t, h)).cancel
 
             case SpawnAction(f, t, h) =>
                 val c = spawnCost(f, t, h)
