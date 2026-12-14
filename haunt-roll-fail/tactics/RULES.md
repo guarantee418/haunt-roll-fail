@@ -140,7 +140,7 @@ What the rulebook's grey boxes add (`full` in `game.scala`), and Moro River's ow
 - **Operations deck** (4.0.1): the 14 cards of the mod (seven designs: 2/3, 2/4 twice, 2/5, 3/4 three times, 4/3 three times,
   3/5 twice, 4/5 twice; `Operations`) are shuffled at the start. Each round the first team draws the top card and picks its
   top (2 to 4 turns) or bottom (3 to 5) Operation; the other team learns only which side (the log and the status pane say
-  "top (2-4)" or "bottom (3-5)") until the turns are done, when the card is revealed and discarded. An empty deck is
+  "top (short: 2 to 4 turns)" or "bottom (long: 3 to 5 turns)", the side's range, never the card's own numbers) until the turns are done, when the card is revealed and discarded. An empty deck is
   reshuffled from the discards. Each team then has that many turns of 3 CP.
 - **Retreat** (4.2): on its own turn, at any time and whatever CP it spent, an Infantry unit (not in a transport, not
   assaulting) may Retreat: free, up to six hexes toward a Retreat Point the player picks: a hex of the team's Spawn Area,
