@@ -76,8 +76,8 @@ object Tutorial {
         ("The Reach".txt, $(
             p("The map is six " ~ "clusters".hl ~ ". Each has a " ~ "gate".hl ~ " in its middle and planets around it; a gate or a planet is a " ~ "system".hl ~ ". Gates link the clusters, so ships travel from planet to gate, gate to gate, and out to the planets again."),
             p("Your pieces: " ~ ship ~ " " ~ "ships".hl ~ ", which fly and fight, and " ~ "buildings".hl ~ " on planets: " ~ piece("r-city") ~ " " ~ "cities".hl ~ " and " ~ piece("r-starport") ~ " " ~ "starports".hl ~ ", where new ships are built."),
-            p("You " ~ "control".hl ~ " a system where you have more fresh ships than anyone else. Control decides where you can build and tax, and keeps rivals out."),
-            p("A ship or building can be " ~ "damaged".hl ~ " " ~ piece("r-ship-damaged") ~ ": damaged ships don't count for control or battle until repaired, and a damaged piece that is hit again is destroyed."),
+            p("You " ~ "control".hl ~ " a system where you have more fresh ships than anyone else. What you build where a rival controls the system comes in damaged, and you can tax a rival's city only in a system you control."),
+            p("A ship or building can be " ~ "damaged".hl ~ " " ~ piece("r-ship-damaged") ~ ": damaged ships still fight, but don't count for control until repaired, and a damaged piece that is hit again is destroyed."),
             p("Each planet shows a " ~ "resource".hl ~ ": " ~ res(Material) ~ ", " ~ res(Fuel) ~ ", " ~ res(Weapon) ~ ", " ~ res(Relic) ~ " or " ~ res(Psionic) ~ "."),
             p("You start with a city, a starport and some ships, set out by the " ~ "setup card".hl ~ ", and one resource from each of your two planets."),
             site("tap a system on the map to see who controls it and every piece in it. The map zooms with the mouse wheel or by pinching."),
@@ -97,9 +97,9 @@ object Tutorial {
         ("The actions".txt, $(
             p("Each pip of your card is one action of its suit, taken one after the other in any order:"),
             p("Tax".hl ~ " (Administration): take the resource of a planet with one of your cities. Taxing a rival's city, in a system you control, also captures one of their " ~ "agents".hl ~ " " ~ piece("r-agent") ~ "."),
-            p("Build".hl ~ " (Construction): a city or a starport on a planet where you have ships and no rival controls, or a ship at one of your starports."),
+            p("Build".hl ~ " (Construction): a city or a starport on a free planet slot in a system where you have pieces, or a ship at one of your starports. Built where a rival controls the system, it comes in damaged."),
             p("Repair".hl ~ " (Administration, Construction): make a damaged piece of yours fresh again."),
-            p("Move".hl ~ " (Mobilization, Aggression): fly ships from a system to a neighbouring one. Through gates you control they can go on in the same action."),
+            p("Move".hl ~ " (Mobilization, Aggression): fly ships from a system to a neighbouring one. Ships leaving a system with your starport may go on from gate to gate, as long as no rival controls the gate they reach."),
             p("Influence".hl ~ " (Administration, Mobilization): put one of your agents on a court card (lesson 8)."),
             p("Secure".hl ~ " (Aggression): take a court card where you have more agents than anyone."),
             p("Battle".hl ~ " (Aggression): attack a rival in a system where you have ships (lesson 7)."),
@@ -122,11 +122,11 @@ object Tutorial {
             site("the ambition track on the map (or beside it) shows the declared markers, and everyone's count for each ambition."),
         )),
         ("Battle".txt, $(
-            p("To battle, you need fresh ships in a system with a rival's pieces. You roll up to " ~ "one die per fresh ship".hl ~ " you have there, picking from three kinds:"),
+            p("To battle, you need ships in a system with a rival's pieces. You roll up to " ~ "one die per ship".hl ~ ", fresh or damaged, you have there, picking from three kinds:"),
             p(die("skirmish-die") ~ " " ~ "Skirmish".hl ~ ": hits on ships, and never hurts you. Safe, but weak."),
             p(die("assault-die") ~ " " ~ "Assault".hl ~ ": more hits, but some faces damage your own ships, and an " ~ "intercept".hl ~ " costs you one hit for each fresh ship the defender has there."),
             p(die("raid-die") ~ " " ~ "Raid".hl ~ ": " ~ "building hits".hl ~ " against cities and starports, and " ~ "keys".hl ~ " " ~ img("raid-key") ~ " to steal the defender's resources or court cards; it can hurt you too."),
-            p("A hit damages a ship, a second hit destroys it. Ships and buildings you destroy become your " ~ "trophies".hl ~ " (for Warlord), and destroying a city also lets you take one of its owner's court cards, but provokes outrage."),
+            p("A hit damages a ship, a second hit destroys it. Ships and buildings you destroy become your " ~ "trophies".hl ~ " (for Warlord), and destroying a city lets you ransack the court: take a court card with its owner's agents on it, and those agents become your trophies. It also provokes outrage."),
             site("you pick the number of each die, then roll. The battle's result is written in the log; tap a die to see what its faces do."),
         )),
         ("The court".txt, $(
@@ -202,7 +202,7 @@ object Tutorial {
             |(("Build: a " ~ "city".hl ~ " opens room for resources and is taxed for them, a " ~ "starport".hl ~ " builds ships, a " ~ "ship".hl ~ " holds systems and fights. Pick where.").div)
         else
         if (has[RepairAction])
-            |(("Repair: pick a damaged piece to make it fresh. Damaged ships don't count for control or battle.").txt.div)
+            |(("Repair: pick a damaged piece to make it fresh. Damaged ships still roll dice in battle, but don't count for control.").txt.div)
         else
         if (has[MoveFromAction] || has[MoveToAction] || has[MoveListAction] || has[MoveCountAction])
             |(("Move: pick where the ships start, where they go and how many. More fresh ships than anyone else in a system means you control it; moving into rivals doesn't start a battle, that takes a Battle action.").txt.div)
@@ -214,10 +214,10 @@ object Tutorial {
             |(("Secure: take a court card where you have the most agents. Rivals' agents on it become your captives (for Tyrant).").txt.div)
         else
         if (has[BattleSystemAction] || has[BattleFactionAction])
-            |(("Battle: pick the system and the rival to attack. You need fresh ships there; each lets you roll one die.").txt.div)
+            |(("Battle: pick the system and the rival to attack. You need ships there; each one, fresh or damaged, lets you roll one die.").txt.div)
         else
         if (has[BattleDiceAction])
-            |(("Pick your dice, up to one per fresh ship: " ~ "Skirmish".hl ~ " is safe, " ~ "Assault".hl ~ " hits harder but hurts you too, " ~ "Raid".hl ~ " hits buildings and steals with keys.").div)
+            |(("Pick your dice, up to one per ship: " ~ "Skirmish".hl ~ " is safe, " ~ "Assault".hl ~ " hits harder but hurts you too, " ~ "Raid".hl ~ " hits buildings and steals with keys.").div)
         else
         if (has[BattleRaidResourceAction] || has[BattleRaidCourtCardAction] || has[BattleRaidFreeResourceAction])
             |(("Raid: your keys let you take the defender's resources or court cards. Take what helps your ambitions, or what hurts theirs.").txt.div)
