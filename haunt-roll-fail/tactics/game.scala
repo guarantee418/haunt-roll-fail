@@ -1510,6 +1510,13 @@ case object PickPassengerExit extends GameOption with ToggleOption {
     val group = "Transports".txt
     def valueOn = "The player picks where a passenger leaves an upgraded vehicle".txt
 }
+// every new game (2026-12-14, ironhide on Discord, after PickPassengerExit: "the retreat from the destroyed building also"): the units in
+// a destroyed Building each Retreat to the nearest empty hex its player picks, as rule 5.6.1 says "towards any chosen allied Retreat
+// Point"; games made before put each in the nearest empty hex nearest a Retreat Point
+case object PickBuildingRetreat extends GameOption with ToggleOption {
+    val group = "Retreats".txt
+    def valueOn = "The player picks where a unit retreats out of a destroyed Building".txt
+}
 case object MultiHexMoves extends GameOption with ToggleOption {
     val group = "Maneuver".txt
     def valueOn = "Multi-hex moves".txt
@@ -1793,6 +1800,11 @@ case class EmbarkAction(self : Faction, squad : Squad, vehicle : Squad, hex : He
 case class PassengerExitAction(self : Faction, squad : Squad, vehicle : Squad, hex : Hex) extends BaseAction(squad, "leaves", vehicle, "in", (g : Game) => g.where(vehicle).elem, "as it stops being a Transport")("Leave to", hex) with HexKey
 // switches a running game to PickPassengerExit through an hrf-games fix, from the step it wraps on
 case class PickPassengerExitAction(then : Action) extends ForcedAction with SkipValidate
+// PickBuildingRetreat: the units of a destroyed Building retreat one at a time, each to the nearest empty hex its player picks
+case class BuildingRetreatStepAction(then : ForcedAction) extends ForcedAction
+case class BuildingRetreatAction(self : Faction, squad : Squad, hex : Hex, then : ForcedAction) extends BaseAction(squad, "retreats out of the destroyed Building in", (g : Game) => g.where(squad).elem)("Retreat to", hex) with HexKey
+// switches a running game to PickBuildingRetreat through an hrf-games fix, from the step it wraps on
+case class PickBuildingRetreatAction(then : Action) extends ForcedAction with SkipValidate
 case class DisembarkAction(self : Faction, squad : Squad, hex : Hex, k : Int) extends BaseAction(squad, "in", (g : Game) => g.carrier(squad).get.elem)("Leave to", hex, (g : Game) => g.costNote(squad, 1)) with HexKey
 case class SetUpAction(self : Faction, squad : Squad, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Set up to fire", (g : Game) => g.costNote(squad, 1))
 case class PackUpAction(self : Faction, squad : Squad, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Pack up to move", (g : Game) => g.costNote(squad, 1))
@@ -3198,7 +3210,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     }
 
     // a forced Retreat (a failed Assault, a destroyed Building): to the nearest empty hex, the one nearest a Retreat Point
-    def fallBack(u : Squad) : |[Hex] = {
+    def fallBack(u : Squad) : |[Hex] = fallBacks(u).starting
+
+    // the nearest empty hexes a forced Retreat may end in, the one nearest a Retreat Point first
+    def fallBacks(u : Squad) : $[Hex] = {
         val toPoint = distancesTo(u, retreatPoints(u.faction))
         var seen = Set(where(u))
         var front = $(where(u))
@@ -3208,7 +3223,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             seen ++= front
             found = front.%(mayEnd(u, _))
         }
-        found.sortBy(h => (toPoint.getOrElse(h, 999), h.r, h.c)).starting
+        found.sortBy(h => (toPoint.getOrElse(h, 999), h.r, h.c))
     }
 
     // OVERWATCH: an enemy Infantry moving onto a hex in range, sight and Firing Arc of a set-up machine gun takes 1 Damage from it (into a
@@ -3769,24 +3784,31 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         else None
     }
 
-    // a destroyed Building: the units in it fall back out of it
+    // PickBuildingRetreat: the units of destroyed Buildings still to retreat, each asked in turn by BuildingRetreatStepAction
+    var pickBuildingRetreat = options.has(PickBuildingRetreat)
+    var collapsing = $[Squad]()
+
+    // a destroyed Building: the units in it fall back out of it (with PickBuildingRetreat, once asked where)
     def collapse(x : Hex) {
-        standing(x).foreach { u =>
-            fallBack(u).foreach { y =>
-                noteTrail(u, $(y))
-                pos += u -> y
-                passenger(u).foreach(p => pos += p -> y)
-                if (u.kind == Infantry) {
-                    retreating += u
-                    retreatEnds += u
-                    if (setUp.contains(u)) {
-                        setUp -= u
-                        facing -= u
-                    }
-                }
-                log(u, "retreated out of the destroyed Building to", y)
+        if (pickBuildingRetreat)
+            collapsing ++= standing(x)
+        else
+            standing(x).foreach(u => fallBack(u).foreach(y => retreatOut(u, y)))
+    }
+
+    def retreatOut(u : Squad, y : Hex) {
+        noteTrail(u, $(y))
+        pos += u -> y
+        passenger(u).foreach(p => pos += p -> y)
+        if (u.kind == Infantry) {
+            retreating += u
+            retreatEnds += u
+            if (setUp.contains(u)) {
+                setUp -= u
+                facing -= u
             }
         }
+        log(u, "retreated out of the destroyed Building to", y)
     }
 
     // Demolition: each Devil's Brigade not yet used this Damage Phase, with a standing Building next to it
@@ -5280,7 +5302,34 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
                 Jests.phase(this)
 
-                DemolitionStepAction(turnOrder)
+                if (collapsing.any)
+                    BuildingRetreatStepAction(DemolitionStepAction(turnOrder))
+                else
+                    DemolitionStepAction(turnOrder)
+
+            case BuildingRetreatStepAction(then) =>
+                collapsing match {
+                    case Nil => then
+                    case u :: rest =>
+                        collapsing = rest
+                        val l = pos.contains(u).??(fallBacks(u))
+                        if (l.num == 1)
+                            retreatOut(u, l.head)
+                        if (l.num > 1) {
+                            current = u.faction
+                            Ask(u.faction).each(l)(h => BuildingRetreatAction(u.faction, u, h, then)).needOk
+                        }
+                        else
+                            BuildingRetreatStepAction(then)
+                }
+
+            case BuildingRetreatAction(f, u, h, then) =>
+                retreatOut(u, h)
+                BuildingRetreatStepAction(then)
+
+            case PickBuildingRetreatAction(then) =>
+                pickBuildingRetreat = true
+                Then(then)
 
             // Demolition (Devil's Brigade): at the very end of the Damage Phase, 4 HE to an adjacent Building, destroying it
             case DemolitionStepAction(Nil) =>
@@ -5300,7 +5349,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 ruined += h
                 log(u, "demolished the Building in", h)
                 collapse(h)
-                DemolitionStepAction(order)
+                if (collapsing.any)
+                    BuildingRetreatStepAction(DemolitionStepAction(order))
+                else
+                    DemolitionStepAction(order)
 
             case DemolitionDoneAction(f, rest) =>
                 DemolitionStepAction(rest)

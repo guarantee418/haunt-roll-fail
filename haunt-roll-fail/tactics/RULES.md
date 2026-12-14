@@ -886,7 +886,8 @@ Vehicles: 3 of each tier 1 and 2 vehicle, 2 of each tier 3 one, at a time.
    the player doesn't move toward the nearest Retreat Point. A unit may Retreat on its turn only while its team has CP left
    that turn (the turn ends by itself at 0 CP); the final Retreats come after every turn anyway.
 9. **Forced Retreats** (a failed Assault, a destroyed Building) go to the nearest empty hex, the one nearest a Retreat Point
-   among them; a unit with nowhere to go is destroyed.
+   among them; a unit with nowhere to go is destroyed. Out of a destroyed Building, each unit's player picks among the nearest
+   empty hexes when there are several (5.6.1, "towards any chosen allied Retreat Point"; new games, `PickBuildingRetreat`).
 10. **Overwatch** counts each hex moved onto, the hex passed through by a 2 CP move too (it is moved onto).
 11. **Splash on Sandbags**: each splash die counts once for each unit it hits in the hex and once for the hex toward the
     two Damage that destroy Sandbags.
