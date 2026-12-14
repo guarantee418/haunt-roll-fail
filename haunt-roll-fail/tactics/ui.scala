@@ -984,10 +984,13 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         // the Maneuver turn, under the name of the player taking it (it was in the game info box; the other team knows only the
         // Operation's side): the CP as cubes (game.cpCubes), then the turn count and the Operation, each on its own line (2026-12-06, asked for)
+        // the team that picked the Operation knows its real number of turns, so its players see it here (Discord, 2026-12-14: a
+        // player picked a 4 and the panel said "Turn 1/5"); the other team, spectators and a device playing both teams see the side's max
+        val opsKnown = game.full && game.opsCard.any && undoers.exists(v => game.mates(game.opsPicker).has(v)) && undoers.exists(v => game.mates(game.opsPicker).has(v).not).not
         val maneuver = (game.phase == "Maneuver" && f == game.current).?(Div(
             Div(game.cpCubes(f)) ~
-            (game.turnNum > 0).?(Div(("Turn " ~ game.turnNum.hl ~ "/" ~ game.maxTurns.hl).spn(styles.small))).|(Empty) ~
-            (game.full && game.opsCard.any).?(Div(("Operation " ~ Operations.side(game.opsUpper).hl ~ " turns").spn(styles.small))).|(Empty)) : Elem).|(Empty)
+            (game.turnNum > 0).?(Div(("Turn " ~ game.turnNum.hl ~ "/" ~ opsKnown.?(game.opsTurns).|(game.maxTurns).hl).spn(styles.small))).|(Empty) ~
+            (game.full && game.opsCard.any).?(Div(opsKnown.?(("Operation " ~ game.opsUpper.?("top").|("bottom").hl ~ ": " ~ game.opsTurns.hl ~ " turns").spn(styles.small)).|(("Operation " ~ Operations.side(game.opsUpper).hl ~ " turns").spn(styles.small)))).|(Empty)) : Elem).|(Empty)
 
         // As Pincer's and Northgard's panels (2026-12-04, asked for): one grid with a column each for the three resources, the VPs, the
         // XP, the Control Points and the tier (a thumbnail of its Building Board, as the boards have no tier icon), the icon over the count, the next Supply Phase's income in green under it
