@@ -58,7 +58,7 @@ object Lfg {
     // (the first of these names the Discord server has), the server's emoji for its posts (LfgSetup.emojiNames), the seats
     // (picks: the sides its players pick on Join, for a game whose seats are its factions; panel: whether /<command> opens the setup
     // panel, a game with options to set; size: the players if not given)
-    case class Kind(meta : String, label : String, game : String, command : String, description : String, roles : List[String], emoji : String, minSeats : Int = 2, maxSeats : Int = 6, picks : Option[Picks] = None, panel : Boolean = true, size : Int = 4, live : Boolean = false, mode : String = "", modeHelp : String = "", modeName : String = "mode", modeAsked : Boolean = false) {
+    case class Kind(meta : String, label : String, game : String, command : String, description : String, roles : List[String], emoji : String, minSeats : Int = 2, maxSeats : Int = 6, picks : Option[Picks] = None, panel : Boolean = true, size : Int = 4, live : Boolean = false, mode : String = "", modeHelp : String = "", modeName : String = "mode", modeAsked : Boolean = false, bots : List[String] = Nil, botSide : String = "") {
         // the client's defaults (POST /lfg/template): Root's keeps its first name
         def template = TurnPings.dir.resolve(if (meta == "root-adset") "lfg-template.tsv" else "lfg-template-" + meta + ".tsv")
         // its players pick their side (clan, color, faction) on Join
@@ -67,6 +67,10 @@ object Lfg {
         // its command takes a start time (StartTime.scala) and invites: /root-live's, the live games' own command (2026-12-03: they
         // were /root's from 2026-12-01; the owner moved them, and everything else asked for live games, to /root-live)
         def times = live
+        // BOT SEATS (2026-12-14, asked for: "allow hosts to include bots in setup to help fill out a team", Company of Heroes and
+        // Northgard): the bots' levels (the client's getBots), the first the default; none, a game whose host can't add bots.
+        // botSide: the side a new bot plays until the host picks one (a random pick)
+        def botsAllowed = bots.nonEmpty
     }
 
     // THE SIDES PICKED ON JOIN (2026-11-27, Pincer and Company of Heroes, as Northgard's clans): each side's value (as the lobby's
@@ -153,16 +157,19 @@ object Lfg {
         check = (ss, options) =>
             LfgSetup.catalog("arcs").toList.flatMap(c => options.flatMap(c.byName.get)).find(o => o.ns.nonEmpty && !o.ns.contains(ss.size)).map(o => o.label + " is for " + o.ns.toList.sorted.mkString(" or ") + " players."))
 
+    // Northgard's bots (nort/meta.scala's getBots)
+    val nortBots = List("Easy", "Hard", "Robotos")
+
     val root = Kind("root-adset", "Root: Advanced Setup", "Root", "root", "Look for players for an online Root game (Advanced Setup) on the site", List("root", "root-lfg"), "title")
     // /root-live (2026-12-03, the owner's): a Root game played live, everyone online together: always the setup's Live Game (so no turn
     // pings, TurnPings.live), a start time with its reminder, and invites; its posts are told from /root's by the command in their
     // open event (kindOf)
     val rootLive = Kind("root-adset", "Root: Live Game", "Root", "root-live", "Look for players for a live Root game (Advanced Setup, everyone online together) on the site", List("root-live", "root", "root-lfg"), "title", live = true)
-    val nortStd = Kind("nort", "Northgard", "Northgard", "northgard", "Look for players for an online Northgard game (standard, or Adset with a clan draft) on the site", List("northgard", "ng-lfg", "northgard-lfg"), "title-nort", picks = Some(nortPicks))
-    val nort = Kind("nort-adset", "Northgard: Adset", "Northgard", "northgard", "Look for players for an online Northgard game (standard, or Adset with a clan draft) on the site", List("northgard", "ng-lfg", "northgard-lfg"), "title-nort")
+    val nortStd = Kind("nort", "Northgard", "Northgard", "northgard", "Look for players for an online Northgard game (standard, or Adset with a clan draft) on the site", List("northgard", "ng-lfg", "northgard-lfg"), "title-nort", picks = Some(nortPicks), bots = nortBots, botSide = randomCore)
+    val nort = Kind("nort-adset", "Northgard: Adset", "Northgard", "northgard", "Look for players for an online Northgard game (standard, or Adset with a clan draft) on the site", List("northgard", "ng-lfg", "northgard-lfg"), "title-nort", bots = nortBots)
 
     val pincer = Kind("pincer", "Pincer", "Pincer", "pincer", "Look for players for an online game of Pincer: A Gentleman's War on the site", List("pincer-lfg", "pincer"), "title-pincer", maxSeats = 4, picks = Some(pincerPicks), panel = false, size = 2)
-    val coh = Kind("tactics", "Company of Heroes", "Company of Heroes", "coh", "Look for players for an online Company of Heroes game on the site", List("coh-lfg", "tactics-lfg", "coh"), "title-tactics", maxSeats = 8, picks = Some(cohPicks), size = 2)
+    val coh = Kind("tactics", "Company of Heroes", "Company of Heroes", "coh", "Look for players for an online Company of Heroes game on the site", List("coh-lfg", "tactics-lfg", "coh"), "title-tactics", maxSeats = 8, picks = Some(cohPicks), size = 2, bots = List("Easy"), botSide = "Random")
 
     // (a command with several kinds picks one with its "mode" option, the first by default)
     // (its edition, 2026-12-07, asked for: the command asks whether the table plays the classic game or the Legendary Edition, the
@@ -329,7 +336,19 @@ object Lfg {
         // a player's color ("" for any), and the colors other players took
         def color(u : String) = hues.getOrElse(u, "")
         def colorsTaken(u : String) = players.map(_._1).filter(_ != u).map(color).filter(colors.contains).toSet
+        // the people seated, and the bots the host added (isBot: "bot1", "bot2" ... in place of a Discord ID, their level as the name)
+        def people = players.filterNot(x => isBot(x._1))
+        def botSeats = players.filter(x => isBot(x._1))
+        def nextBot = "bot" + (botSeats.flatMap(_._1.drop(3).toIntOption).maxOption.getOrElse(0) + 1)
+        def level(u : String) = players.find(_._1 == u).map(_._2).getOrElse("")
+        // the options as the game gets them: a game with a bot is played Unranked, as on the site's setup screen
+        def gameOptions = if (botSeats.isEmpty) options else options.map(o => if (o == LfgSetup.ranked) LfgSetup.unranked else o)
     }
+
+    // a bot seat (Post.botSeats): Discord IDs are digits only
+    def isBot(u : String) = u.startsWith("bot")
+    // a bot as the post and the replies show it
+    def botShown(p : Post, u : String) = "🤖 " + p.level(u) + " bot"
     case class Started(lobby : String, game : String, spectate : String, ids : List[String], users : List[String], secrets : List[String])
 
     def posts() : Map[String, Post] = {
@@ -344,6 +363,8 @@ object Lfg {
             case _ :: "remind" :: id :: _ => m.get(id).foreach(p => m += id -> p.copy(reminded = true))
             case _ :: "join" :: id :: u :: name :: rest => m.get(id).foreach(p => if (!p.players.exists(_._1 == u)) m += id -> p.copy(players = p.players :+ (u -> name), clans = p.clans ++ rest.headOption.filter(_.nonEmpty).map(u -> _)))
             case _ :: "clan" :: id :: u :: c :: _ => m.get(id).foreach(p => m += id -> p.copy(clans = p.clans + (u -> c)))
+            // a bot's level changed by the host
+            case _ :: "botlevel" :: id :: u :: l :: _ => m.get(id).foreach(p => m += id -> p.copy(players = p.players.map(x => if (x._1 == u) (u, l) else x)))
             case _ :: "color" :: id :: u :: rest => m.get(id).foreach(p => m += id -> p.copy(hues = rest.headOption.filter(colors.contains).map(c => p.hues + (u -> c)).getOrElse(p.hues - u)))
             case _ :: "leave" :: id :: u :: _ => m.get(id).foreach(p => m += id -> p.copy(players = p.players.filter(_._1 != u), clans = p.clans - u, hues = p.hues - u))
             case _ :: "cancel" :: id :: _ => m.get(id).foreach(p => m += id -> p.copy(cancelled = true))
@@ -476,10 +497,12 @@ object Lfg {
     // they type their own (a "prename", as New Online Game's notes)
     def create(p : Post) : Either[String, Started] = {
         val meta = p.meta
-        val (version, given) = (if (p.options.nonEmpty) LfgSetup.catalog(meta).map(c => (c.version, LfgSetup.rankedOptions(Some(c), p.options))) else None).getOrElse(rows(p.kind.template).lastOption match {
+        val (version, given0) = (if (p.options.nonEmpty) LfgSetup.catalog(meta).map(c => (c.version, LfgSetup.rankedOptions(Some(c), p.options))) else None).getOrElse(rows(p.kind.template).lastOption match {
             case Some(m :: v :: o :: _) if m == meta => (v, o.split(' ').toList.filter(_.nonEmpty))
             case _ => return Left("The server doesn't know the game's options yet: open Play Online on the site once, then press Start again.")
         })
+        // (a game with a bot is Unranked, Post.gameOptions)
+        val given = p.copy(options = given0).gameOptions
         // a /root-live game is always a Live Game, even posted with the site's defaults
         val options = if (p.kind.live && !given.contains(LfgSetup.live)) given :+ LfgSetup.live else given
 
@@ -491,7 +514,10 @@ object Lfg {
         val game = newSecret(16)
         val spectator = User("Spectator", newSecret(16), newSecret(16))
         val spectate = newSecret(16)
-        val seats = p.players.indices.map(i => (User("Player #" + (i + 1), newSecret(16), newSecret(16)), newSecret(16))).toList
+        // a seat (a user and its secret) for each person; the bots the host added have none, only their "bot" line
+        val seats = p.people.indices.map(i => (User("Player #" + (i + 1), newSecret(16), newSecret(16)), newSecret(16))).toList
+        // the seat of each place in p.players (None: a bot)
+        val seatOf : List[Option[(User, String)]] = { var left = seats ; p.players.map(x => if (isBot(x._1)) None else { val h = left.head ; left = left.tail ; Some(h) }) }
 
         // a standard Northgard game: each player's clan (random picks drawn now among the clans no one took), the seats named by
         // clan, and each clan the color and team of its place in the seating, as the setup screen gives them
@@ -533,13 +559,13 @@ object Lfg {
         val clanOptions = if (!colorsPicked) Nil else
             order.zipWithIndex.flatMap { case (c, i) => List("ColorOption(" + c + "," + colorOf(c) + ")", "TeamOption(" + c + "," + (i % 2) + ")") }
         val gameOptions = (if (colorsPicked) options.filterNot(o => o.startsWith("ColorOption(") || o.startsWith("TeamOption(")) ++ clanOptions else options)
-        val ranked = p.players.map(x => rankingNameOf(x._1))
+        val ranked = p.people.map(x => rankingNameOf(x._1))
         val dd = Ranking.displays()
 
         val lines =
             List("meta " + meta, "version " + version, "title " + title) ++
-            seats.zip(seatName).map { case ((u, _), f) => "user " + f + " " + u.id } ++
-            seats.zip(p.players).zip(ranked).collect { case (((u, _), (_, name)), None) => "prename " + u.id + " " + clean(name) }.filter(_.split(' ').length > 2) ++
+            seatOf.zip(seatName).zip(p.players).map { case ((s, f), x) => s.map(u => "user " + f + " " + u._1.id).getOrElse("bot " + f + " " + p.level(x._1)) } ++
+            seats.zip(p.people).zip(ranked).collect { case (((u, _), (_, name)), None) => "prename " + u.id + " " + clean(name) }.filter(_.split(' ').length > 2) ++
             List(
                 "seating " + order.mkString(" "),
                 "options " + (if (meta == root.meta) startOptions(gameOptions) else if (meta == arcs.meta) arcsStartOptions(gameOptions, seats.size) else gameOptions).distinct.mkString(" "),
@@ -566,7 +592,7 @@ object Lfg {
             entries += Entry(game, 0, host.id, "StartAction(\"" + version + "\")")
         )
 
-        val s = Started(lobby, game, spectate, p.players.map(_._1), seats.map(_._1.id), seats.map(_._2))
+        val s = Started(lobby, game, spectate, p.people.map(_._1), seats.map(_._1.id), seats.map(_._2))
         event("start", p.id, lobby, game, spectate, s.ids.mkString(","), s.users.mkString(","), s.secrets.mkString(","))
         seatIds = null
 
@@ -592,6 +618,12 @@ object Lfg {
             (if (emoji.isEmpty) "" else ",\"emoji\":{\"name\":" + json(emoji) + "}") + "}"
 
     def buttons(bb : String*) = if (bb.isEmpty) "[]" else "[{\"type\":1,\"components\":[" + bb.mkString(",") + "]}]"
+    // several rows of buttons (five a row at most), empty rows left out
+    def buttonRows(rr : List[String]*) = rr.filter(_.nonEmpty).map(r => "{\"type\":1,\"components\":[" + r.mkString(",") + "]}").mkString("[", ",", "]")
+
+    // the host's bot buttons, on a second row (a game whose host can add bots, Kind.bots)
+    def botButtons(p : Post) = if (!p.kind.botsAllowed) Nil else List(button("Add bot", 2, "addbot", p.id, "🤖")) ++ (if (p.botSeats.isEmpty) Nil else List(button("Remove bot", 2, "removebot", p.id, "➖")))
+    def botHint(p : Post) = if (!p.kind.botsAllowed) "" else "\n🤖 The host can fill a seat with a bot (**Add bot**), then presses **Start** once every seat is taken; a game with a bot is played Unranked."
 
     // the post as it stands: its text and buttons; nobody is pinged by an edit; the players it lists are its allowed mentions (`listed`)
     // THE LFG ROLE (asked for on 2026-11-20): a new post pings the Discord server's role of this name (its members asked for LFG
@@ -625,7 +657,7 @@ object Lfg {
     // the players the post lists (the host and the players, or the started game's), allowed as mentions so the post is highlighted
     // for each of them, as Discord highlights a message only for those it lets it mention (2026-11-21: the owner saw his own name
     // in a post that wasn't highlighted for him); an edit notifies no one, so a Join or Leave pings nobody
-    def listed(p : Post) : List[String] = (p.game.map(_.ids).getOrElse(p.host :: p.players.map(_._1) ++ p.invited)).filter(_.nonEmpty).distinct.take(100)
+    def listed(p : Post) : List[String] = (p.game.map(_.ids).getOrElse(p.host :: p.people.map(_._1) ++ p.invited)).filter(_.nonEmpty).distinct.take(100)
 
     // how many players /root can invite
     val invites = 5
@@ -639,11 +671,11 @@ object Lfg {
     def message(p : Post) : String = {
         val label = p.kind.label
         // the options its host chose
-        val picks = if (p.done || p.cancelled) "" else if (p.gather) p.start.map(StartTime.line).getOrElse("") + gatherLine(p) else LfgSetup.catalog(p.meta).map(c => LfgSetup.rankingLine(c, p.options) + LfgSetup.paceLine(c, p.options) + p.start.map(StartTime.line).getOrElse("") + LfgSetup.summary(c, p.chosen, p.options) + LfgSetup.arcsCourtLine(p.meta, p.options)).getOrElse("")
+        val picks = if (p.done || p.cancelled) "" else if (p.gather) p.start.map(StartTime.line).getOrElse("") + gatherLine(p) else LfgSetup.catalog(p.meta).map(c => (if (p.botSeats.nonEmpty && p.options.contains(LfgSetup.ranked)) "🎲 **Unranked**: a bot plays in it, so no rating change; stats still kept\n" else LfgSetup.rankingLine(c, p.options)) + LfgSetup.paceLine(c, p.options) + p.start.map(StartTime.line).getOrElse("") + LfgSetup.summary(c, p.chosen, p.options) + LfgSetup.arcsCourtLine(p.meta, p.options)).getOrElse("")
         val head = LfgSetup.emojiText(p.kind.emoji)
         val (text, bb) = p.game match {
             case Some(s) =>
-                (head + "✅ **" + label + ": " + p.title + "** has started with " + s.ids.size + " players: " + s.ids.map(mention).mkString(", ") + "\n" +
+                (head + "✅ **" + label + ": " + p.title + "** has started with " + (s.ids.size + p.botSeats.size) + " players: " + (s.ids.map(mention) ++ p.botSeats.map(x => botShown(p, x._1))).mkString(", ") + "\n" +
                     LfgSetup.catalog(p.meta).map(c => LfgSetup.paceLine(c, p.options)).getOrElse("") +
                     p.start.map(StartTime.line).getOrElse("") +
                     "📩 Your seat link was sent to you by DM; **Get my link** gives it again (only you see it). 🔔 Your turns are pinged in the game's post in the games channel.\n" +
@@ -662,22 +694,22 @@ object Lfg {
                 val minSeats = p.kind.minSeats
                 (head + "**" + label + ": " + p.title + "**, looking for players 🪑 " + p.players.size + "/" + p.size + "\n" + picks +
                     "👑 Host: " + mention(p.host) + "\n" + invitedLine(p) +
-                    "👥 Players: " + p.players.map(x => mention(x._1) + " " + (p.clan(x._1) match {
+                    "👥 Players: " + p.players.map(x => (if (isBot(x._1)) botShown(p, x._1) else mention(x._1)) + " " + (p.clan(x._1) match {
                         case c if !p.kind.picks.exists(_.colors) && c.nonEmpty => clanShown(p.kind, c)
                         case c if p.kind.picks.exists(_.random(c).nonEmpty) || clanIcon(c).nonEmpty => clanShown(p.kind, c)
                         case c => "(" + clanLabel(p.kind, c) + ")"
                     }) + colorEmoji.get(p.color(x._1)).map(" " + _).getOrElse("")).mkString(", ") + "\n" +
-                    "👍 Press **" + pickButton(p.kind) + "** to join, or to change your " + pickWhat(p.kind) + ". The game starts by itself when all " + p.size + " seats are taken and everyone has " + aWord(p.kind) + ", or when the host presses **Start** (" + minSeats + " players or more).",
+                    "👍 Press **" + pickButton(p.kind) + "** to join, or to change your " + pickWhat(p.kind) + ". The game starts by itself when all " + p.size + " seats are taken and everyone has " + aWord(p.kind) + ", or when the host presses **Start** (" + minSeats + " players or more)." + botHint(p),
                     // (one button joins and changes the clan, asked for on 2026-11-21; the Clan button of the first posts still works)
-                    buttons(button(pickButton(p.kind), 1, "join", p.id, "👍"), button("Leave", 2, "leave", p.id, "🚪"), button("Start", 3, "start", p.id, "▶️"), button("Cancel", 4, "cancel", p.id, "✖️")))
+                    buttonRows(List(button(pickButton(p.kind), 1, "join", p.id, "👍"), button("Leave", 2, "leave", p.id, "🚪"), button("Start", 3, "start", p.id, "▶️"), button("Cancel", 4, "cancel", p.id, "✖️")), botButtons(p)))
             case None =>
                 val minSeats = p.kind.minSeats
                 (head + "**" + label + ": " + p.title + "**, looking for players 🪑 " + p.players.size + "/" + p.size + "\n" + picks +
                     "👑 Host: " + mention(p.host) + "\n" + invitedLine(p) +
-                    "👥 Players: " + p.players.map(x => mention(x._1)).mkString(", ") + "\n" +
+                    "👥 Players: " + p.players.map(x => if (isBot(x._1)) botShown(p, x._1) else mention(x._1)).mkString(", ") + "\n" +
                     (if (p.gather) "👍 Press **Join** to play. The table is gathered when all " + p.size + " seats are taken, or when the host presses **Start** (" + minSeats + " players or more)."
-                    else "👍 Press **Join** to play. The game starts by itself when all " + p.size + " seats are taken, or when the host presses **Start** (" + minSeats + " players or more)."),
-                    buttons(button("Join", 1, "join", p.id, "👍"), button("Leave", 2, "leave", p.id, "🚪"), button("Start", 3, "start", p.id, "▶️"), button("Cancel", 4, "cancel", p.id, "✖️")))
+                    else "👍 Press **Join** to play. The game starts by itself when all " + p.size + " seats are taken, or when the host presses **Start** (" + minSeats + " players or more).") + botHint(p),
+                    buttonRows(List(button("Join", 1, "join", p.id, "👍"), button("Leave", 2, "leave", p.id, "🚪"), button("Start", 3, "start", p.id, "▶️"), button("Cancel", 4, "cancel", p.id, "✖️")), botButtons(p)))
         }
         // (an invite-only game pings its invited players, not the role; 2026-12-01)
         // (an invited role, /root-live's invite_role, is pinged in place of the game's role; 2026-12-03)
@@ -720,7 +752,7 @@ object Lfg {
         }
         due.foreach { p =>
             val (ch, msg) = p.where.get
-            val ids = p.game.map(_.ids).getOrElse(p.players.map(_._1)).filter(_.nonEmpty).distinct.take(100)
+            val ids = p.game.map(_.ids).getOrElse(p.people.map(_._1)).filter(_.nonEmpty).distinct.take(100)
             val gathered = p.gathered.map(t => "The table is gathered" + (if (t.nonEmpty) ": its thread is <#" + t + ">" else "") + ", and the host shares the seat links there.")
             val text = "⏰ " + ids.map(mention).mkString(" ") + ": it's time for **" + p.title + "**! " + (p.game match {
                 case None if gathered.nonEmpty => gathered.get
@@ -928,6 +960,33 @@ object Lfg {
         reply(kind, "{\"content\":" + json(text) + ",\"flags\":64,\"components\":[" + (menu :: hues).mkString(",") + "],\"allowed_mentions\":{\"parse\":[]}}")
     }
 
+    // A BOT'S MENUS (only the host sees them): its side, among those no one else took and the random picks (a game whose players
+    // pick one), its level (a game with more than one bot), and a button that takes it out; each pick edits the post
+    // (kind 4 a new reply, 7 an edit of it)
+    def botMenu(p : Post, bot : String, channel : String, message : String, text : String, kind : Int = 4) = {
+        val tail = ":" + p.id + ":" + bot + ":" + channel + ":" + message
+        val side = p.kind.picks.toList.map { k =>
+            val taken = p.taken(bot)
+            val choices = k.sides.filterNot(s => taken.contains(s.value)).filter(s => p.size > 6 || k.requires(s.value).isEmpty).map(s => (s.label, s.value)) ++ k.randoms.map { case (v, l, _) => (l, v) }
+            LfgSetup.select("lfg:botside" + tail, "The bot's " + k.word, 1, 1, choices.map { case (l, v) => (l, v, p.clan(bot) == v, clanIconField(p.kind, v), "") })
+        }
+        val level = if (p.kind.bots.size < 2) Nil else List(LfgSetup.select("lfg:botlevel" + tail, "The bot's level", 1, 1,
+            p.kind.bots.map(b => (b + " bot", b, p.level(bot) == b, ",\"emoji\":{\"name\":\"🤖\"}", botAbout(b)))))
+        val remove = "{\"type\":1,\"components\":[{\"type\":2,\"style\":4,\"label\":\"Remove this bot\",\"custom_id\":" + json("lfg:botremove" + tail) + "}]}"
+        reply(kind, "{\"content\":" + json(text) + ",\"flags\":64,\"components\":[" + (side ++ level :+ remove).mkString(",") + "],\"allowed_mentions\":{\"parse\":[]}}")
+    }
+
+    // a bot level's line in the level menu
+    def botAbout(b : String) = b match {
+        case "Easy" => "Plays at random"
+        case "Hard" => "Tries each choice and keeps the best"
+        case "Robotos" => "The Hard bot, with cheats"
+        case _ => ""
+    }
+
+    // what a bot plays, as the bot's menus say it
+    def botPlaying(p : Post, bot : String) = botShown(p, bot) + (if (p.kind.clans) ", playing " + clanShown(p.kind, p.clan(bot)) else "") + ", in **" + p.title + "**."
+
     // a color as the replies show it
     def colorShown(c : String) = colorEmoji.get(c).map(_ + " " + c).getOrElse("any color")
 
@@ -1009,6 +1068,36 @@ object Lfg {
                             clanMenu(q, uid, ch, msg, playing(q, uid, q.clan(uid), h) + " in **" + p.title + "**.", 7)
                         }
                 }
+            // a bot's side or level picked, or the bot taken out, in its menus (only the host)
+            case "lfg" :: what :: id :: bot :: ch :: msg :: Nil if what == "botside" || what == "botlevel" || what == "botremove" =>
+                posts().get(id) match {
+                    case None => privately("This game isn't known any more.")
+                    case Some(p) if p.game.nonEmpty => privately("**" + p.title + "** has already started.")
+                    case Some(p) if p.cancelled => privately("**" + p.title + "** was cancelled.")
+                    case Some(p) if p.host != uid => privately("Only the host (" + mention(p.host) + ") can change the bots.")
+                    case Some(p) if !p.botSeats.exists(_._1 == bot) => reply(7, "{\"content\":\"That bot isn't in the game any more.\",\"components\":[],\"allowed_mentions\":{\"parse\":[]}}")
+                    case Some(p) =>
+                        val v = values.headOption.getOrElse("")
+                        what match {
+                            case "botremove" =>
+                                event("leave", id, bot)
+                                editPost(ch, msg, p.copy(players = p.players.filter(_._1 != bot), clans = p.clans - bot))
+                                reply(7, "{\"content\":" + json("The " + p.level(bot) + " bot was taken out of **" + p.title + "**.") + ",\"components\":[],\"allowed_mentions\":{\"parse\":[]}}")
+                            case "botlevel" if !p.kind.bots.contains(v) => privately("That isn't a bot I know.")
+                            case "botlevel" =>
+                                event("botlevel", id, bot, v)
+                                val q = p.copy(players = p.players.map(x => if (x._1 == bot) (bot, v) else x))
+                                editPost(ch, msg, q)
+                                botMenu(q, bot, ch, msg, botPlaying(q, bot), 7)
+                            case _ if !p.kind.picks.exists(_.all.contains(v)) => privately("That isn't " + aWord(p.kind) + " I know.")
+                            case _ if p.taken(bot).contains(v) => botMenu(p, bot, ch, msg, "**" + clanLabel(p.kind, v) + "** was just taken. Pick another.", 7)
+                            case _ =>
+                                event("clan", id, bot, v)
+                                val q = p.copy(clans = p.clans + (bot -> v))
+                                editPost(ch, msg, q)
+                                botMenu(q, bot, ch, msg, botPlaying(q, bot), 7)
+                        }
+                }
             // (a post with a start time whose place isn't known, the one posted with no panel, is placed by any button on it)
             case "lfg" :: action :: id :: Nil if channel.nonEmpty && messageId.nonEmpty && posts().get(id).exists(p => p.start.nonEmpty && p.where.isEmpty) =>
                 event("where", id, channel, messageId)
@@ -1059,6 +1148,28 @@ object Lfg {
                             case ("start", None) if p.players.size < p.kind.minSeats => privately("At least " + p.kind.minSeats + " players are needed.")
                             case ("start", None) if !p.clansPicked => privately("Not everyone has " + aWord(p.kind) + " yet: " + p.players.filter(x => p.clan(x._1).isEmpty).map(x => mention(x._1)).mkString(", ") + " (press **" + pickButton(p.kind) + "**).")
                             case ("start", None) => start(p)
+                            // BOTS (2026-12-14): the host adds one to an empty seat, playing the kind's random pick at its first level, and gets
+                            // its menus (botMenu); with every seat taken the host presses Start. Remove bot takes out the last one added
+                            case ("addbot" | "removebot", None) if !p.kind.botsAllowed => privately("Bots can't play in this game.")
+                            case ("addbot" | "removebot", None) if !host => privately("Only the host (" + mention(p.host) + ") can add or remove bots.")
+                            case ("addbot", None) if p.players.size >= p.size => privately("All seats are taken.")
+                            case ("addbot", None) =>
+                                val bot = p.nextBot
+                                val side = if (p.kind.clans) p.kind.botSide else ""
+                                event("join", id, bot, p.kind.bots.head, side)
+                                val q = p.copy(players = p.players :+ (bot -> p.kind.bots.head), clans = if (side.isEmpty) p.clans else p.clans + (bot -> side))
+                                // (never started by the bot taking the last seat: the host picks what it plays and its level, then presses Start)
+                                if (p.kind.clans || p.kind.bots.size > 1) {
+                                    editPost(channel, messageId, q)
+                                    botMenu(q, bot, channel, messageId, botPlaying(q, bot) + " Pick what it plays below, or take it out." + (if (q.players.size >= q.size) " Every seat is taken: press **Start** once it's set." else ""))
+                                }
+                                else
+                                    update(q)
+                            case ("removebot", None) if p.botSeats.isEmpty => privately("There's no bot to remove.")
+                            case ("removebot", None) =>
+                                val bot = p.botSeats.last._1
+                                event("leave", id, bot)
+                                update(p.copy(players = p.players.filter(_._1 != bot), clans = p.clans - bot))
                             case ("cancel", None) if !host => privately("Only the host (" + mention(p.host) + ") can cancel the game.")
                             case ("cancel", None) =>
                                 event("cancel", id)
