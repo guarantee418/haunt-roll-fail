@@ -68,7 +68,22 @@ object BaseGameHost extends BaseHost {
     if (sys.env.contains("ARCS_ECHO"))
         GameEcho.out = s => println("LOG " + s)
 
-    override def askBot(g : G, f : F, actions: $[UserAction]) = new BotNew(f, true).ask(actions, 0.01)(g)
+    // ARCS_TUTORIAL=1 plays the Tutorial's practice game (its seating and options) and prints each kind of choice Red was offered with
+    // a tip ("TIP") or without ("NO TIP")
+    val tutorial = sys.env.get("ARCS_TUTORIAL") == Some("1")
+    var tipsSeen = Set[String]()
+
+    override def askBot(g : G, f : F, actions: $[UserAction]) = {
+        if (tutorial && f == Tutorial.side && actions.any) {
+            val kinds = actions./(_.unwrap.getClass.getSimpleName).distinct.sorted.mkString(",")
+            val key = Tutorial.tip(g, f, actions).any.?("TIP ").|("NO TIP ") + kinds
+            if (tipsSeen.contains(key).not) { tipsSeen += key ; println(key) }
+        }
+
+        new BotNew(f, true).ask(actions, 0.01)(g)
+    }
+
+    override def batch = tutorial.?(1.to(sys.env.get("ARCS_GAMES")./(_.toInt).|(1)).$./(_ => () => new G(Tutorial.seating, Tutorial.options))).|(super.batch)
 }
 
 trait CampaignHost extends hrf.host.BaseHost {
