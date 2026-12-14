@@ -79,7 +79,7 @@ played and the choices made.
 - `tools/commander-art.py`: the Commander cards (`commander/`) and the Commander units' tokens, from the Faction Guide's pages.
 - `tools/tactics-art.py`: every image in `webp2/tactics/images/` from the mod (`fetch`, then `make`), the Operations cards
   (`ops/`) and the Retreat and HE Splash status icons too; `factions <dir> <out> british soviet okw` makes only those factions'
-  boards, tokens (the OKW Tier Buildings and the Flak 37 from `EXTRA`), emblems, flags and Spawn hexes.
+  boards, tokens (the OKW Tier Buildings and the Flak 37 from `EXTRA`, its picture's red "can't move" icon painted over by `ERASE`, as the map draws its own red "not set up" badge), emblems, flags and Spawn hexes.
 - `tools/map-edges.py`, `tools/map-data.py`: read the cover and impassable lines off the full-size panels and write the
   rows of `MoroRiverFirst` (with the corrections made by eye, the water, Buildings, tank traps and Control Points);
   `tools/ardennes-data.py` the same for the Ardennes panels (AF2 | AF1, the features found by their outline colours and checked by eye).
