@@ -29,8 +29,8 @@ def draw(color):
     d.ellipse((c - p, c - p, c + p, c + p), fill=(0, 0, 0, 0))
     return im.resize((N, N), Image.LANCZOS)
 
-FACTIONS = {'us': '#6f9a3e', 'wm': '#c9423b', 'br': '#c8a24a', 'su': '#a0203c', 'okw': '#5d7a99', 'dak': '#c67a34',
-    'us2': '#4f7a2a', 'wm2': '#9c2a24', 'br2': '#9c7a2e', 'su2': '#6e1028', 'okw2': '#3b5571', 'dak2': '#8c5220'}
+FACTIONS = {'us': '#6f9a3e', 'wm': '#c9423b', 'br': '#c8a24a', 'su': '#ff0000', 'okw': '#5d7a99', 'dak': '#c67a34',
+    'us2': '#4f7a2a', 'wm2': '#9c2a24', 'br2': '#9c7a2e', 'su2': '#b00000', 'okw2': '#3b5571', 'dak2': '#8c5220'}
 
 def rgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) + (255,)

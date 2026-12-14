@@ -60,7 +60,7 @@ case object Soviet extends Faction {
     def name = "Soviet Forces"
     def short = "SU"
     def id = "soviet"
-    def color = "#a0203c"
+    def color = "#ff0000"
 }
 
 case object OKW extends Faction {
@@ -94,7 +94,7 @@ sealed abstract class SecondFaction(val first : Faction, val color : String) ext
 case object US2 extends SecondFaction(US, "#4f7a2a")
 case object Wehrmacht2 extends SecondFaction(Wehrmacht, "#9c2a24")
 case object British2 extends SecondFaction(British, "#9c7a2e")
-case object Soviet2 extends SecondFaction(Soviet, "#6e1028")
+case object Soviet2 extends SecondFaction(Soviet, "#b00000")
 case object OKW2 extends SecondFaction(OKW, "#3b5571")
 case object DAK2 extends SecondFaction(DAK, "#8c5220")
 

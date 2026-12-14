@@ -7,8 +7,8 @@ import os
 from PIL import Image, ImageDraw
 
 COLORS = {
-    'us': '#9fcf6a', 'wehrmacht': '#ff7a70', 'british': '#e8c86e', 'soviet': '#f2708a', 'okw': '#9fbde3', 'dak': '#f0a860',
-    'us2': '#cfe8b0', 'wehrmacht2': '#ffb8b0', 'british2': '#f4e0a8', 'soviet2': '#f8b0c0', 'okw2': '#cfe0f4', 'dak2': '#f8d0a8',
+    'us': '#9fcf6a', 'wehrmacht': '#ff7a70', 'british': '#e8c86e', 'soviet': '#ff3b3b', 'okw': '#9fbde3', 'dak': '#f0a860',
+    'us2': '#cfe8b0', 'wehrmacht2': '#ffb8b0', 'british2': '#f4e0a8', 'soviet2': '#ff9a9a', 'okw2': '#cfe0f4', 'dak2': '#f8d0a8',
     'spent': '#6a6a6a',
 }
 
