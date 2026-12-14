@@ -61,6 +61,23 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
     def doctrineMarker(a : Ambition) : |[String] = game.doctrineMarkers.get(a)./(s => (s == Wisdom).?("doctrine-wisdom").|("doctrine-zeal"))
     def doctrineShift(a : Ambition) : Int = doctrineMarker(a).any.??(60)
 
+    // Beyond the Reach's Edenlord adds the Edenguard ambition to the Tyrant box "when chosen": its setup adds it to the
+    // ambitions only once the leaders are all picked, so it is shown from the leader's pick on (display only)
+    def edenguardShown : Boolean = game.ambitions.has(Edenguard) || game.factions.exists(f => game.states.contains(f) && f.leader.has(Edenlord))
+
+    // on the map's ambition panels, the Tyrant box's declared markers move left of the Edenguard box drawn in it
+    def panelShift(a : Ambition) : Int = doctrineShift(a) + (a == Tyrant && edenguardShown).??(doctrineMarker(a).any.?(40).|(80))
+
+    // the Edenguard box in the Tyrant box of a map's ambition panel, over its "Captives return in cleanup", with the
+    // markers declaring Edenguard on it at half size; (x, y) is where the Tyrant box's declared markers are measured from
+    def edenguardBox(put : (String, Rectangle, Double, Double) => Unit, x : Double, y : Double) {
+        if (edenguardShown) {
+            put("ambition-edenguard-reach", Rectangle(0, 0, 235, 109), x + 153, y + 16)
+
+            game.declared.get(Edenguard)./(l => l.indexed./{ (m, i) => put(game.markerImage(m), Rectangle(0, 0, 56, 63), x + 329 - 28 + 58*(2*i - l.num + 1)/2, y + 54) })
+        }
+    }
+
     def stars = callbacks.settings.has(StarStarports)
     def starport : String = callbacks.settings.has(StarStarports).?("starport-alt").|("starport")
 
@@ -365,6 +382,16 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
 
                 ambitionTokens(Edenguard)
             }
+            else
+            if (edenguardShown) {
+                line += 200
+
+                val amb = img("ambition-edenguard-reach")
+
+                background.add(Sprite($(ImageRect(new RawImage(amb), Rectangle(0, -44, amb.width, amb.height), 1.0)), $))(0, line)
+
+                ambitionTokens(Edenguard)
+            }
 
             if (game.laws.has(BlightkinAmbition)) {
                 line += 200
@@ -483,7 +510,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
 
             zoomBase = 0
 
-            val extra = (game.edicts.num - 1) * 610 + game.laws.any.??(120) + game.laws.num * 610 + game.laws.has(EdenguardAmbition).??(200) + game.laws.has(BlightkinAmbition).??(200)
+            val extra = (game.edicts.num - 1) * 610 + game.laws.any.??(120) + game.laws.num * 610 + (game.laws.has(EdenguardAmbition) || edenguardShown).??(200) + game.laws.has(BlightkinAmbition).??(200)
 
             if (dY > 3000)
                 dY -= 6000 + extra
@@ -1039,9 +1066,22 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                     val x2 = 1724 + 391
                     val y2 = 1017 - 359
 
+                    // the printed panel at full size: Edenlord's Edenguard as a full-size box of its own right above the Tyrant box,
+                    // in the space over the panel (Garrett, 2026-12-14); scaled down into another cluster, it goes in the Tyrant box
+                    val edenAbove = edenguardShown && k == 1.0
+
                     $((Tycoon, x1, 250+y1), (Tyrant, x2, 430+y2), (Warlord, x2, 608+y2), (Keeper, x2, 787+y2), (Empath, x2, 967+y2)).foreach { case (a, x, y) =>
-                        game.declared.get(a)./(l => l.indexed./{ (m, i) => marker(m, 154 - doctrineShift(a) + 120*(2*i - l.num + 1)/2 + x, y) })
+                        val shift = (a == Tyrant && edenAbove).?(doctrineShift(a)).|(panelShift(a))
+                        game.declared.get(a)./(l => l.indexed./{ (m, i) => marker(m, 154 - shift + 120*(2*i - l.num + 1)/2 + x, y) })
                     }
+
+                    if (edenAbove) {
+                        put("ambition-edenguard-box", Rectangle(0, 0, 387, 180), 1.0, x2 + 15, 430+y2 - 40 - 178)
+
+                        game.declared.get(Edenguard)./(l => l.indexed./{ (m, i) => marker(m, 154 + 120*(2*i - l.num + 1)/2 + x2, 430+y2 - 178) })
+                    }
+                    else
+                        edenguardBox((id, r, x, y) => put(id, r, 1.0, x, y), x2, 430+y2)
 
                     // the Doctrine markers, the size of an ambition marker, right of the declared markers
                     $((Tycoon, x1, 250+y1), (Tyrant, x2, 430+y2), (Warlord, x2, 608+y2), (Keeper, x2, 787+y2), (Empath, x2, 967+y2)).foreach { case (a, x, y) =>
@@ -1073,6 +1113,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                 }
 
                 if (i == 4) {
+                    edenguardBox((id, r, x, y) => ambTokens.add(Sprite($(ImageRect(new RawImage(img(id)), r, 1.0)), $))(x, y), 641, 1450)
+
                     // the Doctrine markers, the size of an ambition marker, right of the declared markers
                     $((Tycoon, 419, 1628), (Tyrant, 641, 1450), (Warlord, 813, 1628), (Keeper, 1035, 1450), (Empath, 1207, 1628)).foreach { case (a, x, y) =>
                         doctrineMarker(a).foreach(id => ambTokens.add(Sprite($(ImageRect(new RawImage(img(id)), Rectangle(-55, -62, 111, 125), 1.0)), $))(x + 312, y + 62))
@@ -1086,7 +1128,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                         ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(154 - doctrineShift(Tycoon) + 120*(2*i - l.num + 1)/2 + 419, 1628)
                     })
                     game.declared.get(Tyrant)./(l => l.indexed./{ (m, i) =>
-                        ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(154 - doctrineShift(Tyrant) + 120*(2*i - l.num + 1)/2 + 641, 1450)
+                        ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(154 - panelShift(Tyrant) + 120*(2*i - l.num + 1)/2 + 641, 1450)
                     })
                     game.declared.get(Warlord)./(l => l.indexed./{ (m, i) =>
                         ambTokens.add(Sprite($(ImageRect(new RawImage(img(game.markerImage(m))), Rectangle(0, 0, 111, 125), 1.0)), $))(154 - doctrineShift(Warlord) + 120*(2*i - l.num + 1)/2 + 813, 1628)
