@@ -277,6 +277,7 @@ object Runner {
 
         ui.movesIn = (from, to) => loggedMoves(from.until(to).$.diff(striken(to)))
 
+        ui.stateAfter = n => try { generateGameVoid(n).? } catch { case e : Throwable => None }
         ui.undoers = self
         ui.remotes = seating.%(f => auto(game, f) == WaitRemote)
 
