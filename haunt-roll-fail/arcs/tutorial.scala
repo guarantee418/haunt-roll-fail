@@ -106,8 +106,8 @@ object Tutorial {
             p("Building cities matters: each city you build from your board opens more room for resources, and more cities mean more to tax."),
         )),
         ("Resources".txt, $(
-            p("Resources sit on your player board, as many as its open slots hold. They do two things: they count for the " ~ "ambitions".hl ~ " (next lesson), and they can be " ~ "spent".hl ~ " for an extra action before your card's actions:"),
-            p(res(Material) ~ ": Build or Repair. " ~ res(Fuel) ~ ": Move. " ~ res(Weapon) ~ ": Battle. " ~ res(Relic) ~ ": Secure. " ~ res(Psionic) ~ ": any action of the led card's suit."),
+            p("Resources sit on your player board, as many as its open slots hold. They do two things: they count for the " ~ "ambitions".hl ~ " (next lesson), and they can be " ~ "spent".hl ~ " before your card's actions:"),
+            p(res(Material) ~ ": Build or Repair. " ~ res(Fuel) ~ ": Move. " ~ res(Weapon) ~ ": adds Battle as an option for every pip of your card this turn (unless it is already Aggression). " ~ res(Relic) ~ ": Secure. " ~ res(Psionic) ~ ": any action of the led card's suit." ~ " All but the Weapon give one extra action."),
             p("So a resource is both points and tempo: spending it now gives an action, keeping it may win an ambition."),
             p("Destroying a rival's city is an atrocity: you provoke " ~ "outrage".hl ~ " " ~ img("material-outrage") ~ " for that planet's resource, discarding all you hold of it, and you can no longer spend it for actions."),
             p("Resources and court cards show " ~ "keys".hl ~ " " ~ img("keys-1") ~ " " ~ img("keys-2") ~ ": the fewer keys, the harder they are to take in a raid."),
@@ -193,7 +193,7 @@ object Tutorial {
             |(("Declare an ambition".hl ~ "? It scores at the end of this chapter for whoever leads in it, not only you, and your card then counts as a zero, so others can surpass it easily. Declare one you are winning or can win.").div)
         else
         if (has[MainTurnAction] || has[EndPreludeAction] || has[TaxMainAction] || has[BuildMainAction] || has[MoveMainAction] || has[BattleMainAction] || has[InfluenceMainAction] || has[SecureMainAction] || has[RepairMainAction])
-            |((game.lead./(c => suitTip(c.suit) ~ " ").|(Empty) ~ "Each pip is one action. Before them you may " ~ "spend a resource".hl ~ " for an extra action of its kind. Unused actions are lost when you end your turn.").div ~ standing(game, f).div)
+            |((game.lead./(c => suitTip(c.suit) ~ " ").|(Empty) ~ "Each pip is one action. Before them you may " ~ "spend a resource".hl ~ " for an extra action of its kind (a Weapon instead lets your pips Battle). Unused actions are lost when you end your turn.").div ~ standing(game, f).div)
         else
         if (has[TaxAction])
             |(("Tax: pick the city. Your own city gives its planet's resource; a rival's city, in a system you control, also captures one of their agents.").txt.div)
