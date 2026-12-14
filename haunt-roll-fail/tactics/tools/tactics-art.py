@@ -102,7 +102,7 @@ BOARD_ROWS = {'british-3': [300, 715, 1160], 'soviet-3': [300, 720, 1160], 'okw-
 # the portraits' top edges on a 1350x1650 board, row by row
 ROWS = [300, 725, 1160]
 
-# the six faces of a 2048 die texture: three columns, two rows
+# the six faces of a 2048 die texture: three columns, two rows; the bottom row is printed upside down, so it is turned
 def cell(img, col, row):
     w, h = img.size
     xs = [(20, 640), (710, 1330), (1400, 2020)]
@@ -110,7 +110,8 @@ def cell(img, col, row):
     k = w / 2048
     x0, x1 = xs[col]
     y0, y1 = ys[row]
-    return img.crop((int(x0 * k), int(y0 * k), int(x1 * k), int(y1 * k)))
+    c = img.crop((int(x0 * k), int(y0 * k), int(x1 * k), int(y1 * k)))
+    return c.rotate(180) if row == 1 else c
 
 def fetch(d):
     os.makedirs(d, exist_ok=True)
