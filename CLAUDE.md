@@ -1396,6 +1396,14 @@ server. No session can reach the server, and none needs to.
   `haunt-roll-fail/tools/webhook-avatars.py`): the tournament changes `webhooks`, `make-webhook <name> | in <channel> | avatar <file> |
   for <turns channel>` (sets it as that turns channel without anyone copying its URL), `rename-webhook <name> -> <new> [| avatar <file>]` and `test-ping <turns channel> | role <role>` (a "Test ping" thread through that webhook, mentioning the role) (`DiscordServer.scala`;
   the bot needs Manage Webhooks).
+- Bots in Discord LFG posts (2026-12-14, asked for: "allow hosts to include bots in setup to help fill out a team", Company of Heroes and
+  Northgard; the site's own online setup already let a host set any seat to a bot): `/coh` and `/northgard` posts (standard and Adset) have a
+  second row of buttons, Add bot and Remove bot, for the host only (`Kind.bots`, the levels, the first the default; `Kind.botSide`, the
+  random pick a new bot plays). Add bot takes an empty seat (a player `bot1`, `bot2`... in the post's events, its level as its name;
+  `Post.botSeats`, `people`, `isBot`) and shows the host its menus: its side among those free, its level (Easy, Hard, Robotos for
+  Northgard), Remove this bot (`botMenu`, `lfg:botside`, `lfg:botlevel`, `lfg:botremove`, the event `botlevel`). A bot taking the last
+  seat never starts the game: the host presses Start. The game gets a `bot <seat> <level>` lobby line for each (no seat user, no link,
+  no pings) and is played Unranked (`Post.gameOptions`), as the post says.
 - The bot's `/card <name> [game] [private]` (2026-11-22, asked for as a "bot to call cards and other art"): posts a Root or Northgard card,
   faction or clan board, quest, landmark, hireling or creature (and since 2026-11-28 Pincer's resource and Maneuver cards, Royal Seals and Player
   Reference, Company of Heroes' units, Commanders, Lost Brigades, Building Boards and Operations cards, and Cyclades' Creatures and their figures,
