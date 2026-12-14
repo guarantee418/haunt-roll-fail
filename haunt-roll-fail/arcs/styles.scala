@@ -148,6 +148,18 @@ package object elem {
 
         object used extends CustomStyle(color("darkred"), text.decoration.line("line-through"), text.decoration.style("wavy"))
 
+        // the Tutorial's lessons and tips (tutorial.scala)
+        object tutorialText extends CustomStyle(width("60ex"), max.width("100%"), margin.left("auto"), margin.right("auto"), margin.top("1ex"), text.align("left"))
+        object tutorialSite extends CustomStyle(SimpleCSSRule("border-left", "0.5ex solid #c9a14a"), padding.left("1ex"))
+        object tutorialTip extends CustomStyle(text.align("left"), SimpleCSSRule("border-left", "0.5ex solid #c9a14a"), padding.left("1ex"))
+        object tutorialCenter extends CustomStyle(text.align("center"), margin.top("0.4ex"))
+        object tutorialIcon extends CustomStyle(height("2.6ex"), vertical.align("middle"))
+        object tutorialPlaque extends CustomStyle(height("5ex"), max.width("90%"), vertical.align("middle"))
+        object tutorialDie extends CustomStyle(height("3.6ex"), vertical.align("middle"))
+        object tutorialPiece extends CustomStyle(height("3ex"), vertical.align("middle"))
+        object tutorialShip extends CustomStyle(height("2.4ex"), vertical.align("middle"))
+        object tutorialMarker extends CustomStyle(height("3.6ex"), vertical.align("middle"))
+
         object intermission extends CustomStyle(background("linear-gradient(to bottom, #d942ff 0%, #d942ff 50%, #2dc93b 70%, #2dc93b 100%)"), background.clip("text"), color("transparent"))
     }
 

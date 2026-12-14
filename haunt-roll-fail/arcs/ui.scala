@@ -1984,6 +1984,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
         case ImperialCouncilInSession =>
             showOverlay(overlayScrollX(game.desc(Image(ImperialCouncilInSession.id, styles.artwork), Image(ImperialCouncilDecided.id, styles.artwork, xstyles.unavailableCard)).div).onClick, onClick)
 
+        case TutorialLessonView(n) =>
+            showOverlay(overlayScrollX(tutorialLesson(n)).onClick, onClick)
+
         // a card played face down (tapped in the player panels): only its back is known
         case "blind-card" =>
             showOverlay(overlayFitX(Image("card-back", styles.artwork)).onClick, onClick)
@@ -2180,7 +2183,49 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
         overlayPane.clear()
     }
 
-    override def info(self : |[Faction], aa : $[UserAction]) = {
+    // The Tutorial's practice game: a lesson tapped open, with the previous and next ones a tap away (a tap elsewhere closes it)
+    def tutorialLesson(n : Int) : Elem = {
+        val (t, body) = Tutorial.lessons(n)
+        val last = Tutorial.lessons.num - 1
+        val nav = (n > 0).?(("◂ " ~ Tutorial.lessons(n - 1)._1).spn(xstyles.outlined).pointer.onClick.param(TutorialLessonView(n - 1))).|(Empty) ~ " ".pre ~
+            (n < last).?((Tutorial.lessons(n + 1)._1 ~ " ▸").spn(xstyles.outlined).pointer.onClick.param(TutorialLessonView(n + 1))).|(Empty)
+        (("Lesson " + (n + 1) + " of " + (last + 1)).txt.div ~ t.hlb.div ~ body./(e => Div(e)).merge ~ nav.div(xstyles.choice)).div(xlo.flexvcenter)
+    }
+
+    // The Tutorial's practice game: its tips, hidden by "Hide tips" (each browser remembers it)
+    def tutorial = options.has(TutorialOption)
+
+    val tutorialTipsKey = "arcs.tutorial-tips-hidden"
+
+    def tutorialTipsHidden : Boolean = try { hrf.web.Local.get(tutorialTipsKey, "") == "yes" } catch { case _ : Throwable => false }
+
+    def hideTutorialTips(hide : Boolean) {
+        try { hrf.web.Local.set(tutorialTipsKey, hide.?("yes").|("")) } catch { case _ : Throwable => }
+        if (lastThen != null) ask(lastSelf, lastActions, lastThen)
+    }
+
+    // The tip for the choices offered (Tutorial.tip), or what the bots are doing
+    override def preinfo(self : |[Faction], aa : $[UserAction]) : $[ZOption] =
+        if (tutorial.not || tutorialTipsHidden || game.isOver)
+            $
+        else {
+            val tip = (self match {
+                case Some(f) if f == Tutorial.side => Tutorial.tip(game, f, aa)
+                case _ => None
+            }) || aa.none.?(Tutorial.waiting(game))
+            tip./(t => ZOption("Tutorial tip".hl, Div(Div(t, $(styles.tutorialTip)) ~ Div(Parameter("hide", OnClick("Hide tips".spn(xstyles.outlined)(xstyles.smaller85)(xlo.pointer)))), ZBasic.info), {
+                case "hide" => hideTutorialTips(true)
+                case _ =>
+            }, clear = false)).$
+        }
+
+    override def info(self : |[Faction], aa : $[UserAction]) = tutorialInfo ++ info0(self, aa)
+
+    def tutorialInfo : $[ZOption] =
+        tutorial.$(ZBasic(Break ~ Break, "Tutorial Lessons".hh, () => { onClick(TutorialLessonView(0)) }).copy(clear = false)) ++
+        (tutorial && tutorialTipsHidden && game.isOver.not).$(ZBasic(Break, "Show tutorial tips".hh, () => { hideTutorialTips(false) }).copy(clear = false))
+
+    def info0(self : |[Faction], aa : $[UserAction]) = {
         val actions = game.info($, self, aa)
 
         val sorted = actions.sortWith { (aa, bb) =>
