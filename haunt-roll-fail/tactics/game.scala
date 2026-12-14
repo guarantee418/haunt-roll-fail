@@ -1533,6 +1533,14 @@ case object PickBuildingRetreat extends GameOption with ToggleOption {
     val group = "Retreats".txt
     def valueOn = "The player picks where a unit retreats out of a destroyed Building".txt
 }
+// every new game (2026-12-14, That Dutch Guy on Discord: a Scout Car went round a Sniper and a Conscripts squad standing in a row,
+// 4 CP where 3 would do): a unit moves through any number of units in a row (allied or enemy) on its way to an empty hex, as rule
+// 4.1's "they may move through, but not end their movement on, an allied or enemy unit" says; games made before go through one at
+// a time. Multi-hex moves (longMoves) and a Heavy Vehicle's straight moves (heavyOptions) take it
+case object ThroughUnitsInARow extends GameOption with ToggleOption {
+    val group = "Maneuver".txt
+    def valueOn = "Move through several units in a row".txt
+}
 case object MultiHexMoves extends GameOption with ToggleOption {
     val group = "Maneuver".txt
     def valueOn = "Multi-hex moves".txt
@@ -1821,6 +1829,8 @@ case class BuildingRetreatStepAction(then : ForcedAction) extends ForcedAction
 case class BuildingRetreatAction(self : Faction, squad : Squad, hex : Hex, then : ForcedAction) extends BaseAction(squad, "retreats out of the destroyed Building in", (g : Game) => g.where(squad).elem)("Retreat to", hex) with HexKey
 // switches a running game to PickBuildingRetreat through an hrf-games fix, from the step it wraps on
 case class PickBuildingRetreatAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to ThroughUnitsInARow through an hrf-games fix, from the step it wraps on
+case class ThroughUnitsInARowAction(then : Action) extends ForcedAction with SkipValidate
 case class DisembarkAction(self : Faction, squad : Squad, hex : Hex, k : Int) extends BaseAction(squad, "in", (g : Game) => g.carrier(squad).get.elem)("Leave to", hex, (g : Game) => g.costNote(squad, 1)) with HexKey
 case class SetUpAction(self : Faction, squad : Squad, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Set up to fire", (g : Game) => g.costNote(squad, 1))
 case class PackUpAction(self : Faction, squad : Squad, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Pack up to move", (g : Game) => g.costNote(squad, 1))
@@ -2558,6 +2568,24 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         (left >= 2).??(one.%(occupant(_).any)./~(m => stepsFrom(u, m).%(n => n != h && occupant(n).none && one.has(n).not)./($(m, _)))).distinctBy(_.last)
     }
 
+    // ThroughUnitsInARow: a unit moves through any number of units in a row
+    var throughRow = options.has(ThroughUnitsInARow)
+
+    // the ways on from a hex for at most n CP: into an empty hex, or through one occupied hex (with ThroughUnitsInARow, through
+    // occupied hexes in a row) into an empty one, never back through the hex the unit stands in
+    def onward(u : Squad, start : Hex, from : Hex, n : Int) : $[$[Hex]] = {
+        def go(at : Hex, p : $[Hex], k : Int) : $[$[Hex]] = (k > 0).??(stepsFrom(u, at).%(m => m != start && p.has(m).not)./~{ m =>
+            if (occupant(m).none)
+                $(p :+ m)
+            else
+            if (throughRow || p.none)
+                go(m, p :+ m, k - 1)
+            else
+                $
+        })
+        go(from, $, n)
+    }
+
     // the moves of two hexes or more within the unit's CP left (MultiHexMoves), each a chain of the moves above, to every empty hex
     // the moves above don't reach: the cheapest path, then the one fewest set-up enemy machine guns cover (Overwatch), then the first
     def longMoves(u : Squad) : $[$[Hex]] = (options.has(MultiHexMoves) && pointsLeft(u) >= 2).??{
@@ -2573,8 +2601,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             val h = l.head
             queue = l.drop(1)
             val (c, d, p) = best(h)
-            val one = stepsFrom(u, h)
-            val next = one.%(occupant(_).none)./(n => $(n)) ++ one.%(m => m != start && occupant(m).any)./~(m => stepsFrom(u, m).%(n => n != start && occupant(n).none)./(n => $(m, n)))
+            val next = throughRow.?(onward(u, start, h, left - c)).|{
+                val one = stepsFrom(u, h)
+                one.%(occupant(_).none)./(n => $(n)) ++ one.%(m => m != start && occupant(m).any)./~(m => stepsFrom(u, m).%(n => n != start && occupant(n).none)./(n => $(m, n)))
+            }
             next.foreach { s =>
                 val n = s.last
                 val nc = c + s.num
@@ -3044,7 +3074,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         if (path == $(where(u)))
             "Turn to face".txt ~ " " ~ Facing.elem(e) ~ " " ~ costNote(u, 1)
         else
-            "Move to".txt ~ " " ~ path.last.elem ~ " facing " ~ Facing.elem(e) ~ (path.num > 1).?((" (through " + path.head.name + ")").txt).|(Empty) ~ " " ~ costNote(u, path.num)
+            "Move to".txt ~ " " ~ path.last.elem ~ " facing " ~ Facing.elem(e) ~ (path.num > 1).?((" (through " + path.dropRight(1)./(_.name).mkString(", ") + ")").txt).|(Empty) ~ " " ~ costNote(u, path.num)
 
     def fixedGun(u : Squad, a : Attack) = u.utype.fixed.has(a.dmg)
 
@@ -3076,8 +3106,21 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                         posts.foreach(p => l :+= (($(a), (f1 + p) % 6, false)))
                     if (left >= 1 && (assaultable(u, a) || defenseAssaultable(u, a)))
                         posts.foreach(p => l :+= (($(a), (f1 + p) % 6, true)))
-                    if (left >= 2 && standing(a).any && canEnter(u, a))
-                        heavyStep(u, a, d).%(b => b != h && standing(b).none && canEnter(u, b)).foreach(b => posts.foreach(p => l :+= (($(a, b), (f1 + p) % 6, false))))
+                    // straight on through an occupied hex (with ThroughUnitsInARow, occupied hexes in a row) to an empty one
+                    if (left >= 2 && standing(a).any && canEnter(u, a)) {
+                        var path = $(a)
+                        var more = true
+                        while (more && left > path.num)
+                            heavyStep(u, path.last, d).%(b => b != h && canEnter(u, b)) match {
+                                case Some(b) if standing(b).none =>
+                                    posts.foreach(p => l :+= ((path :+ b, (f1 + p) % 6, false)))
+                                    more = false
+                                case Some(b) if throughRow && path.has(b).not =>
+                                    path :+= b
+                                case _ =>
+                                    more = false
+                            }
+                    }
                 }
             }
         }
@@ -4371,13 +4414,14 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 val hp = health(u)
                 var rest = path
                 while (rest.any && pos.contains(u) && health(u) == hp) {
-                    val step = (occupant(rest.head).any && rest.num > 1).?(rest.take(2)).|(rest.take(1))
+                    // a hex to move onto, after the occupied ones in a row before it (one at most without ThroughUnitsInARow)
+                    val step = rest.take(min(rest.takeWhile(h => occupant(h).any).num + 1, rest.num))
                     rest = rest.drop(step.num)
                     val from = where(u)
                     noteLeave(u)
                     spend(u, step.num)
                     moveSquad(u, step.last, step)
-                    log(u, "moved from", from, "to", step.last, (step.num > 1).??("through " + step.head.name))
+                    log(u, "moved from", from, "to", step.last, (step.num > 1).??("through " + step.dropRight(1)./(_.name).mkString(", ")))
                     step.foreach(h => overwatch(u, h, None))
                     settleAssaults()
                 }
@@ -4535,7 +4579,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     spend(u, path.num)
                     moveSquad(u, path.last, path)
                     facing += u -> e
-                    log(u, "moved from", from, "to", path.last, (path.num > 1).??("through " + path.head.name), "facing", Facing.names(e))
+                    log(u, "moved from", from, "to", path.last, (path.num > 1).??("through " + path.dropRight(1)./(_.name).mkString(", ")), "facing", Facing.names(e))
                 }
                 ManeuverAction(f, k)
 
@@ -5377,6 +5421,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             case PickBuildingRetreatAction(then) =>
                 pickBuildingRetreat = true
+                Then(then)
+
+            case ThroughUnitsInARowAction(then) =>
+                throughRow = true
                 Then(then)
 
             // Demolition (Devil's Brigade): at the very end of the Damage Phase, 4 HE to an adjacent Building, destroying it

@@ -105,7 +105,9 @@ The Mission Booklet's 8.0, **Moro River, 3 Way Free-for-all** (`MoroRiverFFA` in
    Sandbags (a unit with a Wrench, not in a Building; its six orientations are listed with the one facing the enemy first, then
    clockwise: the nearest enemy units the team sees, else the nearest hexes of the enemy Spawn Areas, `sandbagOrder`). A unit takes at most 3 CP a round (2 with Slow). A Speed Die is a
    free CP, used before any CP on that unit. One unit a hex; units move through others (allied or enemy) but not end
-   there, and a move through costs both CP at once. No moving into water hexes or across red lines; vehicles don't enter
+   there, and a move through costs both CP at once. In games with the hidden `ThroughUnitsInARow` every new game gets (2026-12-14, That Dutch Guy on
+   Discord: a Scout Car went round a Sniper and a Conscripts squad in a row), a move goes through any number of units in a row,
+   paying for each hex, to an empty hex (multi-hex moves and a Heavy Vehicle's straight moves); older games, one unit at a time. No moving into water hexes or across red lines; vehicles don't enter
    Buildings or Destroyed Buildings. Weapon teams move only packed up and fire only set up (Mortars and the AT Gun not in
    Buildings). Infantry boards its own transport (Jeep, Kubelwagen) next to it for 1 CP and leaves to a hex next to it
    for 1 CP; the vehicle carries it; regular Infantry fires from inside, nobody can target it, and it is destroyed with
