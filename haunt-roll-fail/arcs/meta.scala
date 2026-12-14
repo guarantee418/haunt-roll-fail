@@ -882,6 +882,7 @@ trait CommonMeta extends MetaGame {
         ImageAsset("ambition-blightkin").scaled(50) ::
         ImageAsset("ambition-edenguard").scaled(50) ::
         ImageAsset("ambition-edenguard-reach").scaled(50) ::
+        ImageAsset("ambition-edenguard-box") ::
         ImageAsset("resources").scaled(50) ::
         ImageAsset("edicts").scaled(50) ::
         ImageAsset("laws").scaled(50) ::

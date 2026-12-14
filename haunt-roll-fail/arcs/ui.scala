@@ -1066,11 +1066,22 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                     val x2 = 1724 + 391
                     val y2 = 1017 - 359
 
+                    // the printed panel at full size: Edenlord's Edenguard as a full-size box of its own right above the Tyrant box,
+                    // in the space over the panel (Garrett, 2026-12-14); scaled down into another cluster, it goes in the Tyrant box
+                    val edenAbove = edenguardShown && k == 1.0
+
                     $((Tycoon, x1, 250+y1), (Tyrant, x2, 430+y2), (Warlord, x2, 608+y2), (Keeper, x2, 787+y2), (Empath, x2, 967+y2)).foreach { case (a, x, y) =>
-                        game.declared.get(a)./(l => l.indexed./{ (m, i) => marker(m, 154 - panelShift(a) + 120*(2*i - l.num + 1)/2 + x, y) })
+                        val shift = (a == Tyrant && edenAbove).?(doctrineShift(a)).|(panelShift(a))
+                        game.declared.get(a)./(l => l.indexed./{ (m, i) => marker(m, 154 - shift + 120*(2*i - l.num + 1)/2 + x, y) })
                     }
 
-                    edenguardBox((id, r, x, y) => put(id, r, 1.0, x, y), x2, 430+y2)
+                    if (edenAbove) {
+                        put("ambition-edenguard-box", Rectangle(0, 0, 366, 170), 1.0, x2 + 23, 430+y2 - 37 - 178)
+
+                        game.declared.get(Edenguard)./(l => l.indexed./{ (m, i) => marker(m, 154 + 120*(2*i - l.num + 1)/2 + x2, 430+y2 - 178) })
+                    }
+                    else
+                        edenguardBox((id, r, x, y) => put(id, r, 1.0, x, y), x2, 430+y2)
 
                     // the Doctrine markers, the size of an ambition marker, right of the declared markers
                     $((Tycoon, x1, 250+y1), (Tyrant, x2, 430+y2), (Warlord, x2, 608+y2), (Keeper, x2, 787+y2), (Empath, x2, 967+y2)).foreach { case (a, x, y) =>

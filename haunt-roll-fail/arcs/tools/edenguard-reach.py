@@ -5,7 +5,8 @@
 #
 #   python3 arcs/tools/edenguard-reach.py
 #
-# writes webp2/arcs/images/ambition-edenguard-reach.webp
+# writes webp2/arcs/images/ambition-edenguard-reach.webp, and ambition-edenguard-box.webp, the same box without the
+# dark behind it, drawn as a full-size box of its own above the Tyrant box on the cluster 3 panel
 
 import os
 from PIL import Image
@@ -18,6 +19,8 @@ panel = Image.open(os.path.join(root, "map-ambitions-3.webp")).convert("RGBA")
 # the Tyrant box's number badge on the panel, and the Edenguard box's on the plate
 three = panel.crop((2182, 1051, 2225, 1097))
 plate.paste(three.resize((46, 50), Image.LANCZOS), (57, 3))
+
+plate.save(os.path.join(root, "ambition-edenguard-box.webp"), "WEBP", quality=90)
 
 # drawn over the Tyrant box's "Captives return in cleanup", so on the dark of the map's space behind it
 back = Image.new("RGBA", plate.size, (0, 0, 0, 0))
