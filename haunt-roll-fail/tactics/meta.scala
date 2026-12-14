@@ -49,7 +49,7 @@ object Meta extends MetaGame { mmm =>
     override def settingsList = super.settingsList ++ $(ShowOpponentMoves, HideOpponentMoves)
     override def settingsDefaults = super.settingsDefaults ++ $(ShowOpponentMoves)
 
-    override def hiddenOptions = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie, ArcFromFront, HeavyArcFromFront, SmokeByTheBook, CommandMarkerEachRound, Flak88BothUpgrades, PickPassengerExit, PickBuildingRetreat, TutorialOption)
+    override def hiddenOptions = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie, ArcFromFront, HeavyArcFromFront, SmokeByTheBook, CommandMarkerEachRound, Flak88BothUpgrades, PickPassengerExit, PickBuildingRetreat, TutorialOption) ++ IronbotosOption.all
 
     // The main menu's "Tutorial" (tutorial.scala): lessons on the First Game Rules as the US Forces, then on the Full Game Rules,
     // each part with a practice game against the Wehrmacht's Easy bot with a tip for every choice
@@ -254,9 +254,16 @@ object Meta extends MetaGame { mmm =>
 
     def createGame(factions : $[Faction], options : $[O]) = new Game(factions, options)
 
-    def getBots(f : Faction) = $("Easy")
+    // Easy (bot.scala), Hard (bot-hard.scala) and Ironbotos, the Hard bot with cheats (ironbotos.scala)
+    def getBots(f : Faction) = $("Easy", "Hard", "Ironbotos")
 
-    def getBot(f : Faction, b : String) = new BotXX(f)
+    def getBot(f : Faction, b : String) = b match {
+        case "Hard" | "Ironbotos" => new BotHard(f)
+        case _ => new BotXX(f)
+    }
+
+    // a side played by Ironbotos plays by its rules: every client and replay gets them from the seats
+    override def botOptions(seating : $[Faction], bots : Map[Faction, String]) = seating.%(f => bots.get(f).has("Ironbotos"))./(IronbotosOption(_))
 
     def defaultBot(f : Faction) = "Easy"
 

@@ -75,7 +75,15 @@ played and the choices made.
 - The boards' symbols are used across the game (2026-12-03): `icon/<name>.webp` (cream badges made by `tools/unit-rows.py`'s `icons`, the hearts cut out bare by `hearts` for the map labels' `statImage`) for the damage types and Defense in the log (`Dmg.icon`, `diceNote`), the upgrades (`Effect.icons`), the unit list (`unitNote`) and info (`squadInfo`), the map's damage markers and the Icons legend; the LFG bot shows the faction emblems and option symbols (`tools/lfg-emoji.py`, `sidePicture` in `good-game/Lfg.scala`).
   (`status/transport.webp`), and its info and its passenger's name each other, tappable (2026-12-03, asked for).
 - `tutorial.scala`: the Tutorial (`TutorialOption`, `Tutorial`: the lessons, the practice game, the tips).
-- `bot.scala`: the Easy bot. `host.scala`: headless bot games (`tactics.Host`) and `tactics.Dump`.
+- `bot.scala`: the Easy bot. `bot-hard.scala`: the Hard bot (2026-12-14, asked for with strategy from BoardGameGeek's forums): it
+  values each choice in points on the game as it stands, trying the unit on the hex a move takes it to, with the real dice for the
+  damage it would take and deal there, the Control Points it walks toward (round the rivers, `HardPaths`), focus fire, pins and
+  purchases that counter the enemy; it won 92% of 560 headless games against Easy on seven maps (its header has the numbers).
+  `ironbotos.scala`: "Ironbotos", the Hard bot with cheats (asked for on 2026-12-14, after Northgard's Robotos): 2 more starting
+  Infantry, 2 more Manpower, Munitions, Fuel and XP each Supply Phase and a free tier 1 Infantry squad each Supply Phase before
+  the purchases (`IronFreeAction`); a seat set to it gets the hidden `IronbotosOption` (`Meta.botOptions`), so every client and
+  replay plays by its rules (`game.ironbotos`). `host.scala`: headless bot games (`tactics.Host`; `TACTICS_HARD=US,WM` or `all`
+  plays those seats by Hard, `TACTICS_IRON=WM` by Ironbotos, `HARD_STATS=1` counts the choices left to Easy's values) and `tactics.Dump`.
 - `tools/commander-art.py`: the Commander cards (`commander/`) and the Commander units' tokens, from the Faction Guide's pages.
 - `tools/tactics-art.py`: every image in `webp2/tactics/images/` from the mod (`fetch`, then `make`), the Operations cards
   (`ops/`) and the Retreat and HE Splash status icons too; `factions <dir> <out> british soviet okw` makes only those factions'
@@ -171,4 +179,4 @@ booklet's pictures (pages 9 and 10). Moro River's first rows had the bridge poin
   is played; a printing's changes and new cards go in as setup options, like Northgard's Card edition (so the sheet's new Commanders
   and Lost Brigades for the core factions go behind a "3rd printing" setup toggle, off for older games). 4v4 isn't on the sheet. Keep the
   second seats (`Faction.seconds`) so games made with them load. The Discord LFG (`/coh`) stops at 5 seats and offers no second seats.
-- A better bot.
+- The Hard bot leaves a few choices to the Easy bot's values (starting placement, Commander tiers, the Operation card, facing on spawn; `HARD_STATS=1` lists them).

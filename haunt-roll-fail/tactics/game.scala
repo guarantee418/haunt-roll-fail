@@ -2048,6 +2048,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // the starting Infantry each player places: 3, 2 in team games (2-panel missions), or the map's own number
     def startInfantry = map.infantry.|(teamGame.?(2).|(3))
 
+    // the sides played by the Ironbotos bot (ironbotos.scala), which cheats
+    lazy val ironbotos : $[Faction] = options.of[IronbotosOption]./(_.side).%(setup.has)
+    def startInfantryOf(f : Faction) = startInfantry + ironbotos.has(f).??(Ironbotos.extraInfantry)
+
     // the teams in turn order from team i
     def rotation(i : Int) : $[$[Faction]] = teams.drop(i) ++ teams.take(i)
 
@@ -4238,7 +4242,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 }
 
             // three starting Infantry each, two in team games, as the missions are 2-panel ones (p. 7); the team going second places first
-            case StartUnitsAction(f, n) if n >= startInfantry =>
+            case StartUnitsAction(f, n) if n >= startInfantryOf(f) =>
                 nextTurn(f) match {
                     case (m, false) => StartUnitsAction(m, 0)
                     case _ if team(f) != team(first) => StartUnitsAction(teams((team(f) + teams.num - 1) % teams.num).head, 0)
@@ -5496,6 +5500,12 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     log(e, "collected", Res.points./(r => income(e, r).hl ~ r.icon).join(" "))
                 }
 
+                // Ironbotos: 2 more of each resource and XP
+                ironbotos.foreach { e =>
+                    (Res.spent :+ XP).foreach(r => gain(e, r, Ironbotos.extraIncome))
+                    log(e, "(Ironbotos) gained", (Res.spent :+ XP)./(r => Ironbotos.extraIncome.hl ~ r.icon).join(" "))
+                }
+
                 // teams share VPs: a team's VPs are its players' together
                 val sides = teams.indices.toList
                 val ended = sides.%(i => teamVP(i) >= endVP)
@@ -5520,8 +5530,26 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 }
                 else {
                     setup.foreach(_.passed = false)
-                    PurchaseAction(first)
+                    IronFreeAction(ironbotos)
                 }
+
+            // Ironbotos: a free Infantry squad each Supply Phase, before the purchases
+            case IronFreeAction(Nil) =>
+                PurchaseAction(first)
+
+            case IronFreeAction(e :: rest) =>
+                val types = Ironbotos.freeTypes(this, e)
+                if (types.none)
+                    IronFreeAction(rest)
+                else {
+                    current = e
+                    Ask(e).some(types)(t => spawnHexes(e, t)./(h => IronFreeSpawnAction(e, t, h, rest)))
+                }
+
+            case IronFreeSpawnAction(e, t, h, rest) =>
+                val u = createSquad(e, t, h)
+                log(e, "(Ironbotos) spawned", u, "for free in", h)
+                IronFreeAction(rest)
 
             case PurchaseAction(f) =>
                 if (f.passed)
