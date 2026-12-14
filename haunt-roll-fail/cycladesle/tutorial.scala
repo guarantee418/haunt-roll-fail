@@ -35,7 +35,7 @@ object Tutorial {
 
     def seating : $[Faction] = side +: opponents
     def bots : Map[Faction, String] = opponents./(_ -> "Easy").toMap
-    def options : $[GameOption] = $(TutorialOption)
+    def options : $[GameOption] = $(TutorialOption, OfferingTrack)
 
     val blue = "Blue".styled(Blue)(xstyles.bold)
 
@@ -73,7 +73,7 @@ object Tutorial {
             p("6. ".hl ~ "End".hl ~ ": a player with 3 Metropolises wins; otherwise the next cycle starts."),
         )),
         ("Offerings".txt, $(
-            p("In turn, each player offers gold to a god: " ~ "more than its current offering".hl ~ "."),
+            p("In turn, each player offers gold to a god: " ~ "more than its current offering".hl ~ ", on the offering track: " ~ "1, 2, 3, 5, 7, 10, 15 or 25 GP".hl ~ "."),
             p("If you are " ~ "outbid".hl ~ ", you must at once offer to another god, so a god can change hands several times. You can't go back to the god you were just pushed off."),
             p("Apollo".hl ~ " " ~ head(Apollo) ~ " costs nothing and any number of players can pick him: a cheap way to sit out a cycle and save gold."),
             p("Each " ~ "Priestess".hl ~ " takes 1 GP off what you pay. The offerings are paid once everyone has a god."),

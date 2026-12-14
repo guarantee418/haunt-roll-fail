@@ -30,7 +30,11 @@ object Meta extends MetaGame { mmm =>
     val options = $[O](TeamsOption, FourMetropolisesOption) ++ hiddenOptions
 
     // the Tutorial's practice game (tutorial.scala)
-    override def hiddenOptions = $[O](TutorialOption)
+    override def hiddenOptions = $[O](TutorialOption, OfferingTrack)
+
+    // every new game, the Discord's too
+    override def mandatoryFor(n : Int, l : $[F]) = $[O](OfferingTrack)
+    override def lfgOptions = $[O](OfferingTrack)
 
     // The menu's "Tutorial" (tutorial.scala; 2026-12-05): lessons on the rules and on the site, then a practice game as Blue
     // against the Red and Green Easy bots with a tip for every choice

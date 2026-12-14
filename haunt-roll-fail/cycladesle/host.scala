@@ -48,8 +48,8 @@ object Host extends hrf.host.BaseHost {
     // CYCLADESLE_TEAMS=1: team games of 4 or 6 colours, half of them to 4 Metropolises
     val teams = sys.env.get("CYCLADESLE_TEAMS").any
 
-    def batch = tutorial.?($(() => new G(Tutorial.seating, Tutorial.options))).|(teams.?($(() => new G(factions.take(scala.util.Random.nextBoolean().?(4).|(6)), (if (scala.util.Random.nextBoolean()) $[Meta.O](TeamsOption, FourMetropolisesOption) else $[Meta.O](TeamsOption))))).|(
-        $(() => new G(factions.take(sys.env.get("CYCLADESLE_PLAYERS")./(_.toInt).|(3 + scala.util.Random.nextInt(3))), $))))
+    def batch = tutorial.?($(() => new G(Tutorial.seating, Tutorial.options))).|(teams.?($(() => new G(factions.take(scala.util.Random.nextBoolean().?(4).|(6)), (if (scala.util.Random.nextBoolean()) $[Meta.O](TeamsOption, FourMetropolisesOption, OfferingTrack) else $[Meta.O](TeamsOption, OfferingTrack))))).|(
+        $(() => new G(factions.take(sys.env.get("CYCLADESLE_PLAYERS")./(_.toInt).|(3 + scala.util.Random.nextInt(3))), $(OfferingTrack)))))
 
     def factionName(f : F) = f.name
     def nameWinner(f : F) = f.name
