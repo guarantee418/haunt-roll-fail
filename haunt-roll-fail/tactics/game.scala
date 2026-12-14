@@ -1497,6 +1497,13 @@ case object HeavyArcFromFront extends GameOption with ToggleOption {
     val group = "Firing Arcs".txt
     def valueOn = "Heavy Vehicle arcs from the hex in front".txt
 }
+// every new game (2026-12-14, Bad Crow's That Dutch Guy on Discord: "it's not a permanent upgrade, have to buy that every round if you
+// want a vehicle to capture"): the Command Tiger's XP upgrade is bought in each Supply Phase for a Vehicle the DAK picks then, which
+// captures the next round; games made before buy it once and put the marker on a Vehicle for free each Maneuver Phase
+case object CommandMarkerEachRound extends GameOption with ToggleOption {
+    val group = "Command Tiger".txt
+    def valueOn = "Command marker bought each round".txt
+}
 // every new game (2026-12-12, asked for: Smoke as the rulebook's box on p. 16 says): a unit in a smoked hex can't spot, so the enemies
 // next to it are visible to its team only through another unit (it still attacks them itself), and indirect fire doesn't go past a
 // smoked hex either; games made before let a smoked unit spot the units next to it and indirect fire over Smoke
@@ -1917,6 +1924,8 @@ case class BattlefieldSalvageAction(self : Faction, r : Res) extends BaseAction(
 case class DepotsAction(self : Faction) extends BaseAction("Commander")("Transfer Depots: pay", 1.hlb, Fuel.icon, "for Vehicles at 1 less", Manpower.icon, "this Supply Phase")
 case class FreeTigerAction(self : Faction, hex : Hex) extends BaseAction("Counter Offensive:", "a free", CommandTiger.elem)(hex) with HexKey
 case class CoverSmokeAction(self : Faction, squad : Squad, step : Int, order : $[Faction]) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Smoke and Cover: Smoke", (g : Game) => g.where(squad).elem, "instead of attacking")
+case class CommandBuyMenuAction(self : Faction, tiger : Squad) extends BaseAction(tiger, "in", (g : Game) => g.where(tiger).elem)(CommandMarker, "for", (g : Game) => g.slotCost(tiger, 0), "(pick a Vehicle, it captures next round)".spn(styles.small)) with Soft with SquadKey { def squad = tiger }
+case class CommandBuyAction(self : Faction, tiger : Squad, vehicle : Squad) extends BaseAction("Command Tiger: command marker for", (g : Game) => g.slotCost(tiger, 0))(vehicle, "in", (g : Game) => g.where(vehicle).elem, "(it captures next round)".spn(styles.small)) with SquadKey { def squad = vehicle }
 case class CommandMarkAction(self : Faction, vehicle : Squad, k : Int) extends BaseAction("Command Tiger")("Command marker on", vehicle, "in", (g : Game) => g.where(vehicle).elem, "(it captures this round)".spn(styles.small)) with SquadKey { def squad = vehicle }
 case class HullDownAction(self : Faction, squad : Squad, vehicle : Squad, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Hull Down", vehicle, "in", (g : Game) => g.where(vehicle).elem, "(2 Defense Dice until it moves)".spn(styles.small), (g : Game) => g.costNote(squad, 1))
 case class RaidPointAction(self : Faction, squad : Squad, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Raid Point: a free move for", 1.hlb, Munitions.icon)
@@ -1936,6 +1945,8 @@ case class GameOverAction(winner : Faction) extends ForcedAction
 case class ArcFromFrontAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to HeavyArcFromFront through an hrf-games fix, from the step it wraps on
 case class HeavyArcFromFrontAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to CommandMarkerEachRound through an hrf-games fix, from the step it wraps on
+case class CommandMarkerEachRoundAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to SmokeByTheBook through an hrf-games fix, from the step it wraps on
 case class SmokeByTheBookAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to Flak88BothUpgrades through an hrf-games fix, from the step it wraps on
@@ -2360,7 +2371,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def combined(u : Squad) = combinedArms.get(u.faction).has(round) && pos.contains(u) && units(u.faction).exists(v => v != u && pos.contains(v) && Board.adjacent(where(v), where(u)))
     // a vehicle that transports Infantry and captures (the Universal Carrier stops with its flamethrower), and the T-70 in its No-Fire mode
     def carries(v : Squad) = v.utype.transport && has(v, FlameRefit).not && has(v, MortarRefit).not && has(v, ObserverUp).not
-    def captures(v : Squad) = (v.utype.capture && has(v, FlameRefit).not) || noFire.contains(v) || (v.utype == T70 && unlocked(v.faction, VehicleCrewTraining)) || (v.utype == EightRad && unlocked(v.faction, GrBLauncher)) || commandVehicle.values.exists(x => x._1 == v && x._2 == round)
+    def captures(v : Squad) = nativeCaptures(v) || commandVehicle.values.exists(x => x._1 == v && x._2 == round)
+    def nativeCaptures(v : Squad) = (v.utype.capture && has(v, FlameRefit).not) || noFire.contains(v) || (v.utype == T70 && unlocked(v.faction, VehicleCrewTraining)) || (v.utype == EightRad && unlocked(v.faction, GrBLauncher))
     // the SdKfz 250's Mortar Halftrack: sets up and fires from 2 like a Weapon Team (2026-11-27)
     def setsUp(u : Squad) = u.utype.setsUp || has(u, MortarRefit)
     def weaponTeam(u : Squad) = u.utype.weaponTeam || has(u, MortarRefit)
@@ -2813,7 +2825,12 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         f.stock += r -> (f.stock(r) + n)
     }
 
-    def buyable(f : Faction) : $[UnitType] = (UnitType.of(f).%(t => t.tier <= f.tier && t.commander.not) ++ calledIn(f)).distinct.%(_.purchasable).%(t => affordable(f, costOf(f, t)) && onBoard(f, t) < t.limit && spawnHexes(f, t).any)
+    def buyable(f : Faction) : $[UnitType] = (UnitType.of(f).%(t => t.tier <= f.tier && t.commander.not) ++ calledIn(f)).distinct.%(_.purchasable).%(t => onBoard(f, t) < t.limit && paidSpawnHexes(f, t).any)
+
+    // the spawn hexes a unit can be paid for in: all of them when its full cost is affordable, else only those with a discount
+    // that brings it within reach (Infantry into an SdKfz 250 spawned this round, 2026-12-14: with 2 Manpower left the
+    // Grenadiers couldn't be bought for the 250, as the full cost was checked); only adds choices, so older games replay the same
+    def paidSpawnHexes(f : Faction, t : UnitType) : $[Hex] = affordable(f, costOf(f, t)).?(spawnHexes(f, t)).|(spawnHexes(f, t).%(h => affordable(f, spawnCost(f, t, h))))
 
     def slotCost(u : Squad, slot : Int) : Elem = {
         val s = slotAt(u, slot)
@@ -2824,7 +2841,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def upgrades(f : Faction) : $[(Squad, Int, Effect)] = units(f)./~{ u =>
         slotsOf(u)./~{ case (i, s) =>
             val n = bought.getOrElse(u, $[Bought]()).count(_.slot == i)
-            (n < s.times && f.stock(s.res) >= slotPrice(u, i)).??(slotOptions(u, s).%(e => e != HealthNoSlow || (freeEffects(u).has(HealthUp) && freeEffects(u).has(RemoveSlow)).not).%(e => s.times > 1 || n == 0).%(e => (u.utype == Churchill && e == AddAttack(UnitType.ai) && unlocked(f, OperationCrocodile)).not).%(e => (e == MortarRefit && (has(u, SpotsCamo) || unlocked(f, Funkpanzerwagen))).not).%(e => e != SplashUp || full).%(e => e != SplashUp || has(u, PrecisionUp).not).%(e => e != SpotsCamo || has(u, SpotsCamo).not).%(e => freeEffects(u).has(e).not).%(e => i < 10 || has(u, e).not).%(e => (i < 2 && u.utype == DevilsBrigade && unlocked(f, VeteranDevils)).not)./(e => (u, i, e)))
+            (n < s.times && f.stock(s.res) >= slotPrice(u, i)).??(slotOptions(u, s).%(e => e != HealthNoSlow || (freeEffects(u).has(HealthUp) && freeEffects(u).has(RemoveSlow)).not).%(e => s.times > 1 || n == 0).%(e => (u.utype == Churchill && e == AddAttack(UnitType.ai) && unlocked(f, OperationCrocodile)).not).%(e => (e == MortarRefit && (has(u, SpotsCamo) || unlocked(f, Funkpanzerwagen))).not).%(e => e != SplashUp || full).%(e => e != SplashUp || has(u, PrecisionUp).not).%(e => e != SpotsCamo || has(u, SpotsCamo).not).%(e => e != CommandMarker || commandEachRound.not).%(e => freeEffects(u).has(e).not).%(e => i < 10 || has(u, e).not).%(e => (i < 2 && u.utype == DevilsBrigade && unlocked(f, VeteranDevils)).not)./(e => (u, i, e)))
         }
     }
 
@@ -3878,9 +3895,19 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // the opening abilities: at the start of the faction's Maneuver Phase (its first turn, before any CP is spent)
     // the Command Tiger's XP upgrade (2026-11-27): once a round, in its Maneuver Phase, the DAK puts the command marker on one of its
     // Vehicles, which captures this round
+    // CommandMarkerEachRound: the upgrade is bought in each Supply Phase instead (commandBuys), for a Vehicle picked then, which captures
+    // the next round (the board's "gain Capture for next round"); CommandMarkerEachRoundAction(X) turns it on in a running game
+    var commandEachRound = options.has(CommandMarkerEachRound)
+
     def commandMarks(f : Faction, k : Int) : $[UserAction] =
-        (units(f).exists(u => u.utype == CommandTiger && has(u, CommandMarker) && isPassenger(u).not) && commandVehicle.get(f).exists(_._2 == round).not).??(
-            units(f).%(v => v.utype.vehicle && isPassenger(v).not && captures(v).not)./(v => CommandMarkAction(f, v, k)))
+        commandEachRound.not.??((units(f).exists(u => u.utype == CommandTiger && has(u, CommandMarker) && isPassenger(u).not) && commandVehicle.get(f).exists(_._2 == round).not).??(
+            units(f).%(v => v.utype.vehicle && isPassenger(v).not && captures(v).not)./(v => CommandMarkAction(f, v, k))))
+
+    // the Command Tiger's XP upgrade with CommandMarkerEachRound: once each Supply Phase, while a Command Tiger is on the map
+    def commandTigers(f : Faction) : $[Squad] =
+        commandEachRound.??(units(f).%(u => u.utype == CommandTiger && isPassenger(u).not).%(u => f.stock(slotAt(u, 0).res) >= slotPrice(u, 0)).take(commandVehicle.get(f).exists(_._2 > round).not.??(1)))
+
+    def commandTargets(f : Faction) : $[Squad] = units(f).%(v => v.utype.vehicle && isPassenger(v).not && nativeCaptures(v).not)
 
     def openings(f : Faction, k : Int) : $[UserAction] = (abilities && k < 2 && cpLeft == 3).??(
         Commander.opening.keys.$.%(a => onceLeft(f, a)).%(a => cpLeft >= Commander.opening(a)._1 && f.stock(Munitions) >= Commander.opening(a)._2)./~{
@@ -5436,7 +5463,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     Ask(f)
                         .group("Supply:", Res.spent./(r => f.stock(r).hlb ~ r.icon).join(" "), f.stock(XP).hlb ~ XP.icon)
                         .each(buyable(f))(t => SpawnMenuAction(f, t))
-                        .add(upgrades(f).any.$(UpgradesMenuAction(f)))
+                        .add((upgrades(f).any || commandTigers(f).%(_ => commandTargets(f).any).any).$(UpgradesMenuAction(f)))
                         .add(unlockable(f)./(t => UnlockAction(f, t)).$)
                         .add(commanderPurchases(f))
                         .add(brigadePicks(f))
@@ -5448,7 +5475,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 }
 
             case SpawnMenuAction(f, t) =>
-                Ask(f).each(spawnHexes(f, t))(h => SpawnAction(f, t, h)).cancel
+                Ask(f).each(paidSpawnHexes(f, t))(h => SpawnAction(f, t, h)).cancel
 
             case SpawnAction(f, t, h) =>
                 val c = spawnCost(f, t, h)
@@ -5700,7 +5727,20 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     FreeNextAction(f)
 
             case UpgradesMenuAction(f) =>
-                Ask(f).each(upgrades(f)) { case (u, i, e) => UpgradeAction(f, u, i, e) }.cancel
+                Ask(f).each(upgrades(f)) { case (u, i, e) => UpgradeAction(f, u, i, e) }
+                    .add(commandTigers(f).%(_ => commandTargets(f).any)./(u => CommandBuyMenuAction(f, u)))
+                    .cancel
+
+            case CommandBuyMenuAction(f, u) =>
+                Ask(f).each(commandTargets(f))(v => CommandBuyAction(f, u, v)).cancel
+
+            case CommandBuyAction(f, u, v) =>
+                val s = slotAt(u, 0)
+                val n = slotPrice(u, 0)
+                gain(f, s.res, -n)
+                commandVehicle += f -> (v, round + 1)
+                log(f, "bought the Command Tiger's command marker for", v, "in", where(v), "for", n.hl, s.res.icon, "(it captures next round)")
+                PurchaseNextAction(f)
 
             case UpgradeAction(f, u, i, e) =>
                 val s = slotAt(u, i)
@@ -5798,6 +5838,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             case HeavyArcFromFrontAction(then) =>
                 arcFromFront = true
                 heavyArcFromFront = true
+                Then(then)
+
+            case CommandMarkerEachRoundAction(then) =>
+                commandEachRound = true
                 Then(then)
 
             case SmokeByTheBookAction(then) =>
