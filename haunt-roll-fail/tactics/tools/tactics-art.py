@@ -78,7 +78,7 @@ BOARDS = {
 
 # tokens cut from elsewhere on a board (1350x1650 coordinates): the Flak Gun drawn in the Sturmpioneers' upgrade, the OKW Tier
 # Buildings with their board's emblem
-# The Flak Gun's picture has the boards' red "can't move" icon on its lower right, which the token showed beside the site's own
+# The Flak Gun's picture has the boards' red set-up mark (it must set up to fire) on its lower right, which the token showed beside the site's own
 # red "not set up" badge (2026-12-14): ERASE paints a box of a board over with the background right of it, row by row, before the crop.
 EXTRA = [('okw-1', (832, 494, 972, 634), 'flak', 'P', None), ('okw-2', (62, 62, 340, 300), 'battlegroup', 'P', 'II'), ('okw-3', (62, 62, 340, 300), 'schwerer-hq', 'P', 'III')]
 ERASE = {'flak': (928, 574, 982, 632)}

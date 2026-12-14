@@ -275,13 +275,15 @@ object Meta extends MetaGame { mmm =>
     // the board symbols written with each number (tools/unit-rows.py), up to the number given
     val glyphNumbers = Map("heart-g" -> 12, "heart-y" -> 12, "heart-r" -> 12, "heart-p" -> 12, "cost-mp" -> 8, "cost-fuel" -> 8, "mun" -> 6, "xp" -> 6)
 
+    // the rows that are part of another unit's row (the Flak Gun on the Sturmpioneers'), half its width
+    val rowParts = $("flak-okw")
     val boardRows = $("riflemen-us", "us-mortar-us", "jeep-us", "fifty-cal-us", "at-gun-us", "greyhound-us", "major-us", "sherman-us", "wolverine-us",
         "grenadiers-wehrmacht", "mg42-wehrmacht", "kubelwagen-wehrmacht", "panzer-grenadiers-wehrmacht", "wm-mortar-wehrmacht", "sdkfz-222-wehrmacht",
         "ostwind-wehrmacht", "panzer-iv-wehrmacht", "brummbar-wehrmacht",
         "infantry-section-british", "vickers-british", "universal-carrier-british", "six-pounder-british", "mortar-emplacement-british", "bofors-british",
         "cromwell-british", "centaur-british", "churchill-british",
         "conscripts-soviet", "sov-mortar-soviet", "scout-car-soviet", "zis3-soviet", "sniper-soviet", "t70-soviet", "t34-soviet", "su76-soviet", "su85-soviet",
-        "sturmpioneers-okw", "volksgrenadiers-okw", "sws-truck-okw", "raketenwerfer-okw", "stuka-halftrack-okw", "luchs-okw", "obersoldaten-okw", "panther-okw", "sturmtiger-okw",
+        "sturmpioneers-okw", "volksgrenadiers-okw", "sws-truck-okw", "flak-okw", "raketenwerfer-okw", "stuka-halftrack-okw", "luchs-okw", "obersoldaten-okw", "panther-okw", "sturmtiger-okw",
         "assault-grenadiers-dak", "panzerjaeger-dak", "flakvierling-dak", "sdkfz250-dak", "stug-d-dak", "eight-rad-dak", "panzer-iii-dak", "flak88-dak", "command-tiger-dak")
 
     val assets =

@@ -70,7 +70,7 @@ played and the choices made.
   Phase's income in green under them; each kind of unit a count under its token, hurt ones after a cracked heart; Commander and Lost
   Brigades underlined as tappable),
   the Building Boards and unit overlays. A tapped unit (or "About <unit>" under its open menu, as tapping your own unit picks its
-  moves) shows its Building Board row (`row/`, by `tools/unit-rows.py`, `Meta.boardRows`; a Commander's or Lost Brigade's unit its
+  moves) shows its Building Board row (`row/`, by `tools/unit-rows.py`, `Meta.boardRows`; the Flak Gun the "Construct Flak Gun" part of the Sturmpioneers' strip, `PARTS`, `Meta.rowParts`; a Commander's or Lost Brigade's unit its
   card), where it is, its stats and its state (`squadInfo`), then its symbols read one by one for a beginner (`rowLegend`; the boards' symbols in `glyph/`, cut by `tools/unit-rows.py` with OpenCV inpainting the printed numbers out of the hearts and price circles and writing each number back, `Meta.glyphNumbers`); a vehicle carrying Infantry has the boards' Transport icon on its token
 - The boards' symbols are used across the game (2026-12-03): `icon/<name>.webp` (cream badges made by `tools/unit-rows.py`'s `icons`, the hearts cut out bare by `hearts` for the map labels' `statImage`) for the damage types and Defense in the log (`Dmg.icon`, `diceNote`), the upgrades (`Effect.icons`), the unit list (`unitNote`) and info (`squadInfo`), the map's damage markers and the Icons legend; the LFG bot shows the faction emblems and option symbols (`tools/lfg-emoji.py`, `sidePicture` in `good-game/Lfg.scala`).
   (`status/transport.webp`), and its info and its passenger's name each other, tappable (2026-12-03, asked for).
@@ -79,7 +79,7 @@ played and the choices made.
 - `tools/commander-art.py`: the Commander cards (`commander/`) and the Commander units' tokens, from the Faction Guide's pages.
 - `tools/tactics-art.py`: every image in `webp2/tactics/images/` from the mod (`fetch`, then `make`), the Operations cards
   (`ops/`) and the Retreat and HE Splash status icons too; `factions <dir> <out> british soviet okw` makes only those factions'
-  boards, tokens (the OKW Tier Buildings and the Flak 37 from `EXTRA`, its picture's red "can't move" icon painted over by `ERASE`, as the map draws its own red "not set up" badge), emblems, flags and Spawn hexes.
+  boards, tokens (the OKW Tier Buildings and the Flak 37 from `EXTRA`, its picture's red set-up mark painted over by `ERASE`, as the map draws its own red "not set up" badge), emblems, flags and Spawn hexes.
 - `tools/map-edges.py`, `tools/map-data.py`: read the cover and impassable lines off the full-size panels and write the
   rows of `MoroRiverFirst` (with the corrections made by eye, the water, Buildings, tank traps and Control Points);
   `tools/ardennes-data.py` the same for the Ardennes panels (AF2 | AF1, the features found by their outline colours and checked by eye).
