@@ -47,6 +47,15 @@ case object TeamsOption extends GameOption with ToggleOption {
     )
 }
 
+// The Legendary Edition's offering track (Discord, 2026-12-13: GentleGerry in Triremes through Hoplites): offerings go
+// 1, 2, 3, 5, 7, 10, 15, 25 GP, the rulebook's "exponential bidding scale", never past 25. Every new game; older games (and their
+// replays) keep any amount from 1 up. Hidden, set by mandatoryFor and lfgOptions in meta.scala
+case object OfferingTrack extends GameOption with ToggleOption {
+    val group = "Offerings".txt
+    def valueOn = "Offering track 1, 2, 3, 5, 7, 10, 15, 25".txt
+    val values = $(1, 2, 3, 5, 7, 10, 15, 25)
+}
+
 case object FourMetropolisesOption extends GameOption with ToggleOption {
     val group = "Teams".txt
     def valueOn = "4 Metropolises to win".hl
@@ -520,6 +529,12 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def payment(f : Faction, n : Int) = max(0, n - f.priestesses)
 
     // team play: the GP the teammate's offerings will take are not there to offer
+    // the offerings a player may make to g: more than its current offering, up to what it can pay (on the track, OfferingTrack)
+    def bidsFor(f : Faction, g : God) : $[Int] = {
+        val min = bids.get(g)./(_._2 + 1).|(1)
+        options.has(OfferingTrack).?(OfferingTrack.values.%(n => n >= min && n <= maxBid(f))).|(min.to(maxBid(f)).$)
+    }
+
     def maxBid(f : Faction) = f.gold + f.priestesses - mates(f)./(m => bids.values.$.filter(b => b._1 == m).map(b => payment(m, b._2)).sum).sum
 
     def godOption(g : God) : Elem = g.elem ~ bids.get(g)./{ case (f, n) => (" (" ~ f.elem ~ " offered " ~ n.hl ~ ")").spn(styles.small) }.|(Empty)
@@ -992,14 +1007,12 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     case None => PayOfferingsAction(cycle)
                     case Some((f, except)) =>
                         val rest = who.any.?(queue).|(queue.drop(1))
-                        val top = maxBid(f)
-                        val l = gods.%(g => except.has(g).not && bids.get(g)./(_._2 + 1).|(1) <= top && bids.get(g).forall(b => mates(f).has(b._1).not))
+                        val l = gods.%(g => except.has(g).not && bidsFor(f, g).any && bids.get(g).forall(b => mates(f).has(b._1).not))
                         Ask(f).each(l)(g => BidMenuAction(f, g, rest, who.any)).add(ApolloBidAction(f, rest, who.any))
                 }
 
             case BidMenuAction(f, g, rest, ousted) =>
-                val min = bids.get(g)./(_._2 + 1).|(1)
-                Ask(f).each(min.to(maxBid(f)).$)(n => BidAction(f, g, n, rest, ousted)).cancel
+                Ask(f).each(bidsFor(f, g))(n => BidAction(f, g, n, rest, ousted)).cancel
 
             case BidAction(f, g, n, rest, _) =>
                 val out = bids.get(g)./(_._1)

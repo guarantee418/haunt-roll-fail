@@ -24,7 +24,8 @@ plays them, and every choice made where the rulebook leaves room (marked **Readi
    discard pile is shuffled in when it runs out). 3 players see 2 gods face up, 4 players 3, 5 players 4; Apollo is always there.
 2. **Income.** 1 GP for each prosperity icon and Prosperity token in the land and sea areas a player controls (Cerberus takes a
    land's income for its owner; the Hydra doubles an area's).
-3. **Offerings.** In turn order, each player offers to a god more than its current offering; a player outbid at once offers to
+3. **Offerings.** In turn order, each player offers to a god more than its current offering, on the offering track: 1, 2, 3, 5, 7,
+   10, 15 or 25 GP (`OfferingTrack`, every game since 2026-12-14; older games take any amount from 1 up); a player outbid at once offers to
    another god (not the one it lost). Apollo is free. Each Priestess takes 1 GP off the payment.
    **Reading:** any number of players may choose Apollo, and each gets his full effect. **Reading:** an offering can't be more than
    the player could pay (GP plus Priestesses), so there is no fine for overbidding.
