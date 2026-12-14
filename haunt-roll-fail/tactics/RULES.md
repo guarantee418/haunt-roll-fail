@@ -389,7 +389,7 @@ Range and a Munitions +1 AI, the Churchill only the Defense XP upgrade (no Remov
   cuts them saved as `dak-1.jpg` ... in `<dir>`). DAK Headquarters: Assault Grenadiers (Speed Die; two XP upgrades of +1 Close Range
   Firepower each, read off the soldier-with-lightning icon), Panzerjaeger (a Wrench), Flakvierling (a Light Vehicle that pins like a
   machine gun and sets up with a Firing Arc like a Weapon Team). DAK Mechanized Kompanie: the **SdKfz 250 Half-Track** (no attack,
-  Transport, Capture, Reinforce; Infantry spawned into it on the round it spawned cost 2 Manpower less; its Munitions upgrade makes it
+  Transport, Capture, Reinforce; Infantry spawned into it on the round it spawned cost 2 Manpower less, and can be bought when only that price is in reach (2026-12-14: with 2 Manpower left the Grenadiers weren't offered); its Munitions upgrade makes it
   the Mortar Halftrack: 2 indirect HE, range 2 to 4, sets up with a Firing Arc, no more Transport, its passenger falling back as from the
   Universal Carrier), the StuG III D (HE Splash, fixed HE and AI), the 8-Rad (a No-Fire Capture mode like the T-70). DAK Panzerarmee
   Kommand: Panzer III (turreted, Heroic Sacrifice for XP, two +1 AI), the 88mm FLAK 36 (a Light Vehicle that sets up like a Weapon Team,
