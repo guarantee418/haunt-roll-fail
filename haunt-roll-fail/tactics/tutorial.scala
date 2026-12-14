@@ -150,7 +150,7 @@ object Tutorial {
             p("The Full Game Rules keep everything you have learned and add to it. The first change is the length of the Maneuver phase."),
             p("Operations".hl ~ ": at the start of each round, the side going first draws an " ~ "Operations card".hl ~ " and picks its top (2 to 4 turns) or its bottom (3 to 5). Both sides then get that many turns of 3 CP."),
             p("The other side only learns whether the top or the bottom was picked, not the number, until the turns are done: plan for the shortest case, and don't count on a last turn that may not come."),
-            site("the panel under the player panels shows the Operation picked (\"top (2-4)\" or \"bottom (3-5)\") and, once revealed, the card."),
+            site("the panel under the player panels shows the Operation picked (\"top (short: 2 to 4 turns)\" or \"bottom (long: 3 to 5 turns)\") and, once revealed, the card."),
         )),
         ("Retreats".txt, $(
             p("On your turn, any of your Infantry (not in a transport, not assaulting) may " ~ "Retreat".hl ~ ", free, whatever CP it already spent: it moves up to six hexes toward a " ~ "Retreat Point".hl ~ " you pick, a hex of your Spawn Area (or next to your Major, once you have one)."),

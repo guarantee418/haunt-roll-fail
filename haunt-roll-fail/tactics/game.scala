@@ -1734,7 +1734,8 @@ object Operations {
     val designs = $((2, 3), (2, 4), (2, 5), (3, 4), (4, 3), (3, 5), (4, 5))
     val art = $(0, 1, 1, 2, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6)
     val deck = 0.until(art.num).$./(OpCard)
-    def side(upper : Boolean) = upper.?("top (2-4)").|("bottom (3-5)")
+    // the rulebook's top (2-4) and bottom (3-5), with "short" and "long" as a player read them (Discord, 2026-12-14: "top (2-4)" was taken for the card's own numbers)
+    def side(upper : Boolean) = upper.?("top (short: 2 to 4 turns)").|("bottom (long: 3 to 5 turns)")
 }
 
 // a splash: an attacker's HE Splash dice on a hex and the hexes around it; a shot: dice on a Building with no visible enemy in it
@@ -4223,7 +4224,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 opsPicker = f
                 opsUpper = upper
                 opsTurns = c.turns(upper)
-                log(f, "picked the", Operations.side(upper).hl, "Operation")
+                log(f, "picked the", Operations.side(upper).hl, "Operation; its exact number of turns stays secret until the card is revealed")
                 TurnAction(f, 0)
 
             case TurnAction(f, k) =>
@@ -4247,7 +4248,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     // the Operation's side gives only the most turns it may have (4 on top, 5 at the bottom), so the log says "max"
                     turnNum = k / teams.num + 1
                     if (full)
-                        log("Turn", turnNum.hl, "of max", maxTurns.hl, "for", f)
+                        log("Turn", turnNum.hl, "of up to", maxTurns.hl, "for", f)
                     else
                         log("Turn", turnNum.hl, "of", 4.hl, "for", f)
                     ManeuverAction(f, k)
