@@ -1561,6 +1561,13 @@ case object AssaultDefenses extends GameOption with ToggleOption {
     val group = "Assault".txt
     def valueOn = "Assaulting Battlefield Defenses".txt
 }
+// every new game (2026-12-15, That Dutch Guy on Discord): Moro River's Spawn Areas are eight whole hexes each, F2 to M2 and B12 to
+// I12 (MoroRiverSpawns), not nine (E2 and J12 too), so each team's VP and Manpower point is 4 hexes from its spawn; only with
+// NoEdgeHalfHexes. Games made before keep nine; MoroRiverSpawnAreasAction(X) switches a running game
+case object MoroRiverSpawnAreas extends GameOption with ToggleOption {
+    val group = "Map".txt
+    def valueOn = "Moro River Spawn Areas of eight hexes".txt
+}
 // every new game (2026-12-01, the owner): the half hexes on the map's edges are never playable (MapData.withoutHalves)
 case object NoEdgeHalfHexes extends GameOption with ToggleOption {
     val group = "Map".txt
@@ -1831,6 +1838,8 @@ case class BuildingRetreatAction(self : Faction, squad : Squad, hex : Hex, then 
 case class PickBuildingRetreatAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to ThroughUnitsInARow through an hrf-games fix, from the step it wraps on
 case class ThroughUnitsInARowAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to MoroRiverSpawnAreas through an hrf-games fix, from the step it wraps on
+case class MoroRiverSpawnAreasAction(then : Action) extends ForcedAction with SkipValidate
 case class DisembarkAction(self : Faction, squad : Squad, hex : Hex, k : Int) extends BaseAction(squad, "in", (g : Game) => g.carrier(squad).get.elem)("Leave to", hex, (g : Game) => g.costNote(squad, 1)) with HexKey
 case class SetUpAction(self : Faction, squad : Squad, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Set up to fire", (g : Game) => g.costNote(squad, 1))
 case class PackUpAction(self : Faction, squad : Squad, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Pack up to move", (g : Game) => g.costNote(squad, 1))
@@ -2107,13 +2116,18 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     val length : Length = options.of[Length].single.|(ShortGame)
 
     // the map: Board answers for it
-    val map : MapData = {
+    var map : MapData = {
         val m = options.of[MapChoice].single./(_.map).|(MoroRiverFirst)
         val b = (options.has(BookletMaps) && (m.booklet.any || m.bookletPoints.any)).?(m.withBooklet).|(m)
         val o = (options.has(OptionalMapFeatures) && b.optional.any).?(b.withOptional).|(b)
-        options.has(NoEdgeHalfHexes).?(o.withoutHalves).|(o)
+        val h = options.has(NoEdgeHalfHexes).?(o.withoutHalves).|(o)
+        moroSpawns(h, options.has(MoroRiverSpawnAreas))
     }
     Board.current = map
+
+    // MoroRiverSpawnAreas: Moro River's booklet Spawn Areas of eight whole hexes each
+    def moroSpawns(h : MapData, on : Boolean) : MapData =
+        (on && options.has(BookletMaps) && options.has(NoEdgeHalfHexes) && options.of[MapChoice].single./(_.map).has(MoroRiver)).?(h.withAreas(MoroRiverSpawns.areas)).|(h)
     setup.foreach { f =>
         val (m, u, l) = map.stock
         states(f).stock += Manpower -> m
@@ -5428,6 +5442,11 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             case ThroughUnitsInARowAction(then) =>
                 throughRow = true
+                Then(then)
+
+            case MoroRiverSpawnAreasAction(then) =>
+                map = moroSpawns(map, true)
+                Board.current = map
                 Then(then)
 
             // Demolition (Devil's Brigade): at the very end of the Damage Phase, 4 HE to an adjacent Building, destroying it

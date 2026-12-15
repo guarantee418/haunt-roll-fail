@@ -83,6 +83,9 @@ class MapData(val id : String, val name : String, val image : String, val stock 
         }, x0, sides, booklet.any.?(booklet).|(areas), trigger, panels, infantry, players, edge, rows, optional, boats)
     }
 
+    // the same map with these Spawn Areas
+    def withAreas(l : $[$[Hex]]) : MapData = new MapData(id, name, image, stock, multiHex, data, x0, sides, l, trigger, panels, infantry, players, edge, rows, optional, boats, booklet, bookletPoints)
+
     // a half hex cut by the map's outer edge (the top and bottom rows, and every other row's first or last hex); the seams between
     // panels join their half hexes into whole ones
     def half(h : Hex) : Boolean = x(h) - dx / 2 < -5 || x(h) + dx / 2 > width + 5 || y(h) - side < -5 || y(h) + side > height + 5
