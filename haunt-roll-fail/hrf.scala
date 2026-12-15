@@ -34,7 +34,7 @@ object HRF {
 
     // Images are kept in Cache Storage under this name and never refetched, so bump it whenever an image
     // changes in place (same file name), or browsers keep showing the old one
-    val imageDataVersion = "as-of-2026-12-15-grif-pawn"
+    val imageDataVersion = "as-of-2026-12-15-moro-spawns"
 
     def now() = new scalajs.js.Date()
 
@@ -500,18 +500,15 @@ object HRFR {
 object SingleGame {
     val key = "hrf.coh-only"
 
-    // the /coh mode of the main site's build
-    def cohMode : Boolean = Site.only.none && (try { Local.get(key, "") == "1" } catch { case _ : Throwable => false })
-
-    // the one game shown (its meta's name)
-    def only : |[String] = Site.only.orElse(cohMode.?("tactics"))
+    // the one game shown (its meta's name); the main site's /coh mode was taken out on 2026-12-15 (its owner couldn't get back to the
+    // main page), /coh now goes to Company of Heroes' own site, and a browser still holding the mode's key is let out of it (leave)
+    def only : |[String] = Site.only
     def on : Boolean = only.any
     def meta : String = only.get
 
     // the pages that aren't one game's, and are shown in the mode
     def pages = $(meta, "my-games", "account")
 
-    def enter() = try { Local.set(key, "1") } catch { case _ : Throwable => }
     def leave() = try { Local.remove(key) } catch { case _ : Throwable => }
 
     // a game (a meta's name, or a My Online Games row's) shown in the mode
@@ -797,15 +794,8 @@ class HRFUI(implicit val resources : Resources) {
         else
             m.label.spn(xstyles.larger110)(ExternalStyle(m.titleFont.|("")))
 
-    // /coh, the page Company of Heroes is shared from (SingleGame): it remembers the mode and shows the game's own menu at /play/tactics;
-    // /play?all-games leaves it. In the mode, a menu page of any other game (and the main page) goes to Company of Heroes' menu; a seat
-    // link to another game's game (a lobby) still opens it
-    if (Site.only.none && (dom.window.location.pathname == "/coh" || dom.window.location.pathname == "/coh/")) {
-        SingleGame.enter()
-        dom.window.history.replaceState(null, "", "/play/tactics" + dom.window.location.search + dom.window.location.hash)
-    }
-    else
-    if (dom.window.location.search.contains("all-games"))
+    // the main site's old /coh mode (2026-12-15, taken out the same day): a browser that still remembers it is let out of it
+    if (Site.only.none)
         SingleGame.leave()
 
     if (SingleGame.on && HRF.param("lobby").none && HRF.param("meta").forall(m => SingleGame.pages.has(m).not && SingleGame.shows(m).not))

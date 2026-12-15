@@ -32,6 +32,11 @@ With the Full Game Rules come the twelve core Commanders (**Commanders**, furthe
   is never playable on the edges"): the half hexes cut by the map's outer edges leave the map. A Spawn Area on the top or bottom half
   row moves onto the whole hexes next to it; side Spawn Areas keep the edge column's whole hexes. The seams between panels are whole
   hexes. Older games keep the half hexes.
+- **Moro River's Spawn Areas** (every new game since 2026-12-15, hidden `MoroRiverSpawnAreas`, `MoroRiverSpawns` in `missions.scala`;
+  That Dutch Guy on Discord): eight whole hexes each, F2 to M2 at the top and B12 to I12 at the bottom, the map turned round matching
+  them, so each team's VP and Manpower point (C4, L10) is 4 hexes from its spawn. Moving the booklet's half-row boxes inward took both
+  whole hexes under each half hex, one hex too many (E2, J12), and those points were 3 hexes away. Older games keep nine;
+  `MoroRiverSpawnAreasAction(X)` switches a running game.
 - Income 1 Manpower, 1 Munitions, 1 Fuel; stockpile 4 Manpower, 2 Munitions, 3 Fuel (the mission's own on the others); 0 VP and XP.
 - Game length (setup option): Short 18 VP (default, the rulebook's suggestion for a first game), Medium 21, Long 24.
 - Each team rolls three Damage Dice; the most green symbols, then black, goes first (a tie rolls again). The team going
@@ -395,7 +400,8 @@ Range and a Munitions +1 AI, the Churchill only the Defense XP upgrade (no Remov
   machine gun and sets up with a Firing Arc like a Weapon Team). DAK Mechanized Kompanie: the **SdKfz 250 Half-Track** (no attack,
   Transport, Capture, Reinforce; Infantry spawned into it on the round it spawned cost 2 Manpower less, and can be bought when only that price is in reach (2026-12-14: with 2 Manpower left the Grenadiers weren't offered); its Munitions upgrade makes it
   the Mortar Halftrack: 2 indirect HE, range 2 to 4, sets up with a Firing Arc, no more Transport, its passenger falling back as from the
-  Universal Carrier), the StuG III D (HE Splash, fixed HE and AI), the 8-Rad (a No-Fire Capture mode like the T-70). DAK Panzerarmee
+  Universal Carrier; in new games, hidden `PassengerExitInSpawn`, a passenger leaving it in the Spawn Area stays in the Spawn Area, as it is
+  placed in the Supply Phase), the StuG III D (HE Splash, fixed HE and AI), the 8-Rad (a No-Fire Capture mode like the T-70). DAK Panzerarmee
   Kommand: Panzer III (turreted, Heroic Sacrifice for XP, two +1 AI), the 88mm FLAK 36 (a Light Vehicle that sets up like a Weapon Team,
   Slow; its 3 Munitions upgrade gives +1 Health and removes Slow together, as its board prints no OR there, in games with the hidden
   `Flak88BothUpgrades` every new game gets, 2026-12-14, a Bad Crow tester; older games pick one), the **Command Tiger** (one at a time; its XP upgrade lets the DAK, once a round in its Maneuver Phase, put the command marker on one
@@ -868,8 +874,11 @@ Vehicles: 3 of each tier 1 and 2 vehicle, 2 of each tier 3 one, at a time.
 2. **Lines**: a Cover line drawn inside a hex covers that hex; Infantry gets it when the line from the attacker's hex
    center to its own crosses that edge (both edges when it passes a corner). A red line on either side of an edge
    closes it both ways. Water hexes ringed in red can't be entered; the river elsewhere (unringed) can.
-3. **Line of sight**: Buildings and Destroyed Buildings between two hexes block sight and direct fire (a line along an
-   edge is not blocked); indirect HE fires over them but still needs sight from some unit.
+3. **Line of sight**: Buildings and Destroyed Buildings between two hexes block sight and direct fire, a line running
+   along the edge of one too, as the Smoke box (p. 16) blocks a line that "intersects a line of the smoked hex" (hidden
+   `EdgesBlockSight`, every new game; 2026-12-15, That Dutch Guy and ironhide on Discord: a 76mm AT Gun in F5 was offered
+   an SdKfz 222 in J6 past the Destroyed Building in H6; Smoke the same; `EdgesBlockSightAction(X)` switches a running game;
+   older games let a line along an edge through); indirect HE fires over them but still needs sight from some unit.
 4. **Sandbags**: one Sandbags token covers two neighboring edges of its hex (Heavy Cover), the player picks which; a
    Heavy Vehicle moving in destroys them.
 5. **Repair** picks the most damaged adjacent allied vehicle; Reinforce stacks as the rulebook says.
