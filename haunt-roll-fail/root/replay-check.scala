@@ -17,6 +17,7 @@ object ReplayCheck {
     var marsh = false
     // "mountain": the Mountain map (its rubble paths) with the Twilight Council, to check Clear Path in its Evening
     var mountain = false
+    var lckd = false
     // "nolm": the Mountain map with No Landmarks in place of Map Default (with "birdsong", the Birdsong Tower takes the Tower's place)
     var noLandmarks = false
     var exiles = false
@@ -212,6 +213,7 @@ object ReplayCheck {
         val games = args.lift(0)./(_.toInt).|(6)
         marsh = args.exists(_.startsWith("marsh"))
         mountain = args.exists(_.startsWith("mountain"))
+        lckd = args.contains("lckd")
         noLandmarks = args.contains("nolm")
         exiles = args.contains("exiles")
         squires = args.contains("squires")
@@ -410,18 +412,23 @@ object ReplayCheck {
                             chosen = |(a)
                             if (a.isSoft.not && a.is[DontRecord].not) record(a)
                         case Ask(f : Faction, l) =>
-                            // CaptainsNotReplaced: a Convert or Propaganda Bureau never offers a Knaves Captain (older games still do)
-                            l.foreach(_.unwrap match {
-                                case FanaticConvertAction(_, _, _, _, p) => val k = if (p.is[KnavesCaptain]) "ConvertCaptain" else "ConvertOther"; used += k -> (used.getOrElse(k, 0) + 1)
-                                case PropagandaBureauSelectAction(_, _, _, p, _) => val k = if (p.is[KnavesCaptain]) "BureauCaptain" else "BureauOther"; used += k -> (used.getOrElse(k, 0) + 1)
+                            // "lckd": CaptainsNotReplaced, a Convert or Propaganda Bureau never offers a Knaves Captain (older games still
+                            // do); the bots pick inside those menus themselves, so each one offered is opened on a rebuilt copy of the game
+                            if (lckd) l.foreach(x => x.unwrap match {
+                                case m @ (_ : FanaticConvertMainAction | _ : PropagandaBureauMainAction) =>
+                                    val (g, _) = rebuild(seating, recorded)
+                                    settle(g, g.performContinue(None, m, false).nest) match {
+                                        case Ask(_, l2) => l2.foreach(_.unwrap match {
+                                            case FanaticConvertAction(_, _, _, _, p) => val k = "Convert " + (if (p.is[KnavesCaptain]) "a Captain" else "another warrior") + " offered"; used += k -> (used.getOrElse(k, 0) + 1)
+                                                if (p.is[KnavesCaptain] && KnavesExpansion.replaceable(p)(g).not) throw new Error("Convert offered a Knaves Captain")
+                                            case PropagandaBureauSelectAction(_, _, _, p, _) => val k = "Propaganda Bureau " + (if (p.is[KnavesCaptain]) "a Captain" else "another warrior") + " offered"; used += k -> (used.getOrElse(k, 0) + 1)
+                                                if (p.is[KnavesCaptain] && KnavesExpansion.replaceable(p)(g).not) throw new Error("Propaganda Bureau offered a Knaves Captain")
+                                            case _ =>
+                                        })
+                                        case _ =>
+                                    }
                                 case _ =>
                             })
-                            if (KnavesExpansion.replaceable(KnavesCaptain(0))(game).not && l.exists(_.unwrap match {
-                                case FanaticConvertAction(_, _, _, _, p) => p.is[KnavesCaptain]
-                                case PropagandaBureauSelectAction(_, _, _, p, _) => p.is[KnavesCaptain]
-                                case _ => false
-                            }))
-                                throw new Error("a Knaves Captain offered to be replaced")
                             // a Riverfolk services payment must stay a lone button the runner takes, with no Negotiations beside it
                             if (l.exists(_.unwrap.is[PayGiveWarriorsAction]) && l.exists(_.unwrap.is[InvasiveEEENegotiateMainAction]))
                                 throw new Error("Negotiations offered while paying for services")
