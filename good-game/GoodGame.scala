@@ -348,6 +348,15 @@ object GoodGame {
                     .replace("data-meta=\"" + "\"", "data-meta=\"" + "" + "\"")
                 )
             } ~
+            // /coh, the address Company of Heroes is shared from (CohSite in hrf.scala, 2026-12-15): its menu, which turns on the
+            // browser's Company of Heroes only mode
+            (get & (path("coh") | path("coh" / ""))) {
+                html(index
+                    .replace("<base href=\"\" />", "<base href=\"" + cdn + "\"/>")
+                    .replace("data-server=\"" + "\"", "data-server=\"" + url + "\"")
+                    .replace("data-meta=\"" + "\"", "data-meta=\"" + "tactics" + "\"")
+                )
+            } ~
             (get & path("play" / Segment / "")) { meta =>
                 redir("/play/" + meta)
             } ~
