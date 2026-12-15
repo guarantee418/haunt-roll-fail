@@ -448,6 +448,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     }
 
     def updateStatus() {
+        updateMenuBar()
+
         0.until(arity).foreach { n =>
             factionStatus(game.setup(n))
         }
@@ -528,6 +530,13 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     }
 
     override def onClick(a : Any) = a @@ {
+        case ("menu-bar", "notifications") => onClick(("notifications", menuSelf))
+        case ("menu-bar", "interface") => callbacks.editSettings { updateStatus() }
+        case ("menu-bar", "bug") => callbacks.reportBug()
+        case ("menu-bar", "title") => callbacks.returnToTitle()
+        case ("menu-bar", "my-games") => callbacks.myGames()
+        case ("menu-bar", "resign") => callbacks.resign(currentGame)
+
         case ("notifications", Some(f : Faction)) =>
             shown = $
             showNotifications($(f))
@@ -634,13 +643,32 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                     }
                 }).copy(clear = false)
             ) ++
-            $(ZBasic(Break ~ Break, "Notifications".spn, () => { onClick("notifications", self) }).copy(clear = false)).%(_ => self.any || game.isOver) ++
-            $(ZBasic(Break ~ Break, "Interface".spn, () => { callbacks.editSettings { updateStatus() } }).copy(clear = false)) ++
-            $(ZBasic(Break ~ Break, "Report a Bug".spn, () => { callbacks.reportBug() }).copy(clear = false)).%(_ => callbacks.canReportBug) ++
-            $(ZBasic(Break ~ Break, "Main Menu".spn, () => { callbacks.returnToTitle() }).copy(clear = false)).%(_ => callbacks.canReturnToTitle) ++
-            $(ZBasic(Break ~ Break, "My Online Games".spn, () => { callbacks.myGames() }).copy(clear = false)).%(_ => callbacks.canMyGames) ++
-            // "Resign", last: ends an online game for everyone, the player losing (Callbacks.resign; 2026-12-11)
-            $(ZBasic(Break ~ Break, "Resign".spn, () => { callbacks.resign(currentGame) }).copy(clear = false)).%(_ => callbacks.canResign)
+            // The standard buttons are in the bar across the bottom of the window (updateMenuBar)
+            { menuSelf = self ; updateMenuBar() ; $[ZOption]() }
+    }
+
+    // The standard buttons (Notifications, Interface, Report a Bug, Main Menu, My Online Games, Resign) in a bar across the
+    // bottom of the window, left to right, the game's own buttons staying in the action pane (GUI.menuBarPane in grey.scala;
+    // asked for on Discord, 2026-12-15). Narrow screens get shorter labels
+    val menuBar = newOuterPane("menu-bar", Content)
+
+    override def menuBarPane = |(menuBar)
+
+    var menuSelf : |[Faction] = None
+
+    def updateMenuBar() {
+        val short = dom.window.innerWidth < 700
+        val items = $(
+            (menuSelf.any || game.isOver).?(("Notifications", "Alerts", "notifications")),
+            |(("Interface", "Interface", "interface")),
+            callbacks.canReportBug.?(("Report a Bug", "Report Bug", "bug")),
+            callbacks.canReturnToTitle.?(("Main Menu", "Main Menu", "title")),
+            callbacks.canMyGames.?(("My Online Games", "My Games", "my-games")),
+            // last: ends an online game for everyone, the player losing (Callbacks.resign; 2026-12-11)
+            callbacks.canResign.?(("Resign", "Resign", "resign"))
+        ).flatten
+
+        menuBar.replace(Div(items./{ case (long, brief, key) => short.?(brief).|(long).spn.div(xstyles.menuBarButton).pointer.onClick.param(("menu-bar", key)) }.merge, xstyles.menuBar), resources, onClick)
     }
 
     var shown : $[Notification] = $

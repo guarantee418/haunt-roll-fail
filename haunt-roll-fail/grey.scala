@@ -885,9 +885,18 @@ trait GreyUI { gui : Gaming =>
             logger.blog()(resources)
         }
 
+        // A fixed bar across the bottom of the window with the standard buttons (Notifications, Interface, Report a Bug,
+        // Main Menu, My Online Games, Resign), the game's own buttons staying in the action pane: a game opts in by giving
+        // its pane here and filling it (Cyclades, asked for on Discord, 2026-12-15). The panes are laid out in the height
+        // above it. None: no bar, as before
+        def menuBarPane : |[Container] = None
+
+        def menuBarHeight(height : Int) : Int = menuBarPane.any.??(math.max(34, math.min(48, (height * 0.055).round.toInt)))
+
         def resize() {
             val width = dom.window.innerWidth.~
-            val height = dom.window.innerHeight.~
+            val bar = menuBarHeight(dom.window.innerHeight.~)
+            val height = dom.window.innerHeight.~ - bar
 
             layout(width, height) { l =>
                 l.foreach { case PanePlacement(name, rect, fontSize) =>
@@ -903,6 +912,15 @@ trait GreyUI { gui : Gaming =>
                 }
 
                 panes.keys.$.diff(l./(_.name)).foreach { name => panes(name).hide() }
+
+                menuBarPane.foreach { c =>
+                    c.show()
+                    c.node.style.left = "0px"
+                    c.node.style.top = height + "px"
+                    c.node.style.width = width + "px"
+                    c.node.style.height = bar + "px"
+                    c.node.style.fontSize = (bar * 0.3).round + "px"
+                }
 
                 updateStatus()
 
