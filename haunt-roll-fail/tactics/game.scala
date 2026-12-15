@@ -60,7 +60,7 @@ case object Soviet extends Faction {
     def name = "Soviet Forces"
     def short = "SU"
     def id = "soviet"
-    def color = "#ff0000"
+    def color = "#a0203c"
 }
 
 case object OKW extends Faction {

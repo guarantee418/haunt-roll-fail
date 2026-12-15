@@ -52,7 +52,7 @@ FILES = {
     'dak-3': 'dak-3.jpg',
 }
 
-COLORS = {'us': (111, 154, 62), 'wehrmacht': (201, 66, 59), 'british': (200, 162, 74), 'soviet': (160, 32, 60), 'okw': (93, 122, 153), 'dak': (198, 122, 52)}
+COLORS = {'us': (111, 154, 62), 'wehrmacht': (140, 140, 128), 'british': (242, 212, 12), 'soviet': (160, 32, 60), 'okw': (63, 114, 214), 'dak': (236, 122, 16)}
 
 # the units on each Building Board, top to bottom, with their kind
 BOARDS = {
