@@ -441,7 +441,7 @@ object Runner {
                     if (lines(line - 1).action != lines(line).action) {
                         // (a game that can't be cloned is made anew, as when its log line is tapped: advancing it in place drew nothing new,
                         // and cloning it as if it were Arcs stopped "Replay from here" in every other game)
-                        ui.overrideGame = ui.overrideGame./(g => g.as[arcs.Game]./(_ => advanceGame(g, lines(line - 1).action, lines(line).action).as[arcs.Game].get.cloned().asInstanceOf[meta.gaming.G]).|(generateGameVoid(lines(line).action)))
+                        ui.overrideGame = ui.overrideGame./(g => if (hrf.SiteGames.clones(g)) hrf.SiteGames.cloned(advanceGame(g, lines(line - 1).action, lines(line).action)).asInstanceOf[meta.gaming.G] else generateGameVoid(lines(line).action))
                         ui.updateStatus()
                     }
                 }

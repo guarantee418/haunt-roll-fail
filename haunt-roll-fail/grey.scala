@@ -714,7 +714,7 @@ trait GreyUI { gui : Gaming =>
                         actionPane.vis()
                         latest()
                     })
-                ) ++ info(lastSelf || (game.as[arcs.Game]./~(_.current)).as[|[F]].get, $))(resources)
+                ) ++ info(lastSelf || hrf.SiteGames.current(game).as[|[F]].get, $))(resources)
             }
 
             top()
