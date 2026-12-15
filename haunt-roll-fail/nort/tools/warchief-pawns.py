@@ -1,6 +1,7 @@
 # Makes the warchief pawns token/unit/chief-<clan>-<color>.webp for the New Blood clans (and chief-brok-<color>
 # for Horse's Brok) from the video game's unit renders of those warchiefs on the Northgard wiki (northgard.fandom.com:
-# Surtr-Icon, Eitria icon, Brok icon, Kàra-icon, Mielikki model, Torfin icon, Eir icon, Andhrimnir-model; 101 to 150
+# Surtr-Icon, Eitria icon, Brok icon, Kàra-icon, Mielikki model, Torfin icon, Eir icon, Andhrimnir-model, and Grif Icon
+# for the prototype Eagle Clan's Grif, kept as eagle.webp, 2026-12-15; 101 to 150
 # pixels wide), kept in expansion/warchief/<name>.webp, like the Lion's Hildegard (lion-art.py). The render's ground
 # shadow is left out, and the figure is scaled and outlined like Hildegard's: an outline in the player's color and a
 # thin white rim. Until 2026-10-25 the pawns were cut out of the clan cards' art (the owner preferred the renders).
@@ -12,7 +13,7 @@ import numpy
 from scipy import ndimage
 from PIL import Image, ImageFilter
 
-pawns = ["dragon", "horse", "brok", "kraken", "lynx", "ox", "rat", "squirrel"]
+pawns = ["dragon", "horse", "brok", "kraken", "lynx", "ox", "rat", "squirrel", "eagle"]
 
 # The middle of each color's unit figure (token/unit/unit-<color>.webp)
 colors = {

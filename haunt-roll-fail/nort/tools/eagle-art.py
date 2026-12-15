@@ -4,10 +4,11 @@
 #   card/clan/eagle*.webp              the clan card, the two clan upgrades and the warchief card, at the other clan cards' width
 #   expansion/board/eagle.webp         the clan board, at the other boards' size
 #   clan/eagle.webp                    the emblem in its gold ring, cut from the board, as the clan picker's
-#   token/unit/chief-eagle-<color>     Grif's head from the warchief card in a round frame of the player's color (no cut-out figure
-#                                      of her exists, and the painted background can't be removed cleanly)
 #   card/creature/dark-vaettir-<n>     the two creature cards (beige and brown lair)
 #   token/creature/dark-vaettir-<n>    its token: the card's head in a beige or brown ring, like the other creature tokens
+#
+# Grif's pawn (token/unit/chief-eagle-<color>) is made by warchief-pawns.py from the video game's render of her
+# (2026-12-15; her head from the warchief card in a round frame before).
 #
 #   python3 eagle-art.py <webp2/nort/images>
 
@@ -64,23 +65,6 @@ def ringed(inner, size, band, color, edge, edgeWidth):
 
 # The emblem: the board's gold ring and what is inside it, 160 pixels
 save(disc(board, 199, 450, 172, 160).resize((160, 160), Image.LANCZOS), "clan/eagle.webp")
-
-# Grif: her head from the warchief card, in each player's color (the unit figures' middle colors, as warchief-pawns.py)
-colors = {
-    "blue": (79, 120, 188),
-    "red": (234, 65, 13),
-    "yellow": (255, 255, 0),
-    "purple": (165, 108, 166),
-    "green": (79, 159, 59),
-    "orange": (255, 138, 20),
-}
-card = load("eagle-blood-eagle")
-head = disc(card, 222, 338, 108, 512)
-for c, rgb in colors.items():
-    token = ringed(head, 400, 22, rgb + (255,), (255, 255, 255, 255), 7)
-    canvas = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
-    canvas.alpha_composite(token, (56, 56))
-    save(canvas, "token/unit/chief-eagle-%s.webp" % c)
 
 # The Dark Vaettir's tokens: the head on the card, in the beige or brown ring of its lair (the Fallen Valkyrie's colors)
 rings = { 1: (223, 190, 140, 255), 2: (140, 92, 51, 255) }
