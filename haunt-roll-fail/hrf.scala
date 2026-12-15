@@ -509,8 +509,37 @@ object HRFR {
 }
 
 // Who made the site, opened by About at the bottom of the main page and in every game's About menu (asked for on 2026-10-30)
+// Company of Heroes shared on its own (2026-12-15, asked for: Bad Crow Games allowed it to be shared with the public, the other games
+// aren't): /coh turns on, for this browser, a mode in which the pages show Company of Heroes and nothing of the other games (its menu has
+// no Back to the main page, My Online Games and My Account list only its games, ladder and Discord role, About names only its publisher),
+// and any other game's menu page sends the browser to Company of Heroes' menu. /play?all-games turns it off. It only hides: the other
+// games are still served to anyone who types their address, and the client holds every game.
+object CohSite {
+    val key = "hrf.coh-only"
+    val meta = "tactics"
+    // the pages that aren't one game's, and are shown in the mode
+    val pages = $(meta, "my-games", "account")
+
+    def on : Boolean = try { Local.get(key, "") == "1" } catch { case _ : Throwable => false }
+    def enter() = try { Local.set(key, "1") } catch { case _ : Throwable => }
+    def leave() = try { Local.remove(key) } catch { case _ : Throwable => }
+
+    // a game (a meta's name, or a My Online Games row's) shown in the mode
+    def shows(name : String) = on.not || name == meta || name.startsWith(meta + "-")
+}
+
 object Credits {
-    def options : $[ZOption] =
+    def options : $[ZOption] = if (CohSite.on) cohOptions else allOptions
+
+    def cohOptions : $[ZOption] =
+        $(ZOption("About this site", Div(
+            "Company of Heroes: The Board Game belongs to Bad Crow Games, who allowed it to be shared here. This is an unofficial fan adaptation, " +
+            "made with the help of AI (Claude Code, Anthropic's coding assistant) on HRF (Haunt Roll Fail), the board game engine JT created at hrf.im. Thank you, JT.",
+            ZBasic.info))) ++
+        $(ZOption("HRF", Link("https://hrf.im", "hrf.im".spn.div, ZBasic.choice ++ $(xstyles.link)))) ++
+        $(ZOption("HRF", Link("https://ko-fi.com/hauntrollfail", "Support JT on Ko-Fi".styled(xstyles.error).div, ZBasic.choice ++ $(xstyles.link))))
+
+    def allOptions : $[ZOption] =
         $(ZOption("About this site", Div(
             "This site is a fan-run copy of HRF (Haunt Roll Fail), the board game engine JT created at hrf.im. " +
             "The engine, its interface and the original Root adaptation are JT's work, and none of this would exist without it. Thank you, JT.",
@@ -891,8 +920,22 @@ class HRFUI(implicit resources : Resources) {
         else
             m.label.spn(xstyles.larger110)(ExternalStyle(m.titleFont.|("")))
 
+    // /coh, the page Company of Heroes is shared from (CohSite): it remembers the mode and shows the game's own menu at /play/tactics;
+    // /play?all-games leaves it. In the mode, a menu page of any other game (and the main page) goes to Company of Heroes' menu; a seat
+    // link to another game's game (a lobby) still opens it
+    if (dom.window.location.pathname == "/coh" || dom.window.location.pathname == "/coh/") {
+        CohSite.enter()
+        dom.window.history.replaceState(null, "", "/play/" + CohSite.meta + dom.window.location.search + dom.window.location.hash)
+    }
+    else
+    if (dom.window.location.search.contains("all-games"))
+        CohSite.leave()
+
+    if (CohSite.on && HRF.param("lobby").none && HRF.param("meta").forall(m => CohSite.pages.has(m).not))
+        dom.window.location.replace("/play/" + CohSite.meta)
+    else
     // /play/my-games and /play/account, the main menu's My Online Games and My Account: pages of no one game, shown by a menu of
-    // Root's, whose tournament they list too (siteWide)
+    // Root's, whose tournament they list too (siteWide); Company of Heroes' in its own mode (CohSite)
     HRF.param("meta")./~(mn => HRF.metas.%(_.name == mn).single)./{m =>
         new HRFMetaUI(this, m, 800)(resources).withMeta()
     }.|{
@@ -901,7 +944,7 @@ class HRFUI(implicit resources : Resources) {
                 dom.document.title = "Start a New Online Game"
                 newGameMenu()
             case Some(p) =>
-                val site = new HRFMetaUI(this, root.Meta, 0)(resources)
+                val site = new HRFMetaUI(this, CohSite.on.?(tactics.Meta : MetaGame).|(root.Meta), 0)(resources)
                 site.siteWide = true
                 if (p == "account") {
                     dom.document.title = "My Account"
@@ -1648,7 +1691,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             meta.showAbout.$(ZBasic(" ", Div("About"), () => aboutMenu(), third)) ++
             // Back to the site's main screen (/play), or to the game whose menu links here (Northgard for its Adset);
             // loaded afresh, so nothing of this game's menus is left over
-            HRF.offline.not.$(ZBasic(" ", Div("Back"), () => dom.document.location.assign("/play" + HRF.metas.%(_.linkedModes.exists(_._2 == meta.name)).single./("/" + _.name).|("")), third))
+            (HRF.offline.not && CohSite.on.not).$(ZBasic(" ", Div("Back"), () => dom.document.location.assign("/play" + HRF.metas.%(_.linkedModes.exists(_._2 == meta.name)).single./("/" + _.name).|("")), third))
         )
 
         if (HRF.segments.headOption.exists(_.startsWith("tutorial")) && meta.tutorialLessons.any)
@@ -2913,7 +2956,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         def unreachable() = says("The server can't be reached.".txt)
 
         // each ladder (MetaGame.ranking): its metas, and the one whose menu has its Rankings page
-        val ladders = HRF.metas.%(_.ranking.any).groupBy(_.ranking.get).toList./{ case (k, l) => (k, l.sortBy(m => (m.name != k, HRF.menuMetas.contains(m).not))) }.sortBy(x => HRF.menuMetas.indexWhere(m => x._2.contains(m)) match { case -1 => 99 ; case i => i })
+        val ladders = HRF.metas.%(_.ranking.any).%(m => CohSite.shows(m.ranking.get)).groupBy(_.ranking.get).toList./{ case (k, l) => (k, l.sortBy(m => (m.name != k, HRF.menuMetas.contains(m).not))) }.sortBy(x => HRF.menuMetas.indexWhere(m => x._2.contains(m)) match { case -1 => 99 ; case i => i })
 
         ui.action.asker.zask($(ZOption(title, Div("Loading...".txt, ZBasic.info)), ZBasic(" ", Div("Back"), home)))
 
@@ -3021,6 +3064,8 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                 val sub = (names.num > 1).??(n + " · ")
                 roles.get(n.toLowerCase).toList.flatMap { text =>
                     val lines = text.split('\n').$.%(_.contains('\t'))./(_.split('\t').$ ++ $("", "", "", ""))
+                        // (only Company of Heroes' roles in its own mode, CohSite)
+                        .%(l => CohSite.on.not || l(1).toLowerCase.contains("coh") || l(1).toLowerCase.contains("company"))
                     if (lines.any)
                         $[ZOption](ZOption(group, Div((sub + "Tap a role to take it or leave it. The same roles are in /roles on the Discord server.").txt, ZBasic.info))) ++
                         lines./{ l =>
@@ -3236,7 +3281,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         }
 
         val tourSecrets = tour.|($)./(_(3)).toSet
-        val myGames = mine.|($).%(r => tourSecrets.contains(r(2)).not)
+        val myGames = mine.|($).%(r => tourSecrets.contains(r(2)).not).%(r => CohSite.shows(r(0)))
         // every finished game, ranked or not (2026-11-21, asked for)
         val done = myGames.%(_(4) == "1")
         val names = myGames./(_(3)).distinct
@@ -3379,7 +3424,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         // My Online Games: a new game is started on its game's own Play Online; a device holding no name has no games to list
         val siteRows : $[ZOption] = siteWide.??(
             (held.exists(_.none) && mine.forall(_.none)).$(ZOption("My Online Games".hl, Div(("This device isn't signed in, so it has no games to list. The name you type when you join an online game is claimed for this device; played on another device? " ~ "Sign in".hl ~ " above.").spn, ZBasic.info))) ++
-            (held.exists(_.any) && mine.forall(_.none) && tour.none).$(ZOption("Your Active Games".hl, Div("No online games yet.".txt, ZBasic.info))))
+            (held.exists(_.any) && mine.forall(_.%(r => CohSite.shows(r(0))).none) && tour.none).$(ZOption("Your Active Games".hl, Div("No online games yet.".txt, ZBasic.info))))
             // (the "Start a New Online Game" button, opening /play/new-game, was taken off this page on 2026-12-08, asked for)
 
         ui.action.asker.zask(
