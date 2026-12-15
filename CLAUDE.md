@@ -458,6 +458,11 @@ cd haunt-roll-fail && sbt fullOptJS
   git fetch origin main && git push origin origin/main:refs/heads/deploy
   ```
 
+- The server's checkout keeps only the last 10 commits (`DEPTH` in `live-server.sh`): every
+  fetch there is shallow, and auto-deploy runs `git gc --prune=now` (`trim_git`) before each
+  deploy. Full history, with the built files in every commit, filled the disk on 2026-12-15.
+  A deploy commit must be within those 10 commits of `main` when it is fetched.
+
 - Rankings (two ladders, Northgard with its Adset, and Root with its Advanced Setup and Mirror; asked for on 2026-11-18): there are no accounts, so the name a player types on
   joining a ranked game (`Meta.ranking`) is claimed with a random key kept in that browser (`PlayerKey`, `hrf.player-key`;
   `claimName` in `hrf.scala`): the server (`good-game/Ranking.scala`, files in `good-game/ranking/`, copied to `ranking/` in
