@@ -641,7 +641,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             if (d < lo || d > hi || dice.none || (game.setsUp(u) && arc.not) || ((game.smoke.contains(from) || game.smoke.contains(h)) && d > 1))
                 $
             else {
-                val clear = if (game.full) game.lineClear(from, h) else Board.clear(from, h)
+                val clear = if (game.full) game.lineClear(from, h) else game.buildingsClear(from, h)
                 if (clear) $(h -> true)
                 else if (dice.exists(_.indirect) && game.indirectPast(from, h)) $(h -> false)
                 else $
