@@ -59,13 +59,13 @@ object MoveCounter {
         combinations
     }
 
-    def choice(f : Faction, s : System, d : System, l : $[Figure], cascade : Boolean, x : Cost, effect : |[Effect], then : ForcedAction, u : $[Figure])(implicit game : Game) : UserAction = {
+    def choice(f : Faction, s : System, d : System, l : $[Figure], cascade : Boolean, x : Cost, effect : |[Effect], then : ForcedAction, u : $[Figure], label : |[$[Elem]] = None)(implicit game : Game) : UserAction = {
         val cat = (cascade
             && game.campaign.??(f.rivals.exists(e => e.rules(d) && (e.regent && f.regent && u.ofc(Empire).any).not)).not
             && game.campaign.??(u.exists(_.piece == Blight)).not
         )
 
-        MoveListAction(f, s, d, u, cat, x, effect, then).as(u./(v => game.showFigure(v)))
+        MoveListAction(f, s, d, u, cat, x, effect, then).as(label.|(u./(v => game.showFigure(v))))
     }
 
     def kinds(l : $[Figure])(implicit game : Game) : $[MoveKind] = l./(u => MoveKind(u.faction, u.piece, u.damaged)).distinct.sortBy(k => (k.p @@ {
@@ -110,7 +110,8 @@ object MoveCounter {
                 .add(MoveCountInfo(f, game.showFigure(l.find(of(_, ks(i))).get), n(i), max(i)))
                 .add(MoveCountAction(f, s, d, l, cascade, x, effect, then, n, i, +1).!(n(i) >= max(i)))
         }
-            .add(ok./(u => choice(f, s, d, l, cascade, x, effect, then, u)).|(MoveNoneInfo(f)))
+            // one figure of each kind with how many go, not a figure for each (2026-12-15, asked for)
+            .add(ok./(u => choice(f, s, d, l, cascade, x, effect, then, u, Some(ks.indices.$.%(i => n(i) > 0)./(i => game.showFigure(l.find(of(_, ks(i))).get) ~ " ×" ~ n(i).hl)))).|(MoveNoneInfo(f)))
             .cancel
     }
 }

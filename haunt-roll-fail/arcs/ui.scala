@@ -2657,6 +2657,13 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
     }
 
     override def styleAction(faction : |[F], actions : $[UserAction], a : UserAction, unavailable : Boolean, view : |[Any]) : $[Style] =
+        // The move counter's "−", the ships and "+" side by side on one line, as Northgard's figure picker (2026-12-15, asked for: they
+        // were one under another)
+        if (a.is[MoveCountAction] || a.is[MoveCountInfo])
+            $(a.is[MoveCountInfo].?(xstyles.info).|(unavailable.?(xstyles.info).|(xstyles.choice)), xstyles.xx, xstyles.chp, xstyles.chm,
+                a.is[MoveCountInfo].?(styles.moveCountInfo).|(styles.moveCount)) ++
+                unavailable.?(xstyles.unavailableText).$ ++ faction./~(f => f.as[Faction]./(elem.borders.get)) ++ (unavailable.not && a.is[MoveCountAction]).$(xlo.pointer)
+        else
         view @@ {
             case _ if unavailable.not => $()
             case Some(_ : Figure) => $(styles.unquasi)
