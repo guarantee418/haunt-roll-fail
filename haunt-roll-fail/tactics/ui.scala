@@ -135,8 +135,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     // a unit's label: a green heart with its health, and in the Maneuver Phase a cube with the CP it may still take this round
     // (ironhide on Discord, 2026-12-01: icons for both, so the CP aren't taken for health), and for a unit with Speed Dice the die's
-    // Speed face with how many are left (the Spent face once they're used, or once the unit spent a CP, as they come before any CP)
-    def statWidth(cpLeft : Option[Int], speed : Option[Int]) = 160 + cpLeft.any.??(96) + speed.any.??(104)
+    // Speed face with how many are left (the Spent face once they're used, or once the unit spent a CP, as they come before any CP), and
+    // with Blitz Cubes the orange cubes on the unit, the cube in the colour of the game's own with their count, in every phase (2026-12-15, asked for)
+    def statWidth(cpLeft : Option[Int], speed : Option[Int], orange : Int = 0) = 160 + cpLeft.any.??(96) + speed.any.??(104) + (orange > 0).??(96)
 
     // the heart takes the colour the Building Boards print it in for the unit's kind (their G, Y, R and P): green Infantry, yellow
     // Light Vehicles (and planes), red Heavy Vehicles, purple Emplacements (Gman, 2026-12-01: the game's own icons wherever they can be)
@@ -156,11 +157,11 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         }
     }
 
-    def statImage(health : Int, max : Int, cpLeft : Option[Int], speed : Option[Int], heart : String, bg : String) = {
-        val key = "stat:" + health + "/" + max + ":" + cpLeft + ":" + speed + heart + bg
+    def statImage(health : Int, max : Int, cpLeft : Option[Int], speed : Option[Int], heart : String, bg : String, orange : Int = 0) = {
+        val key = "stat:" + health + "/" + max + ":" + cpLeft + ":" + speed + ":" + orange + heart + bg
         textImages.getOrElse(key, {
             val canvas = dom.document.createElement("canvas").asInstanceOf[dom.html.Canvas]
-            canvas.width = statWidth(cpLeft, speed)
+            canvas.width = statWidth(cpLeft, speed, orange)
             canvas.height = 72
             val g = canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
             g.font = "bold 46px 'Avenir Next', 'Segoe UI', Roboto, Arial, sans-serif"
@@ -172,7 +173,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             val cw = cpLeft.any.?(14 + 40 + 6 + g.measureText(cs).width).|(0.0)
             val ss = speed./(_.toString).|("")
             val sw = speed.any.?(14 + 48 + 6 + g.measureText(ss).width).|(0.0)
-            val w = hw + cw + sw + 24
+            val os = orange.toString
+            val ow = (orange > 0).?(14 + 44 + 6 + g.measureText(os).width).|(0.0)
+            val w = hw + cw + sw + ow + 24
             val x0 = (canvas.width - w) / 2 + 12
             g.fillStyle = bg
             g.fillRect(x0 - 12, 6, w, 60)
@@ -217,6 +220,28 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 g.drawImage(img((n > 0).?("face:facespeed").|("face:facespent")), sx, 12, 48, 48)
                 g.fillStyle = ink
                 g.fillText(ss, sx + 48 + 6, 38)
+            }
+
+            // the orange cube, drawn like the CP cube in the Blitz Cube's orange (icon/cube-blitz, from the Tabletop Simulator mod's bag)
+            if (orange > 0) {
+                val cx = x0 + hw + cw + sw + 14 + 22
+                val r = 20.0
+                def face(pts : List[(Double, Double)], c : String) {
+                    g.beginPath()
+                    g.moveTo(pts.head._1, pts.head._2)
+                    pts.tail.foreach { case (x, y) => g.lineTo(x, y) }
+                    g.closePath()
+                    g.fillStyle = c
+                    g.fill()
+                    g.lineWidth = 2
+                    g.strokeStyle = "#14181f"
+                    g.stroke()
+                }
+                face(List((cx, 12), (cx + r, 22), (cx, 32), (cx - r, 22)), "#ff8500")
+                face(List((cx - r, 22), (cx, 32), (cx, 58), (cx - r, 48)), "#d16100")
+                face(List((cx + r, 22), (cx, 32), (cx, 58), (cx + r, 48)), "#9e4900")
+                g.fillStyle = ink
+                g.fillText(os, cx + r + 8, 38)
             }
 
             val i = new CanvasImage(canvas)
@@ -945,10 +970,11 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             val box = Rectangle(token.rect.x, token.rect.y, token.rect.width, token.rect.height)
             val cpLeft = (game.phase == "Maneuver" && passenger.not).?(math.max(0, game.cap(u) - game.cp.getOrElse(u, 0)))
             val speed = (game.phase == "Maneuver" && passenger.not && game.speedOf(u) > 0).?(game.speedLeft(u))
-            val cw = statWidth(cpLeft, speed).toDouble
+            val orange = game.blitzing.??(game.blitz.getOrElse(u, 0))
+            val cw = statWidth(cpLeft, speed, orange).toDouble
             // the old 128 px label at 0.56 of the token, a little smaller
             val scale = size * 0.0042
-            val hp = ImageRect(statImage(game.health(u), game.maxHealth(u), cpLeft, speed, heartColor(u.utype.kind), u.faction.color), Rectangle(-cw * scale / 2, size * 0.22, cw * scale, 72 * scale), 0.95)
+            val hp = ImageRect(statImage(game.health(u), game.maxHealth(u), cpLeft, speed, heartColor(u.utype.kind), u.faction.color, orange), Rectangle(-cw * scale / 2, size * 0.22, cw * scale, 72 * scale), 0.95)
             val st = $[ImageRect]() ++
                 game.pinned.contains(u).$(ImageRect(new RawImage(img("icon:pinned")), Rectangle(-size / 2, -size / 2, size * 0.32, size * 0.32), 1.0)) ++
                 (game.setsUp(u) && passenger.not).$(ImageRect(new RawImage(img(game.setUp.contains(u).?("status:setup").|("icon:nofire"))), Rectangle(size * 0.18, -size / 2, size * 0.32, size * 0.32), 1.0)) ++
@@ -1445,7 +1471,36 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         game.assaults.get(u)./(d => Div("Assaulting " ~ d.elem)).|(Empty) ~
         h.%(_ => game.defAssaults.contains(u))./(x => Div(("Assaulting the " + game.defenseName(u, x) + " in ").txt ~ x.elem ~ ": it holds the hex if that is destroyed this Damage Phase, else falls back".txt)).|(Empty) ~
         (h.any && game.cp.getOrElse(u, 0) > 0).?(note(("Spent " + game.cp(u) + " CP this round").txt)).|(Empty) ~
+        blitzLine(u) ~
         Div(rowLegend(u), styles.legend)
+    }
+
+    // Blitz Cubes (3rd printing): the orange cubes on a unit, in its info, with the rules a tap away (2026-12-15, asked for)
+    def blitzLink(e : Elem) : Elem = OnClick("blitz-info", Span(e, xlo.pointer, styles.tappable))
+
+    def blitzLine(u : Squad) : Elem = {
+        val n = game.blitzing.??(game.blitz.getOrElse(u, 0))
+        (n > 0).?(Div(Image("icon:cube-blitz", styles.icon, "") ~ blitzLink((n + " orange Blitz Cube" + (n > 1).??("s")).hl) ~
+            (": at most " + math.max(0, (game.rangers(u)).?(4).|(3) - game.slowOf(u) - n) + " CP a round from next round while " + (n > 1).?("they stay").|("it stays") +
+                "; at the start of a Damage Phase one may be taken off, the unit then not attacking (tap for the rules)").txt)).|(Empty)
+    }
+
+    // the Blitz Cubes rules, as Bad Crow's 3rd printing sheet gives them, and the units carrying orange cubes now
+    def blitzRules : Elem = {
+        val carrying = game.blitz.%{ case (u, n) => n > 0 && game.pos.contains(u) }.toList.sortBy(_._1.faction.name)
+        Div(Div(Image("icon:cube-blitz", styles.icon, "") ~ " Blitz Cubes".hlb, styles.title) ~
+            Div("From Bad Crow's \"3rd printing balance changes\" sheet, a setup toggle in the 3rd printing section. On the table they are plain orange wooden cubes; here each unit carrying any shows an orange cube and their count beside its health.".txt) ~
+            Div("Using them".hlb) ~
+            Div("In your team's first turn of each round you may spend up to 3 orange cubes instead of your turn's regular CP (they are the same 3 cubes, not 3 more).".txt) ~
+            Div("Each orange cube moves one unit up to 2 hexes, through an occupied hex onto an empty one, as two regular moves would. A Heavy Vehicle goes straight ahead, keeping its facing. Overwatch fires as usual.".txt) ~
+            Div("It also counts as 1 CP on that unit this round, so the unit can still spend its other CP this round.".txt) ~
+            Div("It can't build Battlefield Defenses, set up, pack up, deploy, or pay for a Commander ability.".txt) ~
+            Div("Afterwards".hlb) ~
+            Div("Orange cubes stay on the unit after the Maneuver Phase: they aren't cleaned up like the regular CP cubes.".txt) ~
+            Div("Each one takes 1 CP off what the unit may spend in later rounds: with 1 it may spend 2, with 3 none at all.".txt) ~
+            Div("At the start of each Damage Phase, before pins, each player may take one orange cube off each of its units that carry any; a unit that does doesn't attack in that Damage Phase.".txt) ~
+            carrying.any.?(Div("On the map now".hlb) ~ carrying./{ case (u, n) => Div(Image("icon:cube-blitz", styles.icon, "") ~ (n + " ").txt ~ OnClick(u, Span(u.elem, xlo.pointer)) ~ (" in " + game.pos(u).name).txt) }.merge).|(Div("No unit carries an orange cube now.".txt)),
+            styles.legend)
     }
 
     override def onClick(a : Any) = a @@ {
@@ -1514,6 +1569,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 Div("The log says, for each target, which attacker put which dice on it and gives the sum, \"hits - saved = damage\".".txt) ~
                 Div("Under \"The last roll\" at the top, each faction's HE dice say how many hits they are worth, and each target says what the roll came to for it: the hits it took (its attackers' dice and HE), how many its Defense Dice saved, the damage it takes and the health it has left, or destroyed.".txt), styles.legend)), onClick)
 
+        // from the unit info and the Icons, or from the log, where the line's action number comes first
+        case "blitz-info" | $("blitz-info") =>
+            showOverlay(overlayScrollX(blitzRules), onClick)
+
         case "map-info" =>
             showOverlay(overlayScrollX(Div(mapInfo ~ roundSteps, styles.legend)), onClick)
 
@@ -1542,6 +1601,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 line($("heart-g", "heart-y", "heart-r", "heart-p")./(h => Image("icon:" + h, styles.icon)).merge, "Health, under each unit: what it has left of its most; the heart green for Infantry, yellow for Light Vehicles, red for Heavy Vehicles, purple for Emplacements") ~
                 line("🟨".txt, "CP, beside the health in the Maneuver Phase: how many more the unit may take this round (3, 4 for Ranger Riflemen, one less with Slow), grayed out at 0") ~
                 line(Image("face:facespeed", styles.icon), "Speed Dice, beside the CP: free moves the unit may still take this round, before any CP (the Spent face once used)") ~
+                game.blitzing.?(Div(Image("icon:cube-blitz", styles.icon) ~ " " ~ blitzLink("Blitz Cubes".hl) ~ ": the orange cubes on the unit, each a move of up to 2 hexes it made in a first turn; each takes a CP off what it may spend in later rounds until taken off at the start of a Damage Phase (tap for the rules)".txt)).|(Empty) ~
                 line(Image("icon:pinned", styles.icon), "Pinned (by a machine gun): can't attack, neutralize or capture this round") ~
                 line(Image("status:setup", styles.icon), "Set up: the weapon team can fire, not move") ~
                 line(Image("icon:nofire", styles.icon), "Packed up: the weapon team can move, not fire (the boards' Weapon Team mark: it must set up to fire)") ~
