@@ -45,7 +45,7 @@ case object Wehrmacht extends Faction {
     def short = "WM"
     def id = "wehrmacht"
     override def axis = true
-    def color = "#c9423b"
+    def color = "#8c8c80"
 }
 
 // the other three core factions' Building Boards (2026-11-24), read off the mod's images like the first two
@@ -53,7 +53,7 @@ case object British extends Faction {
     def name = "British Forces"
     def short = "BR"
     def id = "british"
-    def color = "#c8a24a"
+    def color = "#f2d40c"
 }
 
 case object Soviet extends Faction {
@@ -68,7 +68,7 @@ case object OKW extends Faction {
     def short = "OKW"
     def id = "okw"
     override def axis = true
-    def color = "#5d7a99"
+    def color = "#3f72d6"
 }
 
 // the Deutsches Afrikakorps (2026-11-27): the Desert Warfare expansion's Axis faction, its three Building Boards read off Bad Crow's
@@ -78,7 +78,7 @@ case object DAK extends Faction {
     def short = "DAK"
     def id = "dak"
     override def axis = true
-    def color = "#c67a34"
+    def color = "#ec7a10"
 }
 
 // the second seats (2026-11-27, for 3v3 until the Desert Warfare expansion's Afrika Korps is in): "Wehrmacht II" and so on, a team game's
@@ -91,12 +91,12 @@ sealed abstract class SecondFaction(val first : Faction, val color : String) ext
     override def base = first
 }
 
-case object US2 extends SecondFaction(US, "#4f7a2a")
-case object Wehrmacht2 extends SecondFaction(Wehrmacht, "#9c2a24")
-case object British2 extends SecondFaction(British, "#9c7a2e")
-case object Soviet2 extends SecondFaction(Soviet, "#b00000")
-case object OKW2 extends SecondFaction(OKW, "#3b5571")
-case object DAK2 extends SecondFaction(DAK, "#8c5220")
+case object US2 extends SecondFaction(US, "#2fb5a3")
+case object Wehrmacht2 extends SecondFaction(Wehrmacht, "#e8e8e0")
+case object British2 extends SecondFaction(British, "#9b4dca")
+case object Soviet2 extends SecondFaction(Soviet, "#ff4fb0")
+case object OKW2 extends SecondFaction(OKW, "#6ec6ff")
+case object DAK2 extends SecondFaction(DAK, "#8b5a2b")
 
 object Faction {
     val all = $[Faction](US, Wehrmacht, British, Soviet, OKW, DAK)
