@@ -1043,7 +1043,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 game.pinned.contains(u).$(ImageRect(new RawImage(img("icon:pinned")), Rectangle(-size / 2, -size / 2, size * 0.32, size * 0.32), 1.0)) ++
                 (game.setsUp(u) && passenger.not).$(ImageRect(new RawImage(img(game.setUp.contains(u).?("status:setup").|("icon:nofire"))), Rectangle(size * 0.18, -size / 2, size * 0.32, size * 0.32), 1.0)) ++
                 game.noFire.contains(u).$(ImageRect(new RawImage(img("icon:nofire")), Rectangle(size * 0.18, -size / 2, size * 0.32, size * 0.32), 1.0)) ++
-                game.slowed.get(u).has(game.round).$(ImageRect(new RawImage(img("icon:slow")), Rectangle(-size / 2, size * 0.18, size * 0.32, size * 0.32), 1.0)) ++
+                // Slow left of the health row, as at the token's corner it covered the health
+                game.slowed.get(u).has(game.round).$(ImageRect(new RawImage(img("icon:slow")), Rectangle(-cw * scale / 2 - size * 0.32, size * 0.22, size * 0.3, size * 0.3), 1.0)) ++
                 game.retreating.contains(u).$(ImageRect(new RawImage(img("status:retreat")), Rectangle(size * 0.18, size * 0.18, size * 0.32, size * 0.32), 1.0)) ++
                 // a vehicle carrying a passenger: the Transport icon of the Building Boards
                 game.passenger(u).any.$(ImageRect(new RawImage(img("status:transport")), Rectangle(-size / 2 - size * 0.06, -size * 0.17, size * 0.34, size * 0.34), 1.0)) ++
