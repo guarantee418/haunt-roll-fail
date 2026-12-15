@@ -69,6 +69,9 @@ case object Brigadier extends Minister(3) {
 }
 
 case object Banker extends Minister(3) {
+    // the suits a Banker discard can be all of: frog cards are a suit of their own (Law of Root 16.2.2), so all frog cards (and birds) score too
+    val suits : $[BaseSuit] = FoxRabbitMouse :+ Frog
+
     def desc(f : Faction) = dt.AnyCard ~ dt.ArrowWide ~ Span("?" ~ Span(Span(" ", xstyles.smaller75) ~ "VP", xstyles.smaller75), styles.vp)
     def long(f : Faction)(implicit game : Game) = "Discard " ~ "cards" ~ " of any " ~ "one".hh ~ " " ~ "suit".hh ~ "," ~ Break ~ "gain " ~ 1.vp ~ " for each card"
 }
@@ -594,8 +597,8 @@ object UndergroundExpansion extends FactionExpansion[Underground] {
 
         case WorkAction(f, Banker, mayor) =>
             XXSelectObjectsAction(f, f.hand)
-                .withGroupDyn(l => game.desc(Banker.of(f), "scores", max(1, l.num).vp, (l.num > 1).?(("with", l.num.hlb)).|("per"), FoxRabbitMouse.%(s => l.all(d => d.matches(s))).single, (l.num > 1).?("cards").|("card")))
-                .withRule(_.all(l => FoxRabbitMouse.exists(s => l.all(d => d.matches(s)))))
+                .withGroupDyn(l => game.desc(Banker.of(f), "scores", max(1, l.num).vp, (l.num > 1).?(("with", l.num.hlb)).|("per"), Banker.suits.%(s => l.all(d => d.matches(s))).single, (l.num > 1).?("cards").|("card")))
+                .withRule(_.all(l => Banker.suits.exists(s => l.all(d => d.matches(s)))))
                 .withThen(BankerScoreAction(f, _, mayor))(l => game.desc("Score", l.num.vp))
                 .withExtra($(CancelAction, NoHand))
 
