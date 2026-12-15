@@ -32,6 +32,11 @@ With the Full Game Rules come the twelve core Commanders (**Commanders**, furthe
   is never playable on the edges"): the half hexes cut by the map's outer edges leave the map. A Spawn Area on the top or bottom half
   row moves onto the whole hexes next to it; side Spawn Areas keep the edge column's whole hexes. The seams between panels are whole
   hexes. Older games keep the half hexes.
+- **Moro River's Spawn Areas** (every new game since 2026-12-15, hidden `MoroRiverSpawnAreas`, `MoroRiverSpawns` in `missions.scala`;
+  That Dutch Guy on Discord): eight whole hexes each, F2 to M2 at the top and B12 to I12 at the bottom, the map turned round matching
+  them, so each team's VP and Manpower point (C4, L10) is 4 hexes from its spawn. Moving the booklet's half-row boxes inward took both
+  whole hexes under each half hex, one hex too many (E2, J12), and those points were 3 hexes away. Older games keep nine;
+  `MoroRiverSpawnAreasAction(X)` switches a running game.
 - Income 1 Manpower, 1 Munitions, 1 Fuel; stockpile 4 Manpower, 2 Munitions, 3 Fuel (the mission's own on the others); 0 VP and XP.
 - Game length (setup option): Short 18 VP (default, the rulebook's suggestion for a first game), Medium 21, Long 24.
 - Each team rolls three Damage Dice; the most green symbols, then black, goes first (a tie rolls again). The team going
