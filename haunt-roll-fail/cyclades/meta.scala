@@ -75,7 +75,7 @@ object Meta extends MetaGame { mmm =>
         )),
         ("Undo, replays and help".txt, $[Elem](
             "Tap a line in the log to see the game as it was then: from there you can replay the game from that point, or undo back to it.",
-            "Interface".hh ~ " under the action pane has the display settings, " ~ "Report a Bug".hh ~ " sends a report to the site, and " ~ "Main Menu".hh ~ " goes back to this menu.",
+            "Interface".hh ~ ", in the bar at the bottom of the screen, has the display settings, " ~ "Report a Bug".hh ~ " sends a report to the site, and " ~ "Main Menu".hh ~ " goes back to this menu.",
         )),
     )
 
