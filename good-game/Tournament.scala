@@ -41,6 +41,7 @@ import scala.concurrent.duration.Duration
 //   seat <name> <1 to 4>              a finalist's seat by hand (one who doesn't pick on the Tournament page)
 //   replace * <name> -> <new>         a player replaced at every table of theirs not yet won
 //   remove <name>                     takes a name off the sign-ups
+//   move-signup <name> -> <new>       a sign-up moved to another name, keeping its place (after a ranking merge)
 //   congratulate [<n>] <table>        posts a won table's (or the final's, F) congratulation again, from its game's reported result
 //   winner <table> <name>             the table's winner (a shared win, or a table that won't finish), A to D or F
 //   replace <table> <name> -> <new>   a player at a table is replaced: the seat now plays (and is ranked) under the new name
@@ -820,6 +821,24 @@ object Tournament {
             def key(s : String) = Ranking.clean(s).toLowerCase
 
             val result = word match {
+                case "move-signup" =>
+                    // a sign-up moved to another name (2026-12-15: a player signed up under a second name already merged into
+                    // their first; ranking-changes merge the name, this keeps their place without them signing up again)
+                    rest.split(" -> ").toList.map(key) match {
+                        case from :: to :: Nil if to.nonEmpty =>
+                            openNumber(cc).flatMap(n => cc.find(_.n == n)) match {
+                                case Some(c) if c.signups.exists(_._1 == to) => "not done: " + to + " is already signed up"
+                                case Some(c) => c.signups.find(_._1 == from) match {
+                                    case Some((_, hash)) =>
+                                        event("withdraw", c.n, from)
+                                        event("signup", c.n, to, hash)
+                                        "moved"
+                                    case None => "not done: " + from + " is not signed up"
+                                }
+                                case None => "not done: no tournament taking sign-ups"
+                            }
+                        case _ => "not done: move-signup <name> -> <new name>"
+                    }
                 case "remove" =>
                     openNumber(cc).flatMap(n => cc.find(_.n == n)).filter(_.signups.exists(_._1 == key(rest))) match {
                         case Some(c) => event("withdraw", c.n, key(rest)); "removed"
