@@ -2439,6 +2439,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // the most CP a unit may take a round (Slow takes one away)
     def cap(u : Squad) = rangers(u).?(4).|(3) - slowOf(u) - slowed.get(u).has(round).??(doubleSlow.contains(u).?(2).|(1)) - blitzing.??(blitz.getOrElse(u, 0) - blitzNow.getOrElse(u, 0))
 
+    // Blitz Cubes in the log: tapping the words opens the rules (ui's "blitz-info"; 2026-12-15, asked for)
+    def blitzLog(s : String) : Elem = OnClick("blitz-info", Span(s.txt, xlo.pointer, styles.tappable))
+
     // Blitz Cubes: the moves of up to 2 hexes an orange cube gives, in the team's first turn of the round (a Heavy Vehicle straight ahead
     // in the Full Game Rules)
     def blitzMoves(u : Squad, k : Int) : $[$[Hex]] = (blitzing && k < teams.num && cpLeft >= 1 && paidLeft(u) >= 1 && mayMove(u) && isPassenger(u).not && u.utype != KradScout &&
@@ -4564,7 +4567,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 blitz += u -> (blitz.getOrElse(u, 0) + 1)
                 blitzNow += u -> (blitzNow.getOrElse(u, 0) + 1)
                 moveSquad(u, path.last, path)
-                log(u, "blitzed from", from, "to", path.last, (path.num > 1).??("through " + path.head.name), "with an orange cube")
+                log(u, "blitzed from", from, "to", path.last, (path.num > 1).??("through " + path.head.name), "with", blitzLog("an orange cube"))
                 path.foreach(h => overwatch(u, h, None))
                 ManeuverAction(f, k)
 
@@ -5009,7 +5012,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             case BlitzRestAction(f, u, order) =>
                 blitz += u -> (blitz(u) - 1)
                 rested += u
-                log(u, "took off an orange cube and won't attack")
+                log(u, "took off", blitzLog("an orange cube"), "and won't attack")
                 BlitzRestStepAction(order)
 
             case BlitzRestDoneAction(f, rest) =>
