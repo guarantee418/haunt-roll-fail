@@ -147,6 +147,15 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         case _ => "heart-g"
     }
 
+    // the text on a label in a faction's colour: cream on the dark colours, ink on the light ones (British yellow, Wehrmacht II's off-white; 2026-12-15)
+    def inkOn(bg : String) : String = {
+        val c = bg.stripPrefix("#")
+        if (c.length != 6) "#f3eee2" else {
+            val v = List(0, 2, 4).map(i => Integer.parseInt(c.substring(i, i + 2), 16) / 255.0)
+            ((0.299 * v(0) + 0.587 * v(1) + 0.114 * v(2)) > 0.62).?("#14181f").|("#f3eee2")
+        }
+    }
+
     def statImage(health : Int, max : Int, cpLeft : Option[Int], speed : Option[Int], heart : String, bg : String) = {
         val key = "stat:" + health + "/" + max + ":" + cpLeft + ":" + speed + heart + bg
         textImages.getOrElse(key, {
@@ -176,7 +185,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             g.drawImage(img("icon:" + heart + "-bare"), x0, 14, 44, 41)
             g.drawImage(img("icon:" + heart + "-bare"), x0, 14, 44, 41)
             g.restore()
-            g.fillStyle = "#f3eee2"
+            val ink = inkOn(bg)
+            g.fillStyle = ink
             g.fillText(hs, x0 + 50, 38)
 
             cpLeft.foreach { n =>
@@ -198,14 +208,14 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 face(List((cx, 12), (cx + r, 22), (cx, 32), (cx - r, 22)), top)
                 face(List((cx - r, 22), (cx, 32), (cx, 58), (cx - r, 48)), left)
                 face(List((cx + r, 22), (cx, 32), (cx, 58), (cx + r, 48)), right)
-                g.fillStyle = "#f3eee2"
+                g.fillStyle = ink
                 g.fillText(cs, cx + r + 6, 38)
             }
 
             speed.foreach { n =>
                 val sx = x0 + hw + cw + 14
                 g.drawImage(img((n > 0).?("face:facespeed").|("face:facespent")), sx, 12, 48, 48)
-                g.fillStyle = "#f3eee2"
+                g.fillStyle = ink
                 g.fillText(ss, sx + 48 + 6, 38)
             }
 
@@ -949,7 +959,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 game.passenger(u).any.$(ImageRect(new RawImage(img("status:transport")), Rectangle(-size / 2 - size * 0.06, -size * 0.17, size * 0.34, size * 0.34), 1.0)) ++
                 game.facing.get(u).toList.map(e => ImageRect(arrowImage(e, u.faction.color), Rectangle(-size * 0.8, -size * 0.8, size * 1.6, size * 1.6), 1.0)) ++
                 // a second seat's units ("Wehrmacht II") are marked II above the token, as their art is their first's
-                u.faction.second.$(ImageRect(textImage("II", "#f3eee2", u.faction.color), Rectangle(-size * 0.2, -size * 0.66, size * 0.4, size * 0.225), 0.95))
+                u.faction.second.$(ImageRect(textImage("II", inkOn(u.faction.color), u.faction.color), Rectangle(-size * 0.2, -size * 0.66, size * 0.4, size * 0.225), 0.95))
             units.add(Sprite($(token, hp) ++ st, $(box), $((h, u))), 1.0, passenger.?(2).|(assaulting.?(3).|(1)))(x, y)
         }
 
