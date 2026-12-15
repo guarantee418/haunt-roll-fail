@@ -326,9 +326,8 @@ object Tournament {
         if (c.signups.exists(_._2 == Ranking.sha(key)))
             return "one"
 
-        // playing at a table of a tournament still running
-        if (cc.filter(x => x.started && !x.done).exists(x => x.tables.exists(t => t.winner.isEmpty && t.names.contains(k))))
-            return "playing"
+        // a player still at a table of the tournament running now may sign up for the next one (Garrett, 2026-12-15:
+        // Tournament 1's finalists couldn't sign up for Tournament 2)
 
         val claimed = Ranking.claimName(name, key)
 
