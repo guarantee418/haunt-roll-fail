@@ -24,6 +24,9 @@ SESSION=hrf
 PORT=443
 URL="https://games.clean5110.com"
 ARGS="../good-game-database ../haunt-roll-fail $URL $URL/hrf/ $PORT"
+# How many commits of history the server keeps. Each commit carries the big built
+# files, and full history filled the 45 GB disk (2026-12-15), so fetches stay shallow.
+DEPTH=10
 # Last commit of the deploy branch that auto-deploy handled
 DEPLOYED="$HOME/hrf-deployed"
 # Watchdog: state, its pause switch, and where it keeps what it saw before a restart
@@ -80,7 +83,7 @@ deploy() {
     local target="${1:-origin/main}"
     stop
     cd "$HRF_DIR"
-    git fetch -q origin main
+    git fetch -q --depth=$DEPTH origin main
     # -f: builds on the server modify committed target/ files
     git checkout -q -f -B hrf "$target"
     git log --oneline -1
@@ -124,7 +127,7 @@ auto_deploy() {
         *) stamp "Could not reach GitHub"; return 0 ;;
     esac
 
-    if ! git fetch -q origin main deploy; then
+    if ! git fetch -q --depth=$DEPTH origin main deploy; then
         stamp "git fetch failed"
         return 0
     fi
@@ -145,15 +148,26 @@ auto_deploy() {
         return 0
     fi
 
+    # While the old version still runs, so this adds no downtime
+    trim_git
     stamp "Deploying $(git log --oneline -1 "$commit")"
     deploy "$commit"
+}
+
+# Drops history older than the shallow fetches keep, and the leftovers of failed
+# fetches. Without this, every deploy's built files stay on disk as loose objects.
+# Run under the auto-deploy lock; it never touches the checked-out files.
+trim_git() {
+    git -C "$HRF_DIR" reflog expire --expire=now --all
+    nice -n 19 git -C "$HRF_DIR" -c pack.threads=1 -c pack.windowMemory=512m gc -q --prune=now \
+        || stamp "git gc failed"
 }
 
 install_auto_deploy() {
     local line="*/2 * * * * $HRF_DIR/live-server.sh auto-deploy >> $HOME/hrf-auto-deploy.log 2>&1"
 
     # Don't redeploy what the deploy branch points at right now
-    if [ ! -f "$DEPLOYED" ] && git -C "$HRF_DIR" fetch -q origin deploy 2>/dev/null; then
+    if [ ! -f "$DEPLOYED" ] && git -C "$HRF_DIR" fetch -q --depth=$DEPTH origin deploy 2>/dev/null; then
         git -C "$HRF_DIR" rev-parse origin/deploy > "$DEPLOYED"
     fi
 
