@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # The Command Point cubes on the player panel (2026-12-06, asked for): the game has no CP icon, its CP are wooden cubes in the
 # player's color, so each faction (and second seat) gets a small cube in its panel color (styles.scala), and a gray one for
-# a CP spent. Writes webp2/tactics/images/icon/cube-<faction>.webp and cube-spent.webp.
+# a CP spent, and the orange Blitz Cube. Writes webp2/tactics/images/icon/cube-<faction>.webp, cube-spent.webp and cube-blitz.webp.
 #   python3 tactics/tools/cp-cubes.py   (from haunt-roll-fail/haunt-roll-fail)
 import os
 from PIL import Image, ImageDraw
@@ -10,6 +10,9 @@ COLORS = {
     'us': '#9fcf6a', 'wehrmacht': '#c8c8bc', 'british': '#f5e27a', 'soviet': '#a0203c', 'okw': '#8fb0ff', 'dak': '#ffa64d',
     'us2': '#7fe0d2', 'wehrmacht2': '#f4f4ee', 'british2': '#c9a0f0', 'soviet2': '#ff9ad0', 'okw2': '#b8e4ff', 'dak2': '#d4a070',
     'spent': '#6a6a6a',
+    # the 3rd printing's orange Blitz Cube: a plain wooden cube, no printed icon, in the colour of the Tabletop Simulator mod's "Blitz Cubes"
+    # bag's cube (ColorDiffuse 1.0, 0.467, 0.0; 2026-12-15)
+    'blitz': '#ff7700',
 }
 
 def rgb(h): return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
