@@ -368,7 +368,7 @@ object TurnPings {
     // bulletins of its last moves (the Propaganda War's last Damage Phase, the Herald's, the hecklers'), which come with the closing
     // turn report a moment later, are posted first and the scores are the thread's last post (2026-12-13, asked for: Mill past
     // Crossing's scores were missed under the last bulletin). The poster posts in order, so anything queued before then goes first.
-    def finishedLater(game : String, sides : String) : Unit = {
+    def finishedLater(game : String, sides : String) : Unit = if (!Sites.local(game)) {
         synchronized { ended += game }
         timer.schedule(new Runnable { def run() = finished(game, sides) }, 60, java.util.concurrent.TimeUnit.SECONDS)
     }
@@ -408,7 +408,7 @@ object TurnPings {
     catch { case e : Exception => println("Turn pings: final scores not posted: " + e) }
 
     // a player resigned (Resign.scala; 2026-12-11): the game is over for everyone, and its thread says so, mentioning the other players
-    def resigned(game : String, user : String, faction : String) : Unit = try {
+    def resigned(game : String, user : String, faction : String) : Unit = if (!Sites.local(game)) try {
         synchronized { ended += game }
         lobbyOf(game).filter(l => metas.contains(l.meta) && (webhookFor(l.meta).nonEmpty || table(game).nonEmpty)).foreach { lobby =>
             val others = lobby.lines.map(_.split(' ').toList).collect { case "user" :: _ :: u :: Nil if u != user => u }.distinct
@@ -458,7 +458,8 @@ object TurnPings {
     }
 
     // a client's report (Turns.report): the game asks these factions after the log's first index entries
-    def report(game : String, index : Int, factions : List[String]) : Unit =
+    // (a game made on a separate site has no Discord, Sites.scala)
+    def report(game : String, index : Int, factions : List[String]) : Unit = if (!Sites.local(game))
         try {
             // kept whether or not a webhook is set yet, so the pings can start as soon as one is
             lobbyOf(game).filter(l => metas.contains(l.meta)).foreach { l =>

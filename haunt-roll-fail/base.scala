@@ -741,10 +741,7 @@ trait Gaming extends Timelines {
 
                     if (valid.not) {
                         def show(a : Action) : String = {
-                            (self : Any) match {
-                                case g : arcs.Game => arcs.Serialize.write(a.unwrap)
-                                case _ => throw new Error("" + self)// a.unwrap.toString
-                            }
+                            hrf.SiteGames.write(self, a.unwrap).getOrElse(throw new Error("" + self))// a.unwrap.toString
                         }
 
                         if (hrf.HRF.flag("valid-ignore").not) {
