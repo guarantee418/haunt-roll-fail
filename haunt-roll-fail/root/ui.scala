@@ -1258,7 +1258,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
         val k = tapKeys
         // with a clearing marked, a tap on another picks the clearing-only choices holding both (the second starting clearing)
         val paired = tapMarked.%(_ != c)./~(m => k.%(x => regionPick(x._1) && x._3.has(m) && x._3.has(c))./(_._1))
-        paired.some.|(k.%(_._2.has(c))./(_._1).some.|(k.%(_._3.has(c))./(_._1)))
+        // a choice naming the clearing, and one opening more choices with it in its list (Move from it, beside Recruit and
+        // Battle there): 2026-12-15, a Council's revealed card offered Recruit, Battle and Assemble in Marsh and no Move
+        paired.some.|(k.%(x => x._2.has(c) || x._3.has(c))./(_._1))
     }
 
     def tappable : $[Region] = {
