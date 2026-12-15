@@ -24,7 +24,7 @@ package object elem {
         US --> color("#9fcf6a")
         Wehrmacht --> color("#c8c8bc")
         British --> color("#f5e27a")
-        Soviet --> color("#a0203c")
+        Soviet --> color("#e85a72")
         OKW --> color("#8fb0ff")
         DAK --> color("#ffa64d")
         // the second seats ("Wehrmacht II"): paler shades of their own colors, each set apart from every other faction (2026-12-15)
