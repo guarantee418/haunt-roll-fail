@@ -23,6 +23,14 @@ object MoroRiver extends MapData("moro", "Moro River", "map", (4, 2, 3), false, 
     case l => l
 }, booklet = $($(Hex(4, 0), Hex(5, 0), Hex(6, 0), Hex(7, 0), Hex(8, 0), Hex(9, 0), Hex(10, 0), Hex(11, 0), Hex(12, 0)), $(Hex(1, 12), Hex(2, 12), Hex(3, 12), Hex(4, 12), Hex(5, 12), Hex(6, 12), Hex(7, 12), Hex(8, 12))), bookletPoints = $("I5 -", "I4 FU"))
 
+// Moro River's Spawn Areas on the whole hexes under the booklet's boxes (hidden MoroRiverSpawnAreas, every new game since 2026-12-15,
+// with NoEdgeHalfHexes): eight hexes each, F2 to M2 and B12 to I12, as the map turned round matches them, and each team's
+// Victory Point and Manpower point (C4, L10) 4 hexes from its spawn. Moving the half rows' boxes inward took both whole hexes under
+// each half hex, one more at an end (E2 and J12), so those points were 3 hexes away (That Dutch Guy on Discord, 2026-12-15)
+object MoroRiverSpawns {
+    val areas = $($(5, 6, 7, 8, 9, 10, 11, 12)./(Hex(_, 1)), $(1, 2, 3, 4, 5, 6, 7, 8)./(Hex(_, 11)))
+}
+
 // Moro River, 3 Way Free-for-all (Mission Booklet 8.0, 2026-11-24): MR1 | MR2 with its own Control Points (from the mod's bag
 // "6VP 3FFA Moro River", the same as the booklet's picture), stockpile 6/4/2, the game ending at 15 VP, and three numbered Spawn
 // Areas of four hexes read off the booklet's picture: 1 top left, 2 top right, 3 at the bottom

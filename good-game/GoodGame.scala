@@ -428,14 +428,13 @@ object GoodGame {
                     .replace("data-meta=\"" + "\"", "data-meta=\"" + "" + "\"")
                 )
             } ~
-            // /coh, the address Company of Heroes is shared from (CohSite in hrf.scala, 2026-12-15): its menu, which turns on the
-            // browser's Company of Heroes only mode
+            // /coh, the address Company of Heroes was first shared from (2026-12-15): it now goes to Company of Heroes' own site
+            // (good-game/sites), else to its menu here; the browser mode it turned on is gone (asked for the same day)
             (get & (path("coh") | path("coh" / ""))) {
-                html(index
-                    .replace("<base href=\"\" />", "<base href=\"" + cdn + "\"/>")
-                    .replace("data-server=\"" + "\"", "data-server=\"" + url + "\"")
-                    .replace("data-meta=\"" + "\"", "data-meta=\"" + "tactics" + "\"")
-                )
+                Sites.all.find(_.meta == "tactics") match {
+                    case Some(s) => redirect("https://" + s.host + "/", StatusCodes.MovedPermanently)
+                    case None => redir("/play/tactics")
+                }
             } ~
             (get & path("play" / Segment / "")) { meta =>
                 redir("/play/" + meta)

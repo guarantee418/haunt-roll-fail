@@ -83,6 +83,9 @@ class MapData(val id : String, val name : String, val image : String, val stock 
         }, x0, sides, booklet.any.?(booklet).|(areas), trigger, panels, infantry, players, edge, rows, optional, boats)
     }
 
+    // the same map with these Spawn Areas
+    def withAreas(l : $[$[Hex]]) : MapData = new MapData(id, name, image, stock, multiHex, data, x0, sides, l, trigger, panels, infantry, players, edge, rows, optional, boats, booklet, bookletPoints)
+
     // a half hex cut by the map's outer edge (the top and bottom rows, and every other row's first or last hex); the seams between
     // panels join their half hexes into whole ones
     def half(h : Hex) : Boolean = x(h) - dx / 2 < -5 || x(h) + dx / 2 > width + 5 || y(h) - side < -5 || y(h) + side > height + 5
@@ -200,8 +203,8 @@ class MapData(val id : String, val name : String, val image : String, val stock 
     // a free-for-all mission's numbered Spawn Areas, one a player; else the back rows (or the left and right edges)
     def spawn(team : Int) : $[Hex] = if (areas.any) areas(team) else sides.?(hexes.%(h => (team == 0).?(x(h) < dx * edge).|(x(h) > width - dx * edge))).|(hexes.%(h => h.r == (team == 0).?(0).|(12))).%(h => terrain(h) != Water && terrain(h) != Anchorage)
 
-    // LINE OF SIGHT: Buildings and Destroyed Buildings between two hexes block it; a line running along an edge isn't blocked,
-    // so it is drawn twice, nudged to either side, and blocked only if both are
+    // LINE OF SIGHT: Buildings and Destroyed Buildings between two hexes block it; a line running along an edge is drawn twice,
+    // nudged to either side: in games with EdgesBlockSight it is blocked if either is (lineTouches), before only if both are (lineBlocked)
     def cube(h : Hex) = (h.q.toDouble, h.r.toDouble, (-h.q - h.r).toDouble)
 
     def round(x : Double, y : Double, z : Double) : |[Hex] = {
@@ -252,6 +255,10 @@ class MapData(val id : String, val name : String, val image : String, val stock 
 
     def lineBlocked(a : Hex, b : Hex, block : Hex => Boolean) : Boolean =
         between(a, b, 1e-6).exists(block) && between(a, b, -1e-6).exists(block)
+
+    // a line touching a blocking hex, along its edge too (EdgesBlockSight)
+    def lineTouches(a : Hex, b : Hex, block : Hex => Boolean) : Boolean =
+        between(a, b, 1e-6).exists(block) || between(a, b, -1e-6).exists(block)
 
     // (a hex of a multi-hex Building at either end doesn't block the line: it crosses only one of its outer lines)
     def clear(a : Hex, b : Hex) = lineBlocked(a, b, h => blocks(h) && sameBuilding(h, a).not && sameBuilding(h, b).not).not
@@ -524,6 +531,7 @@ object Board {
     def blocks(h : Hex) = current.blocks(h)
     def sameBuilding(a : Hex, b : Hex) = current.sameBuilding(a, b)
     def lineBlocked(a : Hex, b : Hex, block : Hex => Boolean) = current.lineBlocked(a, b, block)
+    def lineTouches(a : Hex, b : Hex, block : Hex => Boolean) = current.lineTouches(a, b, block)
     def clear(a : Hex, b : Hex) = current.clear(a, b)
     def crossed(target : Hex, from : Hex) = current.crossed(target, from)
     def coverAgainst(target : Hex, from : Hex) = current.coverAgainst(target, from)

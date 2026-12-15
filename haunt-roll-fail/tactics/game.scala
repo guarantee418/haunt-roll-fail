@@ -1545,6 +1545,15 @@ case object PickBuildingRetreat extends GameOption with ToggleOption {
 // 4 CP where 3 would do): a unit moves through any number of units in a row (allied or enemy) on its way to an empty hex, as rule
 // 4.1's "they may move through, but not end their movement on, an allied or enemy unit" says; games made before go through one at
 // a time. Multi-hex moves (longMoves) and a Heavy Vehicle's straight moves (heavyOptions) take it
+// every new game (2026-12-15, That Dutch Guy and ironhide on Discord: in Orchard past Farm a 76mm AT Gun in F5 was offered an
+// SdKfz 222 in J6, the line running along the edge of the Destroyed Building in H6): a line touching a Building's or Destroyed
+// Building's edge is blocked (5.1: no fire "through Buildings or Destroyed Buildings"; Smoke blocks a line that "intersects a line of
+// the smoked hex", and so does Smoke here); games made before let a line along an edge through. EdgesBlockSightAction(X) switches a
+// running game
+case object EdgesBlockSight extends GameOption with ToggleOption {
+    val group = "Damage".txt
+    def valueOn = "A line along a Building's edge is blocked".txt
+}
 case object ThroughUnitsInARow extends GameOption with ToggleOption {
     val group = "Maneuver".txt
     def valueOn = "Move through several units in a row".txt
@@ -1568,6 +1577,13 @@ case object BookletMaps extends GameOption with ToggleOption {
 case object AssaultDefenses extends GameOption with ToggleOption {
     val group = "Assault".txt
     def valueOn = "Assaulting Battlefield Defenses".txt
+}
+// every new game (2026-12-15, That Dutch Guy on Discord): Moro River's Spawn Areas are eight whole hexes each, F2 to M2 and B12 to
+// I12 (MoroRiverSpawns), not nine (E2 and J12 too), so each team's VP and Manpower point is 4 hexes from its spawn; only with
+// NoEdgeHalfHexes. Games made before keep nine; MoroRiverSpawnAreasAction(X) switches a running game
+case object MoroRiverSpawnAreas extends GameOption with ToggleOption {
+    val group = "Map".txt
+    def valueOn = "Moro River Spawn Areas of eight hexes".txt
 }
 // every new game (2026-12-01, the owner): the half hexes on the map's edges are never playable (MapData.withoutHalves)
 case object NoEdgeHalfHexes extends GameOption with ToggleOption {
@@ -1841,6 +1857,10 @@ case class BuildingRetreatAction(self : Faction, squad : Squad, hex : Hex, then 
 case class PickBuildingRetreatAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to ThroughUnitsInARow through an hrf-games fix, from the step it wraps on
 case class ThroughUnitsInARowAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to EdgesBlockSight through an hrf-games fix, from the step it wraps on
+case class EdgesBlockSightAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to MoroRiverSpawnAreas through an hrf-games fix, from the step it wraps on
+case class MoroRiverSpawnAreasAction(then : Action) extends ForcedAction with SkipValidate
 case class DisembarkAction(self : Faction, squad : Squad, hex : Hex, k : Int) extends BaseAction(squad, "in", (g : Game) => g.carrier(squad).get.elem)("Leave to", hex, (g : Game) => g.costNote(squad, 1)) with HexKey
 case class SetUpAction(self : Faction, squad : Squad, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Set up to fire", (g : Game) => g.costNote(squad, 1))
 case class PackUpAction(self : Faction, squad : Squad, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Pack up to move", (g : Game) => g.costNote(squad, 1))
@@ -2117,13 +2137,18 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     val length : Length = options.of[Length].single.|(ShortGame)
 
     // the map: Board answers for it
-    val map : MapData = {
+    var map : MapData = {
         val m = options.of[MapChoice].single./(_.map).|(MoroRiverFirst)
         val b = (options.has(BookletMaps) && (m.booklet.any || m.bookletPoints.any)).?(m.withBooklet).|(m)
         val o = (options.has(OptionalMapFeatures) && b.optional.any).?(b.withOptional).|(b)
-        options.has(NoEdgeHalfHexes).?(o.withoutHalves).|(o)
+        val h = options.has(NoEdgeHalfHexes).?(o.withoutHalves).|(o)
+        moroSpawns(h, options.has(MoroRiverSpawnAreas))
     }
     Board.current = map
+
+    // MoroRiverSpawnAreas: Moro River's booklet Spawn Areas of eight whole hexes each
+    def moroSpawns(h : MapData, on : Boolean) : MapData =
+        (on && options.has(BookletMaps) && options.has(NoEdgeHalfHexes) && options.of[MapChoice].single./(_.map).has(MoroRiver)).?(h.withAreas(MoroRiverSpawns.areas)).|(h)
     setup.foreach { f =>
         val (m, u, l) = map.stock
         states(f).stock += Manpower -> m
@@ -2748,8 +2773,16 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         d <= sightOf(s) && lineClear(where(s), where(t)) && (camouflaged(t).not || d <= 1 || spotsCamo(s)) && ((smoke.contains(where(s)) || smoke.contains(where(t))).not || d <= 1)
     }
 
+    // EdgesBlockSight: a line along the edge of a Building, Destroyed Building or Smoke is blocked too
+    var edgesBlock = options.has(EdgesBlockSight)
+
+    def blocked(a : Hex, b : Hex, block : Hex => Boolean) = if (edgesBlock) Board.lineTouches(a, b, block) else Board.lineBlocked(a, b, block)
+
+    // a line between two hexes not blocked by Buildings or Destroyed Buildings (the map's, as Board.clear), whatever the Smoke
+    def buildingsClear(a : Hex, b : Hex) = blocked(a, b, h => Board.blocks(h) && Board.sameBuilding(h, a).not && Board.sameBuilding(h, b).not).not
+
     // a line not blocked by Buildings, Destroyed Buildings or Smoke (Commanders) between its ends
-    def lineClear(a : Hex, b : Hex) = Board.lineBlocked(a, b, h => (Board.blocks(h) && sameBuilding(h, a).not && sameBuilding(h, b).not) || smoke.contains(h)).not
+    def lineClear(a : Hex, b : Hex) = blocked(a, b, h => (Board.blocks(h) && sameBuilding(h, a).not && sameBuilding(h, b).not) || smoke.contains(h)).not
 
     // a Recon Sweep shows its hex and the hexes around it to the team, Camouflage too
     def eyed(f : Faction, h : Hex) = eyes.getOrElse(f, Set()).exists(e => e == h || Board.adjacent(e, h))
@@ -2762,7 +2795,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def spots(s : Squad) = smokeByTheBook.not || pos.get(s).forall(h => smoke.contains(h).not)
 
     // indirect fire goes past a smoked hex only in games made before SmokeByTheBook
-    def indirectPast(a : Hex, b : Hex) = smokeByTheBook.not || smoke.none || Board.lineBlocked(a, b, smoke.contains).not
+    def indirectPast(a : Hex, b : Hex) = smokeByTheBook.not || smoke.none || blocked(a, b, smoke.contains).not
 
     def seenBy(u : Squad, t : Squad) = visible(u.faction, t) || (spots(u).not && isPassenger(t).not && sees(u, t))
 
@@ -2780,7 +2813,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         if (d < minRangeOf(u) || d > rangeOf(u) || d == 0 || visible(u.faction, t).not)
             $
         else
-        if (Board.clear(where(u), where(t)))
+        if (buildingsClear(where(u), where(t)))
             attacksOf(u)
         else
             attacksOf(u).%(_.indirect)
@@ -3334,10 +3367,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // Building, only from the machine gun it assaults there); a Camouflaged one only if spotted. Returns whether it survived
     def covers(m : Squad, h : Hex) = {
         val d = Board.distance(where(m), h)
-        d <= rangeOf(m) && inArc(m, h) && (d == 0 || Board.clear(where(m), h))
+        d <= rangeOf(m) && inArc(m, h) && (d == 0 || buildingsClear(where(m), h))
     }
 
-    def spottedIn(f : Faction, u : Squad, h : Hex) = camouflaged(u).not || mates(f)./~(units).exists(s => retreating.contains(s).not && (Board.distance(where(s), h) <= 1 || (spotsCamo(s) && Board.distance(where(s), h) <= sightOf(s) && Board.clear(where(s), h))))
+    def spottedIn(f : Faction, u : Squad, h : Hex) = camouflaged(u).not || mates(f)./~(units).exists(s => retreating.contains(s).not && (Board.distance(where(s), h) <= 1 || (spotsCamo(s) && Board.distance(where(s), h) <= sightOf(s) && buildingsClear(where(s), h))))
 
     def overwatch(u : Squad, h : Hex, assaulted : |[Squad]) : Boolean = {
         if (u.kind == Plane) {
@@ -5448,6 +5481,15 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             case ThroughUnitsInARowAction(then) =>
                 throughRow = true
+                Then(then)
+
+            case EdgesBlockSightAction(then) =>
+                edgesBlock = true
+                Then(then)
+
+            case MoroRiverSpawnAreasAction(then) =>
+                map = moroSpawns(map, true)
+                Board.current = map
                 Then(then)
 
             // Demolition (Devil's Brigade): at the very end of the Damage Phase, 4 HE to an adjacent Building, destroying it
