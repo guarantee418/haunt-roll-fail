@@ -1526,6 +1526,14 @@ case object PickPassengerExit extends GameOption with ToggleOption {
     val group = "Transports".txt
     def valueOn = "The player picks where a passenger leaves an upgraded vehicle".txt
 }
+// every new game (2026-12-15, a player on Discord, Moro River: Assault Grenadiers leaving a Mortar Halftrack in I2 were offered I3 and
+// H3, in front of the spawn line): with PickPassengerExit, a passenger leaving a vehicle in its team's Spawn Area as the upgrade ends its
+// Transport stays in the Spawn Area, as it is placed in the Supply Phase: an empty Spawn Area hex next to the vehicle, else any empty one,
+// else any hex next to it as before
+case object PassengerExitInSpawn extends GameOption with ToggleOption {
+    val group = "Transports".txt
+    def valueOn = "A passenger leaving an upgraded vehicle in the Spawn Area stays in it".txt
+}
 // every new game (2026-12-14, ironhide on Discord, after PickPassengerExit: "the retreat from the destroyed building also"): the units in
 // a destroyed Building each Retreat to the nearest empty hex its player picks, as rule 5.6.1 says "towards any chosen allied Retreat
 // Point"; games made before put each in the nearest empty hex nearest a Retreat Point
@@ -1824,6 +1832,8 @@ case class EmbarkAction(self : Faction, squad : Squad, vehicle : Squad, hex : He
 case class PassengerExitAction(self : Faction, squad : Squad, vehicle : Squad, hex : Hex) extends BaseAction(squad, "leaves", vehicle, "in", (g : Game) => g.where(vehicle).elem, "as it stops being a Transport")("Leave to", hex) with HexKey
 // switches a running game to PickPassengerExit through an hrf-games fix, from the step it wraps on
 case class PickPassengerExitAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to PassengerExitInSpawn through an hrf-games fix, from the step it wraps on
+case class PassengerExitInSpawnAction(then : Action) extends ForcedAction with SkipValidate
 // PickBuildingRetreat: the units of a destroyed Building retreat one at a time, each to the nearest empty hex its player picks
 case class BuildingRetreatStepAction(then : ForcedAction) extends ForcedAction
 case class BuildingRetreatAction(self : Faction, squad : Squad, hex : Hex, then : ForcedAction) extends BaseAction(squad, "retreats out of the destroyed Building in", (g : Game) => g.where(squad).elem)("Retreat to", hex) with HexKey
@@ -3276,6 +3286,16 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // PickPassengerExit: the empty hexes next to its vehicle a passenger may leave to
     var pickPassengerExit = options.has(PickPassengerExit)
     def exitsFor(u : Squad) = Board.neighbors(where(u)).%(n => Board.joined(where(u), n) && barred(where(u), n).not && unwired(u, where(u), n) && passable(u, n) && mayEnd(u, n))
+    // PassengerExitInSpawn: in its team's Spawn Area, a passenger leaving an upgraded vehicle stays in it
+    var passengerExitInSpawn = options.has(PassengerExitInSpawn)
+    def upgradeExits(u : Squad) : $[Hex] = {
+        val all = exitsFor(u)
+        val area = Board.spawn(team(u.faction))
+        if (passengerExitInSpawn.not || area.has(where(u)).not)
+            all
+        else
+            all.%(area.has).some.|(area.%(h => occupant(h).none && mayEnd(u, h)).some.|(all))
+    }
 
     def evacuate(u : Squad) {
         val h = where(u)
@@ -5905,10 +5925,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 // the Universal Carrier's flamethrower, the SdKfz 250's Mortar Halftrack: its passenger leaves to a hex next to it its player
                 // picks (PickPassengerExit), else falls back
                 val out = (wasCarrier && carries(u).not).??(passenger(u).$)
-                val picked = out.%(p => pickPassengerExit && exitsFor(p).any)
+                val picked = out.%(p => pickPassengerExit && upgradeExits(p).any)
                 out.diff(picked).foreach(evacuate)
                 picked.starting match {
-                    case Some(p) => Ask(f).each(exitsFor(p))(h => PassengerExitAction(f, p, u, h)).needOk
+                    case Some(p) => Ask(f).each(upgradeExits(p))(h => PassengerExitAction(f, p, u, h)).needOk
                     case None => PurchaseNextAction(f)
                 }
 
@@ -5921,6 +5941,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             case PickPassengerExitAction(then) =>
                 pickPassengerExit = true
+                Then(then)
+
+            case PassengerExitInSpawnAction(then) =>
+                passengerExitInSpawn = true
                 Then(then)
 
             case UnlockAction(f, t) =>
