@@ -400,7 +400,8 @@ Range and a Munitions +1 AI, the Churchill only the Defense XP upgrade (no Remov
   machine gun and sets up with a Firing Arc like a Weapon Team). DAK Mechanized Kompanie: the **SdKfz 250 Half-Track** (no attack,
   Transport, Capture, Reinforce; Infantry spawned into it on the round it spawned cost 2 Manpower less, and can be bought when only that price is in reach (2026-12-14: with 2 Manpower left the Grenadiers weren't offered); its Munitions upgrade makes it
   the Mortar Halftrack: 2 indirect HE, range 2 to 4, sets up with a Firing Arc, no more Transport, its passenger falling back as from the
-  Universal Carrier), the StuG III D (HE Splash, fixed HE and AI), the 8-Rad (a No-Fire Capture mode like the T-70). DAK Panzerarmee
+  Universal Carrier; in new games, hidden `PassengerExitInSpawn`, a passenger leaving it in the Spawn Area stays in the Spawn Area, as it is
+  placed in the Supply Phase), the StuG III D (HE Splash, fixed HE and AI), the 8-Rad (a No-Fire Capture mode like the T-70). DAK Panzerarmee
   Kommand: Panzer III (turreted, Heroic Sacrifice for XP, two +1 AI), the 88mm FLAK 36 (a Light Vehicle that sets up like a Weapon Team,
   Slow; its 3 Munitions upgrade gives +1 Health and removes Slow together, as its board prints no OR there, in games with the hidden
   `Flak88BothUpgrades` every new game gets, 2026-12-14, a Bad Crow tester; older games pick one), the **Command Tiger** (one at a time; its XP upgrade lets the DAK, once a round in its Maneuver Phase, put the command marker on one
