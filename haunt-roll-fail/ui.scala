@@ -40,7 +40,9 @@ sealed trait AskOption {
 }
 
 case class BasicOption(group : String, option : String, styles : List[String], onSelect : () => Unit) extends AskOption
-case class InputOption(group : String, option : String, styles : List[String], onSelect : String => Unit, validate : String => Boolean = _ != "") extends AskOption
+case class InputOption(group : String, option : String, styles : List[String], onSelect : String => Unit, validate : String => Boolean = _ != "", secret : Boolean = false) extends AskOption
+// an input masked as it is typed (codes and passwords)
+object SecretInput { def apply(group : String, option : String, styles : List[String], onSelect : String => Unit) = InputOption(group, option, styles, onSelect, secret = true) }
 
 
 class Logger(logDiv : dom.html.Element, scroll : Boolean) {
@@ -308,6 +310,13 @@ class Asker(val body : AttachmentPoint, assets : String => dom.html.Image) {
                     tinp.spellcheck = false
                     tinp.style.fontSize = "150%"
 
+                    // a code or password is masked as it is typed, with a button to show it (Discord, 2026-12-15)
+                    if (w.secret) {
+                        tinp.`type` = "password"
+                        tinp.setAttribute("autocomplete", "off")
+                        tinp.setAttribute("autocapitalize", "off")
+                    }
+
                     tdiv.appendChild(tinp)
                     actionDiv.appendChild(tdiv)
 
@@ -320,6 +329,16 @@ class Asker(val body : AttachmentPoint, assets : String => dom.html.Image) {
 
                     val odiv = newDiv(s ++ (o == "").?("ignore"), "Ok", () => { if (valid()) submit() })
                     actionDiv.appendChild(odiv)
+
+                    if (w.secret) {
+                        lazy val sdiv : dom.html.Div = newDiv(s, "Show what I typed", () => {
+                            val shown = tinp.`type` == "text"
+                            tinp.`type` = shown.?("password").|("text")
+                            sdiv.innerHTML = shown.?("Show what I typed").|("Hide what I typed")
+                            tinp.focus()
+                        })
+                        actionDiv.appendChild(sdiv)
+                    }
 
                     tinp.focus()
 

@@ -2153,7 +2153,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             // (the prompt's two choices on lines of their own, the choice itself bright: "or your name" was missed in one line (2026-11-20))
             val b = "<span style='color:#f2f2f2;font-weight:bold'>"
             val d = "<span style='font-size:85%;opacity:0.8'>"
-            ui.action.asker.iask(InputOption(b + "Enter either code" + "</span>\n\n" +
+            ui.action.asker.iask(SecretInput(b + "Enter either code" + "</span>\n\n" +
                 b + "Your player code</span>\n" + d + "the 24 letters under Show my player code on your other device</span>\n\n" +
                 b + "or a code you picked yourself</span>\n" + d + "your name comes next</span>\n", "", Nil, v => {
                 val code = v.trim
@@ -2193,7 +2193,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         }
 
         def signIn(name : String) {
-            ui.action.asker.iask(InputOption("Enter the code you picked for " + name, "", Nil, v => {
+            ui.action.asker.iask(SecretInput("Enter the code you picked for " + name, "", Nil, v => {
                 postF(server + "/sign-in", name + "\n" + v.trim + "\n" + PlayerKey.get) { r =>
                     r.split('\n').$ match {
                         case "ok" :: n :: _ => mine = (mine :+ n).distinct ; load()
@@ -2274,7 +2274,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             if (mine.none)
                 says("This device holds no name yet. Type a name when you join an online game: it is claimed for this device, and then you can set a code for it here.".txt)
             else
-            ui.action.asker.iask(InputOption("Pick a code of your own for " + mine.join(", ") + " (8 to 64 characters). If you set one before, this one replaces it.", "", Nil, v => {
+            ui.action.asker.iask(SecretInput("Pick a code of your own for " + mine.join(", ") + " (8 to 64 characters). If you set one before, this one replaces it.", "", Nil, v => {
                 val code = v.trim
                 if (code.length < 8 || code.length > 64)
                     says("A code needs 8 to 64 characters.".txt, |(() => setCode()))
@@ -2828,7 +2828,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         def unreachable() = accountSays("The server can't be reached.".txt, back)
 
         def askCode(name : String) {
-            ui.action.asker.iask(InputOption(b + "Sign in as " + name + "</span>\n\n" +
+            ui.action.asker.iask(SecretInput(b + "Sign in as " + name + "</span>\n\n" +
                 b + "Your code</span>\n" + d + "the code you picked for " + name + ",\nor the 24-letter player code\nfrom a device signed in as " + name + "</span>\n", "", Nil, v => {
                 val code = v.trim
 
@@ -2880,7 +2880,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
 
     // a code of the player's own for the names this device holds (Ranking.setCode)
     def setOwnCode(names : $[String], done : () => Unit, back : () => Unit) {
-        ui.action.asker.iask(InputOption(accountBright + "Pick a code of your own for " + names.join(", ") + "</span>\n" + accountDim + "8 to 64 characters;\nit replaces one set before</span>\n", "", Nil, v => {
+        ui.action.asker.iask(SecretInput(accountBright + "Pick a code of your own for " + names.join(", ") + "</span>\n" + accountDim + "8 to 64 characters;\nit replaces one set before</span>\n", "", Nil, v => {
             val code = v.trim
             if (code.length < 8 || code.length > 64)
                 accountSays("A code needs 8 to 64 characters.".txt, back, |(() => setOwnCode(names, done, back)))
