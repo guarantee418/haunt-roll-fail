@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # One-time https setup for the live server (see the server notes in the private games repository).
 # Run on the server as ubuntu, while the server is running this branch:
-#   ./setup-https.sh [hostname] [email]
+#   ./setup-https.sh [hostname] [email] [other hostname ...]
 # Default hostname: <public-ip-with-dashes>.sslip.io
+# The other hostnames are the separate sites' addresses (good-game/Sites.scala): one certificate covers them all, and running it
+# again with more of them adds them to it. Give the email as "" to leave it out.
 set -euo pipefail
 
 if [ "$(uname)" != Linux ] || ! command -v netfilter-persistent > /dev/null; then
@@ -15,14 +17,17 @@ GG_DIR="$HRF_DIR/good-game"
 IP="$(curl -s https://api.ipify.org)"
 HOST="${1:-${IP//./-}.sslip.io}"
 EMAIL="${2:-}"
+EXTRA=("${@:3}")
 USER_NAME="$(id -un)"
 
 echo "== Hostname: $HOST (public IP $IP)"
 
-if [ "$(getent hosts "$HOST" | awk '{print $1}')" != "$IP" ]; then
-    echo "$HOST does not resolve to $IP" >&2
-    exit 1
-fi
+for h in "$HOST" "${EXTRA[@]}"; do
+    if [ "$(getent hosts "$h" | awk '{print $1}')" != "$IP" ]; then
+        echo "$h does not resolve to $IP" >&2
+        exit 1
+    fi
+done
 
 echo "== Allowing non-root programs to use ports 80 and 443"
 echo "net.ipv4.ip_unprivileged_port_start=80" | sudo tee /etc/sysctl.d/50-hrf-ports.conf > /dev/null
@@ -79,8 +84,10 @@ if [ -n "$EMAIL" ]; then
 else
     ACCOUNT=(--register-unsafely-without-email)
 fi
-sudo certbot certonly --webroot -w "$GG_DIR/acme" -d "$HOST" \
-    --non-interactive --agree-tos "${ACCOUNT[@]}" --keep-until-expiring
+NAMES=(-d "$HOST")
+for h in "${EXTRA[@]}"; do NAMES+=(-d "$h"); done
+sudo certbot certonly --webroot -w "$GG_DIR/acme" --cert-name "$HOST" "${NAMES[@]}" \
+    --non-interactive --agree-tos "${ACCOUNT[@]}" --keep-until-expiring --expand
 sudo RENEWED_LINEAGE="/etc/letsencrypt/live/$HOST" "$HOOK"
 
 echo "== Testing renewal"

@@ -341,7 +341,7 @@ object Heckler {
         lastTaken
     }
 
-    def jests(game : String, events : List[String]) : Unit = try {
+    def jests(game : String, events : List[String]) : Unit = if (!Sites.local(game)) try {
         val parsed = events.flatMap(e => e.split(":", 2).toList match {
             case n :: rest :: Nil if n.toIntOption.nonEmpty => Some(n.toInt -> rest.split("/").toList)
             case _ => None
@@ -702,7 +702,7 @@ object Heckler {
         "A one-point win, {name}! Lucky, lucky. Next time the crows want a proper show.",
         "{name} took {game} with {top}, one VP clear. The crows demand a rematch on behalf of everyone else.")
 
-    def gameOver(game : String, meta : String, sides : String) : Unit = if (roleName.nonEmpty && DiscordBot.configured && (TurnPings.rootMetas.contains(meta) || TurnPings.nortMetas.contains(meta))) try {
+    def gameOver(game : String, meta : String, sides : String) : Unit = if (!Sites.local(game) && roleName.nonEmpty && DiscordBot.configured && (TurnPings.rootMetas.contains(meta) || TurnPings.nortMetas.contains(meta))) try {
         val nort = TurnPings.nortMetas.contains(meta)
         val all = sides.split(';').toList.flatMap(t => t.split(":", 2).toList match {
             case w :: rest :: Nil if w == "W" || w == "L" => rest.split(',').toList.flatMap(x => x.split('/').toList match {

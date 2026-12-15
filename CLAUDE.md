@@ -311,6 +311,21 @@ the `tactics` menu): no Back to the main page, any other game's menu page and `/
 only its games, ladder and Discord roles, and About names only Bad Crow Games; seat links to other games still open, and `/play?all-games` leaves
 the mode. It only hides: the other games are still served and in the client. Share `/coh`, never `/play`.
 
+Separate sites (2026-12-15, owner: a site of its own for Company of Heroes, and one for Northgard; no Discord on them, it stays the main
+site's): each is an address the same server answers with one game, from the same games, players and rankings (`good-game/Sites.scala`).
+The server's file `good-game/sites` (not in the repository) lists them, a line "<address> <meta>" each (`tactics`, `nort`). A site's pages
+load its own build of the client, which holds only that game: `HRF_SITE=tactics sbt fullOptJS` (or `nort`) builds
+`target/site-<meta>/scala-2.13/hrf-<meta>-opt.js` (`hrfSite` in `common.sbt`), with `sites/<meta>/site.scala` in place of the main
+site's `sites/all/site.scala` (the game list, the main page, the Root, Cyclades and Arcs menus; `Site` is all the core knows of the games,
+and `sites/*/games.scala`, `SiteGames`, what the JVM build needs). In it the game's menu is the main page, My Online Games, My Account and
+the rankings show only its games (`SingleGame`, which is also the main site's `/coh` mode), About names only its publisher, and every
+Discord part (turn pings settings, roles, the LFG catalog) is gone (`Site.discord`). The server serves such an address only that build, the
+fonts, the page's few pictures, `webp2/<meta>/` and the game's `webp2/lfg/emoji/` pictures (`Sites.serves`), redirects its other pages to
+the game's menu, refuses `/discord`, `/lfg`, `/tournament` and `/art`, and a game whose lobby is written through it is kept in
+`good-game/site-games.tsv` and gets nothing in Discord (`Sites.local`, checked by `TurnPings` and `Heckler`). One certificate covers every
+address: `setup-https.sh <main address> "" <site address> ...`. After changing client code (the core, `tactics/` or `nort/`), build the
+site clients too and commit their `.js` (not their source maps).
+
 Company of Heroes: The Board Game, 2nd Edition (Bad Crow Games; a work in progress the owner's team helps test; asked for on
 2026-11-23) is in `haunt-roll-fail/tactics/`, listed as "Company of Heroes" (once "Tactics"; 2026-11-24) (meta `tactics`, URL `/play/tactics`, on the main menu since
 2026-11-24): the core rulebook (RulesPal's copy), any two of its five factions (US Forces, Wehrmacht, and since 2026-11-24 British Forces, Soviet
@@ -447,6 +462,11 @@ cd haunt-roll-fail && sbt fullOptJS
   compiles `good-game` itself when it starts). `.gitignore` ignores the rest
   of every `target/` (issue #11). After changing client code, run
   `sbt fullOptJS` and commit those four files.
+- The separate sites' clients (Company of Heroes', Northgard's) are built apart:
+  `HRF_SITE=tactics sbt fullOptJS` and `HRF_SITE=nort sbt fullOptJS` (each into
+  its own `target/site-<meta>/`, so the builds don't undo each other). Rebuild
+  and commit `target/site-<meta>/scala-2.13/hrf-<meta>-opt.js` whenever the
+  core or that game changes, or that site keeps the old client.
 
 ## Live server
 
