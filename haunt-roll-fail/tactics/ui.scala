@@ -245,7 +245,68 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             }
 
             val i = new CanvasImage(canvas)
-            textImages += key -> i
+            // kept only once its symbols have loaded, so a label drawn before they did is drawn again (a heart went missing)
+            val used = $("icon:" + heart + "-bare") ++ speed./(n => (n > 0).?("face:facespeed").|("face:facespent")).$
+            if (used.forall(x => img(x).complete && img(x).naturalWidth > 0))
+                textImages += key -> i
+            i
+        })
+    }
+
+    // a unit's upgrades on the map, under its health (Discord, 2026-12-15, asked for: see them without tapping the unit, small, as
+    // space is tight): what it bought and what its Commander gives it, each by the Building Boards' own symbol (icon/), a row of
+    // them on the faction's colour like the health label above; the unit's info lists them by name
+    def mapUpgrades(u : Squad) : $[Effect] = { val b = game.boughtEffects(u) ; b ++ game.freeEffects(u).diff(b) }
+
+    def upgradeIcons(e : Effect) : $[String] = e match {
+        case AddAttack(a) => $((a.indirect && a.dmg == HE).?("icon:he-indirect").|("icon:" + a.dmg.id))
+        case AddAttacks(a) => $("icon:" + a.dmg.id, "icon:" + a.dmg.id)
+        case CloseFire => $("icon:ai", "icon:ai")
+        case CloseUp => $("icon:ai")
+        case MortarRefit => $("icon:he-indirect")
+        case CommandMarker => $("icon:capture")
+        case BusterKit => $("icon:ap")
+        case PrecisionUp => $("icon:splash")
+        case RetreatPointUp => $("status:retreat")
+        case ReinforceUp => $("icon:reinforce")
+        case _ if e.icons.any => e.icons./("icon:" + _)
+        case _ => $("icon:veteran")
+    }
+
+    val upgradeIcon = 40
+    def upgradeWidth(icons : $[String]) = 20 + icons.num * (upgradeIcon + 4) - 4
+
+    def upgradeImage(effects : $[Effect], bg : String) = {
+        val icons = effects./~(upgradeIcons)
+        val key = "ups:" + effects.mkString(",") + bg
+        textImages.getOrElse(key, {
+            val canvas = dom.document.createElement("canvas").asInstanceOf[dom.html.Canvas]
+            canvas.width = upgradeWidth(icons)
+            canvas.height = 52
+            val g = canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
+            g.fillStyle = bg
+            g.fillRect(0, 0, canvas.width, 52)
+            var x = 10.0
+            effects.foreach { e =>
+                upgradeIcons(e).foreach { i =>
+                    g.drawImage(img(i), x, 4, upgradeIcon, upgradeIcon)
+                    // Remove Slow: the boards' Slow symbol, struck through
+                    if (e == RemoveSlow || (e == HealthNoSlow && i == "icon:slow")) {
+                        g.strokeStyle = "#c0392b"
+                        g.lineWidth = 5
+                        g.lineCap = "round"
+                        g.beginPath()
+                        g.moveTo(x + 4, 40)
+                        g.lineTo(x + upgradeIcon - 4, 8)
+                        g.stroke()
+                    }
+                    x += upgradeIcon + 4
+                }
+            }
+            val i = new CanvasImage(canvas)
+            // kept only once every symbol has loaded, so a label drawn before one did is drawn again
+            if (icons.forall(x => img(x).complete && img(x).naturalWidth > 0))
+                textImages += key -> i
             i
         })
     }
@@ -975,6 +1036,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             // the old 128 px label at 0.56 of the token, a little smaller
             val scale = size * 0.0042
             val hp = ImageRect(statImage(game.health(u), game.maxHealth(u), cpLeft, speed, heartColor(u.utype.kind), u.faction.color, orange), Rectangle(-cw * scale / 2, size * 0.22, cw * scale, 72 * scale), 0.95)
+            val ups = mapUpgrades(u)
+            val uw = upgradeWidth(ups./~(upgradeIcons)).toDouble
+            val upr = ups.any.$(ImageRect(upgradeImage(ups, u.faction.color), Rectangle(-uw * scale / 2, size * 0.22 + 66 * scale, uw * scale, 52 * scale), 0.95))
             val st = $[ImageRect]() ++
                 game.pinned.contains(u).$(ImageRect(new RawImage(img("icon:pinned")), Rectangle(-size / 2, -size / 2, size * 0.32, size * 0.32), 1.0)) ++
                 (game.setsUp(u) && passenger.not).$(ImageRect(new RawImage(img(game.setUp.contains(u).?("status:setup").|("icon:nofire"))), Rectangle(size * 0.18, -size / 2, size * 0.32, size * 0.32), 1.0)) ++
@@ -986,7 +1050,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 game.facing.get(u).toList.map(e => ImageRect(arrowImage(e, u.faction.color), Rectangle(-size * 0.8, -size * 0.8, size * 1.6, size * 1.6), 1.0)) ++
                 // a second seat's units ("Wehrmacht II") are marked II above the token, as their art is their first's
                 u.faction.second.$(ImageRect(textImage("II", inkOn(u.faction.color), u.faction.color), Rectangle(-size * 0.2, -size * 0.66, size * 0.4, size * 0.225), 0.95))
-            units.add(Sprite($(token, hp) ++ st, $(box), $((h, u))), 1.0, passenger.?(2).|(assaulting.?(3).|(1)))(x, y)
+            units.add(Sprite($(token, hp) ++ upr ++ st, $(box), $((h, u))), 1.0, passenger.?(2).|(assaulting.?(3).|(1)))(x, y)
         }
 
         val listed = folded.?(lastActions.%(_.unwrap.is[HexKey].not)).|(lastActions)
@@ -1443,6 +1507,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             note("Only AI from an enemy anti-air unit damages it (it rolls a Defense Die for each), and each hex it flies onto in an enemy anti-air unit's range deals it 1 damage. It never captures, neutralizes, retreats or assaults, and can't be assaulted.".txt)
         ).|(Empty) ~
         ups.any.?(Div("Upgrades: " ~ ups./(_.elem).comma)).|(Empty) ~
+        game.freeEffects(u).diff(ups).any.?(Div("From the Commander: " ~ game.freeEffects(u).diff(ups)./(_.elem).comma)).|(Empty) ~
         // a transport and its passenger
         t.transport.?(game.passenger(u)./(p => Div(Image("status:transport", styles.icon, "") ~ "Carrying " ~ link(p) ~ " (tap for its info)")).|(
             game.carries(u).?(Div(Image("status:transport", styles.icon, "") ~ ("Transport: carries one " + t.is[TroopTransport].?("Vehicle or Infantry unit").|("Infantry unit") + ", empty now"))).|(Div(Image("status:transport", styles.icon, "") ~ "Transport, but carries no one now")))).|(Empty) ~
