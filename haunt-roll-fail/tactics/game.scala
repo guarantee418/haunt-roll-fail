@@ -1526,6 +1526,14 @@ case object PickPassengerExit extends GameOption with ToggleOption {
     val group = "Transports".txt
     def valueOn = "The player picks where a passenger leaves an upgraded vehicle".txt
 }
+// every new game (2026-12-15, a player on Discord, Moro River: Assault Grenadiers leaving a Mortar Halftrack in I2 were offered I3 and
+// H3, in front of the spawn line): with PickPassengerExit, a passenger leaving a vehicle in its team's Spawn Area as the upgrade ends its
+// Transport stays in the Spawn Area, as it is placed in the Supply Phase: an empty Spawn Area hex next to the vehicle, else any empty one,
+// else any hex next to it as before
+case object PassengerExitInSpawn extends GameOption with ToggleOption {
+    val group = "Transports".txt
+    def valueOn = "A passenger leaving an upgraded vehicle in the Spawn Area stays in it".txt
+}
 // every new game (2026-12-14, ironhide on Discord, after PickPassengerExit: "the retreat from the destroyed building also"): the units in
 // a destroyed Building each Retreat to the nearest empty hex its player picks, as rule 5.6.1 says "towards any chosen allied Retreat
 // Point"; games made before put each in the nearest empty hex nearest a Retreat Point
@@ -1537,6 +1545,15 @@ case object PickBuildingRetreat extends GameOption with ToggleOption {
 // 4 CP where 3 would do): a unit moves through any number of units in a row (allied or enemy) on its way to an empty hex, as rule
 // 4.1's "they may move through, but not end their movement on, an allied or enemy unit" says; games made before go through one at
 // a time. Multi-hex moves (longMoves) and a Heavy Vehicle's straight moves (heavyOptions) take it
+// every new game (2026-12-15, That Dutch Guy and ironhide on Discord: in Orchard past Farm a 76mm AT Gun in F5 was offered an
+// SdKfz 222 in J6, the line running along the edge of the Destroyed Building in H6): a line touching a Building's or Destroyed
+// Building's edge is blocked (5.1: no fire "through Buildings or Destroyed Buildings"; Smoke blocks a line that "intersects a line of
+// the smoked hex", and so does Smoke here); games made before let a line along an edge through. EdgesBlockSightAction(X) switches a
+// running game
+case object EdgesBlockSight extends GameOption with ToggleOption {
+    val group = "Damage".txt
+    def valueOn = "A line along a Building's edge is blocked".txt
+}
 case object ThroughUnitsInARow extends GameOption with ToggleOption {
     val group = "Maneuver".txt
     def valueOn = "Move through several units in a row".txt
@@ -1831,6 +1848,8 @@ case class EmbarkAction(self : Faction, squad : Squad, vehicle : Squad, hex : He
 case class PassengerExitAction(self : Faction, squad : Squad, vehicle : Squad, hex : Hex) extends BaseAction(squad, "leaves", vehicle, "in", (g : Game) => g.where(vehicle).elem, "as it stops being a Transport")("Leave to", hex) with HexKey
 // switches a running game to PickPassengerExit through an hrf-games fix, from the step it wraps on
 case class PickPassengerExitAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to PassengerExitInSpawn through an hrf-games fix, from the step it wraps on
+case class PassengerExitInSpawnAction(then : Action) extends ForcedAction with SkipValidate
 // PickBuildingRetreat: the units of a destroyed Building retreat one at a time, each to the nearest empty hex its player picks
 case class BuildingRetreatStepAction(then : ForcedAction) extends ForcedAction
 case class BuildingRetreatAction(self : Faction, squad : Squad, hex : Hex, then : ForcedAction) extends BaseAction(squad, "retreats out of the destroyed Building in", (g : Game) => g.where(squad).elem)("Retreat to", hex) with HexKey
@@ -1838,6 +1857,8 @@ case class BuildingRetreatAction(self : Faction, squad : Squad, hex : Hex, then 
 case class PickBuildingRetreatAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to ThroughUnitsInARow through an hrf-games fix, from the step it wraps on
 case class ThroughUnitsInARowAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to EdgesBlockSight through an hrf-games fix, from the step it wraps on
+case class EdgesBlockSightAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to MoroRiverSpawnAreas through an hrf-games fix, from the step it wraps on
 case class MoroRiverSpawnAreasAction(then : Action) extends ForcedAction with SkipValidate
 case class DisembarkAction(self : Faction, squad : Squad, hex : Hex, k : Int) extends BaseAction(squad, "in", (g : Game) => g.carrier(squad).get.elem)("Leave to", hex, (g : Game) => g.costNote(squad, 1)) with HexKey
@@ -2752,8 +2773,16 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         d <= sightOf(s) && lineClear(where(s), where(t)) && (camouflaged(t).not || d <= 1 || spotsCamo(s)) && ((smoke.contains(where(s)) || smoke.contains(where(t))).not || d <= 1)
     }
 
+    // EdgesBlockSight: a line along the edge of a Building, Destroyed Building or Smoke is blocked too
+    var edgesBlock = options.has(EdgesBlockSight)
+
+    def blocked(a : Hex, b : Hex, block : Hex => Boolean) = if (edgesBlock) Board.lineTouches(a, b, block) else Board.lineBlocked(a, b, block)
+
+    // a line between two hexes not blocked by Buildings or Destroyed Buildings (the map's, as Board.clear), whatever the Smoke
+    def buildingsClear(a : Hex, b : Hex) = blocked(a, b, h => Board.blocks(h) && Board.sameBuilding(h, a).not && Board.sameBuilding(h, b).not).not
+
     // a line not blocked by Buildings, Destroyed Buildings or Smoke (Commanders) between its ends
-    def lineClear(a : Hex, b : Hex) = Board.lineBlocked(a, b, h => (Board.blocks(h) && sameBuilding(h, a).not && sameBuilding(h, b).not) || smoke.contains(h)).not
+    def lineClear(a : Hex, b : Hex) = blocked(a, b, h => (Board.blocks(h) && sameBuilding(h, a).not && sameBuilding(h, b).not) || smoke.contains(h)).not
 
     // a Recon Sweep shows its hex and the hexes around it to the team, Camouflage too
     def eyed(f : Faction, h : Hex) = eyes.getOrElse(f, Set()).exists(e => e == h || Board.adjacent(e, h))
@@ -2766,7 +2795,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def spots(s : Squad) = smokeByTheBook.not || pos.get(s).forall(h => smoke.contains(h).not)
 
     // indirect fire goes past a smoked hex only in games made before SmokeByTheBook
-    def indirectPast(a : Hex, b : Hex) = smokeByTheBook.not || smoke.none || Board.lineBlocked(a, b, smoke.contains).not
+    def indirectPast(a : Hex, b : Hex) = smokeByTheBook.not || smoke.none || blocked(a, b, smoke.contains).not
 
     def seenBy(u : Squad, t : Squad) = visible(u.faction, t) || (spots(u).not && isPassenger(t).not && sees(u, t))
 
@@ -2784,7 +2813,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         if (d < minRangeOf(u) || d > rangeOf(u) || d == 0 || visible(u.faction, t).not)
             $
         else
-        if (Board.clear(where(u), where(t)))
+        if (buildingsClear(where(u), where(t)))
             attacksOf(u)
         else
             attacksOf(u).%(_.indirect)
@@ -3290,6 +3319,16 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // PickPassengerExit: the empty hexes next to its vehicle a passenger may leave to
     var pickPassengerExit = options.has(PickPassengerExit)
     def exitsFor(u : Squad) = Board.neighbors(where(u)).%(n => Board.joined(where(u), n) && barred(where(u), n).not && unwired(u, where(u), n) && passable(u, n) && mayEnd(u, n))
+    // PassengerExitInSpawn: in its team's Spawn Area, a passenger leaving an upgraded vehicle stays in it
+    var passengerExitInSpawn = options.has(PassengerExitInSpawn)
+    def upgradeExits(u : Squad) : $[Hex] = {
+        val all = exitsFor(u)
+        val area = Board.spawn(team(u.faction))
+        if (passengerExitInSpawn.not || area.has(where(u)).not)
+            all
+        else
+            all.%(area.has).some.|(area.%(h => occupant(h).none && mayEnd(u, h)).some.|(all))
+    }
 
     def evacuate(u : Squad) {
         val h = where(u)
@@ -3328,10 +3367,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // Building, only from the machine gun it assaults there); a Camouflaged one only if spotted. Returns whether it survived
     def covers(m : Squad, h : Hex) = {
         val d = Board.distance(where(m), h)
-        d <= rangeOf(m) && inArc(m, h) && (d == 0 || Board.clear(where(m), h))
+        d <= rangeOf(m) && inArc(m, h) && (d == 0 || buildingsClear(where(m), h))
     }
 
-    def spottedIn(f : Faction, u : Squad, h : Hex) = camouflaged(u).not || mates(f)./~(units).exists(s => retreating.contains(s).not && (Board.distance(where(s), h) <= 1 || (spotsCamo(s) && Board.distance(where(s), h) <= sightOf(s) && Board.clear(where(s), h))))
+    def spottedIn(f : Faction, u : Squad, h : Hex) = camouflaged(u).not || mates(f)./~(units).exists(s => retreating.contains(s).not && (Board.distance(where(s), h) <= 1 || (spotsCamo(s) && Board.distance(where(s), h) <= sightOf(s) && buildingsClear(where(s), h))))
 
     def overwatch(u : Squad, h : Hex, assaulted : |[Squad]) : Boolean = {
         if (u.kind == Plane) {
@@ -5444,6 +5483,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 throughRow = true
                 Then(then)
 
+            case EdgesBlockSightAction(then) =>
+                edgesBlock = true
+                Then(then)
+
             case MoroRiverSpawnAreasAction(then) =>
                 map = moroSpawns(map, true)
                 Board.current = map
@@ -5924,10 +5967,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 // the Universal Carrier's flamethrower, the SdKfz 250's Mortar Halftrack: its passenger leaves to a hex next to it its player
                 // picks (PickPassengerExit), else falls back
                 val out = (wasCarrier && carries(u).not).??(passenger(u).$)
-                val picked = out.%(p => pickPassengerExit && exitsFor(p).any)
+                val picked = out.%(p => pickPassengerExit && upgradeExits(p).any)
                 out.diff(picked).foreach(evacuate)
                 picked.starting match {
-                    case Some(p) => Ask(f).each(exitsFor(p))(h => PassengerExitAction(f, p, u, h)).needOk
+                    case Some(p) => Ask(f).each(upgradeExits(p))(h => PassengerExitAction(f, p, u, h)).needOk
                     case None => PurchaseNextAction(f)
                 }
 
@@ -5940,6 +5983,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             case PickPassengerExitAction(then) =>
                 pickPassengerExit = true
+                Then(then)
+
+            case PassengerExitInSpawnAction(then) =>
+                passengerExitInSpawn = true
                 Then(then)
 
             case UnlockAction(f, t) =>
