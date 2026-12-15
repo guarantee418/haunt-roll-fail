@@ -89,6 +89,9 @@ package object elem {
 
         // The buttons under the action pane (Played Action Cards, Map Readout, Settings, Main Menu ...) side by side, three to a row, as Northgard's
         // (two to a row when a third of the pane is narrower than about 9em)
+        // the move counter's line: "−" and "+" either side of the ships and their count
+        object moveCount extends CustomStyle(display("inline-flex"), width("calc(20% - 1.6ex)"), justify.content("center"), align.items("center"), vertical.align("middle"), box.sizing("border-box"), min.height("4.6ex"))
+        object moveCountInfo extends CustomStyle(display("inline-flex"), width("calc(60% - 1.6ex)"), justify.content("center"), align.items("center"), vertical.align("middle"), box.sizing("border-box"), min.height("4.6ex"))
         object menuRowButton extends CustomStyle(display("inline-flex"), width("clamp(calc(33.333% - 1.6ex), calc((9em - 33.333%) * 10000), calc(50% - 1.6ex))"), justify.content("center"), align.items("center"), vertical.align("top"), text.align("center"), box.sizing("border-box"), min.height("4.6ex"))
 
         object inline extends CustomStyle(display("inline-block"))
