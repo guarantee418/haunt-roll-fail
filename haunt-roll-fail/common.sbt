@@ -1,5 +1,3 @@
-name := "HRF"
-
 version := "0.8.140"
 
 scalaVersion := "2.13.16"
@@ -24,40 +22,19 @@ scalacOptions := Seq(
     ).map("msg=" + _ + ":s").mkString(",")
 )
 
-Compile / unmanagedSourceDirectories += baseDirectory.value / "root"
+// Which site the client is built for (2026-12-15): HRF_SITE=tactics or HRF_SITE=nort builds a separate site's client, holding only
+// that game (sites/<game>/site.scala), into target/site-<game>/scala-2.13/hrf-<game>-opt.js; unset, the main site's, with every game
+val hrfSite = sys.env.get("HRF_SITE").map(_.trim).filter(_.nonEmpty).getOrElse("all")
 
-Compile / unmanagedSourceDirectories += baseDirectory.value / "cthw"
+val hrfGames = Seq("root", "cthw", "dwam", "vast", "arcs", "doms", "inis", "coup", "suok", "sehi", "yarg", "nort", "bsg", "pincer", "tactics", "cyclades", "cycladesle", "oath")
 
-Compile / unmanagedSourceDirectories += baseDirectory.value / "dwam"
+Compile / unmanagedSourceDirectories ++= (if (hrfSite == "all") hrfGames else Seq(hrfSite)).map(baseDirectory.value / _)
 
-Compile / unmanagedSourceDirectories += baseDirectory.value / "vast"
+Compile / unmanagedSourceDirectories += baseDirectory.value / "sites" / hrfSite
 
-Compile / unmanagedSourceDirectories += baseDirectory.value / "arcs"
+name := (if (hrfSite == "all") "HRF" else "HRF-" + hrfSite)
 
-Compile / unmanagedSourceDirectories += baseDirectory.value / "doms"
-
-Compile / unmanagedSourceDirectories += baseDirectory.value / "inis"
-
-Compile / unmanagedSourceDirectories += baseDirectory.value / "coup"
-
-Compile / unmanagedSourceDirectories += baseDirectory.value / "suok"
-
-Compile / unmanagedSourceDirectories += baseDirectory.value / "sehi"
-
-Compile / unmanagedSourceDirectories += baseDirectory.value / "yarg"
-
-Compile / unmanagedSourceDirectories += baseDirectory.value / "nort"
-
-Compile / unmanagedSourceDirectories += baseDirectory.value / "bsg"
-
-Compile / unmanagedSourceDirectories += baseDirectory.value / "pincer"
-
-Compile / unmanagedSourceDirectories += baseDirectory.value / "tactics"
-
-Compile / unmanagedSourceDirectories += baseDirectory.value / "cyclades"
-Compile / unmanagedSourceDirectories += baseDirectory.value / "cycladesle"
-
-Compile / unmanagedSourceDirectories += baseDirectory.value / "oath"
+target := (if (hrfSite == "all") baseDirectory.value / "target" else baseDirectory.value / "target" / ("site-" + hrfSite))
 
 libraryDependencies += "com.lihaoyi" %%% "fastparse" % "3.0.2"
 

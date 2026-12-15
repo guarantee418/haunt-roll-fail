@@ -311,6 +311,21 @@ the `tactics` menu): no Back to the main page, any other game's menu page and `/
 only its games, ladder and Discord roles, and About names only Bad Crow Games; seat links to other games still open, and `/play?all-games` leaves
 the mode. It only hides: the other games are still served and in the client. Share `/coh`, never `/play`.
 
+Separate sites (2026-12-15, owner: a site of its own for Company of Heroes, and one for Northgard; no Discord on them, it stays the main
+site's): each is an address the same server answers with one game, from the same games, players and rankings (`good-game/Sites.scala`).
+The server's file `good-game/sites` (not in the repository) lists them, a line "<address> <meta>" each (`tactics`, `nort`). A site's pages
+load its own build of the client, which holds only that game: `HRF_SITE=tactics sbt fullOptJS` (or `nort`) builds
+`target/site-<meta>/scala-2.13/hrf-<meta>-opt.js` (`hrfSite` in `common.sbt`), with `sites/<meta>/site.scala` in place of the main
+site's `sites/all/site.scala` (the game list, the main page, the Root, Cyclades and Arcs menus; `Site` is all the core knows of the games,
+and `sites/*/games.scala`, `SiteGames`, what the JVM build needs). In it the game's menu is the main page, My Online Games, My Account and
+the rankings show only its games (`SingleGame`, which is also the main site's `/coh` mode), About names only its publisher, and every
+Discord part (turn pings settings, roles, the LFG catalog) is gone (`Site.discord`). The server serves such an address only that build, the
+fonts, the page's few pictures, `webp2/<meta>/` and the game's `webp2/lfg/emoji/` pictures (`Sites.serves`), redirects its other pages to
+the game's menu, refuses `/discord`, `/lfg`, `/tournament` and `/art`, and a game whose lobby is written through it is kept in
+`good-game/site-games.tsv` and gets nothing in Discord (`Sites.local`, checked by `TurnPings` and `Heckler`). One certificate covers every
+address: `setup-https.sh <main address> "" <site address> ...`. After changing client code (the core, `tactics/` or `nort/`), build the
+site clients too and commit their `.js` (not their source maps).
+
 Company of Heroes: The Board Game, 2nd Edition (Bad Crow Games; a work in progress the owner's team helps test; asked for on
 2026-11-23) is in `haunt-roll-fail/tactics/`, listed as "Company of Heroes" (once "Tactics"; 2026-11-24) (meta `tactics`, URL `/play/tactics`, on the main menu since
 2026-11-24): the core rulebook (RulesPal's copy), any two of its five factions (US Forces, Wehrmacht, and since 2026-11-24 British Forces, Soviet
@@ -447,6 +462,11 @@ cd haunt-roll-fail && sbt fullOptJS
   compiles `good-game` itself when it starts). `.gitignore` ignores the rest
   of every `target/` (issue #11). After changing client code, run
   `sbt fullOptJS` and commit those four files.
+- The separate sites' clients (Company of Heroes', Northgard's) are built apart:
+  `HRF_SITE=tactics sbt fullOptJS` and `HRF_SITE=nort sbt fullOptJS` (each into
+  its own `target/site-<meta>/`, so the builds don't undo each other). Rebuild
+  and commit `target/site-<meta>/scala-2.13/hrf-<meta>-opt.js` whenever the
+  core or that game changes, or that site keeps the old client.
 
 ## Live server
 
@@ -1346,7 +1366,7 @@ server. No session can reach the server, and none needs to.
   before the start plays a round at a time). Each finished table's scores are kept (`scores` events); the standings are win rate, then
   head to head (who finished ahead where the tied met: the winner, else more VP; three or more tied, how many of the others each finished
   ahead of), then total VP (a dominance 30). The top four's seats in the final are picked on the Tournament page, first place first, the
-  fourth getting the seat left (`pickSeat`, `/tournament/seat`), before the final's game is made; the final is a series (owner, 2026-12-13): the four keep playing until one has won two games, 2 to 5 games, `F`, `F2`..., picking their seats again before each game in the same order (owner, 2026-12-13; `nextFinal`, cleared picks when a final game is made) (`isFinal`, `finalWins`, `winsToChampion`; a classic final is one game), all in the final's Discord thread, and `winner F3 <name>` settles a game with no single winner; the changes `standings`, `scores`,
+  fourth getting the seat left (`pickSeat`, `/tournament/seat`), before the final's game is made, each finalist pinged in turn in the final's thread, which opens when the round robin ends (Garrett, 2026-12-15; they were pinged in the announcements); the final is a series (owner, 2026-12-13): the four keep playing until one has won two games, 2 to 5 games, `F`, `F2`..., picking their seats again before each game in the same order (owner, 2026-12-13; `nextFinal`, cleared picks when a final game is made) (`isFinal`, `finalWins`, `winsToChampion`; a classic final is one game), all in the final's Discord thread, and `winner F3 <name>` settles a game with no single winner; the changes `standings`, `scores`,
   `finalists` and `seat` and `replace * <name> -> <new>` are the organizer's. Tournament games from then on offer Dawn and Dusk and Might and Right too
   (hidden `TournamentFiveDecks`). `sbt "runMain hrf.gg.RoundRobinCheck"` in `good-game` checks the schedule. Players can also sign up from Discord (2026-12-13, asked for as signing up by reacting, which the interactions-only bot can't see): the change `signup-button <channel> [| text <text>]` has the bot post a "Sign up" button there (`signupButton`, as a webhook's post, Royal Claim's, carries no buttons); a press signs the member up under the ranking name linked to their Discord (`storedId`, as `/mylinks`; with two names it asks which), a second press takes them off the list, the answer private (`discordPress`, through `Lfg.interaction`'s `tourney:` ids); with no linked name it points them to the Tournament page. A "Who's signed up?" button beside it lists everyone signed up so far, privately, and the Sign up and withdraw answers end with that list too (2026-12-13, asked for; the Tournament page already lists them, `signup` rows). It needs the template a page sign-up left, so the first sign-up is on the page.
   `Tournament.start` takes the server's URL argument for the link. The games have the hidden `TournamentDraft` (`root/tournament.scala`):

@@ -189,16 +189,19 @@ object GoodGame {
         // the client build's fingerprint (2026-11-22): open game pages ask for it and reload when it changes, so a page loaded before a
         // deploy doesn't keep running old code (it sent turn reports without the attacker after the turn pings were changed);
         // a hash of hrf-opt.js, worked out again only when the file's time or size changes
-        var clientSeen : (Long, Long, String) = (0L, 0L, "")
-        def clientVersion : String = synchronized {
-            val f = new java.io.File(directory + "/target/scala-2.13/hrf-opt.js")
+        // (each build's: a separate site's is its own, Sites.scala)
+        val clientSeen = scala.collection.mutable.Map[String, (Long, Long, String)]()
+        def clientVersion : String = clientVersionOf("target/scala-2.13/hrf-opt")
+        def clientVersionOf(build : String) : String = synchronized {
+            val f = new java.io.File(directory + "/" + build + ".js")
             if (!f.exists) "" else {
                 val (t, n) = (f.lastModified, f.length)
-                if (clientSeen._1 != t || clientSeen._2 != n) {
+                val seen = clientSeen.getOrElse(build, (0L, 0L, ""))
+                if (seen._1 != t || seen._2 != n) {
                     val d = java.security.MessageDigest.getInstance("SHA-256").digest(java.nio.file.Files.readAllBytes(f.toPath))
-                    clientSeen = (t, n, d.take(8).map("%02x".format(_)).mkString)
+                    clientSeen(build) = (t, n, d.take(8).map("%02x".format(_)).mkString)
                 }
-                clientSeen._3
+                clientSeen(build)._3
             }
         }
 
@@ -280,6 +283,83 @@ object GoodGame {
 
                         "\"html_url\"\\s*:\\s*\"([^\"]+/issues/[0-9]+)\"".r.findFirstMatchIn(response.body()).map(_.group(1)).getOrElse("")
                     }
+            }
+        }
+
+        // A separate site's own pages and files (Sites.scala): what it doesn't answer itself goes on to the main routes (the API), except
+        // the main site's other pages and Discord's endpoints, which it refuses
+        def siteRoute(site : Sites.Site) : akka.http.scaladsl.server.Route = extractUri { uri =>
+            val origin = Uri(url).scheme + "://" + uri.authority.toString
+            def page(source : String, meta : String) = source
+                .replace("<base href=\"\" />", "<base href=\"" + origin + "/hrf/\"/>")
+                .replace("data-server=\"" + "\"", "data-server=\"" + origin + "\"")
+                .replace("data-meta=\"" + "\"", "data-meta=\"" + meta + "\"")
+                .replace("\"./target/scala-2.13/hrf-opt\"", "\"./" + site.build + "\"")
+                .replace(">Kings and Chronicles</title>", ">" + site.title + "</title>")
+                .replace("content=\"Kings and Chronicles\"", "content=\"" + site.title + "\"")
+            val home = "/play/" + site.meta
+
+            (pathPrefix("hrf") & extractUnmatchedPath) { p =>
+                optionalHeaderValueByName("Referer") { referer =>
+                    if (referer.exists(_.startsWith(origin + "/")) && Sites.serves(site, p.toString))
+                        encodeResponse {
+                            if (p.toString.startsWith("/target/"))
+                                respondWithHeader(`Cache-Control`(CacheDirectives.`no-cache`)) {
+                                    getFromDirectory(directory)
+                                }
+                            else
+                            if (p.toString.startsWith("/fonts/"))
+                                respondWithHeader(`Cache-Control`(CacheDirectives.`max-age`(7 * 86400))) {
+                                    getFromDirectory(directory)
+                                }
+                            else
+                                getFromDirectory(directory)
+                        }
+                    else
+                        complete(StatusCodes.NotFound, "")
+                }
+            } ~
+            (get & (path("") | path("play") | path("play" / "") | path("coh") | path("coh" / ""))) {
+                redir(home)
+            } ~
+            (get & path("client-version")) {
+                respondWithHeader(`Cache-Control`(CacheDirectives.`no-cache`)) {
+                    plain(clientVersionOf(site.build))
+                }
+            } ~
+            (get & path("play" / Segment / "")) { meta =>
+                redir("/play/" + meta)
+            } ~
+            (get & path("play" / Segment)) { meta =>
+                if (site.shows(meta) || meta == "my-games" || meta == "account")
+                    html(page(index, meta))
+                else
+                if (meta == "new-game")
+                    redir(home + "/online/new")
+                else
+                    redir(home)
+            } ~
+            (get & path("play" / Segment / Segments)) { (meta, secret) =>
+                if (!site.shows(meta))
+                    complete(StatusCodes.NotFound, "This game isn't on this site.")
+                else
+                if (secret.length == 1 && secret(0).length == 16) {
+                    val (user, play) = execute(plays.filter(_.secret === secret(0)).flatMap { play =>
+                        users.filter(_.id === play.userId).map((_, play))
+                    }.result.head)
+
+                    html(page(gameIndex, meta)
+                        .replace("data-user=\"" + "\"", "data-user=\"" + user.id + "\"")
+                        .replace("data-secret=\"" + "\"", "data-secret=\"" + user.secret + "\"")
+                        .replace("data-lobby=\"" + "\"", "data-lobby=\"" + play.journalId + "\"")
+                    )
+                }
+                else
+                    html(page(gameIndex, meta))
+            } ~
+            // Discord is the main site's alone (owner, 2026-12-15), and so are the tournament and the bot's pictures
+            (pathPrefix("discord") | pathPrefix("lfg") | pathPrefix("tournament") | pathPrefix("art")) {
+                complete(StatusCodes.NotFound, "")
             }
         }
 
@@ -898,7 +978,7 @@ object GoodGame {
                     plain(log.mkString("\n"))
                 }
             } ~
-            (post & path("append" / Segment / Segment / Segment / IntNumber)) { (userId, userSecret, journalId, from) =>
+            (post & path("append" / Segment / Segment / Segment / IntNumber) & extractHost) { (userId, userSecret, journalId, from, host) =>
                 decodeRequest {
                     entity(as[String]) { body =>
                         val ss = body.split('\n').toList.map(_.asciiplus)
@@ -917,9 +997,13 @@ object GoodGame {
                                 execute(hasRight(userId, userSecret, journalId, "append") {
                                     entries ++= 0.until(ss.size).map(n => Entry(journalId, from + n, userId, ss(n)))
                                 })
-                                // a new game's lobby: its Discord post (TurnPings.scala)
+                                // a new game's lobby: its Discord post (TurnPings.scala), unless it was made on a separate site, which has
+                                // no Discord (Sites.scala)
                                 if (from == 0 && ss.exists(_.startsWith("server ")))
-                                    TurnPings.lobbyWritten(journalId, ss)
+                                    Sites.of(host) match {
+                                        case Some(site) => ss.find(_.startsWith("server ")).map(_.drop(7).trim).filter(_.nonEmpty).foreach(g => Sites.mark(g, site))
+                                        case None => TurnPings.lobbyWritten(journalId, ss)
+                                    }
                                 complete(StatusCodes.Accepted)
                             }
                         }
@@ -972,7 +1056,13 @@ object GoodGame {
             server = server.enableHttps(hcc)
         }
 
-        val bindingFuture = server.bind(siteHeaders { route })
+        // a separate site's address gets its own pages first (Sites.scala)
+        val hosted : akka.http.scaladsl.server.Route = extractHost { host => Sites.of(host) match {
+            case Some(site) => cors() { siteRoute(site) } ~ route
+            case None => route
+        } }
+
+        val bindingFuture = server.bind(siteHeaders { hosted })
 
         println("Started server.")
 
@@ -995,8 +1085,9 @@ object GoodGame {
                 pathPrefix(".well-known" / "acme-challenge") {
                     getFromDirectory("acme/.well-known/acme-challenge")
                 } ~
+                // (to https on the same address when it is a separate site's, Sites.scala)
                 extractUri { uri =>
-                    redirect(uri.withScheme(base.scheme).withAuthority(base.authority), StatusCodes.MovedPermanently)
+                    redirect(uri.withScheme(base.scheme).withAuthority(if (Sites.of(uri.authority.host.address).nonEmpty) base.authority.copy(host = uri.authority.host) else base.authority), StatusCodes.MovedPermanently)
                 }
             }
 

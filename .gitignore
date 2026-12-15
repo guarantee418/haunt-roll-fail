@@ -10,6 +10,8 @@ good-game-database.*
 !haunt-roll-fail/target/scala-2.13/hrf-opt.js.map
 !haunt-roll-fail/target/scala-2.13/hrf-opt/main.js
 !haunt-roll-fail/target/scala-2.13/hrf-opt/main.js.map
+# and each separate site's client (HRF_SITE in common.sbt), without its source map
+!haunt-roll-fail/target/site-*/scala-2.13/hrf-*-opt.js
 
 # https: certificate (holds the private key) and Let's Encrypt webroot (created by setup-https.sh)
 good-game/certificate.pkcs12*
@@ -28,7 +30,12 @@ good-game/db-backups/
 # The tournaments' and the Discord turn pings' files, and the Discord webhooks (good-game/Tournament.scala, TurnPings.scala)
 good-game/tournament/
 good-game/turns/
+
 good-game/discord-webhook
 good-game/discord-forum-webhook
 good-game/discord-turns-webhook
 good-game/discord-public-key
+
+# The separate sites' addresses and the games made on them (good-game/Sites.scala)
+good-game/sites
+good-game/site-games.tsv
