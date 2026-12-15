@@ -66,6 +66,8 @@ case class Board(name : String, image : String, width : Int, height : Int, data 
     def seasAround(a : Area) : $[Sea] = neighbors(a).of[Sea]
     def landsAround(a : Area) : $[Land] = neighbors(a).of[Land]
     def sites(l : Land) = byArea(l).sites.num
+    // a land's sites in reading order: by rows (half a building apart), then left to right
+    def siteOrder(l : Land) : $[Int] = byArea(l).sites.zipWithIndex.sortBy(p => ((p._1._2 / 60.0).round, p._1._1)).map(_._2)
     def prosperity(a : Area) = byArea(a).prosperity
     def priestess(a : Area) = byArea(a).priestess
 
