@@ -2591,7 +2591,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             val options = tmeta.tournamentOptions./(o => tmeta.writeOption(o)).join(" ")
             postF(server + "/tournament/sign-up", PlayerKey.get + "\n" + n + "\n" + HRF.version + "\n" + options) { r =>
                 r.trim match {
-                    case "ok" => askDiscord(n, true)
+                    case "ok" => load()
                     case "taken" => says(n.hlb ~ " is another player's name. Pick another, or use your code from another device under " ~ "Rankings".hl ~ ".")
                     case "already" => says(n.hlb ~ " has already signed up.")
                     case "one" => says("This device has already signed up a name for this tournament.".txt)
@@ -2619,29 +2619,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         }
 
         def askName() {
-            ui.action.asker.iask(InputOption("Your name for the rankings and the tournament", "", Nil, v => signUp(v)) :: BasicOption(" ", "Cancel", Nil, () => load()))
-        }
-
-        // the Discord a name's player gives, so its table's thread on the Discord server can mention them: a username, which the
-        // server's Discord bot looks up (DiscordBot in good-game; 2026-11-20), or a user ID
-        def setDiscord(name : String, value : String) {
-            postF(server + "/tournament/discord", PlayerKey.get + "\n" + name + "\n" + value.trim) { r =>
-                r.trim match {
-                    case "ok" => load()
-                    case "invalid" => says("That isn't a Discord username or user ID.".txt)
-                    case "notfound" => says(discordNotFound.txt)
-                    case "nobot" => says(discordNoBot.txt)
-                    case _ => says("Only the device that holds the name can set its Discord.".txt)
-                }
-            } { unreachable() }
-        }
-
-        def askDiscord(name : String, first : Boolean) {
-            val head = (if (first) "Signed up as " + name + ". " else "") + "Discord for " + name + " (optional)"
-            ui.action.asker.iask(
-                BasicOption(head, "Each table gets its own thread on the Discord server. Give your Discord username to be mentioned (pinged) there. You need to be a member of the Discord server.", Nil, null) ::
-                InputOption(head, "", Nil, v => setDiscord(name, v), _ => true) ::
-                BasicOption(" ", first.?("Skip").|("Cancel"), Nil, () => load()))
+            ui.action.asker.iask(InputOption("Your account name on this site (the name you play under)", "", Nil, v => signUp(v)) :: BasicOption(" ", "Cancel", Nil, () => load()))
         }
 
         def show(text : String, owned : $[String], mine : $[$[String]], discord : $[$[String]] = $) {
@@ -2689,7 +2667,6 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                 open.any.??(owned.diff(signed)./(n => ZBasic(signGroup, "Sign up as " ~ n.hh, () => signUp(n)))) ++
                 open.any.$(ZBasic(signGroup, owned.any.?("Sign up with another name").|("Sign up"), () => askName())) ++
                 open.any.??(signed./(n => ZBasic(signGroup, "Withdraw " ~ n.hh, () => withdraw(n)))) ++
-                owned./(n => ZBasic("Discord".hl, "Discord for " ~ n.hh ~ ": " ~ discord.find(_.lift(1).exists(_.toLowerCase == n.toLowerCase))./~(_.lift(2))./(v => (v.forall(_.isDigit) || discord.exists(d => d.lift(2).has(v) && d.lift(3).has("ping"))).?(v.hh).|(v.hh ~ " (not found on the Discord server yet: tap to give it again)".txt)).|("not set".txt), () => askDiscord(n, false))) ++
                 open.none.$(note("Sign-ups".hl, "Sign-ups for the next tournament open when the final of this one starts.".txt)) ++
                 tables.groupBy(_(1)).toList.sortBy(-_._1.toIntOption.|(0))./~{ case (n, l) =>
                     def group(t : $[String]) : Elem = ("Tournament " + n + roundOf(t(2))./(r => " · round " + r).|("") + champions.find(_(1) == n)./(c => " · champion " + c(2)).|("") + cancelled.has(n).??(" · cancelled")).hl

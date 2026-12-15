@@ -229,6 +229,12 @@ trait AreaKey { self : UserAction =>
     def area : Area
 }
 
+// a choice about one construction site: tapped on the map by its ring, and named "site 2" in the list when its land has more than one
+trait SiteKey extends AreaKey { self : UserAction =>
+    def site : Site
+    def area = site.land
+}
+
 
 // ACTIONS
 
@@ -274,8 +280,8 @@ case class MainAction(f : Faction) extends ForcedAction
 case class EndGodTurnAction(self : Faction) extends BaseAction(None)("Done".hl)
 
 // building
-case class BuildAction(self : Faction, b : Building, site : Site, cost : Int, then : ForcedAction) extends BaseAction("Build a", b)("on", site.land) with AreaKey { def area = site.land }
-case class ReplaceAction(self : Faction, b : Building, site : Site, old : Building, then : ForcedAction) extends BaseAction("Build a", b, "(no free site)")("in place of the", old, "on", site.land) with AreaKey { def area = site.land }
+case class BuildAction(self : Faction, b : Building, site : Site, cost : Int, then : ForcedAction) extends BaseAction("Build a", b)("on", site.land, (g : Game) => g.siteName(site)) with SiteKey
+case class ReplaceAction(self : Faction, b : Building, site : Site, old : Building, then : ForcedAction) extends BaseAction("Build a", b, "(no free site)")("in place of the", old, "on", site.land, (g : Game) => g.siteName(site)) with SiteKey
 case class ForgoBuildAction(self : Faction, b : Building, then : ForcedAction) extends BaseAction("Build a", b, "(no free site)")("Forgo it")
 
 // recruiting
@@ -334,7 +340,7 @@ case class GiantAction(self : Faction, land : Land, then : ForcedAction) extends
 case class GiantPlaceAction(self : Faction, land : Land, left : Int, then : ForcedAction) extends BaseAction(Giant, "place a stolen mercenary (", left.hl, "left)")("on", land) with AreaKey { def area = land }
 case class DryadAction(self : Faction, e : Faction, then : ForcedAction) extends BaseAction(Dryad)("Steal a Priestess from", e)
 case class SatyrAction(self : Faction, e : Faction, then : ForcedAction) extends BaseAction(Satyr)("Steal a Philosopher from", e)
-case class CyclopsAction(self : Faction, site : Site, b : Building, to : Building, then : ForcedAction) extends BaseAction(Cyclops, "exchange the", b, "on", site.land)("for a", to) with AreaKey { def area = site.land }
+case class CyclopsAction(self : Faction, site : Site, b : Building, to : Building, then : ForcedAction) extends BaseAction(Cyclops, "exchange the", b, "on", site.land, (g : Game) => g.siteName(site))("for a", to) with SiteKey
 case class CharonAction(self : Faction, h : Hero, to : Hero, then : ForcedAction) extends BaseAction(Charon, "swap", h)("for", to) with ViewObject[Hero] { def obj = to }
 case class SphinxDrawnAction(f : Faction, then : ForcedAction) extends ForcedAction
 case class SphinxAction(self : Faction, c : Creature, drawn : $[Creature], then : ForcedAction) extends BaseAction(Sphinx, "play one for free")(c) with ViewObject[Creature] { def obj = c }
@@ -348,7 +354,7 @@ case class PushAction(self : Faction, from : Sea, to : |[Sea], land : Land, then
 
 // metropolises
 case class MetropolisAction(f : Faction, how : String, then : ForcedAction) extends ForcedAction
-case class PlaceMetropolisAction(self : Faction, site : Site, then : ForcedAction) extends BaseAction("Build the Metropolis")("on", site.land, (g : Game) => g.siteNote(site)) with AreaKey { def area = site.land }
+case class PlaceMetropolisAction(self : Faction, site : Site, then : ForcedAction) extends BaseAction("Build the Metropolis")("on", site.land, (g : Game) => g.siteName(site), (g : Game) => g.siteNote(site)) with SiteKey
 case class PenthesileaMetropolisAction(self : Faction, then : ForcedAction) extends BaseAction("Build the Metropolis")("on", Penthesilea, "'s card (sacrificing her)".txt)
 case class BonusAction(f : Faction, bonus : Bonus, n : Int, then : ForcedAction) extends ForcedAction
 case class BonusTroopAction(self : Faction, land : Land, n : Int, then : ForcedAction) extends BaseAction("Metropolis bonus: a Troop")("on", land) with AreaKey { def area = land }
@@ -544,6 +550,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def costNote(n : Int) : Elem = (n == 0).?(" (free)".txt).|(" for " ~ n.hl ~ " GP")
 
     def figureNote(c : Creature) : Elem = figures.get(c)./(a => " (on " ~ a.elem ~ ")").|(Empty)
+
+    // a site's number on its land, in reading order (top to bottom, then left to right), as the map's rings show it
+    def siteNumber(s : Site) : Int = board.siteOrder(s.land).indexOf(s.n) + 1
+    def siteName(s : Site) : Elem = (board.sites(s.land) > 1).?(", site " ~ siteNumber(s).hl).|(Empty)
 
     def siteNote(s : Site) : Elem = structures.get(s) match {
         case Some(Basic(b)) => " (replacing the " ~ b.elem ~ ")"
