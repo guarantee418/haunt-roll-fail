@@ -346,6 +346,9 @@ case class KnavesRunAwayLaterAction(self : Faction, f : Knaves, c : Clearing, th
 // A one-time fix for games started before RunAwayAfterRemoval, added to a live game's log by hand: from here Run Away! with no Knave
 // warrior in the supply waits for the removal's warriors to be back in it (game.runAwayAfterRemoval), then goes on with then
 case class RunAwayAfterRemovalAction(then : ForcedAction) extends ForcedAction with SkipValidate
+// A one-time fix for games started before CaptainsNotReplaced, added to a live game's log by hand: from here the Captains can't be
+// replaced (Convert, Propaganda Bureau; game.captainsNotReplaced), then goes on with then
+case class CaptainsNotReplacedAction(then : ForcedAction) extends ForcedAction with SkipValidate
 
 case class KnavesMockAction(self : Knaves) extends ForcedAction
 case class KnavesProtectMainAction(self : Knaves) extends ForcedAction with Soft
@@ -369,6 +372,10 @@ object KnavesExpansion extends FactionExpansion[Knaves] {
     }
 
     def runAwayAfterRemoval(implicit game : Game) = game.options.has(RunAwayAfterRemoval) || game.runAwayAfterRemoval
+
+    // CaptainsNotReplaced: "Captains ... cannot be replaced" (Law of Root 18.2.5), so a replacement (Convert, Propaganda Bureau)
+    // can't take one; older games offered them
+    def replaceable(p : Piece)(implicit game : Game) = p.is[KnavesCaptain].not || (game.options.has(CaptainsNotReplaced) || game.captainsNotReplaced).not
 
     def adjacentForests(c : Clearing)(implicit game : Game) : $[Forest] = board.forests.%(r => board.fromForest(r).has(c))
 
@@ -557,6 +564,11 @@ object KnavesExpansion extends FactionExpansion[Knaves] {
 
         case RunAwayAfterRemovalAction(then) =>
             game.runAwayAfterRemoval = true
+
+            then
+
+        case CaptainsNotReplacedAction(then) =>
+            game.captainsNotReplaced = true
 
             then
 

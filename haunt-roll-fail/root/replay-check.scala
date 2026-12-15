@@ -288,6 +288,8 @@ object ReplayCheck {
             case "kd" => $($(MC, ED, WA, KD))
             // "tckd": the Twilight Council with the Knaves, whose Captains a Banish moves last (BanishCaptainsLast)
             case "tckd" => $($(MC, ED, TC, KD), $(WA, TC, KD, LC))
+            // "lckd": the Lizard Cult with the Knaves, whose Captains a Convert can't replace (CaptainsNotReplaced)
+            case "lckd" => $($(MC, LC, KD, ED), $(WA, LC, KD, VB))
             case "ki" => $($(MC, KI, WA, TC))
             case "ldkd" => $($(MC, ED, LDvE, KD), $(MC, WA, LDvE, KD))
             case "ldlc" => $($(MC, ED, LDvE, LC), $(MC, WA, LDvE, LC))
@@ -408,6 +410,18 @@ object ReplayCheck {
                             chosen = |(a)
                             if (a.isSoft.not && a.is[DontRecord].not) record(a)
                         case Ask(f : Faction, l) =>
+                            // CaptainsNotReplaced: a Convert or Propaganda Bureau never offers a Knaves Captain (older games still do)
+                            l.foreach(_.unwrap match {
+                                case FanaticConvertAction(_, _, _, _, p) => val k = if (p.is[KnavesCaptain]) "ConvertCaptain" else "ConvertOther"; used += k -> (used.getOrElse(k, 0) + 1)
+                                case PropagandaBureauSelectAction(_, _, _, p, _) => val k = if (p.is[KnavesCaptain]) "BureauCaptain" else "BureauOther"; used += k -> (used.getOrElse(k, 0) + 1)
+                                case _ =>
+                            })
+                            if (KnavesExpansion.replaceable(KnavesCaptain(0))(game).not && l.exists(_.unwrap match {
+                                case FanaticConvertAction(_, _, _, _, p) => p.is[KnavesCaptain]
+                                case PropagandaBureauSelectAction(_, _, _, p, _) => p.is[KnavesCaptain]
+                                case _ => false
+                            }))
+                                throw new Error("a Knaves Captain offered to be replaced")
                             // a Riverfolk services payment must stay a lone button the runner takes, with no Negotiations beside it
                             if (l.exists(_.unwrap.is[PayGiveWarriorsAction]) && l.exists(_.unwrap.is[InvasiveEEENegotiateMainAction]))
                                 throw new Error("Negotiations offered while paying for services")
