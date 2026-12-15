@@ -1181,6 +1181,11 @@ server. No session can reach the server, and none needs to.
   Tournament 1 Table B: Saboteurs offered with no Outcast garden), so new games get the hidden `LizardsOutcastOnly`, in
   `RulesVersion7`: only Outcast gardens craft (`FanaticExpansion.outcastOnly`); older games keep the house rule, and a running game
   can be switched over with `LizardsOutcastOnlyAction(X)` (done for that table).
+- The Knaves' Captains "cannot be replaced" (Law of Root 18.2.5), so the Lizard Cult's Convert and Propaganda Bureau, both
+  replacements, never offer one (`KnavesExpansion.replaceable` in `root/faction-knaves.scala`; 2026-12-15, Discord root-feedback: a
+  Convert offered the Captain in Beach). New games get the hidden `CaptainsNotReplaced`, in `RulesVersion13`; older games keep offering
+  them so their recorded moves load, and a running game can be switched over with `CaptainsNotReplacedAction(X)`. `ReplayCheck <games>
+  lckd` plays the Lizards with the Knaves and fails if a Captain is offered.
 - Lizard Cult Outcast gardens pay for their clearing's suits, not their printed suit (Homeland Lilypad Diaspora rules,
   posted on 2026-10-15): only frog at a Militant enclave, either at a Peaceful one, any of the Lost City's three,
   and either of a double suited Mousehold, Foxburrow or Rabbittown clearing (`c.asset`, a `OneOf`). New games get the hidden

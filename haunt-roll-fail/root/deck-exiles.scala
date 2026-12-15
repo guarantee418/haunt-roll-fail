@@ -136,7 +136,7 @@ object ExilesDeckExpansion extends Expansion {
 
     override def daylight(f : Faction)(implicit game : Game, ask : ActionCollector) {
         if (f.can(PropagandaBureau)) {
-            val cc = clearings.%(c => f.canPlace(c) || options.has(UnthematicPropagandaBureau)).%(c => f.enemies.%(f.canRemove(c)).%(_.at(c).of[Warrior].notOf[Tenacious].any).any).%(c => f.hand.%(_.matches(c.cost)).any)
+            val cc = clearings.%(c => f.canPlace(c) || options.has(UnthematicPropagandaBureau)).%(c => f.enemies.%(f.canRemove(c)).%(_.at(c).of[Warrior].notOf[Tenacious].%(KnavesExpansion.replaceable(_)).any).any).%(c => f.hand.%(_.matches(c.cost)).any)
             + PropagandaBureauMainAction(f, cc, Repeat)
                 .!(f.hand.none, "no cards")
                 .!(cc.none, "no targets")
@@ -216,7 +216,7 @@ object ExilesDeckExpansion extends Expansion {
         // PROPAGANDA BUREAU
         case PropagandaBureauMainAction(f, l, then) =>
             Ask(f)
-                .some(l)(c => f.enemies.%(f.canRemove(c)).of[WarriorFaction]./~(e => e.at(c).of[Warrior].notOf[Tenacious].distinct./(PropagandaBureauSelectAction(f, c, e, _, then))))
+                .some(l)(c => f.enemies.%(f.canRemove(c)).of[WarriorFaction]./~(e => e.at(c).of[Warrior].notOf[Tenacious].%(KnavesExpansion.replaceable(_)).distinct./(PropagandaBureauSelectAction(f, c, e, _, then))))
                 .cancel
 
         case PropagandaBureauSelectAction(f, c, e, p, then) =>

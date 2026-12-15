@@ -371,7 +371,7 @@ object FanaticExpansion extends FactionExpansion[Fanatic] {
                 val mvv = f.moveFrom.of[Clearing].%(_.cost.matched(outcast))
                 actions :+= FanaticCrusadeMainAction(f, 2 - d, mvv).!(mvv.none, "can't move").!(n < 2 - d, "not enough acolytes")
 
-                val cnv = clearings.%(_.cost.matched(outcast)).%(f.canPlace).%(c => f.enemies.%(f.canRemove(c)).%(_.at(c).of[Warrior].notOf[Tenacious].any).any)
+                val cnv = clearings.%(_.cost.matched(outcast)).%(f.canPlace).%(c => f.enemies.%(f.canRemove(c)).%(_.at(c).of[Warrior].notOf[Tenacious].%(KnavesExpansion.replaceable(_)).any).any)
                 actions :+= FanaticConvertMainAction(f, 2 - d, cnv).!(cnv.none, "no targets")/*.!(f.pool(Lizard).not, "maximum")*/.!(n < 2 - d, "not enough acolytes")
 
                 val snf = clearings.%(_.cost.matched(outcast)).%(f.canPlace).%(c => f.enemies.%(f.canRemove(c)).%(_.at(c).of[Building].any).any)
@@ -396,7 +396,7 @@ object FanaticExpansion extends FactionExpansion[Fanatic] {
 
         case FanaticConvertMainAction(f, n, l) =>
             Ask(f)
-                .some(l)(c => f.enemies./~(e => e.at(c).of[Warrior].notOf[Tenacious].distinct./(FanaticConvertAction(f, n, c, e, _))))
+                .some(l)(c => f.enemies./~(e => e.at(c).of[Warrior].notOf[Tenacious].%(KnavesExpansion.replaceable(_)).distinct./(FanaticConvertAction(f, n, c, e, _))))
                 .cancel
 
         case FanaticConvertAction(f, n, c, e, p) =>
