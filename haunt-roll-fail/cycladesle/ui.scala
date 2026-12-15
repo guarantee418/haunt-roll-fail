@@ -89,6 +89,15 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     var highlightArea : |[Area] = None
     var listedAreas = $[Area]()
+    var highlightSite : |[Site] = None
+    var listedSites = $[Site]()
+
+    def sitesOf(a : UserAction) : $[Site] = a.unwrap match {
+        case a : SiteKey => $(a.site)
+        case _ => $
+    }
+
+    def siteActions(s : Site) = lastActions.%(a => sitesOf(a).has(s))
 
     def areasOf(a : UserAction) : $[Area] = a.unwrap match {
         case a : AreaKey => $(a.area)
@@ -97,6 +106,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     override def updateHighlight(a : |[UserAction]) {
         listedAreas = a./~(areasOf)
+        listedSites = a./~(sitesOf)
         drawMap()
     }
 
@@ -109,11 +119,23 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     }
 
     def processHighlight(target : $[Any], xy : XY) {
+        val site = target.of[Site].headOption
+        if (site != highlightSite) {
+            highlightSite = site
+            drawMap()
+        }
         highlightArea = target.of[Area].single
-        mapSmall.attach.parent.style.cursor = target.of[Area].exists(a => areaActions(a).any).?("pointer").|("default")
+        mapSmall.attach.parent.style.cursor = (target.of[Site].exists(s => siteActions(s).any) || target.of[Area].exists(a => areaActions(a).any)).?("pointer").|("default")
     }
 
     def processTargetClick(target : $[Any], xy : XY) {
+        // a site's ring picks that site's choices
+        target.of[Site].foreach { s =>
+            val l = siteActions(s)
+            if (l.any)
+                return choose(l)
+        }
+
         target.of[Area].foreach { x =>
             val l = areaActions(x)
             if (l.any)
@@ -129,6 +151,26 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             showOverlay(overlayScrollX(l./(a => (a.question(game) ~ " " ~ a.option(game)).div(xstyles.choice)(xstyles.xx)(xstyles.chm)(xstyles.chp)(xstyles.thu)(xlo.fullwidth).pointer.onClick.param(a)).merge ~
                 "Cancel".txt.div(xstyles.choice)(xstyles.xx)(xstyles.chm)(xstyles.chp)(xstyles.thu)(xlo.fullwidth).pointer.onClick.param(Nil)), onClick)
     }
+
+    // a site's ring: gold, brighter and thicker where the mouse is or the choice is listed
+    var siteRings = Map[Boolean, CanvasImage]()
+
+    def siteRing(strong : Boolean) = siteRings.getOrElse(strong, {
+        val canvas = dom.document.createElement("canvas").asInstanceOf[dom.html.Canvas]
+        canvas.width = 96
+        canvas.height = 96
+        val g = canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
+        g.beginPath()
+        g.arc(48, 48, 40, 0, 2 * math.Pi)
+        g.fillStyle = strong.?("rgba(255, 205, 50, 0.35)").|("rgba(255, 205, 50, 0.12)")
+        g.fill()
+        g.lineWidth = strong.?(9).|(6)
+        g.strokeStyle = strong.?("#ffcd32").|("rgba(255, 205, 50, 0.95)")
+        g.stroke()
+        val i = new CanvasImage(canvas)
+        siteRings += strong -> i
+        i
+    })
 
     // a number on the map: white on a dark disc
     var labelImages = Map[String, CanvasImage]()
@@ -195,6 +237,16 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                     case Metropolis(_) => structures.add(Sprite($(scaled("building:metropolis", d * 0.9)), $))(sx, sy)
                 }
             }
+        }
+
+        // the sites a choice is about: a gold ring on each, numbered when its land has more than one; tapping it picks that site
+        lastActions./~(sitesOf).distinct.foreach { st =>
+            val (sx, sy) = board.byArea(st.land).sites(st.n)
+            val strong = highlightSite.has(st) || listedSites.has(st)
+            val size = d * 0.95
+            val ring = ImageRect(siteRing(strong), Rectangle(-size / 2, -size / 2, size, size), 1.0)
+            val number = (board.sites(st.land) > 1).$(ImageRect(labelImage(game.siteNumber(st).toString), Rectangle(size * 0.18, -size * 0.58, size * 0.4, size * 0.4), 1.0))
+            labels.add(Sprite(ring +: number, $(Rectangle(-size / 2, -size / 2, size, size)), $(st)))(sx, sy)
         }
 
         // Prosperity tokens, below the area's centre
@@ -742,6 +794,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         lastThen = then
         listedAreas = $
         highlightArea = None
+        listedSites = $
+        highlightSite = None
         unfolded = false
         unfold = () => ask2(faction, actions, then)
 
@@ -757,6 +811,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             clearOverlay()
             lastActions = $
             listedAreas = $
+            listedSites = $
             then(a)
         })
     }
