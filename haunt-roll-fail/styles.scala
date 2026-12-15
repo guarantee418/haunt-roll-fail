@@ -211,6 +211,10 @@ object xstyles {
 
     object optionE extends CustomStyle(padding.left("3ex"), padding.right("3ex"))
 
+    // The bottom menu bar (GUI.menuBarPane in grey.scala): its buttons side by side, filling the bar
+    object menuBar extends CustomStyle(display("flex"), width("100%"), height("100%"), box.sizing("border-box"), padding("0.4ex"), background.color("#222222"), SimpleCSSRule("gap", "0.6ex"))
+    object menuBarButton extends CustomStyle(SimpleCSSRule("flex", "1 1 0"), min.width("0"), display("flex"), align.items("center"), justify.content("center"), text.align("center"), line.height("1.1"), padding.left("0.2ex"), padding.right("0.2ex"), outline.color("#999999"), outline.style("solid"), outline.width("1px"), outline.offset("-1px"), background.color("#111111"), overflow("hidden"))
+
     object outer extends CustomStyle(
         width("100%"),
         height("100%"),
