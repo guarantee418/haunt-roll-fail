@@ -41,6 +41,7 @@ import scala.concurrent.duration.Duration
 //   seat <name> <1 to 4>              a finalist's seat by hand (one who doesn't pick on the Tournament page)
 //   replace * <name> -> <new>         a player replaced at every table of theirs not yet won
 //   remove <name>                     takes a name off the sign-ups
+//   move-signup <name> -> <new>       a sign-up moved to another name, keeping its place (after a ranking merge)
 //   congratulate [<n>] <table>        posts a won table's (or the final's, F) congratulation again, from its game's reported result
 //   winner <table> <name>             the table's winner (a shared win, or a table that won't finish), A to D or F
 //   replace <table> <name> -> <new>   a player at a table is replaced: the seat now plays (and is ranked) under the new name
@@ -578,7 +579,9 @@ object Tournament {
                 case Some(l) =>
                     event("finalists", n, l.mkString(","))
                     announceLong("**The round robin of Root Tournament " + n + " is over!**\n\n**Standings**\n" + standingLines(c) + "\n\n" +
-                        "The final: " + l.map(boldTagged).mkString(", ") + ". Before the flop is seen, first place picks their seat, then second, then third; fourth gets the seat left. The four then keep playing until one of them has won two games, picking their seats again in the same order before each game. Pick yours on the Tournament page: " + signUpLink, n)
+                        "The final: " + l.map(boldTagged).mkString(", ") + ". Before the flop is seen, first place picks their seat, then second, then third; fourth gets the seat left. The four then keep playing until one of them has won two games, picking their seats again in the same order before each game. Pick yours on the Tournament page: " + signUpLink + ". Each finalist is pinged in the final's thread when it is their turn to pick.", n)
+                    // the final's thread opens now, so the seat picks happen there (Garrett, 2026-12-15), not in the announcements
+                    announce("**The final of Root Tournament " + n + "**: " + l.map(boldTagged).mkString(", ") + ". Before the flop is seen, first place picks their seat, then second, then third; fourth gets the seat left, all on the Tournament page: " + signUpLink + ". You'll each be pinged here when it's your turn. The four then keep playing until one of them has won two games, picking their seats again in the same order before each game.", n, finalId)
                     askSeat(n)
                 case None =>
                     announceLong("**The round robin of Root Tournament " + n + " is over!**\n\n**Standings**\n" + standingLines(c) + "\n\n" +
@@ -598,7 +601,7 @@ object Tournament {
                 case Some(k) =>
                     val place = c.finalists.indexOf(k) + 1
                     val free = 1.to(seats).filter(s => !c.picks.values.toList.contains(s))
-                    announce(boldTagged(k) + ", " + ordinal(place) + " in the round robin, picks their seat for " + (if (first) "the final" else "game " + game + " of the final") + " now (" + free.map(s => "seat " + s).mkString(", ") + " free), on the Tournament page: " + signUpLink, n)
+                    announce(boldTagged(k) + ", " + ordinal(place) + " in the round robin, picks their seat for " + (if (first) "the final" else "game " + game + " of the final") + " now (" + free.map(s => "seat " + s).mkString(", ") + " free), on the Tournament page: " + signUpLink, n, id)
                 case None =>
                     val last = c.finalists.filter(k => !c.picks.contains(k))
                     val free = 1.to(seats).filter(s => !c.picks.values.toList.contains(s))
@@ -633,7 +636,7 @@ object Tournament {
             case Some(c) if seat < 1 || seat > seats || c.picks.values.toList.contains(seat) => "taken"
             case Some(c) =>
                 event("seat", c.n, k, seat)
-                announce(display(k) + " picked seat " + seat + " for " + c.nextFinal.filter(_ != finalId).map(x => "game " + finalNumber(x) + " of the final").getOrElse("the final") + ".", c.n)
+                announce(display(k) + " picked seat " + seat + " for " + c.nextFinal.filter(_ != finalId).map(x => "game " + finalNumber(x) + " of the final").getOrElse("the final") + ".", c.n, finalId)
                 askSeat(c.n)
                 "ok"
             case None => "no"
@@ -818,6 +821,24 @@ object Tournament {
             def key(s : String) = Ranking.clean(s).toLowerCase
 
             val result = word match {
+                case "move-signup" =>
+                    // a sign-up moved to another name (2026-12-15: a player signed up under a second name already merged into
+                    // their first; ranking-changes merge the name, this keeps their place without them signing up again)
+                    rest.split(" -> ").toList.map(key) match {
+                        case from :: to :: Nil if to.nonEmpty =>
+                            openNumber(cc).flatMap(n => cc.find(_.n == n)) match {
+                                case Some(c) if c.signups.exists(_._1 == to) => "not done: " + to + " is already signed up"
+                                case Some(c) => c.signups.find(_._1 == from) match {
+                                    case Some((_, hash)) =>
+                                        event("withdraw", c.n, from)
+                                        event("signup", c.n, to, hash)
+                                        "moved"
+                                    case None => "not done: " + from + " is not signed up"
+                                }
+                                case None => "not done: no tournament taking sign-ups"
+                            }
+                        case _ => "not done: move-signup <name> -> <new name>"
+                    }
                 case "remove" =>
                     openNumber(cc).flatMap(n => cc.find(_.n == n)).filter(_.signups.exists(_._1 == key(rest))) match {
                         case Some(c) => event("withdraw", c.n, key(rest)); "removed"
@@ -896,7 +917,7 @@ object Tournament {
                     running.filter(_.robin) match {
                         case Some(c) if c.nextFinal.nonEmpty && c.finalists.contains(name) && seat >= 1 && seat <= seats && !c.picks.exists(x => x._2 == seat && x._1 != name) =>
                             event("seat", c.n, name, seat)
-                            announce(display(name) + " has seat " + seat + " for " + c.nextFinal.filter(_ != finalId).map(x => "game " + finalNumber(x) + " of the final").getOrElse("the final") + ".", c.n)
+                            announce(display(name) + " has seat " + seat + " for " + c.nextFinal.filter(_ != finalId).map(x => "game " + finalNumber(x) + " of the final").getOrElse("the final") + ".", c.n, finalId)
                             askSeat(c.n)
                             "set"
                         case _ => "not done: seat <finalist> <a free seat, 1 to 4>"
