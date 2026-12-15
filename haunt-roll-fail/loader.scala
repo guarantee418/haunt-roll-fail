@@ -277,7 +277,11 @@ abstract class CacheFirstLoader[T](id : String) extends Loader[T] {
 
                                 // cache.add rejects when the file is missing (404) or the request fails;
                                 // without this the url stays Loading forever and "Loading assets" never finishes
-                                cache.add(url).`then`[Null]({ x : Unit =>
+                                // "no-cache": the browser's own HTTP cache must check the file with the server first; the
+                                // images are served with no Cache-Control, and Safari kept giving an old copy of a changed image
+                                // to the new cache after imageDataVersion was bumped (2026-12-15, the Company of Heroes tokens)
+                                val request = js.Dynamic.newInstance(js.Dynamic.global.Request)(url, js.Dynamic.literal(cache = "no-cache")).asInstanceOf[dom.Request]
+                                cache.add(request).`then`[Null]({ x : Unit =>
                                     attempt(1)
                                     null
                                 }, CacheGuard.reject(fallback()))
