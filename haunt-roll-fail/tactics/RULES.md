@@ -653,7 +653,7 @@ Bad Crow's "3rd printing balance changes" sheet's new rules, each a setup toggle
   up or packs up nothing and pays for no Commander ability. The orange cubes stay on the unit: each takes a CP off what it may spend
   in the later rounds (with 3, none). At the start of the Damage Phase, before pins, each unit with orange cubes may take one off and
   then doesn't attack. Readings: the orange cubes are the turn's own 3 cubes ("instead of the regular CP"), the first turn is each team's
-  first turn of the round, and the cubes placed this round don't lower the unit's cap until the next round.
+  first turn of the round, and the cubes placed this round don't lower the unit's cap until the next round. On the map each unit's label shows its orange cubes (an orange cube and the count, 2026-12-15); tapping "an orange cube" in the log, or the line in the unit's info, opens the rules.
 - **Planes and anti-air** (`Planes`, Full Game Rules only; 2026-11-28; the sheet's Planes rules and its eighteen plane cards, three
   a faction: Anti-Tank, Bomber and Recon; the P47 Thunderbolt for the US, the Stuka JU-87 for the three German factions, the IL-2
   for the Soviets and the Hawker Typhoon for the British). A plane (`Aircraft` in `game.scala`, kind `Plane`): 2 health, range 2, 1 AI
