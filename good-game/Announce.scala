@@ -192,13 +192,32 @@ object Announce {
                     var failed : Option[String] = None
                     mm.foreach { case (m, ii) => if (failed.isEmpty) send(url, m, v, ii) match { case Right(_) => sent += 1 ; case Left(e) => failed = Some(e) } }
                     if (sent > 0) advance(k, i)
+                    // the same in its thread of the separate site's forum, when its site's turns webhook is set (siteThread)
+                    val there = if (failed.nonEmpty) "" else siteThread(k, mm, v)
                     failed match {
-                        case None => "posted " + clean + " as " + v.name + " (" + sent + " message" + (if (sent == 1) "" else "s") + ")"
+                        case None => "posted " + clean + " as " + v.name + " (" + sent + " message" + (if (sent == 1) "" else "s") + ")" + there
                         case Some(e) => "posted " + sent + " of " + mm.size + " messages of " + clean + " as " + v.name + ", then " + e
                     }
             }
         }
     }
+
+    // A SEPARATE SITE'S FORUM (2026-12-16, asked for: Company of Heroes' Signal Corps updates in Bad Crow Games' Discord, in a thread of
+    // their own in the forum their games post to, through the same webhook): a desk whose game has a separate site posts each
+    // announcement there too, in one thread named for its voice, kept in that site's threads file under "announcements"
+    def siteSlot(k : Desk) = if (k == tactics) TurnPings.slot("tactics-site-turns") else if (k == nort) TurnPings.slot("nort-site-turns") else None
+
+    def siteThread(k : Desk, mm : List[(String, List[String])], v : Voice) : String =
+        siteSlot(k).flatMap(s => TurnPings.hookOf(s).map(s -> _)) match {
+            case None => ""
+            case Some((s, url)) =>
+                try {
+                    // (no @everyone in another server's forum: Tournament.post allows only the users it is given)
+                    mm.foreach { case (m, ii) => Tournament.post(url, m, "announcements", k.voices.head.name + " updates", Nil, s.threads, persona(v) + embeds(ii)) }
+                    "; also in its thread of the " + s.name + " forum"
+                }
+                catch { case e : Exception => "; not posted in the " + s.name + " forum: " + e.getMessage }
+        }
 
     def change(word : String, rest : String) : String = word match {
         case w if desks.exists(_.word == w) => announce(desks.find(_.word == w).get, rest)

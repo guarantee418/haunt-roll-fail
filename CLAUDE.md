@@ -321,7 +321,7 @@ the rankings show only its games (`SingleGame`, which is also the main site's `/
 Discord part (turn pings settings, roles, the LFG catalog) is gone (`Site.discord`). The server serves such an address only that build, the
 fonts, the page's few pictures, `webp2/<meta>/` and the game's `webp2/lfg/emoji/` pictures (`Sites.serves`), redirects its other pages to
 the game's menu, refuses `/discord`, `/lfg`, `/tournament` and `/art`, and a game whose lobby is written through it is kept in
-`good-game/site-games.tsv` and gets nothing in Discord (`Sites.local`, checked by `TurnPings` and `Heckler`). One certificate covers every
+`good-game/site-games.tsv` and gets nothing in Discord (`Sites.local`, checked by `TurnPings` and `Heckler`), unless its site's turns webhook is set: the changes `tactics-site-turns <url>` and `nort-site-turns <url>` (2026-12-16, asked for: coh.clean5110.com's games in Bad Crow Games' Discord, the main site's in its own) send that site's games' posts, turn pings, final scores and the Propaganda War there (`TurnPings.slotOf(meta, game)`, `discordFor`, threads in `turns/threads-<meta>-site.tsv`, Watch links to the site's address, `Sites.hostOf`), never the hecklers' jabs, which are the main server's (`hecklable`). With it set, `coh-announce` (and `nort-announce` with `nort-site-turns`) also posts each announcement in one thread of that forum, "Signal Corps updates" (`Announce.siteThread`, kept under the key `announcements` in that site's threads file; asked for the same day). One certificate covers every
 address: `setup-https.sh <main address> "" <site address> ...`. After changing client code (the core, `tactics/` or `nort/`), build the
 site clients too and commit their `.js` (not their source maps).
 
@@ -1474,6 +1474,12 @@ server. No session can reach the server, and none needs to.
   (`LookupCheck.scala`, 2026-12-06, asked for: "make sure /rules and /cards work 100%") runs every `/card` and `/rule` entry through the bot's
   own code: each picture there and served, each suggestion's value under Discord's 100 characters and bringing its entry back, each answer JSON;
   run it after changing either list.
+- The bot in other Discord servers (2026-12-16, asked for): `/card`, `/rule`, `/mylinks` and `/newcode` are global commands (`BotCommand.global`,
+  `globalRegistration`, sent apart by `Lfg.register` to `/applications/<app>/commands`, also usable in DMs and as a user install), so any server
+  the bot is invited to has them; the LFG commands and `/roles` stay registered for the site's own server only. Outside that server (`Lookup.away`,
+  from the interaction's `guild_id`, which `Lfg.interaction` adds to the command's data) `/card` and `/rule` leave out what isn't published
+  (`Lookup.unpublished`: Pincer and the prototype Eagle Clan). Invite link: `https://discord.com/oauth2/authorize?client_id=<application id>&scope=applications.commands+bot&permissions=0`,
+  with Public Bot on in the Developer Portal.
 - The Discord server's roles and channels are managed through the bot by tournament changes (2026-11-24, asked for so a Claude
   session, which can't reach Discord, can do it): `roles`, `role <name> [| color #rrggbb] [| hoist] [| mentionable]`, `rename-role`,
   `give-role <user> -> <role>`, `take-role`, `channels`, `category <name> [| private] [| see <roles>] [| read-only <roles>]`,

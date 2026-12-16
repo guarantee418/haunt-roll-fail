@@ -12,6 +12,8 @@ object NewCode extends BotCommand {
 
     val name = "newcode"
 
+    override def global = true
+
     def registration = "{\"name\":\"newcode\",\"type\":1,\"description\":\"Get a new player code for your name on the site, to sign in on another device (only you see it)\"," +
         "\"options\":[{\"name\":\"name\",\"description\":\"Your ranking name, if your Discord is linked to more than one\",\"type\":3,\"required\":false}]}"
 

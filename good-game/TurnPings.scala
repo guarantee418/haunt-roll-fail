@@ -88,9 +88,18 @@ object TurnPings {
         Slot("pincer-turns", "HRF_DISCORD_PINCER_TURNS_WEBHOOK", "discord-pincer-turns-webhook", dir.resolve("threads-pincer.tsv")),
         Slot("tactics-turns", "HRF_DISCORD_TACTICS_TURNS_WEBHOOK", "discord-tactics-turns-webhook", dir.resolve("threads-tactics.tsv")),
         Slot("cyclades-turns", "HRF_DISCORD_CYCLADES_TURNS_WEBHOOK", "discord-cyclades-turns-webhook", dir.resolve("threads-cyclades.tsv")),
-        Slot("arcs-turns", "HRF_DISCORD_ARCS_TURNS_WEBHOOK", "discord-arcs-turns-webhook", dir.resolve("threads-arcs.tsv")))
+        Slot("arcs-turns", "HRF_DISCORD_ARCS_TURNS_WEBHOOK", "discord-arcs-turns-webhook", dir.resolve("threads-arcs.tsv")),
+        // the separate sites' games (Sites.scala; 2026-12-16, asked for: Company of Heroes' site's games to post in Bad Crow Games'
+        // Discord, the main site's in the site's own): their own turns channel, in another server, set by "tactics-site-turns <url>"
+        // (or make-webhook ... | for tactics-site-turns, the bot being in that server); with none set they still get nothing
+        Slot("tactics-site-turns", "HRF_DISCORD_TACTICS_SITE_TURNS_WEBHOOK", "discord-tactics-site-turns-webhook", dir.resolve("threads-tactics-site.tsv")),
+        Slot("nort-site-turns", "HRF_DISCORD_NORT_SITE_TURNS_WEBHOOK", "discord-nort-site-turns-webhook", dir.resolve("threads-nort-site.tsv")))
 
     def slot(name : String) : Option[Slot] = slots.find(_.name == name)
+
+    // a game made on a separate site goes to that site's slot, never the main site's
+    def slotOf(meta : String, game : String) : Slot =
+        if (game.nonEmpty && Sites.local(game)) slot(if (nortMetas.contains(meta)) "nort-site-turns" else "tactics-site-turns").get else slotOf(meta)
 
     def slotOf(meta : String) : Slot = slot(meta match {
         case m if nortMetas.contains(m) => "nort-turns"
@@ -104,8 +113,13 @@ object TurnPings {
     def hookOf(s : Slot) = Tournament.hook(s.env, s.file)
 
     // the channel a game's posts and pings go to, and the file its threads are kept in
-    def webhookFor(meta : String) = hookOf(slotOf(meta))
-    def threadsFor(meta : String) = slotOf(meta).threads
+    def webhookFor(meta : String, game : String) = hookOf(slotOf(meta, game))
+    def threadsFor(meta : String, game : String) = slotOf(meta, game).threads
+
+    // a game that may post in Discord: any of the main site's, and a separate site's once its site's turns webhook is set
+    def discordFor(game : String) = !Sites.local(game) || lobbyOf(game).exists(l => webhookFor(l.meta, game).nonEmpty)
+    // the heckler's jabs and the troll role are the main site's server's (its own role), so not in another server
+    def hecklable(game : String) = !Sites.local(game)
 
     // NEW GAMES ONLY (2026-12-16, asked for with the "My link" button, which only a webhook the bot made can carry): a turns webhook set
     // with "| new games" (the change "turns <url> | new games", or make-webhook ... | for turns | new games) takes only the games that
@@ -116,7 +130,7 @@ object TurnPings {
 
     // a running game's thread and the old webhook it was made through
     def oldThread(meta : String, game : String) : Option[String] =
-        rows(oldThreads(slotOf(meta))).filter(r => r.headOption.contains(game) && r.lift(2).exists(_.nonEmpty)).lastOption.flatMap(_.lift(2))
+        rows(oldThreads(slotOf(meta, game))).filter(r => r.headOption.contains(game) && r.lift(2).exists(_.nonEmpty)).lastOption.flatMap(_.lift(2))
 
     // a turns channel's webhook set (the threads made through the one before forgotten, or with newOnly kept with it), or removed with "off"
     def setHook(s : Slot, url0 : String) : String = {
@@ -361,8 +375,8 @@ object TurnPings {
                 val name = (if (lobby.title.nonEmpty) lobby.title else "Game " + game.take(6)) + " · " + metas.getOrElse(lobby.meta, lobby.meta)
                 oldThread(lobby.meta, game) match {
                     // a game running when its turns webhook was set for new games only (setHook)
-                    case Some(url) => go(() => Tournament.post(url, text, game, name, ids, oldThreads(slotOf(lobby.meta)), persona, components))
-                    case None => webhookFor(lobby.meta).foreach { url => go(() => Tournament.post(url, text, game, name, ids, threadsFor(lobby.meta), persona, components)) }
+                    case Some(url) => go(() => Tournament.post(url, text, game, name, ids, oldThreads(slotOf(lobby.meta, game)), persona, components))
+                    case None => webhookFor(lobby.meta, game).foreach { url => go(() => Tournament.post(url, text, game, name, ids, threadsFor(lobby.meta, game), persona, components)) }
                 }
         }
     }
@@ -398,14 +412,14 @@ object TurnPings {
     // bulletins of its last moves (the Propaganda War's last Damage Phase, the Herald's, the hecklers'), which come with the closing
     // turn report a moment later, are posted first and the scores are the thread's last post (2026-12-13, asked for: Mill past
     // Crossing's scores were missed under the last bulletin). The poster posts in order, so anything queued before then goes first.
-    def finishedLater(game : String, sides : String) : Unit = if (!Sites.local(game)) {
+    def finishedLater(game : String, sides : String) : Unit = if (discordFor(game)) {
         synchronized { ended += game }
         timer.schedule(new Runnable { def run() = finished(game, sides) }, 60, java.util.concurrent.TimeUnit.SECONDS)
     }
 
     def finished(game : String, sides : String) : Unit = try {
         synchronized { ended += game }
-        if (table(game).isEmpty) lobbyOf(game).filter(l => metas.contains(l.meta) && webhookFor(l.meta).nonEmpty).foreach { lobby =>
+        if (table(game).isEmpty) lobbyOf(game).filter(l => metas.contains(l.meta) && webhookFor(l.meta, game).nonEmpty).foreach { lobby =>
             case class S(won : Boolean, user : String, faction : String, seat : Int, score : String) {
                 def rank = if (score == "D") Int.MaxValue else score.toIntOption.getOrElse(-1)
             }
@@ -438,9 +452,9 @@ object TurnPings {
     catch { case e : Exception => println("Turn pings: final scores not posted: " + e) }
 
     // a player resigned (Resign.scala; 2026-12-11): the game is over for everyone, and its thread says so, mentioning the other players
-    def resigned(game : String, user : String, faction : String) : Unit = if (!Sites.local(game)) try {
+    def resigned(game : String, user : String, faction : String) : Unit = if (discordFor(game)) try {
         synchronized { ended += game }
-        lobbyOf(game).filter(l => metas.contains(l.meta) && (webhookFor(l.meta).nonEmpty || table(game).nonEmpty)).foreach { lobby =>
+        lobbyOf(game).filter(l => metas.contains(l.meta) && (webhookFor(l.meta, game).nonEmpty || table(game).nonEmpty)).foreach { lobby =>
             val others = lobby.lines.map(_.split(' ').toList).collect { case "user" :: _ :: u :: Nil if u != user => u }.distinct
             val ids = others.flatMap(u => mentionOf(u, table(game).nonEmpty))
             val title = "**" + (if (lobby.title.nonEmpty) lobby.title else "the game") + "**"
@@ -457,7 +471,7 @@ object TurnPings {
         try {
             val game = lines.find(_.startsWith("server ")).map(_.drop(7).trim).getOrElse("")
             val meta = lines.find(_.startsWith("meta ")).map(_.drop(5).trim).getOrElse("")
-            if (game.nonEmpty && metas.contains(meta) && webhookFor(meta).nonEmpty && !introduced(game)) {
+            if (game.nonEmpty && metas.contains(meta) && webhookFor(meta, game).nonEmpty && !introduced(game)) {
                 val l = Lobby(meta, lines.find(_.startsWith("title ")).map(_.drop(6)).getOrElse(""), lines, lobby)
                 lobbies.put(game, l)
                 introduce(game, l, "New")
@@ -482,14 +496,14 @@ object TurnPings {
         val who = seats.map { case (_, u) => nameOf(l, u) + mentionOf(u).map(i => " (<@" + i + ">)").getOrElse("") }
         val text = what + " " + metas(l.meta) + " game: **" + l.title + "**\n" +
             "Players: " + (if (who.isEmpty) "none" else who.mkString(", ")) + (if (bots > 0) ", and " + bots + " bot" + (if (bots > 1) "s" else "") else "") + "\n" +
-            spectator.map(s => "Watch: <" + Tournament.site + "/play/" + l.meta + "/" + s + ">\n").getOrElse("") +
+            spectator.map(s => "Watch: <" + Sites.hostOf(game).map("https://" + _).getOrElse(Tournament.site) + "/play/" + l.meta + "/" + s + ">\n").getOrElse("") +
             "Each player is mentioned here when it's their turn, unless they turned turn pings off under Rankings."
         post(game, l, text, ids)
     }
 
     // a client's report (Turns.report): the game asks these factions after the log's first index entries
-    // (a game made on a separate site has no Discord, Sites.scala)
-    def report(game : String, index : Int, factions : List[String]) : Unit = if (!Sites.local(game))
+    // (a game made on a separate site has no Discord, Sites.scala, unless its site's turns webhook is set)
+    def report(game : String, index : Int, factions : List[String]) : Unit = if (discordFor(game))
         try {
             // kept whether or not a webhook is set yet, so the pings can start as soon as one is
             lobbyOf(game).filter(l => metas.contains(l.meta)).foreach { l =>
@@ -729,12 +743,12 @@ object TurnPings {
         val lobby = lobbyOf(game).getOrElse(return "not pinged: lobby not found")
         if (!metas.contains(lobby.meta))
             return "not pinged: not a game with turn pings"
-        if (table(game).isEmpty && webhookFor(lobby.meta).isEmpty)
-            return "not pinged: no turns webhook (the " + slotOf(lobby.meta).name + " change)"
+        if (table(game).isEmpty && webhookFor(lobby.meta, game).isEmpty)
+            return "not pinged: no turns webhook (the " + slotOf(lobby.meta, game).name + " change)"
         val id = mentionOf(user, table(game).nonEmpty).getOrElse(return "not pinged: no Discord, or turn pings off")
 
         // a game with no thread of its own yet gets its post first (a tournament table's game uses its table's thread)
-        if (table(game).isEmpty && webhookFor(lobby.meta).nonEmpty && !introduced(game))
+        if (table(game).isEmpty && webhookFor(lobby.meta, game).nonEmpty && !introduced(game))
             introduce(game, lobby, "Ongoing")
 
         sent = pings + ((game, user) -> (now :: pings.getOrElse((game, user), Nil)))

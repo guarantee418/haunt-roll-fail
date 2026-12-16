@@ -15,6 +15,8 @@ object MyLinks extends BotCommand {
 
     val name = "mylinks"
 
+    override def global = true
+
     def registration = "{\"name\":\"mylinks\",\"type\":1,\"description\":\"Get the links to your seats in your games on the site (only you see them)\",\"options\":[]}"
 
     def names(uid : String) : Set[String] = Ranking.claims().keySet.filter(k => Tournament.storedId(k).contains(uid))
