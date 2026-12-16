@@ -80,10 +80,10 @@ object CardLookup extends BotCommand {
         "{\"type\":5,\"name\":\"private\",\"description\":\"Show it only to me\",\"required\":false}]}"
 
     // the best matches for what was typed: the whole name, then its start, a word's start, anywhere, and every word somewhere
-    def search(q : String, game : Option[String], away : Boolean = false) : List[Art] = {
+    def search(q : String, game : Option[String], away : Boolean = false, only : Option[Set[String]] = None) : List[Art] = {
         val k = Lookup.norm(q)
         val words = q.toLowerCase.split("[^\\p{L}\\p{N}]+").toList.filter(_.nonEmpty).map(Lookup.norm)
-        val l = arts.filter(a => game.forall(_ == a.game)).filterNot(a => away && Lookup.unpublished(a.game, a.name, a.group))
+        val l = arts.filter(a => game.forall(_ == a.game) && only.forall(_.contains(a.game))).filterNot(a => away && Lookup.unpublished(a.game, a.name, a.group))
         if (k.isEmpty)
             l
         else {
@@ -106,7 +106,7 @@ object CardLookup extends BotCommand {
         val o = options(data)
         val game = o.get("game").collect { case v : String => v }.filter(Lookup.games.contains)
         val typed = focused(data).filter(_._1 == "name").map(_._2).getOrElse("")
-        choices(search(typed, game, Lookup.away(data)).take(25).map(a => a.label -> ("@" + a.path.stripPrefix("webp2/"))))
+        choices(search(typed, game, Lookup.away(data), Lookup.only(data)).take(25).map(a => a.label -> ("@" + a.path.stripPrefix("webp2/"))))
     }
 
     def run(uid : String, user : String, data : Lfg.J) = {
@@ -116,10 +116,12 @@ object CardLookup extends BotCommand {
         val hidden = o.get("private").contains(true)
         // a suggestion picked is its path; anything else typed is searched
         val away = Lookup.away(data)
-        val picked = Some(typed).filter(_.startsWith("@")).map("webp2/" + _.drop(1)).flatMap(p => arts.find(_.path == p)).filterNot(a => away && Lookup.unpublished(a.game, a.name, a.group))
-        val found = picked.map(List(_)).getOrElse(search(typed, game, away))
+        val only = Lookup.only(data)
+        val picked = Some(typed).filter(_.startsWith("@")).map("webp2/" + _.drop(1)).flatMap(p => arts.find(_.path == p)).filterNot(a => away && Lookup.unpublished(a.game, a.name, a.group)).filter(a => only.forall(_.contains(a.game)))
+        val found = picked.map(List(_)).getOrElse(search(typed, game, away, only))
         found match {
             case Nil if arts.isEmpty => Lfg.privately("The card list isn't on the server yet.")
+            case Nil if only.nonEmpty => Lfg.privately("No card called **" + Lfg.clean(typed) + "**. This server has only " + Lookup.gamesNamed(only.get) + " cards: pick one of the suggestions as you type.")
             case Nil if away && game.exists(g => Lookup.unpublished(g, "", "")) => Lfg.privately(Lookup.games(game.get) + " isn't published yet, so its cards are shown only in the site's own Discord server.")
             case Nil => Lfg.privately("No card called **" + Lfg.clean(typed) + "**" + game.map(g => " in " + Lookup.games(g)).getOrElse("") + ". Pick one of the suggestions as you type.")
             case a :: rest =>
@@ -188,8 +190,8 @@ object RuleLookup extends BotCommand {
     def numberOf(q : String) = Some(q.trim.toUpperCase.replace(',', '.').stripSuffix(".")).filter(_.matches("([0-9]{1,2}|[A-Z])(\\.[0-9]{1,2})*(\\.[IVX]+)?"))
 
     // the best matches: a number and the rules under it; or the name, then its start, a word's start, anywhere, every word somewhere
-    def search(q : String, game : Option[String], away : Boolean = false) : List[Rule] = {
-        val l = rules.filter(r => game.forall(_ == r.game)).filterNot(r => away && Lookup.unpublished(r.game, "", ""))
+    def search(q : String, game : Option[String], away : Boolean = false, only : Option[Set[String]] = None) : List[Rule] = {
+        val l = rules.filter(r => game.forall(_ == r.game) && only.forall(_.contains(r.game))).filterNot(r => away && Lookup.unpublished(r.game, "", ""))
         def under(r : Rule, n : String) = r.number.nonEmpty && (r.number == n || r.number == n + ".0" || r.number.startsWith(n + "."))
         numberOf(q).filter(n => l.exists(r => under(r, n))) match {
             case Some(n) =>
@@ -218,7 +220,7 @@ object RuleLookup extends BotCommand {
         val o = options(data)
         val game = o.get("game").collect { case v : String => v }.filter(Lookup.ruleGames.contains)
         val typed = focused(data).filter(_._1 == "rule").map(_._2).getOrElse("")
-        choices(search(typed, game, Lookup.away(data)).take(25).map(r => r.label -> ("@" + r.game + ":" + r.id)))
+        choices(search(typed, game, Lookup.away(data), Lookup.only(data)).take(25).map(r => r.label -> ("@" + r.game + ":" + r.id)))
     }
 
     def run(uid : String, user : String, data : Lfg.J) = {
@@ -228,10 +230,12 @@ object RuleLookup extends BotCommand {
         val hidden = o.get("private").contains(true)
         // a suggestion picked is its game and id; anything else typed is searched
         val away = Lookup.away(data)
-        val picked = Some(typed).filter(_.startsWith("@")).map(_.drop(1)).flatMap(v => rules.find(r => r.game + ":" + r.id == v)).filterNot(r => away && Lookup.unpublished(r.game, "", ""))
-        val found = picked.map(List(_)).getOrElse(search(typed, game, away))
+        val only = Lookup.only(data)
+        val picked = Some(typed).filter(_.startsWith("@")).map(_.drop(1)).flatMap(v => rules.find(r => r.game + ":" + r.id == v)).filterNot(r => away && Lookup.unpublished(r.game, "", "")).filter(r => only.forall(_.contains(r.game)))
+        val found = picked.map(List(_)).getOrElse(search(typed, game, away, only))
         found match {
             case Nil if rules.isEmpty => Lfg.privately("The rule lists aren't on the server yet.")
+            case Nil if only.nonEmpty => Lfg.privately("No rule **" + Lfg.clean(typed) + "**. This server has only " + Lookup.gamesNamed(only.get) + " rules: type a rule's number (5.4) or pick one of the suggestions.")
             case Nil if away && game.exists(g => Lookup.unpublished(g, "", "")) => Lfg.privately(Lookup.ruleGames(game.get) + " isn't published yet, so its rules are cited only in the site's own Discord server.")
             case Nil => Lfg.privately("No rule **" + Lfg.clean(typed) + "**" + game.map(g => " in " + Lookup.ruleGames(g)).getOrElse("") + ". Type a rule's number (Root's 4.3.2, Company of Heroes' 5.4) or pick one of the suggestions.")
             case r :: _ =>
@@ -268,6 +272,19 @@ object Lookup {
     // interaction's guild_id in data, "" in a DM; data without it (LookupCheck's) is the site's own server
     def away(data : Lfg.J) = data.get("guild_id").exists { g => val s = Lfg.str(Some(g)); s.isEmpty || !DiscordBot.guild.contains(s) }
 
+    // the games /card and /rule offer in another Discord server that has LFG commands (LfgGuests.scala): only those its commands are for
+    // (2026-12-16, the owner: "make the /card command on the bad crow discord only work for coh cards", "same with rules"); None in the
+    // site's own server and in a server with no LFG commands, which get every published game
+    def only(data : Lfg.J) : Option[Set[String]] = data.get("guild_id").map(g => Lfg.str(Some(g))).flatMap(LfgGuests.of).map(_.kinds.map(k => gameOfMeta(k.meta)).toSet)
+
+    def gameOfMeta(meta : String) = meta match {
+        case "root-adset" | "root-live" => "root"
+        case "nort-adset" => "nort"
+        case "cycladesle" => "cyclades"
+        case "arcs-br" => "arcs"
+        case m => m
+    }
+
     // what isn't published, so /card and /rule show it only in the site's own server: Pincer (the designer's draft) and Northgard's
     // prototype Eagle Clan (the designers' unpublished content, 2026-12-12)
     def unpublished(game : String, name : String, group : String) = game == "pincer" || (game == "nort" && (group == "Eagle Clan" || name == "Eagle Clan"))
@@ -278,6 +295,8 @@ object Lookup {
     // the games /rule has rules for: all six since 2026-12-06 (Root's Law of Root, the rulebooks' pages of Northgard, Arcs, Cyclades and
     // Company of Heroes, and the site's own summary of Pincer's, as its rulebook is the designer's unpublished draft)
     val ruleGames = games
+
+    def gamesNamed(gg : Set[String]) = games.filter(g => gg.contains(g._1)).values.mkString(" and ")
     // the game as its rules are cited
     val ruleBooks = Map("root" -> "Law of Root", "nort" -> "Northgard: Uncharted Lands", "pincer" -> "Pincer: A Gentleman's War", "tactics" -> "Company of Heroes, 2nd Edition", "cyclades" -> "Cyclades", "arcs" -> "Arcs")
     val colors = Map("root" -> 0xd9792b, "nort" -> 0x5b8fb9, "pincer" -> 0x8b2e2e, "tactics" -> 0x5a6b3a, "cyclades" -> 0x2e86c1, "arcs" -> 0x6b3fa0)
