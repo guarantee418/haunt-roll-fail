@@ -1329,8 +1329,11 @@ object Tournament {
 
         val buttons = components.nonEmpty && botOwned(url)
 
+        // (a separate site's turns webhook, made by hand in another server, under its game's turns persona: TurnPings.sitePersona)
+        val named = if (persona.nonEmpty) persona else TurnPings.sitePersona(url)
+
         def send(fields : String, query : String) = {
-            val body = "{\"content\":" + json(text.take(1900)) + ",\"allowed_mentions\":{\"parse\":[],\"users\":[" + ids.map(json).mkString(",") + "]}" + persona +
+            val body = "{\"content\":" + json(text.take(1900)) + ",\"allowed_mentions\":{\"parse\":[],\"users\":[" + ids.map(json).mkString(",") + "]}" + named +
                 (if (buttons) ",\"components\":" + components else "") + fields + "}"
             val request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(url + "?wait=true" + (if (buttons) "&with_components=true" else "") + query))
                 .header("Content-Type", "application/json")
