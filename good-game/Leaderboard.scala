@@ -112,7 +112,7 @@ object Leaderboard {
         val ranked = placed.zipWithIndex.map { case (p, i) =>
             (if (i < 3) medals(i) else "`" + (i + 1) + ".`") + " " + icon(p, away) + "**" + p.name + "** · " + p.rating.round + " · " + league(p.rating, i) + " · " + wl(p)
         }
-        val unplaced = placing.sortBy(p => (-p.games, -p.rating)).map(p => "▫️ " + icon(p, away) + p.name + " · " + wl(p))
+        val unplaced = placing.sortBy(p => (-p.games, -p.rating)).map(p => "▫️ " + icon(p, away) + p.name + " · " + p.rating.round + "? · " + wl(p))
         val foot = "\n[Full rankings, stats and every player's games](<" + link + ">)"
 
         val b = new StringBuilder(head)
