@@ -874,6 +874,15 @@ case object ExpansionCommanders extends GameOption with ToggleOption {
     override def required(all : $[BaseOption]) = $($(DrawCommanders))
 }
 
+// Draw four, ban one (That Dutch Guy of Bad Crow Games on Discord, 2026-12-16): each player draws four Commanders (and four Lost
+// Brigades, with them) instead of three, and before the first roll an opponent sees them and bans one of each, leaving three
+case object BanOneOfFour extends GameOption with ToggleOption {
+    val group = "Commander and Lost Brigade draw".txt
+    def valueOn = "Draw four, ban one".hl
+    override val explain = $[Elem]("Each player draws four Commanders (and four Lost Brigades, when they are played) instead of three; an opponent sees them and bans one of each, and the player picks from the other three.".txt)
+    override def required(all : $[BaseOption]) = $($(DrawCommanders), $(LostBrigades))
+}
+
 object CommandersChoice {
     val group = "Commanders".txt
 

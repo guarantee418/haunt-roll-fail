@@ -956,6 +956,34 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             }
         }
 
+        // picking a unit's targets: its hex and the hexes of the targets on offer outlined in white, as a move's hexes are, the target
+        // hovered (or its choice listed) and the firing unit doubled (ironhide on Discord, 2026-12-16: on a phone he tapped the map to
+        // find which hex the choice's code was)
+        val firing = lastActions./~(_.unwrap @@ {
+            case a : TargetAction => $(a.unit)
+            case a : StrafeAction => $(a.unit)
+            case a : NoStrafeAction => $(a.unit)
+            case a : HoldFireAction => $(a.squad)
+            case a : ShotAction => $(a.unit)
+            case a : SplashAction => $(a.unit)
+            case a : CoverSmokeAction => $(a.squad)
+            case _ => $()
+        }).distinct./~(game.pos.get)
+        val aimed = lastActions./~(_.unwrap @@ {
+            case a : TargetAction => $(a.target)
+            case a : StrafeAction => $(a.target)
+            case _ => $()
+        }).distinct./~(game.pos.get).diff(firing)
+        aimed.distinct.foreach { h =>
+            val strong = highlightHex.has(h) || listedHexes.has(h)
+            val select = ImageRect(new RawImage(img("hex-select")), Rectangle(-90, -98, 180, 196), 1.0)
+            highlighted.add(Sprite(strong.?($(select, select)).|($(select)), $))(Board.x(h), Board.y(h))
+        }
+        firing.distinct.foreach { h =>
+            val select = ImageRect(new RawImage(img("hex-select")), Rectangle(-90, -98, 180, 196), 1.0)
+            highlighted.add(Sprite($(select, select), $))(Board.x(h), Board.y(h))
+        }
+
         drawOpponentMoves()
 
         drawRanges()
@@ -1651,14 +1679,14 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 val on = game.commanderOf.get(f).has(c) && i < game.tiersOf.getOrElse(f, 0)
                 Div((on.?("✔ ").|("") + t.xp + " XP" + (t.needs > 0).??(", Tier " + t.needs)).spn(styles.small) ~ " " ~ t.ability.elem ~ ": " ~ t.ability.text.txt)
             }.merge
-            showOverlay(overlayScrollX(Div(f.elem ~ " Commander" ~ (l.num > 1).?(" (three drawn, one to take)".txt).|(Empty)) ~ l./(card).merge ~
+            showOverlay(overlayScrollX(Div(f.elem ~ " Commander" ~ (l.num > 1).?((" (" + l.num + " drawn, one to take)").txt).|(Empty)) ~ l./(card).merge ~
                 (game.tiersOf.getOrElse(f, 0) >= 4).?(Div("All tiers unlocked: 2 XP trade for 1 Manpower, Munitions or Fuel in the purchases.".txt)).|(Empty)), onClick)
 
         // a player's Lost Brigade (or the three drawn)
         case ("brigade", f : Faction) =>
             val l = game.brigadeOf.get(f).$ ++ game.brigadeOf.get(f).none.??(game.brigadesDrawn.getOrElse(f, $[Brigade]()))
             def card(b : Brigade) = Div(Image(b.image, styles.boardImg)) ~ Div(b.elem ~ " " ~ ("(" + b.xp + " XP)").spn(styles.small) ~ ": " ~ b.text.txt)
-            showOverlay(overlayScrollX(Div(f.elem ~ " Lost Brigade" ~ (l.num > 1).?(" (three drawn, one to pick)".txt).|(Empty)) ~ l./(card).merge), onClick)
+            showOverlay(overlayScrollX(Div(f.elem ~ " Lost Brigade" ~ (l.num > 1).?((" (" + l.num + " drawn, one to pick)").txt).|(Empty)) ~ l./(card).merge), onClick)
 
         case "legend" =>
             def line(i : Elem, s : String) = Div(i ~ " " ~ s.txt)

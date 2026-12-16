@@ -60,13 +60,13 @@ object Meta extends MetaGame { mmm =>
 
     val minPlayers = 2
 
-    val options = $[O]() ++ RankingOption.all ++ RulesChoice.all ++ CommandersChoice.all ++ $(ExpansionCommanders) ++ $(LostBrigades) ++ $(ThirdPrintingCommanders, ThirdPrintingBrigades, Barricades, BlitzCubes, Planes, TroopTransports) ++ MapChoice.ordered ++ $(OptionalMapFeatures) ++ Length.all ++ hiddenOptions
+    val options = $[O]() ++ RankingOption.all ++ RulesChoice.all ++ CommandersChoice.all ++ $(ExpansionCommanders) ++ $(LostBrigades) ++ $(BanOneOfFour) ++ $(ThirdPrintingCommanders, ThirdPrintingBrigades, Barricades, BlitzCubes, Planes, TroopTransports) ++ MapChoice.ordered ++ $(OptionalMapFeatures) ++ Length.all ++ hiddenOptions
 
     // hidden rules fixes every new game gets, so games made before keep their rules
     override def settingsList = super.settingsList ++ $(ShowOpponentMoves, HideOpponentMoves)
     override def settingsDefaults = super.settingsDefaults ++ $(ShowOpponentMoves)
 
-    override def hiddenOptions = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie, ArcFromFront, HeavyArcFromFront, SmokeByTheBook, CommandMarkerEachRound, Flak88BothUpgrades, PickPassengerExit, PassengerExitInSpawn, PickBuildingRetreat, ThroughUnitsInARow, EdgesBlockSight, MoroRiverSpawnAreas, TutorialOption) ++ IronbotosOption.all
+    override def hiddenOptions = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie, ArcFromFront, HeavyArcFromFront, SmokeByTheBook, CommandMarkerEachRound, Flak88BothUpgrades, PickPassengerExit, PassengerExitInSpawn, PickBuildingRetreat, ThroughUnitsInARow, EdgesBlockSight, MoroRiverSpawnAreas, MirroredSpawnAreas, TutorialOption) ++ IronbotosOption.all
 
     // The main menu's "Tutorial" (tutorial.scala): lessons on the First Game Rules as the US Forces, then on the Full Game Rules,
     // each part with a practice game against the Wehrmacht's Easy bot with a tip for every choice
@@ -75,7 +75,7 @@ object Meta extends MetaGame { mmm =>
     override def tutorialGames = Tutorial.games
     override def tutorialLessonGroup(i : Int) = Tutorial.groupOf(i)
 
-    override def mandatoryFor(n : Int, l : $[F]) = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie, ArcFromFront, HeavyArcFromFront, SmokeByTheBook, CommandMarkerEachRound, Flak88BothUpgrades, PickPassengerExit, PassengerExitInSpawn, PickBuildingRetreat, ThroughUnitsInARow, EdgesBlockSight, MoroRiverSpawnAreas)
+    override def mandatoryFor(n : Int, l : $[F]) = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie, ArcFromFront, HeavyArcFromFront, SmokeByTheBook, CommandMarkerEachRound, Flak88BothUpgrades, PickPassengerExit, PassengerExitInSpawn, PickBuildingRetreat, ThroughUnitsInARow, EdgesBlockSight, MoroRiverSpawnAreas, MirroredSpawnAreas)
 
     // new games play the Full Game Rules (2026-11-24); a game with neither choice (made before) plays the First Game Rules
     // (a map that fits the players: six a 3-panel one, seven or eight a 4-panel one, as the Discord setup panel takes the count's default; 2026-12-04)

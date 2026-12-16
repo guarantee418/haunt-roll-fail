@@ -1586,6 +1586,13 @@ case object MoroRiverSpawnAreas extends GameOption with ToggleOption {
     def valueOn = "Moro River Spawn Areas of eight hexes".txt
 }
 // every new game (2026-12-01, the owner): the half hexes on the map's edges are never playable (MapData.withoutHalves)
+// every new game (2026-12-16, Bryk of Bad Crow Games on Discord): Between Two Rivers' and Frozen Lake's Team 2 Spawn Areas take
+// G12 too, as the map turned round and the booklet's boxes match Team 1's (MirroredSpawns); only with BookletMaps and NoEdgeHalfHexes.
+// Games made before keep one hex fewer; MirroredSpawnAreasAction(X) switches a running game
+case object MirroredSpawnAreas extends GameOption with ToggleOption {
+    val group = "Map".txt
+    def valueOn = "Between Two Rivers and Frozen Lake Spawn Areas matching".txt
+}
 case object NoEdgeHalfHexes extends GameOption with ToggleOption {
     val group = "Map".txt
     def valueOn = "No edge half hexes".txt
@@ -1861,6 +1868,8 @@ case class ThroughUnitsInARowAction(then : Action) extends ForcedAction with Ski
 case class EdgesBlockSightAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to MoroRiverSpawnAreas through an hrf-games fix, from the step it wraps on
 case class MoroRiverSpawnAreasAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to MirroredSpawnAreas through an hrf-games fix, from the step it wraps on
+case class MirroredSpawnAreasAction(then : Action) extends ForcedAction with SkipValidate
 case class DisembarkAction(self : Faction, squad : Squad, hex : Hex, k : Int) extends BaseAction(squad, "in", (g : Game) => g.carrier(squad).get.elem)("Leave to", hex, (g : Game) => g.costNote(squad, 1)) with HexKey
 case class SetUpAction(self : Faction, squad : Squad, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Set up to fire", (g : Game) => g.costNote(squad, 1))
 case class PackUpAction(self : Faction, squad : Squad, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Pack up to move", (g : Game) => g.costNote(squad, 1))
@@ -1943,6 +1952,9 @@ case class ShotAction(self : Faction, unit : Squad, hex : Hex, dice : $[Attack],
 // COMMANDERS
 case class CommandersShuffledAction(f : Faction, shuffled : $[Commander]) extends ShuffledAction[Commander]
 case class BrigadesShuffledAction(f : Faction, shuffled : $[Brigade]) extends ShuffledAction[Brigade]
+case class BanOpeningAction(order : $[Faction], brigade : Boolean) extends ForcedAction
+case class CommanderBanAction(self : Faction, target : Faction, c : Commander, rest : $[Faction]) extends BaseAction("Ban one of", target, "Commanders", "(they pick from the other three)".spn(styles.small))(c.elem)
+case class BrigadeBanAction(self : Faction, target : Faction, b : Brigade, rest : $[Faction]) extends BaseAction("Ban one of", target, "Lost Brigades", "(they pick from the other three)".spn(styles.small))(b.elem)
 case class BrigadeOpeningAction(order : $[Faction]) extends ForcedAction
 case class BrigadeStartAction(self : Faction, b : Brigade, rest : $[Faction]) extends BaseAction("Lost Brigade", "(0 XP ones may be picked now, before the starting Infantry)".spn(styles.small))(b.elem, (b.starting > 0).?(("(" + (b.starting > 1).?("up to " + b.starting).|("one") + " as starting Infantry)").spn(styles.small) : Elem).|(Empty))
 case class BrigadeStartSkipAction(self : Faction, rest : $[Faction]) extends BaseAction(None)("Not now")
@@ -2142,13 +2154,22 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         val b = (options.has(BookletMaps) && (m.booklet.any || m.bookletPoints.any)).?(m.withBooklet).|(m)
         val o = (options.has(OptionalMapFeatures) && b.optional.any).?(b.withOptional).|(b)
         val h = options.has(NoEdgeHalfHexes).?(o.withoutHalves).|(o)
-        moroSpawns(h, options.has(MoroRiverSpawnAreas))
+        mirroredSpawns(moroSpawns(h, options.has(MoroRiverSpawnAreas)), options.has(MirroredSpawnAreas))
     }
     Board.current = map
 
     // MoroRiverSpawnAreas: Moro River's booklet Spawn Areas of eight whole hexes each
     def moroSpawns(h : MapData, on : Boolean) : MapData =
         (on && options.has(BookletMaps) && options.has(NoEdgeHalfHexes) && options.of[MapChoice].single./(_.map).has(MoroRiver)).?(h.withAreas(MoroRiverSpawns.areas)).|(h)
+
+    // MirroredSpawnAreas: Between Two Rivers' and Frozen Lake's Team 2 Spawn Areas as long as Team 1's
+    def mirroredSpawns(h : MapData, on : Boolean) : MapData =
+        if (on.not || options.has(BookletMaps).not || options.has(NoEdgeHalfHexes).not) h
+        else options.of[MapChoice].single./(_.map) match {
+            case Some(BetweenTwoRivers) => h.withAreas(MirroredSpawns.rivers)
+            case Some(FrozenLake) => h.withAreas(MirroredSpawns.frozen)
+            case _ => h
+        }
     setup.foreach { f =>
         val (m, u, l) = map.stock
         states(f).stock += Manpower -> m
@@ -2361,6 +2382,14 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // the Lost Brigades (brigades.scala), and whether anything gives abilities: Commanders or brigades
     val brigades = full && options.has(LostBrigades)
     val abilities = commanders || brigades
+    // Draw four, ban one (commanders.scala): four Commanders and Lost Brigades drawn, and an opponent bans one of each
+    val banning = options.has(BanOneOfFour)
+    def drawCount = banning.?(4).|(3)
+    def drawWord = banning.?("four").|("three")
+    // who bans a player's cards: the first opponent after them in turn order
+    def banner(t : Faction) : Faction = (setup.dropWhile(_ != t).drop(1) ++ setup).find(e => foe(e, t)).get
+    // once every player drew: the bans, else the first roll
+    def afterDraws : Continue = banning.?(BanOpeningAction(setup, false) : Continue).|(Roll[Face]((3 * teams.num).times(faceDie), FirstRolledAction(_)))
     var drawn = Map[Faction, $[Commander]]()
     var brigadesDrawn = Map[Faction, $[Brigade]]()
     var brigadeOf = Map[Faction, Brigade]()
@@ -4257,22 +4286,44 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             // each player draws three Commanders of their faction's six
             case CommandersShuffledAction(f, l) =>
-                drawn += f -> l.take(3)
-                log(f, "drew three Commanders")
+                drawn += f -> l.take(drawCount)
+                log(f, "drew", drawWord, "Commanders")
                 setup.dropWhile(_ != f).drop(1).starting match {
                     case Some(e) => Shuffle[Commander](Commander.pool(e, options), CommandersShuffledAction(e, _))
                     case None if brigades => Shuffle[Brigade](Brigade.of(setup(0), options), BrigadesShuffledAction(setup(0), _))
-                    case None => Roll[Face]((3 * teams.num).times(faceDie), FirstRolledAction(_))
+                    case None => afterDraws
                 }
 
             // each player draws three of their faction's Lost Brigades
             case BrigadesShuffledAction(f, l) =>
-                brigadesDrawn += f -> l.take(3)
-                log(f, "drew three Lost Brigades")
+                brigadesDrawn += f -> l.take(drawCount)
+                log(f, "drew", drawWord, "Lost Brigades")
                 setup.dropWhile(_ != f).drop(1).starting match {
                     case Some(e) => Shuffle[Brigade](Brigade.of(e, options), BrigadesShuffledAction(e, _))
-                    case None => Roll[Face]((3 * teams.num).times(faceDie), FirstRolledAction(_))
+                    case None => afterDraws
                 }
+
+            // Draw four, ban one: for each player in turn order, an opponent bans one of their Commanders, then one of their Lost Brigades
+            case BanOpeningAction(order, brigade) =>
+                order match {
+                    case t :: rest if brigade.not && drawn.getOrElse(t, $[Commander]()).num > 3 =>
+                        Ask(banner(t)).each(drawn(t))(c => CommanderBanAction(banner(t), t, c, rest))
+                    case t :: rest if brigade && brigadesDrawn.getOrElse(t, $[Brigade]()).num > 3 =>
+                        Ask(banner(t)).each(brigadesDrawn(t))(b => BrigadeBanAction(banner(t), t, b, rest))
+                    case _ :: rest => BanOpeningAction(rest, brigade)
+                    case Nil if brigade.not && brigades => BanOpeningAction(setup, true)
+                    case Nil => Roll[Face]((3 * teams.num).times(faceDie), FirstRolledAction(_))
+                }
+
+            case CommanderBanAction(f, t, c, rest) =>
+                drawn += t -> drawn(t).but(c)
+                log(f, "banned", c, "from", t, "Commanders")
+                BanOpeningAction(rest, false)
+
+            case BrigadeBanAction(f, t, b, rest) =>
+                brigadesDrawn += t -> brigadesDrawn(t).but(b)
+                log(f, "banned", b, "from", t, "Lost Brigades")
+                BanOpeningAction(rest, true)
 
             // in turn order, a Lost Brigade of 0 XP may be picked before the starting Infantry
             case BrigadeOpeningAction(order) =>
@@ -5489,6 +5540,11 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             case MoroRiverSpawnAreasAction(then) =>
                 map = moroSpawns(map, true)
+                Board.current = map
+                Then(then)
+
+            case MirroredSpawnAreasAction(then) =>
+                map = mirroredSpawns(map, true)
                 Board.current = map
                 Then(then)
 
