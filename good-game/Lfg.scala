@@ -878,7 +878,8 @@ object Lfg {
         val user = obj(member.get("user").orElse(i.get("user")))
         val uid = str(user.get("id"))
         val name = Some(str(member.get("nick"))).filter(_.nonEmpty).orElse(Some(str(user.get("global_name"))).filter(_.nonEmpty)).getOrElse(str(user.get("username")))
-        val data = obj(i.get("data"))
+        // (the server it was used in, for the commands that show less outside the site's own: Lookup.away)
+        val data = obj(i.get("data")) + ("guild_id" -> str(i.get("guild_id")))
 
         Some(try {
             str(i.get("type")) match {
@@ -1222,8 +1223,13 @@ object Lfg {
                                     ",{\"type\":3,\"name\":" + json(n) + ",\"description\":" + json(LfgSetup.cut(d + " (the site's default if not given)", 100)) + ",\"required\":false,\"choices\":[" +
                                     cc.map { case (label, value) => "{\"name\":" + json(LfgSetup.cut(label, 100)) + ",\"value\":" + json(value) + "}" }.mkString(",") + "]}"
                                 }.mkString + "]}"
-                            }.++(BotCommands.all.map(_.registration)).mkString("[", ",", "]")
-                            if (DiscordBot.send("PUT", "https://discord.com/api/v10/applications/" + a + "/guilds/" + g + "/commands", command, Some(t)).nonEmpty) "registered" else "not registered: Discord refused it"
+                            }.++(BotCommands.all.filterNot(_.global).map(_.registration)).mkString("[", ",", "]")
+                            // the global ones (/card, /rule, /mylinks, /newcode) for every server the bot is in and DMs; not in the server's own list
+                            // too, or the server would show each twice (2026-12-16)
+                            val global = BotCommands.all.filter(_.global).map(_.globalRegistration).mkString("[", ",", "]")
+                            val here = DiscordBot.send("PUT", "https://discord.com/api/v10/applications/" + a + "/guilds/" + g + "/commands", command, Some(t)).nonEmpty
+                            val everywhere = DiscordBot.send("PUT", "https://discord.com/api/v10/applications/" + a + "/commands", global, Some(t)).nonEmpty
+                            (if (here) "registered" else "not registered: Discord refused it") + (if (everywhere) "; global commands registered" else "; global commands not registered: Discord refused them")
                     }
                 }
                 catch {

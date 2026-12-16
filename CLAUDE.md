@@ -1474,6 +1474,12 @@ server. No session can reach the server, and none needs to.
   (`LookupCheck.scala`, 2026-12-06, asked for: "make sure /rules and /cards work 100%") runs every `/card` and `/rule` entry through the bot's
   own code: each picture there and served, each suggestion's value under Discord's 100 characters and bringing its entry back, each answer JSON;
   run it after changing either list.
+- The bot in other Discord servers (2026-12-16, asked for): `/card`, `/rule`, `/mylinks` and `/newcode` are global commands (`BotCommand.global`,
+  `globalRegistration`, sent apart by `Lfg.register` to `/applications/<app>/commands`, also usable in DMs and as a user install), so any server
+  the bot is invited to has them; the LFG commands and `/roles` stay registered for the site's own server only. Outside that server (`Lookup.away`,
+  from the interaction's `guild_id`, which `Lfg.interaction` adds to the command's data) `/card` and `/rule` leave out what isn't published
+  (`Lookup.unpublished`: Pincer and the prototype Eagle Clan). Invite link: `https://discord.com/oauth2/authorize?client_id=<application id>&scope=applications.commands+bot&permissions=0`,
+  with Public Bot on in the Developer Portal.
 - The Discord server's roles and channels are managed through the bot by tournament changes (2026-11-24, asked for so a Claude
   session, which can't reach Discord, can do it): `roles`, `role <name> [| color #rrggbb] [| hoist] [| mentionable]`, `rename-role`,
   `give-role <user> -> <role>`, `take-role`, `channels`, `category <name> [| private] [| see <roles>] [| read-only <roles>]`,
