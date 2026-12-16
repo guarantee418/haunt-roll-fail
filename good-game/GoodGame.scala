@@ -695,6 +695,10 @@ object GoodGame {
             (get & path("tournament")) {
                 plain(Tournament.state())
             } ~
+            // the last tournament's champion, whose name every page draws golden with a trophy (Champion in hrf.scala); empty for none
+            (get & path("champion")) {
+                plain(Tournament.champion(Tournament.cups()).getOrElse(""))
+            } ~
             (post & path("tournament" / "sign-up")) {
                 decodeRequest {
                     entity(as[String]) { body =>

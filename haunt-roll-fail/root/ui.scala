@@ -2543,11 +2543,11 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
 
         if (!game.states.contains(f)) {
             if (boardImage(f).any)
-                container.replace(Div(Div(nameres.getName(f).|(f.name)).styled(f), styles.smallname, xlo.pointer).div(xstyles.fillHeight).pointer.onClick.param(f), resources, {
+                container.replace(Div(Div(nameres.getName(f)./(hrf.Champion.mark(_)).|(f.name.txt)).styled(f), styles.smallname, xlo.pointer).div(xstyles.fillHeight).pointer.onClick.param(f), resources, {
                     case f : Faction => onFactionStatus(f, false)
                 })
             else
-                container.replace(Div(Div(nameres.getName(f).|(f.name)).styled(f), styles.smallname, xlo.pointer), resources)
+                container.replace(Div(Div(nameres.getName(f)./(hrf.Champion.mark(_)).|(f.name.txt)).styled(f), styles.smallname, xlo.pointer), resources)
             return
         }
 
@@ -6776,7 +6776,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
                 factionStatus(game.ordering(n), statusBitmaps(n))
             else
             if (game.seating.any)
-                statusBitmaps(n).replace(Div(Div(resources.getName(game.seating(n)).|(game.seating(n).name).hh), styles.smallname, xlo.pointer).div(xstyles.fillHeight).pointer.onClick.param(game.seating(n)), resources, {
+                statusBitmaps(n).replace(Div(Div(resources.getName(game.seating(n))./(hrf.Champion.mark(_, _.hh)).|(game.seating(n).name.hh)), styles.smallname, xlo.pointer).div(xstyles.fillHeight).pointer.onClick.param(game.seating(n)), resources, {
                     case f : Faction if boardImage(f).any => onFactionStatus(f, false)
                     case _ =>
                 })

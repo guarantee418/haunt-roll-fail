@@ -1180,7 +1180,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
     def factionStatus(f : Faction) {
         val container = statuses(game.seating.indexOf(f))
 
-        val name = hrf.HRF.flag("nonames").?(f.name).|(resources.getName(f).|(f.name))
+        val name : Elem = hrf.HRF.flag("nonames").?(f.name.txt : Elem).|(resources.getName(f)./(hrf.Champion.mark(_)).|(f.name.txt))
 
         if (!game.states.contains(f)) {
             container.replace(Div(Div(name).styled(f), styles.smallname, xlo.pointer), resources)
