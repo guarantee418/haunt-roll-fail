@@ -72,15 +72,20 @@ class MapData(val id : String, val name : String, val image : String, val stock 
     // (hidden option BookletMaps, every new game since 2026-12-01; older games keep the back rows)
     // and the Control Points where the booklet's mission picture has them, where the mod's bag put them elsewhere: "<hex> <resources>"
     // ("-" for none) replacing the hex's Control Point (2026-12-01, the same option)
-    def withBooklet : MapData = {
-        val p = bookletPoints./(_.split(" ").$)./(l => Hex(l(0).takeWhile(_.isLetter).foldLeft(0)((a, ch) => a * 26 + (ch - 'A' + 1)) - 1, l(0).dropWhile(_.isLetter).toInt - 1) -> l(1)).toMap
-        new MapData(id, name, image, stock, multiHex, data./{ l =>
+    def withBooklet : MapData = new MapData(id, name, image, stock, multiHex, pointsMoved(bookletPoints), x0, sides, booklet.any.?(booklet).|(areas), trigger, panels, infantry, players, edge, rows, optional, boats)
+
+    // the same map with these Control Points moved, "<hex> <resources>" ("-" for none) as bookletPoints
+    def withPoints(l : $[String]) : MapData = new MapData(id, name, image, stock, multiHex, pointsMoved(l), x0, sides, areas, trigger, panels, infantry, players, edge, rows, optional, boats, booklet, bookletPoints)
+
+    private def pointsMoved(l : $[String]) : $[String] = {
+        val p = l./(_.split(" ").$)./(l => Hex(l(0).takeWhile(_.isLetter).foldLeft(0)((a, ch) => a * 26 + (ch - 'A' + 1)) - 1, l(0).dropWhile(_.isLetter).toInt - 1) -> l(1)).toMap
+        data./{ l =>
             val q = l.split(" ")
             p.get(Hex(q(1).toInt, q(0).toInt))./{ n =>
                 val kept = q(4).filterNot("VMUF-".contains(_)) + (n != "-").??(n)
                 $(q(0), q(1), q(2), q(3), kept.nonEmpty.?(kept).|("-")).mkString(" ")
             }.|(l)
-        }, x0, sides, booklet.any.?(booklet).|(areas), trigger, panels, infantry, players, edge, rows, optional, boats)
+        }
     }
 
     // the same map with these Spawn Areas
