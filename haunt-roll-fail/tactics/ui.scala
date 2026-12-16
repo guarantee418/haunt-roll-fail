@@ -71,8 +71,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     lazy val scene = {
         val mp = img(game.map.image)
 
+        // the board's own size, not the picture's: a picture a phone failed to decode is 0 by 0, and the scene was then sized
+        // wrong, a few hexes filling the screen (2026-12-16, iOS on LTE)
         val background = new OrderedLayer
-        background.add(Sprite($(ImageRect(new RawImage(mp), Rectangle(0, 0, mp.width, mp.height), 1.0)), $))(0, 0)
+        background.add(Sprite($(ImageRect(new RawImage(mp), Rectangle(0, 0, width, height), 1.0)), $))(0, 0)
 
         // the Spawn Areas, tinted in their team's color (a layer of their own, as a layer draws its sprites by their height)
         val spawns = new OrderedLayer
@@ -84,7 +86,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         val areas = new HitLayer(regions)
 
-        new Scene($(background, spawns, rangesLayer, highlighted, moves, structures, areas, units, labels), mp.width, mp.height, margins)
+        new Scene($(background, spawns, rangesLayer, highlighted, moves, structures, areas, units, labels), width, height, margins)
     }
 
     override def adjustCenterZoomX() {
