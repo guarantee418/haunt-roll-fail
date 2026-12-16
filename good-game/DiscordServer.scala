@@ -84,6 +84,20 @@ import java.nio.charset.StandardCharsets.UTF_8
 //                                             With onboarding on, a channel neither default nor added by an answer is listed only
 //                                             under Suggested, even to members who can see it (2026-12-16: the Company of Heroes and
 //                                             Arcs categories, private to their roles, which can't be default channels)
+//
+// THE BOT'S COMMANDS IN A CHANNEL (2026-12-16, asked for: Bad Crow Games' players couldn't use the bot in its game threads). A member
+// uses a bot's slash commands in a channel, and its threads, only with Use Application Commands there, and only where the server's
+// Integrations page (Server Settings, Integrations, the bot) lets them; a bot can read that page's settings but never change them.
+//   commands-access <channel> [| server <name or ID>]
+//                                             says, for that channel (a forum's threads follow the forum), whether @everyone and each
+//                                             role with an overwrite there may use application commands and send in threads, and what
+//                                             the Integrations page allows: the bot's commands in all channels or only some, for
+//                                             @everyone or only some roles, and any command set apart
+//   allow-commands <channel or category> [| role <role>] [| server <name or ID>]
+//                                             lets @everyone (or that role) use application commands there, a category's channels
+//                                             too: one overwrite each, the others left as they are (Use Application Commands added to
+//                                             its allows and taken from its denies); roles that still deny it are listed. Needs Manage
+//                                             Roles in the channel. It can't change the Integrations page, which it reports.
 object DiscordServer {
     def api = sys.props.getOrElse("hrf.discord.api", "https://discord.com/api/v10")
 
@@ -95,6 +109,7 @@ object DiscordServer {
     val PublicThreads = 1L << 35
     val PrivateThreads = 1L << 36
     val SendInThreads = 1L << 38
+    val UseCommands = 1L << 31
     val Write = Send | Speak | PublicThreads | PrivateThreads | SendInThreads
     val ReadOnlyDeny = Write
     val SeeAllow = View | Connect | Write
@@ -212,7 +227,7 @@ object DiscordServer {
     // 2026-12-16, asked for: a bot-made webhook in Bad Crow Games' forum, so its turn pings carry the seat link button), and on
     // channels, rename-channel, move-channel and order (the same day: renaming and reordering Bad Crow's LFG channel and forum, the
     // bot a moderator there); the other changes act on the site's own server only
-    val elsewhere = Set("webhooks", "make-webhook", "rename-webhook", "test-ping", "channels", "rename-channel", "move-channel", "order")
+    val elsewhere = Set("webhooks", "make-webhook", "rename-webhook", "test-ping", "channels", "rename-channel", "move-channel", "order", "commands-access", "allow-commands")
 
     def serverOf(rest : String) : Either[String, (Option[String], String)] = {
         val parts = rest.split("\\|").toList
@@ -259,6 +274,8 @@ object DiscordServer {
                 }
             }
             case "onboarding-channels" => onboardingChannels(g, rest)
+            case "commands-access" => commandsAccess(g, rest)
+            case "allow-commands" => allowCommands(g, rest)
             case "webhooks" => listWebhooks(g)
             case "make-webhook" => makeWebhook(g, rest)
             case "test-ping" => testPing(g, rest)
@@ -507,6 +524,89 @@ object DiscordServer {
         } yield result
     }
 
+    def application : Either[String, String] = call("GET", "/oauth2/applications/@me").map(b => str(obj(b), "id")).filterOrElse(_.nonEmpty, "no application")
+
+    def yesNo(b : Boolean) = if (b) "yes" else "no"
+
+    // what an overwrite says about a permission: allowed, denied or left to the roles
+    def says(o : Overwrite, bit : Long) = if ((o.deny & bit) != 0) "denied" else if ((o.allow & bit) != 0) "allowed" else "not set"
+
+    def commandsAccess(g : String, rest : String) : Either[String, String] = for {
+        rr <- roles(g)
+        cc <- channels(g)
+        c <- findChannel(cc, split(rest)._1)
+        app <- application
+        cmds <- call("GET", "/applications/" + app + "/commands").map(b => list(b).map(m => str(m, "id") -> str(m, "name")))
+        local <- call("GET", "/applications/" + app + "/guilds/" + g + "/commands").map(b => list(b).map(m => str(m, "id") -> str(m, "name")))
+        // Discord answers 404 when the Integrations page sets nothing apart
+        perms <- call("GET", "/applications/" + app + "/guilds/" + g + "/commands/permissions").map(list) match {
+            case Left(e) if e.contains(" 404:") => Right(Nil)
+            case r => r
+        }
+    } yield {
+        def roleName(id : String) = if (id == g) "@everyone" else rr.find(_.id == id).map(_.name).getOrElse(id)
+        def chanName(id : String) = if (id == (g.toLong - 1).toString) "all channels" else cc.find(_.id == id).map("#" + _.name).getOrElse(id)
+        val everyone = rr.find(_.id == g)
+        val base = List(
+            "@everyone in the server: application commands " + yesNo(everyone.exists(r => (r.permissions & UseCommands) != 0)) +
+                ", send in threads " + yesNo(everyone.exists(r => (r.permissions & SendInThreads) != 0)))
+        val parent = cc.find(_.id == c.parent)
+        val synced = parent.exists(p => p.overwrites.toSet == c.overwrites.toSet)
+        val here = (typeName(c.kind) + " " + c.name + parent.map(p => " in " + p.name + (if (synced) " (synced with it)" else " (not synced with it)")).getOrElse("") + ":") ::
+            (c.overwrites.filter(o => ((o.allow | o.deny) & (UseCommands | SendInThreads | View)) != 0).map { o =>
+                "  " + (if (o.kind == 0) roleName(o.id) else "member " + o.id) + ": application commands " + says(o, UseCommands) +
+                    ", send in threads " + says(o, SendInThreads) + (if ((o.deny & View) != 0) ", can't see it" else "")
+            } match { case Nil => List("  no overwrite touches application commands") ; case l => l })
+        def entries(ps : Any) = ps match {
+            case l : List[_] => l.collect { case m : Map[_, _] => m.asInstanceOf[Map[String, Any]] }.map { p =>
+                val id = str(p, "id")
+                val what = num(p, "type") match { case 1 => roleName(id) case 2 => "member " + id case 3 => chanName(id) case k => "type " + k + " " + id }
+                what + (if (p.get("permission").contains(true)) " allowed" else " denied")
+            }
+            case _ => Nil
+        }
+        val names = (cmds ++ local).toMap
+        val integrations = perms match {
+            case Nil => List("Integrations page: nothing set apart, so the bot's commands work wherever the channel lets members use them")
+            case l => "Integrations page:" :: l.map { e =>
+                val id = str(e, "id")
+                "  " + (if (id == app) "every command of the bot" else "/" + names.getOrElse(id, id)) + ": " + (entries(e.getOrElse("permissions", Nil)) match { case Nil => "as the bot" ; case x => x.mkString(", ") })
+            }
+        }
+        (base ++ here ++ integrations).mkString("\n", "\n", "")
+    }
+
+    def allowCommands(g : String, rest : String) : Either[String, String] = {
+        val (name, opts) = split(rest)
+        val bad = opts.map(_._1).filterNot(Set("role"))
+        if (name.isEmpty || bad.nonEmpty) return Left("allow-commands <channel or category> [| role <role>]")
+        for {
+            rr <- roles(g)
+            cc <- channels(g)
+            c <- findChannel(cc, name)
+            role <- opts.find(_._1 == "role").map(o => findRole(rr, o._2)).getOrElse(rr.find(_.id == g).toRight("no @everyone role"))
+            done <- {
+                val targets = c :: (if (c.kind == 4) cc.filter(_.parent == c.id) else Nil)
+                val results = targets.map { t =>
+                    val o = t.overwrites.find(o => o.kind == 0 && o.id == role.id).getOrElse(Overwrite(role.id, 0, 0, 0))
+                    if ((o.allow & UseCommands) != 0 && (o.deny & UseCommands) == 0) Right(t.name + " (already)")
+                    else call("PUT", "/channels/" + t.id + "/permissions/" + role.id,
+                        "{\"type\":0,\"allow\":\"" + (o.allow | UseCommands) + "\",\"deny\":\"" + (o.deny & ~UseCommands) + "\"}").map(_ => t.name)
+                }
+                val ok = results.collect { case Right(n) => n }
+                results.collectFirst { case Left(e) => e } match {
+                    case Some(e) => Left(e + (if (ok.nonEmpty) " (done before it: " + ok.mkString(", ") + ")" else ""))
+                    case None =>
+                        val still = targets.flatMap(t => t.overwrites.filter(o => o.kind == 0 && o.id != role.id && (o.deny & UseCommands) != 0)
+                            .map(o => t.name + ": " + (if (o.id == g) "@everyone" else rr.find(_.id == o.id).map(_.name).getOrElse(o.id))))
+                        Right("application commands allowed for " + (if (role.id == g) "@everyone" else role.name) + " in " + ok.mkString(", ") +
+                            (if (still.nonEmpty) "; still denied for " + still.mkString(", ") else "") +
+                            commandsAccess(g, c.id).fold(_ => "", x => "\n" + x))
+                }
+            }
+        } yield done
+    }
+
     case class Webhook(id : String, name : String, channel : String, token : String, application : String, kind : Int, avatarHash : String = "") {
         def url = "https://discord.com/api/webhooks/" + id + "/" + token
     }
@@ -633,7 +733,8 @@ object DiscordServer {
     }
 
     val words = Set("roles", "role", "rename-role", "merge-role", "give-role", "take-role", "channels", "category", "channel", "rename-channel", "move-channel", "order", "move-category",
-        "webhooks", "make-webhook", "rename-webhook", "test-ping", "onboarding", "onboarding-question", "onboarding-remove", "onboarding-channels")
+        "webhooks", "make-webhook", "rename-webhook", "test-ping", "onboarding", "onboarding-question", "onboarding-remove", "onboarding-channels",
+        "commands-access", "allow-commands")
 
     // ONBOARDING: Discord's onboarding as read (GET /guilds/<g>/onboarding), written back whole (PUT), as the API takes only the whole
     case class Answer(id : String, title : String, description : String, roleIds : List[String], channelIds : List[String], emojiId : String, emojiName : String, animated : Boolean)
