@@ -52,6 +52,37 @@ object Heckler {
         have <- SelfRoles.memberRoles(g, uid).toOption
     } yield have.contains(role)).getOrElse(false)
 
+    // ROAST ME ON THE SEPARATE SITES (2026-12-16, the owner: "lets do the heckler, people just have to opt in on the site under
+    // account"): a separate site's games (Sites.scala, coh.clean5110.com's in Bad Crow Games' server) have no Roast Me role, as the role
+    // is the main server's; there a player turns the jabs on for a ranking name under My Account (/roast/mine, /roast), kept in
+    // tournament/site-roasts.tsv (name, on or off; the last row counts; off unless turned on), and the heckler mocks the Discord user ID
+    // the name has (Tournament.storedId: given, or learned from the LFG seat it joined with, Lfg.learnDiscord)
+    val siteRoasts = Tournament.dir.resolve("site-roasts.tsv")
+
+    def siteSetting(k : String) : Boolean = Backup.rows(siteRoasts).filter(_.headOption.contains(k)).lastOption.flatMap(_.lift(1)).contains("on")
+
+    def siteRoasted(uid : String) : Boolean =
+        Backup.rows(siteRoasts).groupBy(_.head).collect { case (k, rr) if rr.last.lift(1).contains("on") => k }.exists(k => Tournament.storedId(k).contains(uid))
+
+    // a player in a game: the site's opt-in in a separate site's game, else the role
+    def roastedIn(game : String, uid : String) : Boolean = if (Sites.local(game)) siteRoasted(uid) else roasted(uid)
+
+    // the names a player code holds: name, on or off, and "discord" when the name has a Discord user ID the jabs can mention
+    def siteMine(key : String) : String =
+        Tournament.ownedKeys(key).toList.sorted.map(k => Backup.row(Tournament.display(k), if (siteSetting(k)) "on" else "off", if (Tournament.storedId(k).nonEmpty) "discord" else "")).mkString("\n")
+
+    // "ok", or "no" for a name the code doesn't hold
+    def setSite(key : String, name : String, on : Boolean) : String = synchronized {
+        val k = Ranking.clean(name).toLowerCase
+        if (!Tournament.ownedKeys(key).contains(k))
+            "no"
+        else {
+            Files.createDirectories(siteRoasts.getParent)
+            Ranking.append(siteRoasts, Backup.row(k, if (on) "on" else "off"))
+            "ok"
+        }
+    }
+
     // the last jab each player got, so the next is another
     val last = new java.util.concurrent.ConcurrentHashMap[String, String]()
 
@@ -77,7 +108,7 @@ object Heckler {
     // (faction: the seat's faction its reason names, "RF" for the Riverfolk Company: on the otters' own turns, the otters' lines and GIF)
     def ping(meta : String, tag : String, faction : String, uid : String, text : String, reminder : Boolean, post : (String, String) => Unit, game : String = "") {
         Tournament.poster.execute { () =>
-            val troll = roleName.nonEmpty && DiscordBot.configured && TurnPings.hecklable(game) && (try roasted(uid) catch { case e : Exception => println("Heckler: " + e) ; false })
+            val troll = roleName.nonEmpty && DiscordBot.configured && TurnPings.hecklable(game) && (try roastedIn(game, uid) catch { case e : Exception => println("Heckler: " + e) ; false })
             if (troll) {
                 val v = voiceOf(meta)
                 val otters = v == crow && tag == "turn" && faction == "RF" && !reminder
@@ -386,7 +417,7 @@ object Heckler {
                     for { lines <- (if (onHerald) agitatorOnHerald.get(tag) else book.get(tag)) ; user <- seats.get(seat) ; id <- TurnPings.mentionOf(user, table) }
                         Tournament.poster.execute { () =>
                             try {
-                                if (roasted(id)) {
+                                if (roastedIn(game, id)) {
                                     val otherName = if (nort) clanName(other) else if (sides) Lfg.sideOf(lobby.meta, other).map(x => "**" + x.label + "**").getOrElse("someone") else factionName(other)
                                     val line = pick(id, lines).replace("{name}", "<@" + id + ">").replace("{other}", otherName).replace("{where}", if (where.nonEmpty) where else if (nort) "the North" else if (sides) "the field" else "the woods")
                                     TurnPings.post(game, lobby, line, Nil, persona(v) + gifFor(tag, game, v, seat).getOrElse(""), now = true)
@@ -728,7 +759,7 @@ object Heckler {
                 TurnPings.mentionOf(u, table).foreach { id =>
                     Tournament.poster.execute { () =>
                         try {
-                            if (roasted(id)) {
+                            if (roastedIn(game, id)) {
                                 val line = pick(id, lines).replace("{name}", "<@" + id + ">").replace("{game}", "**" + lobby.title + "**").replace("{faction}", "**" + f + "**")
                                     .replace("{winner}", win.map(w => "**" + w._3 + "**").getOrElse("the winner")).replace("{top}", win.map(w => if (w._4 == "D") "a dominance" else w._4 + (if (nort) " fame" else " VP")).getOrElse("more")).replace("{score}", sc + (if (nort) " fame" else " VP"))
                                 val v = if (nort) ratatoskr else crow
@@ -795,7 +826,7 @@ object Heckler {
             TurnPings.mentionOf(user, TurnPings.table(game).nonEmpty).foreach { id =>
                 Tournament.poster.execute { () =>
                     try {
-                        if (roasted(id)) {
+                        if (roastedIn(game, id)) {
                             val line = pick(id, slowOf(v)).replace("{name}", "<@" + id + ">").replace("{game}", "**" + lobby.title + "**").replace("{hours}", hours.toString)
                             TurnPings.post(game, lobby, line, Nil, persona(v), now = true)
                         }
