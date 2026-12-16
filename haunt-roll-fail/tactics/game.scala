@@ -1586,6 +1586,13 @@ case object MoroRiverSpawnAreas extends GameOption with ToggleOption {
     def valueOn = "Moro River Spawn Areas of eight hexes".txt
 }
 // every new game (2026-12-01, the owner): the half hexes on the map's edges are never playable (MapData.withoutHalves)
+// every new game (2026-12-16, Bryk of Bad Crow Games on Discord): Between Two Rivers' and Frozen Lake's Team 2 Spawn Areas take
+// G12 too, as the map turned round and the booklet's boxes match Team 1's (MirroredSpawns); only with BookletMaps and NoEdgeHalfHexes.
+// Games made before keep one hex fewer; MirroredSpawnAreasAction(X) switches a running game
+case object MirroredSpawnAreas extends GameOption with ToggleOption {
+    val group = "Map".txt
+    def valueOn = "Between Two Rivers and Frozen Lake Spawn Areas matching".txt
+}
 case object NoEdgeHalfHexes extends GameOption with ToggleOption {
     val group = "Map".txt
     def valueOn = "No edge half hexes".txt
@@ -1861,6 +1868,8 @@ case class ThroughUnitsInARowAction(then : Action) extends ForcedAction with Ski
 case class EdgesBlockSightAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to MoroRiverSpawnAreas through an hrf-games fix, from the step it wraps on
 case class MoroRiverSpawnAreasAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to MirroredSpawnAreas through an hrf-games fix, from the step it wraps on
+case class MirroredSpawnAreasAction(then : Action) extends ForcedAction with SkipValidate
 case class DisembarkAction(self : Faction, squad : Squad, hex : Hex, k : Int) extends BaseAction(squad, "in", (g : Game) => g.carrier(squad).get.elem)("Leave to", hex, (g : Game) => g.costNote(squad, 1)) with HexKey
 case class SetUpAction(self : Faction, squad : Squad, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Set up to fire", (g : Game) => g.costNote(squad, 1))
 case class PackUpAction(self : Faction, squad : Squad, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Pack up to move", (g : Game) => g.costNote(squad, 1))
@@ -2142,13 +2151,22 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         val b = (options.has(BookletMaps) && (m.booklet.any || m.bookletPoints.any)).?(m.withBooklet).|(m)
         val o = (options.has(OptionalMapFeatures) && b.optional.any).?(b.withOptional).|(b)
         val h = options.has(NoEdgeHalfHexes).?(o.withoutHalves).|(o)
-        moroSpawns(h, options.has(MoroRiverSpawnAreas))
+        mirroredSpawns(moroSpawns(h, options.has(MoroRiverSpawnAreas)), options.has(MirroredSpawnAreas))
     }
     Board.current = map
 
     // MoroRiverSpawnAreas: Moro River's booklet Spawn Areas of eight whole hexes each
     def moroSpawns(h : MapData, on : Boolean) : MapData =
         (on && options.has(BookletMaps) && options.has(NoEdgeHalfHexes) && options.of[MapChoice].single./(_.map).has(MoroRiver)).?(h.withAreas(MoroRiverSpawns.areas)).|(h)
+
+    // MirroredSpawnAreas: Between Two Rivers' and Frozen Lake's Team 2 Spawn Areas as long as Team 1's
+    def mirroredSpawns(h : MapData, on : Boolean) : MapData =
+        if (on.not || options.has(BookletMaps).not || options.has(NoEdgeHalfHexes).not) h
+        else options.of[MapChoice].single./(_.map) match {
+            case Some(BetweenTwoRivers) => h.withAreas(MirroredSpawns.rivers)
+            case Some(FrozenLake) => h.withAreas(MirroredSpawns.frozen)
+            case _ => h
+        }
     setup.foreach { f =>
         val (m, u, l) = map.stock
         states(f).stock += Manpower -> m
@@ -5489,6 +5507,11 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             case MoroRiverSpawnAreasAction(then) =>
                 map = moroSpawns(map, true)
+                Board.current = map
+                Then(then)
+
+            case MirroredSpawnAreasAction(then) =>
+                map = mirroredSpawns(map, true)
                 Board.current = map
                 Then(then)
 

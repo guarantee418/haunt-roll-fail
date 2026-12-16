@@ -37,6 +37,11 @@ With the Full Game Rules come the twelve core Commanders (**Commanders**, furthe
   them, so each team's VP and Manpower point (C4, L10) is 4 hexes from its spawn. Moving the booklet's half-row boxes inward took both
   whole hexes under each half hex, one hex too many (E2, J12), and those points were 3 hexes away. Older games keep nine;
   `MoroRiverSpawnAreasAction(X)` switches a running game.
+- **Between Two Rivers' and Frozen Lake's Spawn Areas** (every new game since 2026-12-16, hidden `MirroredSpawnAreas`,
+  `MirroredSpawns` in `missions.scala`; Bryk of Bad Crow Games on Discord): Team 2's takes G12 too, Between Two Rivers G12 to N12
+  (Team 1 B2 to I2), Frozen Lake G12 to M12 (Team 1 B2 to H2). The booklet's two boxes are the same length, each over a hex half
+  under its inner end, and the map turned round matches them; Team 1's box took that hex and Team 2's didn't, so Team 2 had one
+  hex fewer, and not the one beside the river. Older games keep it; `MirroredSpawnAreasAction(X)` switches a running game.
 - Income 1 Manpower, 1 Munitions, 1 Fuel; stockpile 4 Manpower, 2 Munitions, 3 Fuel (the mission's own on the others); 0 VP and XP.
 - Game length (setup option): Short 18 VP (default, the rulebook's suggestion for a first game), Medium 21, Long 24.
 - Each team rolls three Damage Dice; the most green symbols, then black, goes first (a tie rolls again). The team going
