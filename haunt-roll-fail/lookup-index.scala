@@ -86,6 +86,10 @@ object LookupIndex {
                 val board = $("-board-h", "-board", "-board-v3", "-board-v2", "-board-v1")./(x => src.get(f.style.toLowerCase + x)).flatten.headOption
                 add("root", "faction", f.name, "Faction board", board)
             }
+            // the official factions' Advanced Setup cards (2026-12-16, asked for), saved by root/tools/adset-cards.py from the Leder Card Library
+            $(root.MC, root.ED, root.WA, root.VB, root.RF, root.LC, root.UD, root.CC, root.LH, root.KI, root.TC, root.KD, root.LDvE).foreach { f =>
+                add("root", "card", f.name + " (Advanced Setup)", "Advanced Setup card", Some("webp2/root/images/card/adset/" + f.style.toLowerCase + ".webp"))
+            }
         }
 
         // NORTHGARD

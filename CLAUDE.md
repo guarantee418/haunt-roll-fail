@@ -1465,7 +1465,7 @@ server. No session can reach the server, and none needs to.
   Reference, Company of Heroes' units, Commanders, Lost Brigades, Building Boards and Operations cards, and Cyclades' Creatures and their figures,
   gods, buildings and cards, and since 2026-12-05 Arcs' court cards, leaders, lore and Fates, and since 2026-12-06 its action cards, setup cards,
   artifacts, Fated Leader cards, Reach Politics and Features and each Fate's own cards, objectives, laws and edicts, read off the `fate-*.scala`
-  sources; `Lookup.games`) with its picture, the name suggested as it is typed (autocomplete). The list
+  sources, and since 2026-12-16 Root's thirteen official factions' Advanced Setup cards, from the Leder Card Library by `root/tools/adset-cards.py`, as "<faction> (Advanced Setup)"; `Lookup.games`) with its picture, the name suggested as it is typed (autocomplete). The list
   is `webp2/lfg/cards.tsv`, made from the games' cards and asset lists by `hrf.LookupIndex` (`haunt-roll-fail/lookup-index.scala`, JVM host
   project): run it again and commit the file after adding or renaming cards. Discord fetches the pictures from `/art/<path>`, which serves
   only the files that list names (`Lookup.artFile`). The bot's commands other than the LFG ones are `BotCommand`s in `BotCommands.all`
