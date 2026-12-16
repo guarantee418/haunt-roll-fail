@@ -1485,7 +1485,7 @@ server. No session can reach the server, and none needs to.
   lists the bot's servers). A post made there pings that server's role (the one named, else the kind's usual names), shows only the bot's own and
   Unicode emojis (`LfgGuests.away` empties `LfgSetup.emojiMap`), and makes its game on the separate site that shows the game (`Sites.forMeta`:
   coh.clean5110.com), so its seat links point there and its post and turn pings go to that site's turns webhook (`tactics-site-turns`); the post
-  remembers its server (the `guild` event). Other servers' interactions are answered inside `LfgGuests.current`.
+  remembers its server (the `guild` event). Other servers' interactions are answered inside `LfgGuests.current`. The change `bot-profile <server> | nick <name> [| avatar <file>.png]` gives the bot its own nickname and picture in a guest server (Discord's per-server profile; the avatar a picture in `webp2/lfg/webhooks/`; `off` puts back its own): Cobbler is The Major in Bad Crow Games' server (2026-12-16, asked for).
 - The Discord server's roles and channels are managed through the bot by tournament changes (2026-11-24, asked for so a Claude
   session, which can't reach Discord, can do it): `roles`, `role <name> [| color #rrggbb] [| hoist] [| mentionable]`, `rename-role`,
   `give-role <user> -> <role>`, `take-role`, `channels`, `category <name> [| private] [| see <roles>] [| read-only <roles>]`,

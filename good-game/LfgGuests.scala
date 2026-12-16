@@ -17,6 +17,10 @@ import java.nio.file.Files
 //   lfg-server <server ID or name> -> <command>[, <command>...] [| role <role name>]    e.g. lfg-server Bad Crow Games -> coh | role LFG
 //   lfg-server <server ID or name> off
 //   lfg-servers                       lists the servers the bot is in and the LFG commands each has
+//   bot-profile <server ID or name> | nick <name> [| avatar <file>]
+//                                     the bot's own nickname and picture in that server (Discord's per-server profile, Modify
+//                                     Current Member); avatar a .png in webp2/lfg/webhooks/; "nick off" and "avatar off" put back
+//                                     the bot's own (2026-12-16, asked for: Cobbler as The Major in Bad Crow Games' server)
 object LfgGuests {
     import Backup.{rows, row}
 
@@ -50,7 +54,7 @@ object LfgGuests {
         })
     }
 
-    val words = Set("lfg-server", "lfg-servers")
+    val words = Set("lfg-server", "lfg-servers", "bot-profile")
 
     def change(w : String, rest : String) : String = w match {
         case "lfg-servers" =>
@@ -85,6 +89,28 @@ object LfgGuests {
                         Ranking.append(file, row(Ranking.now(), id, cc.mkString(","), role, name))
                         val sites = cc.filter(_ != "off").flatMap(c => Lfg.kinds.filter(_.command == c)).map(_.meta).distinct.map(m => m + " games on " + Sites.forMeta(m).map(_.host).getOrElse("the main site (no separate site shows them)"))
                         (if (cc == List("off")) "removed" else "set: " + cc.map("/" + _).mkString(", ") + (if (sites.nonEmpty) "; " + sites.mkString(", ") else "")) + "; " + Lfg.register()
+                    }
+            }
+        case "bot-profile" =>
+            val parts = rest.split("\\|").toList.map(_.trim)
+            val who = parts.head
+            val opts = parts.drop(1).map(o => o.split(" ", 2).toList match { case k :: v :: Nil => k -> v.trim ; case k :: Nil => k -> "" ; case _ => "" -> "" }).toMap
+            if (who.isEmpty || (opts.get("nick").isEmpty && opts.get("avatar").isEmpty))
+                return "not done: bot-profile <server ID or name> | nick <name> [| avatar <file>.png]"
+            val ss = servers()
+            ss.find(_._1 == who).orElse(ss.find(_._2.equalsIgnoreCase(who))) match {
+                case None => "not done: the bot isn't in a server named " + who + " (lfg-servers lists them)"
+                case Some((id, name)) =>
+                    val nick = opts.get("nick").map(n => if (n == "off" || n.isEmpty) Right("null") else if (n.length > 32) Left("a nickname is at most 32 characters") else Right(Tournament.json(n)))
+                    val pic = opts.get("avatar").map(a => if (a == "off" || a.isEmpty) Right("null") else DiscordServer.avatar(a).map(Tournament.json))
+                    (nick.toList ++ pic.toList).collectFirst { case Left(e) => e } match {
+                        case Some(e) => "not done: " + e
+                        case None =>
+                            val body = (nick.map("\"nick\":" + _.toOption.get).toList ++ pic.map("\"avatar\":" + _.toOption.get).toList).mkString("{", ",", "}")
+                            DiscordServer.call("PATCH", "/guilds/" + id + "/members/@me", body) match {
+                                case Right(_) => "set in " + name + ": " + opts.filter(o => o._1 == "nick" || o._1 == "avatar").map { case (k, v) => k + " " + v }.mkString(", ")
+                                case Left(e) => "not done: " + e
+                            }
                     }
             }
         case _ => "not done"
