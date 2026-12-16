@@ -93,7 +93,11 @@ object TurnPings {
         // Discord, the main site's in the site's own): their own turns channel, in another server, set by "tactics-site-turns <url>"
         // (or make-webhook ... | for tactics-site-turns, the bot being in that server); with none set they still get nothing
         Slot("tactics-site-turns", "HRF_DISCORD_TACTICS_SITE_TURNS_WEBHOOK", "discord-tactics-site-turns-webhook", dir.resolve("threads-tactics-site.tsv")),
-        Slot("nort-site-turns", "HRF_DISCORD_NORT_SITE_TURNS_WEBHOOK", "discord-nort-site-turns-webhook", dir.resolve("threads-nort-site.tsv")))
+        Slot("nort-site-turns", "HRF_DISCORD_NORT_SITE_TURNS_WEBHOOK", "discord-nort-site-turns-webhook", dir.resolve("threads-nort-site.tsv")),
+        // the Company of Heroes leaderboard's own channels (Leaderboard.scala), the main site's server's and the site's; unset, the
+        // leaderboard is a thread of the turns forum (tactics-turns, tactics-site-turns). Their "threads" file is the board's message
+        Slot("tactics-leaderboard", "HRF_DISCORD_TACTICS_LEADERBOARD_WEBHOOK", "discord-tactics-leaderboard-webhook", dir.resolve("leaderboard-main.tsv")),
+        Slot("tactics-site-leaderboard", "HRF_DISCORD_TACTICS_SITE_LEADERBOARD_WEBHOOK", "discord-tactics-site-leaderboard-webhook", dir.resolve("leaderboard-site.tsv")))
 
     def slot(name : String) : Option[Slot] = slots.find(_.name == name)
 
