@@ -9,7 +9,7 @@ import scala.concurrent.Await
 import scala.concurrent.duration.Duration
 
 // The Root tournament (asked for on 2026-11-20). Players sign up with a ranking name (Ranking.scala) on the Tournament page
-// (/play/root/tournament); the 16th sign-up starts it: the server shuffles the players into four tables of four and creates
+// (/play/root/tournament); the last sign-up (the 16th; a round robin's 20th since 2026-12-15) starts it: the server shuffles the players into four tables of four and creates
 // their games itself, Advanced Setup games (root-adset) with the tournament draft (TournamentDraft in root/tournament.scala).
 // (From Tournament 2 on, a round robin, and a final series to two wins: see ROUND ROBIN and THE FINAL SERIES below.)
 // Each table's winner, as the game reports it to the rankings (/report-result), goes to the final, created as soon as the four
@@ -92,7 +92,10 @@ object Tournament {
     import GoodGame._
     import Backup.{rows, row}
 
-    val size = 16
+    // the sign-ups a tournament takes: a round robin's RoundRobin.players (20 since 2026-12-15), a classic one 16
+    val classicSize = 16
+    def sizeOf(robin : Boolean) : Int = if (robin) RoundRobin.players else classicSize
+    def sizeOf(c : Cup) : Int = sizeOf(c.robin)
     val seats = 4
     val meta = "root-adset"
     val heatIds = List("A", "B", "C", "D")
@@ -139,11 +142,12 @@ object Tournament {
                 val count = cc.find(_.n == n).map(_.signups.size).getOrElse(0)
 
                 val robin = cc.find(_.n == n).getOrElse(Cup(n, Nil, Nil, None, false)).robin
+                val size = sizeOf(robin)
 
                 if (robin)
                 announce("**Root Tournament " + n + ": sign-ups are open!**\n" +
-                    size + " players in a round robin: everyone plays " + RoundRobin.rounds + " Advanced Setup games at tables of " + seats + " and meets each other player exactly once. " +
-                    "The four with the best win rates go to the final (ties: head to head, then total VP), where first, second and third place pick their seats before the flop and the four keep playing until one of them has won two games. " +
+                    size + " players in a round robin: everyone plays " + RoundRobin.rounds + " Advanced Setup games at once, one at a table of 5 and the rest at tables of 4, and meets each other player exactly once. " +
+                    "The four with the best win rates go to the final (a win at a table of 5 worth 1.25, at a table of 4 worth 1; ties: head to head, then total VP), where first, second and third place pick their seats before the flop and the four keep playing until one of them has won two games. " +
                     "The tournament draft: the first seat picks the deck (Capitalists and Anarchists, Exiles and Partisans, Squires and Disciples, Dawn and Dusk or Might and Right), the second the map, and the factions are drafted from a flop of five (official factions, no Vagabond). " +
                     "The final's winner is crowned the new champion. Every game counts toward the rankings.\n" +
                     "**Sign up with your ranking name:** " + signUpLink + "\n" +
@@ -175,7 +179,7 @@ object Tournament {
 
     def tableLabel(id : String) = if (id == finalId) "Final" else if (isFinal(id)) "Final · game " + finalNumber(id) else RoundRobin.roundOf(id).map(r => "Round " + r + " Table " + id.drop(1)).getOrElse("Table " + id)
 
-    // ROUND ROBIN (asked for on 2026-12-13, from Tournament 2 on; RoundRobin.scala): format "robin" plays the 20 tables of the round robin
+    // ROUND ROBIN (asked for on 2026-12-13, from Tournament 2 on; RoundRobin.scala): format "robin" plays the tables of the round robin (20 tables of 4 for 16 players; 25 of 4 and 4 of 5 for 20 since 2026-12-15)
     // (pace "all": every game at once; "rounds": a round's games start once the round before is over), then the four best pick their
     // final seats, first place first (the fourth gets the seat left), before the final's game is made; "classic" is four tables and a
     // final of their winners, as Tournament 1 was. The events: format <classic|robin> <all|rounds>, schedule <id>=<names> ...,
@@ -272,7 +276,7 @@ object Tournament {
 
         val open = openNumber(cc).map { n =>
             val c = cc.find(_.n == n).getOrElse(Cup(n, Nil, Nil, None, false))
-            List(row("open", n, c.signups.size, size)) ++ c.signups.map(s => row("signup", n, d(s._1)))
+            List(row("open", n, c.signups.size, sizeOf(c))) ++ c.signups.map(s => row("signup", n, d(s._1)))
         }.getOrElse(List(row("closed")))
 
         // the format of each tournament shown: "format", n, "robin" or "classic", "all" or "rounds"
@@ -285,13 +289,13 @@ object Tournament {
             c.tables.map(t => row((List[Any]("table", c.n, t.id, t.spectate, t.winner.map(d).getOrElse("")) ++ t.names.map(d)) : _*)) ++
             // the round robin's standings (rank, name, wins, games played, VP, "tied", how a tie was broken) and the finalists (place,
             // name, seat or "", "picking" for the one picking now)
-            (if (c.robin) c.standings.map(x => row("standing", c.n, x.rank, d(x.name), x.wins, x.played, x.vp, if (x.tied) "tied" else "", x.how)) else Nil) ++
+            (if (c.robin) c.standings.map(x => row("standing", c.n, x.rank, d(x.name), x.pointsText, x.played, x.vp, if (x.tied) "tied" else "", x.how)) else Nil) ++
             c.finalists.zipWithIndex.map { case (k, i) => row("finalist", c.n, i + 1, d(k), c.seatOf(k).map(_.toString).getOrElse(""), if (c.picking.contains(k)) "picking" else "") } ++
             c.champion.map(x => row("champion", c.n, d(x))).toList ++
             (if (c.cancelled) List(row("cancelled", c.n)) else Nil)
         }
 
-        (List(row("size", size, seats)) ++ champion(cc).map(x => row("golden", d(x))).toList ++ formats ++ open ++ running).mkString("\n")
+        (List(row("size", openNumber(cc).map(n => sizeOf(cc.find(_.n == n).getOrElse(Cup(n, Nil, Nil, None, false)))).getOrElse(sizeOf(true)), seats)) ++ champion(cc).map(x => row("golden", d(x))).toList ++ formats ++ open ++ running).mkString("\n")
     }
 
     // the names a player code holds, in lower case
@@ -347,6 +351,7 @@ object Tournament {
         event("signup", n, k, hash)
 
         val count = c.signups.size + 1
+        val size = sizeOf(c)
 
         if (count >= size)
             begin(n)
@@ -385,6 +390,7 @@ object Tournament {
             case Some(n) =>
                 val c = cc.find(_.n == n).getOrElse(Cup(n, Nil, Nil, None, false))
                 val count = c.signups.size
+                val size = sizeOf(c)
                 val asked = if (custom.startsWith("tourney:as:")) Some(custom.drop("tourney:as:".length)).filter(names.contains) else None
                 // who has signed up so far, in sign-up order (the Tournament page lists them too)
                 def who(l : List[String]) = if (l.isEmpty) "No one has signed up yet." else "Signed up (" + l.size + " of " + size + "): " + l.map(display).mkString(", ") + "."
@@ -503,7 +509,7 @@ object Tournament {
     // the 16th sign-up: four tables of four, in random order
     def begin(n : Int) {
         val c = cups().find(_.n == n).get
-        val names = scala.util.Random.shuffle(c.signups.map(_._1)).take(size)
+        val names = scala.util.Random.shuffle(c.signups.map(_._1)).take(sizeOf(c))
 
         if (c.robin)
             return beginRobin(c, names)
@@ -528,7 +534,7 @@ object Tournament {
         val now = if (c.allAtOnce) sch else sch.filter(s => RoundRobin.roundOf(s._1).contains(1))
         now.foreach { case (id, l) => create(n, id, l) }
 
-        announceLong("**Root Tournament " + n + " has started!** " + size + " players, a round robin of " + RoundRobin.rounds + " rounds: everyone plays " + RoundRobin.rounds + " games and meets each other player exactly once. " +
+        announceLong("**Root Tournament " + n + " has started!** " + names.size + " players, a round robin of " + RoundRobin.rounds + " rounds: everyone plays " + RoundRobin.rounds + " games, one at a table of 5 and the rest at tables of 4, and meets each other player exactly once. A win at a table of 5 is worth 1.25, at a table of 4 worth 1. " +
             (if (c.allAtOnce) "Every game starts now; find yours at the top of Play Online, or on the Tournament page." else "Round 1 starts now; each round starts when the one before is over. Find your game at the top of Play Online, or on the Tournament page.") +
             "\n\n" + roundLines(sch), n)
 
@@ -544,7 +550,7 @@ object Tournament {
 
     // the standings, a line a player: rank, name, wins of games played, total VP, and how a tie was broken
     def standingLines(c : Cup) = c.standings.map { s =>
-        s.rank + ". **" + display(s.name) + "**: " + s.wins + (if (s.wins == 1) " win" else " wins") + " of " + s.played + " · " + s.vp + " VP" + (if (s.how.nonEmpty) " (" + s.how + ")" else "") + (if (s.tied) " · tied" else "")
+        s.rank + ". **" + display(s.name) + "**: " + s.pointsText + (if (s.points == 1) " point" else " points") + " (" + s.wins + (if (s.wins == 1) " win" else " wins") + ") of " + s.played + " games" + " · " + s.vp + " VP" + (if (s.how.nonEmpty) " (" + s.how + ")" else "") + (if (s.tied) " · tied" else "")
     }.mkString("\n")
 
     // a long post in parts of at most 1800 characters, cut between paragraphs, else between lines

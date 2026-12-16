@@ -1,32 +1,33 @@
 package hrf.gg
 
-// The Root tournament's round robin (asked for on 2026-12-13, from Tournament 2 on; Tournament.scala): 16 players, each playing 5
-// games at tables of 4 and meeting each of the 15 others exactly once. That is the affine plane of order 4: the players are the 16
-// points of GF(4)², each round one of its 5 parallel classes and each table one of the class's 4 lines. "Random tables" is a random
-// placing of the players on the points, a random order of the rounds and tables, and a random seat order at each table (the owner,
-// 2026-12-13: the seats are left random, not balanced). The four best go to the final: most wins, then head to head, then the total of their VP over the five games.
+// The Root tournament's round robin (asked for on 2026-12-13, from Tournament 2 on; Tournament.scala). First 16 players at tables of
+// 4 (the affine plane of order 4); since 2026-12-15 (Garrett: the tournament was filling up, "everyone plays 6 simultaneously", each
+// player in one 5-player game and the rest 4-player) 20 players, each playing 6 games, one at a table of 5 and five at tables of 4, and
+// meeting each of the 19 others exactly once. That is the transversal design TD(4, 5): the players are 4 groups of 5, (g, x) with x in
+// Z5; each group is a table of 5, and the 25 tables of 4 are {(g, a + g b) : g = 0..3} for a, b in Z5, which seat one player of each
+// group, so two players of different groups meet at exactly one of them. Each b is a round of 5 tables of 4 seating everyone, and the
+// groups the round of 4 tables of 5: 6 rounds. "Random tables" is a random placing of the players, a random order of the rounds and
+// tables, and a random seat order at each table (the owner, 2026-12-13: the seats are left random, not balanced). The four best go to
+// the final: the best win rate (a win at a table of 5 worth 1.25, at a table of 4 worth 1; Garrett, 2026-12-15), then head to head,
+// then the total of their VP over the six games.
 object RoundRobin {
-    val rounds = 5
-    val tablesPerRound = 4
-    val players = 16
-    val seats = 4
-    val letters = List("A", "B", "C", "D")
+    val rounds = 6
+    val players = 20
+    val groups = 4
+    val groupSize = 5
+    val letters = List("A", "B", "C", "D", "E")
+
+    // a win's worth in the standings, by the table's size
+    def winWorth(seats : Int) : Double = if (seats >= 5) 1.25 else 1.0
 
     // a dominance win counts as 30 VP in the totals
     val dominanceVP = 30
 
-    // GF(4): 0, 1, ω = 2, ω² = 3; addition is XOR
-    private val mul = Array(
-        Array(0, 0, 0, 0),
-        Array(0, 1, 2, 3),
-        Array(0, 2, 3, 1),
-        Array(0, 3, 1, 2))
-
-    // the 5 parallel classes of the plane, each 4 lines of 4 points (x, y) numbered 4x + y
+    // the 6 rounds: 5 rounds of 5 tables of 4, and the round of the 4 groups, the tables of 5; player (g, x) is numbered 5g + x
     def classes : List[List[List[Int]]] = {
-        val sloped = 0.until(4).toList.map(m => 0.until(4).toList.map(b => 0.until(4).toList.map(x => 4 * x + (mul(m)(x) ^ b))))
-        val vertical = 0.until(4).toList.map(x => 0.until(4).toList.map(y => 4 * x + y))
-        sloped :+ vertical
+        val crossing = 0.until(groupSize).toList.map(b => 0.until(groupSize).toList.map(a => 0.until(groups).toList.map(g => groupSize * g + (a + g * b) % groupSize)))
+        val fives = 0.until(groups).toList.map(g => 0.until(groupSize).toList.map(x => groupSize * g + x))
+        crossing :+ fives
     }
 
     def tableId(round : Int, table : Int) = (round + 1).toString + letters(table)
@@ -34,15 +35,13 @@ object RoundRobin {
     // the round of a table id ("3B" is round 3), None for other ids (the final, a classic tournament's tables)
     def roundOf(id : String) : Option[Int] = if (id.length == 2 && id(0).isDigit && letters.contains(id.drop(1))) Some(id(0).asDigit) else None
 
-    // the tables, in order: (id, the four names in seat order)
+    // the tables, in order: (id, the names in seat order)
     def schedule(names : List[String], random : scala.util.Random = new scala.util.Random()) : List[(String, List[String])] = {
         require(names.size == players)
         val placed = random.shuffle(names).toVector
         val tables = random.shuffle(classes).map(cl => random.shuffle(cl).map(line => random.shuffle(line.map(placed))))
 
-        val t = tables.map(_.map(_.toArray).toArray).toArray
-
-        t.toList.zipWithIndex.flatMap { case (round, r) => round.toList.zipWithIndex.map { case (table, l) => (tableId(r, l), table.toList) } }
+        tables.zipWithIndex.flatMap { case (round, r) => round.zipWithIndex.map { case (table, l) => (tableId(r, l), table) } }
     }
 
     // a finished table: its players in seat order, its winner and each player's final score ("27", or "D" for a dominance win)
@@ -62,18 +61,24 @@ object RoundRobin {
     }
 
     // a player's line in the standings; tied: no rule tells them from the next player, so the organizer decides
-    case class Standing(name : String, played : Int, wins : Int, vp : Int, rank : Int, tied : Boolean, how : String) {
-        def rate = if (played == 0) 0.0 else wins.toDouble / played
+    case class Standing(name : String, played : Int, wins : Int, points : Double, vp : Int, rank : Int, tied : Boolean, how : String) {
+        def rate = if (played == 0) 0.0 else points / played
+        // the points as shown: "4", "4.25"
+        def pointsText = showPoints(points)
     }
 
-    // the standings after the results so far: win rate (wins over games played; by wins once everyone has played every game), then
+    def showPoints(p : Double) = if (p == p.floor) p.toInt.toString else BigDecimal(p).bigDecimal.stripTrailingZeros.toPlainString
+
+    // the standings after the results so far: win rate (the points of the wins, 1.25 at a table of 5 and 1 at a table of 4, over the
+    // games played; by points once everyone has played every game), then
     // head to head among the tied (two players: who finished ahead at the table where they met; three or more: how many of the other
     // tied players each finished ahead of), then total VP
     def standings(names : List[String], results : List[Result]) : List[Standing] = {
         def played(k : String) = results.count(_.names.contains(k))
         def wins(k : String) = results.count(_.winner.contains(k))
         def vp(k : String) = results.map(_.vp(k)).sum
-        def rate(k : String) = if (played(k) == 0) 0.0 else wins(k).toDouble / played(k)
+        def points(k : String) = results.filter(_.winner.contains(k)).map(r => winWorth(r.names.size)).sum
+        def rate(k : String) = if (played(k) == 0) 0.0 else points(k) / played(k)
         def ahead(a : String, b : String) = results.flatMap(_.ahead(a, b)).headOption
 
         // a group tied on win rate, in order, each with how it was placed and whether it is still tied with the next
@@ -99,10 +104,10 @@ object RoundRobin {
 
         val ordered = names.groupBy(rate).toList.sortBy(-_._1).flatMap { case (_, l) => breakTie(l.sorted) }
 
-        ordered.zipWithIndex.map { case ((k, how, tied), i) => Standing(k, played(k), wins(k), vp(k), i + 1, tied, how) }
+        ordered.zipWithIndex.map { case ((k, how, tied), i) => Standing(k, played(k), wins(k), points(k), vp(k), i + 1, tied, how) }
     }
 
     // the four finalists in order, unless a tie the rules can't break reaches into the top four (then the organizer decides)
     def finalists(st : List[Standing]) : Option[List[String]] =
-        if (st.take(seats).exists(_.tied)) None else Some(st.take(seats).map(_.name))
+        if (st.take(4).exists(_.tied)) None else Some(st.take(4).map(_.name))
 }
