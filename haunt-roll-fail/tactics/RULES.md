@@ -37,6 +37,11 @@ With the Full Game Rules come the twelve core Commanders (**Commanders**, furthe
   them, so each team's VP and Manpower point (C4, L10) is 4 hexes from its spawn. Moving the booklet's half-row boxes inward took both
   whole hexes under each half hex, one hex too many (E2, J12), and those points were 3 hexes away. Older games keep nine;
   `MoroRiverSpawnAreasAction(X)` switches a running game.
+- **Between Two Rivers' and Frozen Lake's Spawn Areas** (every new game since 2026-12-16, hidden `MirroredSpawnAreas`,
+  `MirroredSpawns` in `missions.scala`; Bryk of Bad Crow Games on Discord): Team 2's takes G12 too, Between Two Rivers G12 to N12
+  (Team 1 B2 to I2), Frozen Lake G12 to M12 (Team 1 B2 to H2). The booklet's two boxes are the same length, each over a hex half
+  under its inner end, and the map turned round matches them; Team 1's box took that hex and Team 2's didn't, so Team 2 had one
+  hex fewer, and not the one beside the river. Older games keep it; `MirroredSpawnAreasAction(X)` switches a running game.
 - Income 1 Manpower, 1 Munitions, 1 Fuel; stockpile 4 Manpower, 2 Munitions, 3 Fuel (the mission's own on the others); 0 VP and XP.
 - Game length (setup option): Short 18 VP (default, the rulebook's suggestion for a first game), Medium 21, Long 24.
 - Each team rolls three Damage Dice; the most green symbols, then black, goes first (a tie rolls again). The team going
@@ -420,6 +425,11 @@ plays rulebook 8.0 and 8.2 with the thirty core Commander cards (six a faction, 
 - At setup each player draws three of their faction's six (a shuffle each). A player takes one when unlocking its first tier and keeps
   it. Tiers are unlocked left to right in the purchases (each a purchase, alternating as usual), for the XP printed at their top left,
   some only after a Tier Building. With all four, 2 XP trade for 1 Manpower, Munitions or Fuel any number of times (not a purchase).
+- Draw four, ban one (`BanOneOfFour`, a setup toggle, off by default; That Dutch Guy of Bad Crow Games, 2026-12-16, a house rule he
+  plays with): each player draws four Commanders, and four Lost Brigades when they are played, instead of three. Once everyone has
+  drawn, before the first roll, each player's Commanders and then their Lost Brigades are shown to an opponent, who bans one, leaving
+  three. Reading: the opponent is the first one after the player in turn order (in a two-player game each bans the other's; in a team
+  game the next enemy seat, so a player may ban for two in uneven teams), the bans asked one at a time in turn order.
 - "One spawns for free" spawns that unit right after the tier is unlocked (in the Spawn Area; a Paratrooper on a visible hex), if there
   is room; the free Paratrooper or Airdropped Group counts toward its once-a-round limit.
 - Call-ins: the M7 Priest (2 health, range 4, two indirect HE, fixed gun; 1 Manpower 3 Fuel), the Sherman Easy Eight (4 health, range 3,
