@@ -42,6 +42,7 @@ import java.nio.charset.StandardCharsets.UTF_8
 //   webhooks                                  lists the server's webhooks: name, channel, ID, whether the bot made it, the turns
 //                                             channel it is set as
 //   make-webhook <name> | in <channel> [| avatar <file> | like <webhook>] [| for <turns channel> [| new games]]
+//                                             (with like, in may be left out: the new one goes in that webhook's channel)
 //                                             makes the channel's webhook, or renames and gives the avatar to the one of that name
 //                                             the bot made there (one made by hand is left alone and a new one made beside it, so it
 //                                             can carry buttons; 2026-12-16); like copies another webhook's picture; new games (with a
@@ -51,6 +52,9 @@ import java.nio.charset.StandardCharsets.UTF_8
 //                                             pincer-turns, tactics-turns, cyclades-turns or arcs-turns, as that change would (only a webhook Discord gives the bot the token of), or
 //                                             general, the General Announcements webhook, or nort-announcements, pincer-announcements,
 //                                             coh-announcements, cyclades-announcements, arcs-announcements, a game's update webhook (Announce.scala)
+//   ... | server <name or ID>               webhooks, make-webhook, rename-webhook and test-ping in another server the bot is in
+//                                             (2026-12-16: make-webhook The Major | server Bad Crow Games | in <forum> | like <webhook> |
+//                                             for tactics-site-turns | new games); needs Manage Webhooks there
 //   rename-webhook <name> -> <new name> [| avatar <file>]
 //                                             (in any channel; its ID works in place of its name)
 //   test-ping <turns channel> [| role <role>] [| text <text>]
@@ -200,7 +204,31 @@ object DiscordServer {
 
     def names(v : String) = v.split(",").toList.map(_.trim).filter(_.nonEmpty)
 
-    def change(word : String, rest : String) : String = DiscordBot.guild match {
+    // "| server <name or ID>" on webhooks, make-webhook, rename-webhook and test-ping: another server the bot is in (LfgGuests.servers;
+    // 2026-12-16, asked for: a bot-made webhook in Bad Crow Games' forum, so its turn pings carry the seat link button); the
+    // other changes act on the site's own server only
+    val elsewhere = Set("webhooks", "make-webhook", "rename-webhook", "test-ping")
+
+    def serverOf(rest : String) : Either[String, (Option[String], String)] = {
+        val parts = rest.split("\\|").toList
+        parts.zipWithIndex.drop(1).find(_._1.trim.toLowerCase.startsWith("server ")) match {
+            case None => Right((None, rest))
+            case Some((p, i)) =>
+                val who = p.trim.drop("server ".length).trim
+                val ss = LfgGuests.servers()
+                ss.find(_._1 == who).orElse(ss.find(_._2.equalsIgnoreCase(who))) match {
+                    case None => Left("the bot isn't in a server named " + who + " (lfg-servers lists them)")
+                    case Some((id, _)) => Right((Some(id), parts.patch(i, Nil, 1).mkString("|")))
+                }
+        }
+    }
+
+    def change(word : String, rest0 : String) : String = (if (elsewhere.contains(word)) serverOf(rest0) else Right((None, rest0))) match {
+        case Left(e) => "not done: " + e
+        case Right((other, rest)) => change(word, rest, other)
+    }
+
+    def change(word : String, rest : String, other : Option[String]) : String = other.orElse(DiscordBot.guild) match {
         case None => "not done: no Discord server known (a webhook, or the guild change)"
         case Some(g) => (word match {
             case "roles" => listRoles(g)
@@ -492,7 +520,12 @@ object DiscordServer {
         def opt(k : String) = opts.find(_._1 == k).map(_._2)
         for {
             _ <- if (name.isEmpty || name.length > 80 || norm(name).contains("discord") || norm(name).contains("clyde")) Left("a webhook's name is 1 to 80 characters, without \"discord\" or \"clyde\"") else Right(())
-            in <- opt("in").toRight("which channel? make-webhook <name> | in <channel>")
+            // (with like and no in, the channel of the webhook it is like: 2026-12-16, Bad Crow's forum, whose name wasn't known here)
+            likeHook <- opt("like").filter(_ => opt("in").isEmpty) match {
+                case None => Right(None)
+                case Some(l) => webhooks(g).flatMap(findWebhook(_, l)).map(Some(_))
+            }
+            in <- opt("in").orElse(likeHook.map(_.channel)).toRight("which channel? make-webhook <name> | in <channel>")
             desk = opt("for").flatMap(Announce.desk)
             target <- opt("for").filter(f => desk.isEmpty && !royalClaim(f)) match {
                 case None => Right(None)
