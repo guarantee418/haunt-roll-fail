@@ -1145,6 +1145,7 @@ root	card	Cooperative Housing	Upstarts & Renegades	webp2/root/images/card/upstar
 root	card	Coordinated Movement	Upstarts & Renegades	webp2/root/images/card/upstarts/upstarts-coordinated-movement.webp
 root	hireling	Corporate Overreach	Hireling	webp2/root/images/faction/hireling/card/tco-card.webp
 root	faction	Corvid Conspiracy	Faction board	webp2/root/images/faction/mischief/cc-board.webp
+root	card	Corvid Conspiracy (Advanced Setup)	Advanced Setup card	webp2/root/images/card/adset/cc.webp
 root	card	Corvid Planners	Might and Right	webp2/root/images/card/deck/corvid-planners.webp
 root	hireling	Corvid Spies	Hireling	webp2/root/images/faction/hireling/card/csp-card.webp
 root	faction	Croakers Coven	Faction board	webp2/root/images/faction/caster/xc-board.webp
@@ -1178,6 +1179,7 @@ root	card	Exiles and Partisans	Every crafted effect in the deck	webp2/root/image
 root	quest	Expel Bandits (Mouse)	Vagabond quest	webp2/root/images/card/quest/expel-bandits-mouse.webp
 root	quest	Expel Bandits (Rabbit)	Vagabond quest	webp2/root/images/card/quest/expel-bandits-rabbit.webp
 root	faction	Eyrie Dynasties	Faction board	webp2/root/images/faction/aviary/ed-board.webp
+root	card	Eyrie Dynasties (Advanced Setup)	Advanced Setup card	webp2/root/images/card/adset/ed.webp
 root	card	Eyrie Émigré	Might and Right	webp2/root/images/card/deck/eyrie-emigre.webp
 root	faction	Eyrie's End	Faction board	webp2/root/images/faction/aviary/ee-board.webp
 root	card	False Orders	Might and Right	webp2/root/images/card/deck/false-orders.webp
@@ -1262,21 +1264,26 @@ root	card	Investments	Dark Deck	webp2/root/images/card/dark/dark-investments.web
 root	card	Investments	Frankendeck	webp2/root/images/card/franken/franken-investments.webp
 root	card	Investments	Might and Right	webp2/root/images/card/deck/investments.webp
 root	faction	Keepers in Iron	Faction board	webp2/root/images/faction/expedition/ki-board.webp
+root	card	Keepers in Iron (Advanced Setup)	Advanced Setup card	webp2/root/images/card/adset/ki.webp
 root	faction	Knaves of the Deepwood	Faction board	webp2/root/images/faction/abduct/kd-board-h.webp
+root	card	Knaves of the Deepwood (Advanced Setup)	Advanced Setup card	webp2/root/images/card/adset/kd.webp
 root	card	Knowledge of the Fallen	Sorcery of the Enchanted Woods	webp2/root/images/card/sorcery/sorcery-knowledge-of-the-fallen.webp
 root	card	Laborers	Lilypad Diaspora	webp2/root/images/faction/invasive/card/laborers.webp
 root	hireling	Last Dynasty	Hireling	webp2/root/images/faction/hireling/card/ldn-card.webp
 root	card	League of Adventurous Mice	Might and Right	webp2/root/images/card/deck/league-of-adventurous-mice.webp
 root	faction	Lilypad Diaspora	Faction board	webp2/root/images/faction/invasive/hld-board.webp
+root	card	Lilypad Diaspora (Advanced Setup)	Advanced Setup card	webp2/root/images/card/adset/hld.webp
 root	card	Living Buildings	Sorcery of the Enchanted Woods	webp2/root/images/card/sorcery/sorcery-living-buildings.webp
 root	hireling	Lizard Envoys	Hireling	webp2/root/images/faction/hireling/card/len-card.webp
 root	quest	Logistic Help (Fox)	Vagabond quest	webp2/root/images/card/quest/logistic-help-fox.webp
 root	quest	Logistic Help (Mouse)	Vagabond quest	webp2/root/images/card/quest/logistic-help-mouse.webp
 root	card	Lookouts	Might and Right	webp2/root/images/card/deck/lookouts.webp
 root	faction	Lord of the Hundreds	Faction board	webp2/root/images/faction/horde/lh-board.webp
+root	card	Lord of the Hundreds (Advanced Setup)	Advanced Setup card	webp2/root/images/card/adset/lh.webp
 root	landmark	Lost City	Landmark	webp2/root/images/card/landmark/lost-city.webp
 root	card	Mantra of Frenzy	Sorcery of the Enchanted Woods	webp2/root/images/card/sorcery/sorcery-mantra-of-frenzy.webp
 root	faction	Marquise de Cat	Faction board	webp2/root/images/faction/feline/mc-board.webp
+root	card	Marquise de Cat (Advanced Setup)	Advanced Setup card	webp2/root/images/card/adset/mc.webp
 root	card	Master Engravers	Might and Right	webp2/root/images/card/deck/master-engravers.webp
 root	card	Meat for the Masses	Dark Deck	webp2/root/images/card/dark/dark-meat-for-the-masses.webp
 root	card	Merchants	Dawn and Dusk	webp2/root/images/card/dusk/merchants.webp
@@ -1353,6 +1360,7 @@ root	quest	Repair a Shed (Fox)	Vagabond quest	webp2/root/images/card/quest/repai
 root	quest	Repair a Shed (Rabbit)	Vagabond quest	webp2/root/images/card/quest/revised/repair-a-shed-rabbit.webp
 root	hireling	River Roamers	Hireling	webp2/root/images/faction/hireling/card/rvr-card.webp
 root	faction	Riverfolk Company	Faction board	webp2/root/images/faction/trader/rf-board.webp
+root	card	Riverfolk Company (Advanced Setup)	Advanced Setup card	webp2/root/images/card/adset/rf.webp
 root	hireling	Riverfolk Flotilla	Hireling	webp2/root/images/faction/hireling/card/rff-card.webp
 root	card	Riversteads	Might and Right	webp2/root/images/card/deck/riversteads.webp
 root	card	Rodent Zero	Dark Deck	webp2/root/images/card/dark/dark-rodent-zero.webp
@@ -1421,6 +1429,7 @@ root	hireling	The Exile	Hireling	webp2/root/images/faction/hireling/card/exl-car
 root	card	The Faithful	Might and Right	webp2/root/images/card/deck/the-faithful.webp
 root	hireling	The Infected	Hireling	webp2/root/images/faction/hireling/card/tin-card.webp
 root	faction	The Lizard Cult	Faction board	webp2/root/images/faction/fanatic/lc-board.webp
+root	card	The Lizard Cult (Advanced Setup)	Advanced Setup card	webp2/root/images/card/adset/lc.webp
 root	card	The Wizards Tower	Sorcery of the Enchanted Woods	webp2/root/images/card/sorcery/sorcery-wizards-tower.webp
 root	card	Torch	Dark Deck	webp2/root/images/card/dark/dark-torch.webp
 root	landmark	Tower	Landmark	webp2/root/images/card/landmark/tower.webp
@@ -1438,10 +1447,13 @@ root	card	Tricky Tails	Dawn and Dusk	webp2/root/images/card/dusk/tricky-tails.we
 root	card	Tunnels	Might and Right	webp2/root/images/card/deck/tunnels.webp
 root	faction	Twelve Colonies	Faction board	webp2/root/images/faction/colonies/tw-board.webp
 root	faction	Twilight Council	Faction board	webp2/root/images/faction/legal/tc-board-h.webp
+root	card	Twilight Council (Advanced Setup)	Advanced Setup card	webp2/root/images/card/adset/tc.webp
 root	faction	Underground Duchy	Faction board	webp2/root/images/faction/underground/ud-board.webp
+root	card	Underground Duchy (Advanced Setup)	Advanced Setup card	webp2/root/images/card/adset/ud.webp
 root	hireling	Union Members	Hireling	webp2/root/images/faction/hireling/card/tum-card.webp
 root	faction	United Dove Corps	Faction board	webp2/root/images/faction/dove/udc-board.webp
 root	faction	Vagabond	Faction board	webp2/root/images/faction/hero/vb-board.webp
+root	card	Vagabond (Advanced Setup)	Advanced Setup card	webp2/root/images/card/adset/vb.webp
 root	hireling	Vault Keepers	Hireling	webp2/root/images/faction/hireling/card/vlk-card.webp
 root	card	Visions From Beyond	Sorcery of the Enchanted Woods	webp2/root/images/card/sorcery/sorcery-visions-from-beyond.webp
 root	card	Wake Sale	Dark Deck	webp2/root/images/card/dark/dark-wake-sale.webp
@@ -1451,6 +1463,7 @@ root	faction	Warriors Wake	Faction board	webp2/root/images/faction/wake/ww-board
 root	faction	Whisperers Guild	Faction board	webp2/root/images/faction/whisperers/wg-board.webp
 root	faction	Winged Menace	Faction board	webp2/root/images/faction/menace/wm-board.webp
 root	faction	Woodland Alliance	Faction board	webp2/root/images/faction/insurgent/wa-board.webp
+root	card	Woodland Alliance (Advanced Setup)	Advanced Setup card	webp2/root/images/card/adset/wa.webp
 root	card	Woodland Runners	Might and Right	webp2/root/images/card/deck/woodland-runners.webp
 root	card	Words of Undoing	Dark Deck	webp2/root/images/card/dark/dark-words-of-undoing.webp
 tactics	unit	.50 Cal MG Team	US Forces Building Board, Tier 2	webp2/tactics/images/row/fifty-cal-us.webp
