@@ -1889,6 +1889,9 @@ case class SecondDefenseDoneAction(self : Faction, squad : Squad, k : Int) exten
 case class MoroRiverSpawnAreasAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to MoroRiverPointErratum through an hrf-games fix, from the step it wraps on
 case class MoroRiverErratumAction(then : Action) extends ForcedAction with SkipValidate
+// gives back an upgrade bought by mistake in a running game: its effect is removed and its price refunded (Bryk, Crossing past Ford,
+// 2026-12-16: a tap on his Kübelwagen bought its XP upgrade); wrap a forced step or a move and repeat it on the next line
+case class RefundUpgradeAction(squad : Squad, slot : Int, then : Action) extends ForcedAction with SkipValidate
 // switches a running game to MirroredSpawnAreas through an hrf-games fix, from the step it wraps on
 case class MirroredSpawnAreasAction(then : Action) extends ForcedAction with SkipValidate
 case class DisembarkAction(self : Faction, squad : Squad, hex : Hex, k : Int) extends BaseAction(squad, "in", (g : Game) => g.carrier(squad).get.elem)("Leave to", hex, (g : Game) => g.costNote(squad, 1)) with HexKey
@@ -5616,6 +5619,22 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 map = moroErratum(map, true)
                 Board.current = map
                 control = control.filter { case (h, _) => Board.points.contains(h) }
+                Then(then)
+
+            case RefundUpgradeAction(u, i, then) =>
+                val l = bought.getOrElse(u, $[Bought]())
+                val gone = l.%(_.slot == i)
+                if (gone.any) {
+                    val s = slotAt(u, i)
+                    val n = slotPrice(u, i)
+                    bought += u -> l.%(_.slot != i)
+                    gain(u.faction, s.res, n)
+                    gone.foreach { b =>
+                        if (b.effect == HealthUp)
+                            health += u -> max(1, health(u) - 1)
+                    }
+                    log(u, "lost", gone.head.effect, "(bought by mistake),", u.faction, "got back", n.hl, s.res.icon)
+                }
                 Then(then)
 
             case MirroredSpawnAreasAction(then) =>
