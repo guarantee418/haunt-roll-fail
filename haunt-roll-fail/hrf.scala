@@ -2886,7 +2886,14 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             } { unreachable() }
         }
 
-        def show(names : $[String], own : $[String], discord : $[$[String]], ratings : $[(String, $[MetaGame], |[$[Elo.Player]])], roles : Map[String, String] = Map()) {
+        // the heckler's jabs on a separate site (Heckler.setSite on the server; 2026-12-16, asked for)
+        def setRoast(name : String, on : Boolean) {
+            postF(server + "/roast", PlayerKey.get + "\n" + name + "\n" + on.?("on").|("off")) { r =>
+                if (r.trim == "ok") myAccount() else says("Only the device that holds the name can change it.".txt)
+            } { unreachable() }
+        }
+
+        def show(names : $[String], own : $[String], discord : $[$[String]], ratings : $[(String, $[MetaGame], |[$[Elo.Player]])], roles : Map[String, String] = Map(), roasts : $[$[String]] = $) {
             def is(a : String, b : String) = a.toLowerCase == b.toLowerCase
             val signed = names.any
 
@@ -2951,6 +2958,21 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                 }
             })
 
+            // ROAST ME on a separate site (no Discord roles there, Site.discord): the game's heckler mocks the player's play in the game's
+            // Discord thread, for each name turned on (2026-12-16, asked for)
+            val roastRows : $[ZOption] = (signed && Site.discord.not && roasts.any).??({
+                val group = "Roast Me".hl
+                val heckler = if (SingleGame.only.has("tactics")) "the Assault Specialist" else if (SingleGame.only.has("nort")) "Ratatoskr" else "the game's heckler"
+                $[ZOption](ZOption(group, Div(("Turn it on and " + heckler + " makes fun of your play in your games' Discord threads: on your turn pings, and when things go wrong for you. It mocks the play, never the person. It reaches you only in games you joined from Discord, where the bot knows who you are.").txt, ZBasic.info))) ++
+                names./~{ n =>
+                    val r = roasts.find(r => is(r(0), n)).|($(n, "off", ""))
+                    val on = r(1) == "on"
+                    val sub = (names.num > 1).??(n + " · ")
+                    $(ZBasic(group, (sub + "Roast Me: ").txt ~ on.?("On".hlb).|("Off".hh) ~ " (tap to turn " ~ on.?("off").|("on") ~ ")", () => setRoast(n, on.not))) ++
+                    (on && r(2) != "discord").$(ZOption(group, Div((n.hlb ~ " has no Discord yet: join a game from Discord with /coh and the jabs will find you.").spn, ZBasic.info)))
+                }
+            })
+
             val group = "Devices and Codes".hl
             val codeRows : $[ZOption] =
                 signed.$(ZBasic(group, ("Sign in on another device".hh ~ Break ~ "Shows the codes to enter there".spn(xstyles.smaller75)).div($(xlo.fullwidth, xlo.fullheight)), () => otherDevice(names, again))) ++
@@ -2968,6 +2990,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                 ratingRows ++
                 discordRows ++
                 roleRows ++
+                roastRows ++
                 codeRows ++
                 leave ++
                 $(ZBasic(" ", "My Online Games".hh, () => dom.document.location.assign("/play/my-games"))) ++
@@ -2981,7 +3004,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             else
             ownCodes(names, own => {
                 // (no Discord on a separate site's build, Site.discord)
-                (if (Site.discord) (f : String => Unit) => postF(server + "/discord/mine", PlayerKey.get)(f) { unreachable() } else (f : String => Unit) => f("")) { text =>
+                (if (Site.discord) (f : String => Unit) => postF(server + "/discord/mine", PlayerKey.get)(f) { unreachable() } else (f : String => Unit) => postF(server + "/roast/mine", PlayerKey.get)(f) { f("") }) { text =>
                     val discord = text.split('\n').$.%(_.nonEmpty)./(_.split('\t').$ ++ $("", "", ""))
                     // each name with a Discord user ID: its roles (SelfRoles.site)
                     def roles(rest : $[String], done : Map[String, String], after : Map[String, String] => Unit) : Unit = rest match {
@@ -2993,7 +3016,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                         def rate(rest : $[(String, $[MetaGame])], done : $[(String, $[MetaGame], |[$[Elo.Player]])]) : Unit = rest match {
                             case (k, ms) :: more =>
                                 getF(server + "/rankings/" + ms./(_.name).distinct.join(",")) { t => rate(more, done :+ ((k, ms, |(Elo.compute(Elo.parse(t), ms.headOption./(_.rankingStart).|(Elo.start)))))) } { rate(more, done :+ ((k, ms, None))) }
-                            case Nil => show(names, own, discord, done, rr)
+                            case Nil => if (Site.discord) show(names, own, discord, done, rr) else show(names, own, $, done, rr, discord)
                         }
                         rate(ladders, $)
                     })

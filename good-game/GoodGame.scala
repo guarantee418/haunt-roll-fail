@@ -730,6 +730,24 @@ object GoodGame {
                     }
                 }
             } ~
+            // the heckler's jabs on a separate site, turned on or off for each name a player code holds (Heckler.siteMine; My Account
+            // there, 2026-12-16); not under /discord, which a separate site refuses
+            (post & path("roast" / "mine")) {
+                decodeRequest {
+                    entity(as[String]) { body =>
+                        plain(Heckler.siteMine(body.trim.ascii))
+                    }
+                }
+            } ~
+            (post & path("roast")) {
+                decodeRequest {
+                    entity(as[String]) { body =>
+                        val l = body.split('\n').toList
+                        if (l.size < 3) complete(StatusCodes.Forbidden, "")
+                        else plain(Heckler.setSite(l(0).trim.ascii, l(1).trim.safeplus, l(2).trim == "on"))
+                    }
+                }
+            } ~
             // the Discord roles a name may pick for itself (SelfRoles; My Account), and giving or taking one
             (post & path("discord" / "roles")) {
                 decodeRequest {
