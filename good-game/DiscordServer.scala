@@ -32,7 +32,9 @@ import java.nio.charset.StandardCharsets.UTF_8
 //   rename-channel <name> -> <new name>       a category too
 //   move-channel <name> -> <category>         "-> none" takes it out of its category
 //   order <category> -> <channel>, <channel>, ...
-//                                             puts the category's channels in that order, top first; those left out follow, as they were
+//                                             puts the category's channels in that order, top first; those left out follow, as they were;
+//                                             "order none -> ..." orders the channels in no category
+//   channels, rename-channel, move-channel and order take "| server <name or ID>" to act in another server the bot is in
 //   move-category <category> -> above|below <category>
 //                                             moves a category among the others (2026-12-05: Arcs above Company of Heroes)
 //
@@ -205,9 +207,10 @@ object DiscordServer {
     def names(v : String) = v.split(",").toList.map(_.trim).filter(_.nonEmpty)
 
     // "| server <name or ID>" on webhooks, make-webhook, rename-webhook and test-ping: another server the bot is in (LfgGuests.servers;
-    // 2026-12-16, asked for: a bot-made webhook in Bad Crow Games' forum, so its turn pings carry the seat link button); the
-    // other changes act on the site's own server only
-    val elsewhere = Set("webhooks", "make-webhook", "rename-webhook", "test-ping")
+    // 2026-12-16, asked for: a bot-made webhook in Bad Crow Games' forum, so its turn pings carry the seat link button), and on
+    // channels, rename-channel, move-channel and order (the same day: renaming and reordering Bad Crow's LFG channel and forum, the
+    // bot a moderator there); the other changes act on the site's own server only
+    val elsewhere = Set("webhooks", "make-webhook", "rename-webhook", "test-ping", "channels", "rename-channel", "move-channel", "order")
 
     def serverOf(rest : String) : Either[String, (Option[String], String)] = {
         val parts = rest.split("\\|").toList
@@ -278,9 +281,9 @@ object DiscordServer {
     // others the positions after them, all sent at once (Modify Guild Channel Positions)
     def order(g : String, rest : String) : Either[String, String] = arrow(rest).flatMap { case (k, l) =>
         channels(g).flatMap { cc =>
-            findChannel(cc, k, _ == 4).flatMap { cat =>
-                val in = cc.filter(_.parent == cat.id)
-                names(l).map(n => findChannel(in, n)).collectFirst { case Left(e) => Left(e + " in " + cat.name) }.getOrElse {
+            (if (norm(k) == "none") Right(("", "no category")) else findChannel(cc, k, _ == 4).map(c => (c.id, c.name))).flatMap { case (cat, catName) =>
+                val in = cc.filter(c => c.kind != 4 && c.parent == cat)
+                names(l).map(n => findChannel(in, n)).collectFirst { case Left(e) => Left(e + " in " + catName) }.getOrElse {
                     val named = names(l).map(n => findChannel(in, n).toOption.get).distinctBy(_.id)
                     val all = named ++ in.filterNot(c => named.exists(_.id == c.id)).sortBy(_.position)
                     call("PATCH", "/guilds/" + g + "/channels", all.zipWithIndex.map { case (c, i) => "{\"id\":" + Tournament.json(c.id) + ",\"position\":" + i + "}" }.mkString("[", ",", "]"))
