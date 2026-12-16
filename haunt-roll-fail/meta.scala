@@ -208,6 +208,10 @@ trait MetaBase {
     def randomName : String = "Random"
     // the name a faction drawn at random shows until the game starts (Company of Heroes names its side)
     def randomNameOf(f : F) : String = randomName
+    // the name of a pick drawn from that pool (Company of Heroes' "Random Faction", drawn from both sides, names no side)
+    def randomNameIn(f : F, pool : $[F]) : String = randomNameOf(f)
+    // the faction a random pick from that pool draws, the others already picked (Company of Heroes keeps the sides even)
+    def randomDraw(pool : $[F], picked : $[F]) : |[F] = pool.diff(picked).shuffle.starting
     // A faction's variant picked as its own entry in the faction picker (Northgard: Robotos's Dragon): the faction, its name on the
     // setup screen, its tile (or row), its look once picked, its info pop-up (as factionInfo), its picker group (as factionGroup), and
     // the options picking it brings to the setup screen, always on there like the picker mode's
@@ -476,7 +480,10 @@ trait MetaBots extends MetaBase {
     val quickMin : Int
     val quickMax : Int
     def quickFactions = factions
-    def quickOptions = options./(_ -> 0.5).toMap
+    // each setup option at even odds, never a hidden one (a game's rules fixes come with mandatoryFor): drawn, Company of Heroes'
+    // Ironbotos cheats went to any side, the player's too (Bad Crow's Corin, 2026-12-16: as the OKW he got 4 starting Infantry and a
+    // free one each turn), and a game's TutorialOption gave the tutorial's tips
+    def quickOptions = options.diff(hiddenOptions)./(_ -> 0.5).toMap
 
     def randomQuickGame() : (F, $[F], Map[F, String], $[O]) = {
         1000.timesDo { () =>
