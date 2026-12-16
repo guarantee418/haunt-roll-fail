@@ -1550,6 +1550,14 @@ case object PickBuildingRetreat extends GameOption with ToggleOption {
 // Building's edge is blocked (5.1: no fire "through Buildings or Destroyed Buildings"; Smoke blocks a line that "intersects a line of
 // the smoked hex", and so does Smoke here); games made before let a line along an edge through. EdgesBlockSightAction(X) switches a
 // running game
+// every new game (2026-12-16, Corin of Bad Crow Games on Discord: "I also don't get the option to build x2 with 2 wrenches on
+// Sturmpioneers"): a unit with two Wrenches builds two Battlefield Defenses for 1 CP (4.1.1: "Sturmpioneers with 2 Wrenches can
+// build 2 Battlefield Defenses for 1 CP"): after it builds Sandbags, Barbed Wire, a Tank Trap or a Barricade, it may build a second
+// one for free; games made before built only Barbed Wire and a Tank Trap together. TwoDefensesPerCPAction(X) switches a running game
+case object TwoDefensesPerCP extends GameOption with ToggleOption {
+    val group = "Battlefield Defenses".txt
+    def valueOn = "Two Wrenches build two Battlefield Defenses for 1 CP".txt
+}
 case object EdgesBlockSight extends GameOption with ToggleOption {
     val group = "Damage".txt
     def valueOn = "A line along a Building's edge is blocked".txt
@@ -1592,6 +1600,13 @@ case object MoroRiverSpawnAreas extends GameOption with ToggleOption {
 case object MirroredSpawnAreas extends GameOption with ToggleOption {
     val group = "Map".txt
     def valueOn = "Between Two Rivers and Frozen Lake Spawn Areas matching".txt
+}
+// every new game (2026-12-16, Corin and Bryk of Bad Crow Games on Discord): Moro River's Team 1 Fuel and Munitions point is at I5, as
+// Bad Crow's erratum has it, not at I4, where the Mission Booklet's picture put it (MoroRiverErratum); only with BookletMaps. Games made
+// before keep I4; MoroRiverErratumAction(X) switches a running game
+case object MoroRiverPointErratum extends GameOption with ToggleOption {
+    val group = "Map".txt
+    def valueOn = "Moro River Fuel and Munitions point erratum".txt
 }
 case object NoEdgeHalfHexes extends GameOption with ToggleOption {
     val group = "Map".txt
@@ -1866,8 +1881,14 @@ case class PickBuildingRetreatAction(then : Action) extends ForcedAction with Sk
 case class ThroughUnitsInARowAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to EdgesBlockSight through an hrf-games fix, from the step it wraps on
 case class EdgesBlockSightAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to TwoDefensesPerCP through an hrf-games fix, from the step it wraps on
+case class TwoDefensesPerCPAction(then : Action) extends ForcedAction with SkipValidate
+// TwoDefensesPerCP: the second Battlefield Defense a unit with two Wrenches may build for the CP it just spent, or not
+case class SecondDefenseDoneAction(self : Faction, squad : Squad, k : Int) extends BaseAction(None)("Build nothing more")
 // switches a running game to MoroRiverSpawnAreas through an hrf-games fix, from the step it wraps on
 case class MoroRiverSpawnAreasAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to MoroRiverPointErratum through an hrf-games fix, from the step it wraps on
+case class MoroRiverErratumAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to MirroredSpawnAreas through an hrf-games fix, from the step it wraps on
 case class MirroredSpawnAreasAction(then : Action) extends ForcedAction with SkipValidate
 case class DisembarkAction(self : Faction, squad : Squad, hex : Hex, k : Int) extends BaseAction(squad, "in", (g : Game) => g.carrier(squad).get.elem)("Leave to", hex, (g : Game) => g.costNote(squad, 1)) with HexKey
@@ -2154,13 +2175,17 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         val b = (options.has(BookletMaps) && (m.booklet.any || m.bookletPoints.any)).?(m.withBooklet).|(m)
         val o = (options.has(OptionalMapFeatures) && b.optional.any).?(b.withOptional).|(b)
         val h = options.has(NoEdgeHalfHexes).?(o.withoutHalves).|(o)
-        mirroredSpawns(moroSpawns(h, options.has(MoroRiverSpawnAreas)), options.has(MirroredSpawnAreas))
+        moroErratum(mirroredSpawns(moroSpawns(h, options.has(MoroRiverSpawnAreas)), options.has(MirroredSpawnAreas)), options.has(MoroRiverPointErratum))
     }
     Board.current = map
 
     // MoroRiverSpawnAreas: Moro River's booklet Spawn Areas of eight whole hexes each
     def moroSpawns(h : MapData, on : Boolean) : MapData =
         (on && options.has(BookletMaps) && options.has(NoEdgeHalfHexes) && options.of[MapChoice].single./(_.map).has(MoroRiver)).?(h.withAreas(MoroRiverSpawns.areas)).|(h)
+
+    // MoroRiverPointErratum: Moro River's Team 1 Fuel and Munitions point at I5, not the booklet picture's I4
+    def moroErratum(h : MapData, on : Boolean) : MapData =
+        (on && options.has(BookletMaps) && options.of[MapChoice].single./(_.map).has(MoroRiver)).?(h.withPoints(MoroRiverErratum.points)).|(h)
 
     // MirroredSpawnAreas: Between Two Rivers' and Frozen Lake's Team 2 Spawn Areas as long as Team 1's
     def mirroredSpawns(h : MapData, on : Boolean) : MapData =
@@ -2559,6 +2584,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     }
 
     def costNote(u : Squad, n : Int) : Elem = {
+        if (freeDefense.has(u))
+            return "(free, second Wrench)".spn(styles.small)
         val free = min(n, freeLeft(u))
         ("(" + (free > 0).??(free + " Speed" + (n > free).??(", ")) + (n > free).??((n - free) + " CP") + ")").spn(styles.small)
     }
@@ -2804,6 +2831,27 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     // EdgesBlockSight: a line along the edge of a Building, Destroyed Building or Smoke is blocked too
     var edgesBlock = options.has(EdgesBlockSight)
+
+    // TwoDefensesPerCP: a unit with two Wrenches that has just built one Battlefield Defense for 1 CP may build a second for free
+    var twoDefenses = options.has(TwoDefensesPerCP)
+    var freeDefense : |[Squad] = None
+
+    // after a Battlefield Defense for 1 CP: the free second one for a unit with two Wrenches (TwoDefensesPerCP), else the CP
+    def buildDefense(u : Squad, n : Int) {
+        if (freeDefense.has(u))
+            freeDefense = None
+        else {
+            spend(u, 1)
+            if (twoDefenses && n == 1 && wrenchesOf(u) >= 2)
+                freeDefense = |(u)
+        }
+    }
+
+    // the Battlefield Defenses it may build now, one at a time (Sandbags, Barbed Wire or a Tank Trap, a Barricade)
+    def oneDefenseChoices(f : Faction, u : Squad, k : Int) : $[UserAction] = {
+        val b = (wrenchesOf(u) > 0 && onBuilding(u).not && terrainAt(where(u)) != Fortification && assaultAt(where(u)).not && assaulting(u).not).??(sandbagOrder(f, u).%(e => Sandbags.edges(e).forall(sandbags.getOrElse(where(u), Set()).contains).not)./(e => SandbagsAction(f, u, e, k)))
+        b ++ defenseChoices(f, u, k).%{ case DefensesAction(_, _, w, t, _) => (w && t).not ; case _ => true } ++ barricadeChoices(f, u, k)
+    }
 
     def blocked(a : Hex, b : Hex, block : Hex => Boolean) = if (edgesBlock) Board.lineTouches(a, b, block) else Board.lineBlocked(a, b, block)
 
@@ -4490,6 +4538,23 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     ManeuverAction(f, k)
                 }
 
+            case ManeuverAction(f, k) if freeDefense.any =>
+                val u = freeDefense.get
+                val l = pos.contains(u).??(oneDefenseChoices(f, u, k))
+                if (l.none) {
+                    freeDefense = None
+                    ManeuverAction(f, k)
+                }
+                else
+                    Ask(f)
+                        .group(u, "may build a second Battlefield Defense for free (two Wrenches)")
+                        .add(l)
+                        .add(SecondDefenseDoneAction(f, u, k))
+
+            case SecondDefenseDoneAction(f, u, k) =>
+                freeDefense = None
+                ManeuverAction(f, k)
+
             case ManeuverAction(f, k) =>
                 settleAssaults()
                 val ready = units(f).%(u => unitActions(f, u, k).any || (cpLeft > 0 && mayRetreat(u) && retreatChoices(u).any))
@@ -5035,7 +5100,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 ManeuverAction(f, k)
 
             case DefensesAction(f, u, w, t, k) =>
-                spend(u, 1)
+                buildDefense(u, (w && t).?(2).|(1))
                 if (w)
                     wire += where(u)
                 if (t)
@@ -5044,13 +5109,13 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 ManeuverAction(f, k)
 
             case BarricadeAction(f, u, e, k) =>
-                spend(u, 1)
+                buildDefense(u, 1)
                 barricades += where(u) -> e
                 log(u, "built a Barricade in", where(u), "on its", Sandbags.names(e), "edge")
                 ManeuverAction(f, k)
 
             case SandbagsAction(f, u, e, k) =>
-                spend(u, 1)
+                buildDefense(u, 1)
                 sandbags += where(u) -> (sandbags.getOrElse(where(u), Set()) ++ Sandbags.edges(e))
                 log(u, "built Sandbags in", where(u), "facing", Sandbags.facing(e))
                 ManeuverAction(f, k)
@@ -5538,9 +5603,19 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 edgesBlock = true
                 Then(then)
 
+            case TwoDefensesPerCPAction(then) =>
+                twoDefenses = true
+                Then(then)
+
             case MoroRiverSpawnAreasAction(then) =>
                 map = moroSpawns(map, true)
                 Board.current = map
+                Then(then)
+
+            case MoroRiverErratumAction(then) =>
+                map = moroErratum(map, true)
+                Board.current = map
+                control = control.filter { case (h, _) => Board.points.contains(h) }
                 Then(then)
 
             case MirroredSpawnAreasAction(then) =>
