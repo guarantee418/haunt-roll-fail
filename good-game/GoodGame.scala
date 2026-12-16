@@ -141,6 +141,14 @@ object GoodGame {
             def apply[R](action : DBIOAction[R, NoStream, Effect.Read]) : R = Await.result(db.run(action.withPinnedSession), Duration.Inf)
         }
 
+        // the name typed in its lobby for each of these users (the rankings' names for seats under no claimed name)
+        def typedNames(uu : Set[String]) : Map[String, String] = execute(
+            entries.filter(_.userId inSet uu).filter(_.text like "name %").map(e => (e.userId, e.text)).result
+        ).flatMap { case (u, t) => t.split(' ').toList match {
+            case "name" :: id :: n if id == u => Some(u -> n.mkString(" "))
+            case _ => None
+        } }.toMap
+
         if (mode == "create") {
             execute(users.schema.create, journals.schema.create, entries.schema.create, accessRights.schema.create, plays.schema.create)
             println("Created database.")
@@ -680,12 +688,7 @@ object GoodGame {
                 }
             } ~
             (get & path("rankings" / Segment)) { metas =>
-                plain(Ranking.list(metas.split(',').toSet, uu => execute(
-                    entries.filter(_.userId inSet uu).filter(_.text like "name %").map(e => (e.userId, e.text)).result
-                ).flatMap { case (u, t) => t.split(' ').toList match {
-                    case "name" :: id :: n if id == u => Some(u -> n.mkString(" "))
-                    case _ => None
-                } }.toMap))
+                plain(Ranking.list(metas.split(',').toSet, typedNames))
             } ~
             // The Root tournament (Tournament.scala): its state, a sign-up or withdrawal with a ranking name and the player code,
             // and the games of a player code's names
@@ -1101,6 +1104,9 @@ object GoodGame {
         Backup.start(db)
 
         Tournament.start(db, url)
+
+        // the Company of Heroes leaderboard in Discord names a seat under no claimed name by the name typed in its lobby
+        Leaderboard.typed = typedNames
 
         Lfg.start(directory)
 

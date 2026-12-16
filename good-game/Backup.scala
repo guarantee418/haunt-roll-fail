@@ -240,6 +240,8 @@ object Backup {
                         write(d.resolve(name + ".result"), now() + "\n" + result + "\n")
                         Files.write(ledger, (hash + " " + now() + " " + name + "\n").getBytes(UTF_8), java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND)
                         println("Ranking changes " + name + ": " + result.replace("\n", "; "))
+                        // a name renamed or merged, a game rated: the Company of Heroes leaderboard in Discord shows it (Leaderboard.scala)
+                        Leaderboard.later(5)
                     }
                 }
         }

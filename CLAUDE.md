@@ -1577,6 +1577,13 @@ server. No session can reach the server, and none needs to.
   `announcements/<name>.md` (a picture `/art` serves, so one `webp2/lfg/cards.tsv` lists, e.g. `image: pincer/images/leader/wade.webp`)
   puts it under its message as an embed, in grids of four, eight to a message (`posts` and `embeds` in `good-game/Announce.scala`).
   New cards go in the list through `hrf.LookupIndex` (`lookup-index.scala`; the Leaders and Lore were added then).
+- The Company of Heroes leaderboard in Discord (2026-12-16, asked for by Bad Crow Games, "can you get the leaderboard in there as well?"):
+  one message, the ladder as the Rankings show it (Elo, the leagues, placement players after), in a thread "Company of Heroes Leaderboard",
+  posted once and then edited in place a minute and a half after each ranked game's result (after its final scores) and after a ranking
+  change (`good-game/Leaderboard.scala`, its own Elo after `Elo.compute`, from `Ranking.list`; nobody pinged). Two boards: the main site's
+  server (the change `tactics-leaderboard <url>`, a forum of its own, else a thread of the `tactics-turns` forum) and the Company of Heroes
+  site's, Bad Crow's (`tactics-site-leaderboard <url>`, else a thread of the `tactics-site-turns` forum; no custom emojis there, as the main
+  server's don't show in another). The change `leaderboard` posts or edits both now; the message ids are in `turns/leaderboard-<main|site>.tsv`.
 - General Announcements (2026-11-26, asked for): a webhook in the server's #announcements channel (General category, above #welcome), named
   "General Announcements" with a scroll picture, that posts each announcement under the next of four names from Samson's riddle, in turn, each
   with its own picture: Eater to Eat, Sweeter than Honey, Strength became Sweet, Stronger than a Lion (a sun, Judges 5:31; a fist before 2026-11-26) (`good-game/Announce.scala`; pictures
