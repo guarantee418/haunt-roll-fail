@@ -476,7 +476,9 @@ trait MetaBots extends MetaBase {
     val quickMin : Int
     val quickMax : Int
     def quickFactions = factions
-    def quickOptions = options./(_ -> 0.5).toMap
+    // each option a Quick Game may pick, with its chance; never a hidden one (2026-12-16: Company of Heroes' Quick Games drew its hidden
+    // IronbotosOption, so a person's side got the cheat bot's 2 more starting Infantry and a free squad every Supply Phase)
+    def quickOptions = options.diff(hiddenOptions)./(_ -> 0.5).toMap
 
     def randomQuickGame() : (F, $[F], Map[F, String], $[O]) = {
         1000.timesDo { () =>
