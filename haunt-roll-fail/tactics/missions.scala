@@ -31,6 +31,13 @@ object MoroRiverSpawns {
     val areas = $($(5, 6, 7, 8, 9, 10, 11, 12)./(Hex(_, 1)), $(1, 2, 3, 4, 5, 6, 7, 8)./(Hex(_, 11)))
 }
 
+// Moro River's Team 1 Fuel and Munitions point at I5, as Bad Crow Games' erratum (a sticker for the 2nd edition's Mission Booklet) has
+// it (hidden MoroRiverErratum, every new game since 2026-12-16, with BookletMaps): the booklet's picture put it at I4, one hex north-west,
+// 2 hexes from the Team 1 Spawn Area where Team 2's (E9) is 3 from its own (Corin and Bryk of Bad Crow Games on Discord, 2026-12-16)
+object MoroRiverErratum {
+    val points = $("I4 -", "I5 FU")
+}
+
 // Between Two Rivers' and Frozen Lake's Spawn Areas (hidden MirroredSpawnAreas, every new game since 2026-12-16, with BookletMaps and
 // NoEdgeHalfHexes): the booklet's two boxes are the same length, each over a hex half under its inner end, and the map turned round
 // matches them; the Team 1 box took that hex (I1 or G1), the Team 2 one left it out (G13), so Team 2 had one hex fewer, missing G12

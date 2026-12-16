@@ -1601,6 +1601,13 @@ case object MirroredSpawnAreas extends GameOption with ToggleOption {
     val group = "Map".txt
     def valueOn = "Between Two Rivers and Frozen Lake Spawn Areas matching".txt
 }
+// every new game (2026-12-16, Corin and Bryk of Bad Crow Games on Discord): Moro River's Team 1 Fuel and Munitions point is at I5, as
+// Bad Crow's erratum has it, not at I4, where the Mission Booklet's picture put it (MoroRiverErratum); only with BookletMaps. Games made
+// before keep I4; MoroRiverErratumAction(X) switches a running game
+case object MoroRiverPointErratum extends GameOption with ToggleOption {
+    val group = "Map".txt
+    def valueOn = "Moro River Fuel and Munitions point erratum".txt
+}
 case object NoEdgeHalfHexes extends GameOption with ToggleOption {
     val group = "Map".txt
     def valueOn = "No edge half hexes".txt
@@ -1880,6 +1887,8 @@ case class TwoDefensesPerCPAction(then : Action) extends ForcedAction with SkipV
 case class SecondDefenseDoneAction(self : Faction, squad : Squad, k : Int) extends BaseAction(None)("Build nothing more")
 // switches a running game to MoroRiverSpawnAreas through an hrf-games fix, from the step it wraps on
 case class MoroRiverSpawnAreasAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to MoroRiverPointErratum through an hrf-games fix, from the step it wraps on
+case class MoroRiverErratumAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to MirroredSpawnAreas through an hrf-games fix, from the step it wraps on
 case class MirroredSpawnAreasAction(then : Action) extends ForcedAction with SkipValidate
 case class DisembarkAction(self : Faction, squad : Squad, hex : Hex, k : Int) extends BaseAction(squad, "in", (g : Game) => g.carrier(squad).get.elem)("Leave to", hex, (g : Game) => g.costNote(squad, 1)) with HexKey
@@ -2166,13 +2175,17 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         val b = (options.has(BookletMaps) && (m.booklet.any || m.bookletPoints.any)).?(m.withBooklet).|(m)
         val o = (options.has(OptionalMapFeatures) && b.optional.any).?(b.withOptional).|(b)
         val h = options.has(NoEdgeHalfHexes).?(o.withoutHalves).|(o)
-        mirroredSpawns(moroSpawns(h, options.has(MoroRiverSpawnAreas)), options.has(MirroredSpawnAreas))
+        moroErratum(mirroredSpawns(moroSpawns(h, options.has(MoroRiverSpawnAreas)), options.has(MirroredSpawnAreas)), options.has(MoroRiverPointErratum))
     }
     Board.current = map
 
     // MoroRiverSpawnAreas: Moro River's booklet Spawn Areas of eight whole hexes each
     def moroSpawns(h : MapData, on : Boolean) : MapData =
         (on && options.has(BookletMaps) && options.has(NoEdgeHalfHexes) && options.of[MapChoice].single./(_.map).has(MoroRiver)).?(h.withAreas(MoroRiverSpawns.areas)).|(h)
+
+    // MoroRiverPointErratum: Moro River's Team 1 Fuel and Munitions point at I5, not the booklet picture's I4
+    def moroErratum(h : MapData, on : Boolean) : MapData =
+        (on && options.has(BookletMaps) && options.of[MapChoice].single./(_.map).has(MoroRiver)).?(h.withPoints(MoroRiverErratum.points)).|(h)
 
     // MirroredSpawnAreas: Between Two Rivers' and Frozen Lake's Team 2 Spawn Areas as long as Team 1's
     def mirroredSpawns(h : MapData, on : Boolean) : MapData =
@@ -5597,6 +5610,12 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             case MoroRiverSpawnAreasAction(then) =>
                 map = moroSpawns(map, true)
                 Board.current = map
+                Then(then)
+
+            case MoroRiverErratumAction(then) =>
+                map = moroErratum(map, true)
+                Board.current = map
+                control = control.filter { case (h, _) => Board.points.contains(h) }
                 Then(then)
 
             case MirroredSpawnAreasAction(then) =>
