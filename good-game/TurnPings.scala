@@ -116,6 +116,17 @@ object TurnPings {
 
     def hookOf(s : Slot) = Tournament.hook(s.env, s.file)
 
+    // a separate site's turns webhook is one made by hand in another server (Bad Crow Games' "CoHBGWH", with Discord's default
+    // picture), so its posts go out under the name and picture the main server's turns webhook has: Company of Heroes' The Major
+    // (2026-12-16, Garrett: "Can we brand the turn pings?"). Tournament.post adds it to the posts that carry no persona of their own
+    // (a heckler's, the Propaganda War's keep theirs); a webhook the bot made there (make-webhook) looks the same with or without it.
+    val sitePersonas = Map("tactics-site-turns" -> ("The Major", "lfg/webhooks/the-major.png"))
+
+    def sitePersona(url : String) : String = sitePersonas.collectFirst {
+        case (s, (name, avatar)) if slot(s).flatMap(hookOf).contains(url) =>
+            ",\"username\":" + Tournament.json(name) + (if (Tournament.site.nonEmpty) ",\"avatar_url\":" + Tournament.json(Tournament.site + "/art/" + avatar) else "")
+    }.getOrElse("")
+
     // the channel a game's posts and pings go to, and the file its threads are kept in
     def webhookFor(meta : String, game : String) = hookOf(slotOf(meta, game))
     def threadsFor(meta : String, game : String) = slotOf(meta, game).threads
