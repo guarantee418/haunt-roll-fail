@@ -1452,6 +1452,12 @@ server. No session can reach the server, and none needs to.
   `/table/<id>/<key>/leave`), and once every seat is taken the server makes the game as an LFG post's (`Lfg.create`, given the client's
   version and options and the site, `good-game/Tables.scala`, events in `tables.tsv`) and every page goes to its seat link. The game
   is made the old way, so no option is needed.
+- Company of Heroes' "Random Faction" (2026-12-16, Bad Crow's Corin: an "any faction" random button), first in the faction picker, before
+  Random Allies and Random Axis, in local games and open tables (host and joiners, the server's `Random` pick): any of the six factions,
+  drawn on the side with fewer picks so the teams stay even (`randomDraw`, `randomNameIn`, hooks in `meta.scala`, overridden in
+  `tactics/meta.scala`); the setup screen shows only "Random Faction", and its note naming the sides ("Team game: US + BR against ...")
+  is left out while any pick is random. Quick Game no longer draws hidden options (`quickOptions` in `meta.scala`): it gave Ironbotos'
+  cheats to any side, the player's too, and could turn on a TutorialOption (Corin, the same day: 4 starting Infantry as the OKW).
 - Bots in Discord LFG posts (2026-12-14, asked for: "allow hosts to include bots in setup to help fill out a team", Company of Heroes and
   Northgard; the site's own online setup already let a host set any seat to a bot): `/coh` and `/northgard` posts (standard and Adset) have a
   second row of buttons, Add bot and Remove bot, for the host only (`Kind.bots`, the levels, the first the default; `Kind.botSide`, the

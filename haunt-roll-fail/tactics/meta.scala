@@ -33,14 +33,27 @@ object Meta extends MetaGame { mmm =>
     override def foldedFactionGroups : $[String] = $("Doubled Factions")
 
     // Random picks for each side (asked for on 2026-12-10): one of its three factions, not a second seat, drawn among those not
-    // already picked and shown as "Random Allies" or "Random Axis" until the game starts
-    override def randomFactions = $(false, true)./(axis => (Div("?".hlb.spn(styles.pickRandom), styles.pickRandomBox) ~ Div(("Random " + axis.?("Axis").|("Allies")).hlb), Faction.seats.%(f => f.second.not && f.axis == axis)))
-    override def randomGroup(pool : $[Faction]) = |((if (pool.exists(_.axis)) "Axis" else "Allies").txt)
+    // already picked and shown as "Random Allies" or "Random Axis" until the game starts; and "Random Faction", any of the six
+    // (Bad Crow's Corin, 2026-12-16: an "any faction" button), drawn on the side with fewer picks so the teams stay even (either
+    // side when even), shown as "Random Faction", first in the picker
+    override def randomFactions = ((Faction.seats.%(_.second.not), "Random Faction") +: $(false, true)./(axis => (Faction.seats.%(f => f.second.not && f.axis == axis), "Random " + axis.?("Axis").|("Allies"))))./ { case (pool, name) =>
+        (Div("?".hlb.spn(styles.pickRandom), styles.pickRandomBox) ~ Div(name.hlb), pool)
+    }
+    def anySide(pool : $[Faction]) = pool.exists(_.axis) && pool.exists(_.axis.not)
+    override def randomGroup(pool : $[Faction]) = anySide(pool).?(None).|(|((if (pool.exists(_.axis)) "Axis" else "Allies").txt))
     override def randomNameOf(f : Faction) = "Random " + f.axis.?("Axis").|("Allies")
+    override def randomNameIn(f : Faction, pool : $[Faction]) = anySide(pool).?("Random Faction").|(randomNameOf(f))
+    override def randomDraw(pool : $[Faction], picked : $[Faction]) = {
+        val left = pool.diff(picked)
+        val axis = picked.count(_.axis)
+        val allies = picked.num - axis
+        val even = left.%(f => if (axis < allies) f.axis else if (allies < axis) f.axis.not else true)
+        even.some.|(left).shuffle.starting
+    }
 
     // the host picks only their own side, the players joining theirs (2026-12-16, a player on Discord; good-game/Tables.scala)
     override def openTables = true
-    override def tableRandom(pool : $[Faction]) = pool.exists(_.axis).?("RandomAxis").|("RandomAllies")
+    override def tableRandom(pool : $[Faction]) = anySide(pool).?("Random").|(pool.exists(_.axis).?("RandomAxis").|("RandomAllies"))
 
     // eight, a 4v4, since 2026-12-04 (asked for): every side takes a second seat of one of its factions at least
     override val maxPlayers = 8

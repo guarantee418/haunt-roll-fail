@@ -3644,7 +3644,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             // Factions picked as one of their variants (Meta.factionVariants)
             var variants = Map[meta.F, meta.FactionVariant]()
 
-            def chosenElem(f : meta.F) = hidden.contains(f).?(meta.randomNameOf(f).hlb).|(variants.get(f)./(_.chosen).|(meta.factionChosenElem(f)))
+            def chosenElem(f : meta.F) = hidden.get(f)./(pool => meta.randomNameIn(f, pool).hlb).|(variants.get(f)./(_.chosen).|(meta.factionChosenElem(f)))
 
             // A random pick that drew this faction draws again, so picks never give away what was drawn;
             // with nothing left to draw, the random pick becomes this pick
@@ -3653,7 +3653,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                 hidden.get(f) match {
                     case Some(pool) =>
                         hidden -= f
-                        pool.diff(opponents).shuffle.take(1).foreach { g =>
+                        meta.randomDraw(pool, opponents).foreach { g =>
                             opponents = opponents./(o => (o == f).?(g).|(o))
                             hidden += g -> pool
                         }
@@ -3699,6 +3699,9 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                     else
                         InfoResult(meta.label)
 
+                // the random picks' names, as the setup screen shows them until the game starts
+                def randomNames = hidden.map { case (f, pool) => f -> meta.randomNameIn(f, pool) }
+
                 def goOn() {
                     // The setup screen's Back comes back here with the picks kept
                     history.pushState(null, () => askAdd())
@@ -3706,17 +3709,17 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                         // the setup screen's options are worked out for a seating of that many with the host's side, the others open
                         val f = opponents.head
                         val value = hidden.get(f)./(meta.tableRandom).|(meta.writeFaction(f))
-                        startSetup(tableSeating(f, count, None).get, online, None, hidden = hidden.keys.$, extra = modeOptions, picked = true, table = |(value -> count))
+                        startSetup(tableSeating(f, count, None).get, online, None, hidden = hidden.keys.$, extra = modeOptions, picked = true, names = randomNames, table = |(value -> count))
                     }
                     else
-                    startSetup(opponents, online, online.not.?("hotseat"), hidden = hidden.keys.$, extra = modeOptions ++ opponents./~(variants.get(_)./~(_.options)), picked = true, names = variants.view.mapValues(_.name).toMap)
+                    startSetup(opponents, online, online.not.?("hotseat"), hidden = hidden.keys.$, extra = modeOptions ++ opponents./~(variants.get(_)./~(_.options)), picked = true, names = variants.view.mapValues(_.name).toMap ++ randomNames)
                 }
 
                 // a random pick with a group of its own (Company of Heroes' Random Allies and Random Axis, Meta.randomGroup)
                 // heads that group's section; the others are in the "Play as" row
                 val randoms = meta.randomFactions.filter { case (_, pool) => openTable || pool.diff(opponents).any }./ { case (label, pool) => (meta.randomGroup(pool), (g : Elem) => ZOption(Div(g), OnClick(randomPick(label)), (_ : Any) => {
                     single()
-                    val f = pool.diff(opponents).shuffle.head
+                    val f = meta.randomDraw(pool, opponents).get
                     opponents :+= f
                     hidden += f -> pool
                     askAdd()
@@ -3871,12 +3874,14 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             val v = table./(t => tableSeating(tableHost, t._2, |(botsUnranked(options.actual))).any.?(InfoResult("Each other player picks their side on joining") : ValidationResult).|(meta.validateFactionSeatingOptions(seating, botsUnranked(options.actual)))).|(meta.validateFactionSeatingOptions(seating, botsUnranked(options.actual))) &&
                 (options.actual.of[RankingChoice].exists(_.ranked) && botsSeated).?(WarningResult("A game with a bot is played Unranked") : ValidationResult)
             // Factions drawn at random are shown only as random until the game starts
-            def shownName(f : meta.F) = hidden.has(f).?(meta.randomNameOf(f)).|(names.get(f).|(meta.factionName(f)))
+            def shownName(f : meta.F) = hidden.has(f).?(names.get(f).|(meta.randomNameOf(f))).|(names.get(f).|(meta.factionName(f)))
             val maxname = factions./(shownName(_).length).max
 
             def padding(f : meta.F) = "".padTo(maxname - shownName(f).length, ' ').pre.spn(xstyles.compressed)
 
-            val vm = v.message.styled(v.style)
+            // a note naming the factions ("Team game: US + BR against OKW + WM") would show what the random picks drew
+            val vmessage = (v.is[InfoResult] && hidden.any).?(meta.label).|(v.message)
+            val vm = vmessage.styled(v.style)
 
             def foldOpen(s : String) = Folds.isOpen(s) || meta.optionFoldOpen(s, seating, options.actual)
 
@@ -3948,15 +3953,15 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
 
             def bar = {
                 val last = page == pages.length - 1
-                setupBar((v.message.any && v.message != meta.label).?(vm : Elem).|(Empty), (page == 0 && picked.not).?("Cancel").|("Back").txt, () => goBack(), last.?("Start").|("Next").hlb, v.ok.?(() => last.?(goStart()).|(goNext())))
+                setupBar((vmessage.any && vmessage != meta.label).?(vm : Elem).|(Empty), (page == 0 && picked.not).?("Cancel").|("Back").txt, () => goBack(), last.?("Start").|("Next").hlb, v.ok.?(() => last.?(goStart()).|(goNext())))
             }
 
             // the faction's name on its row, with its icon on the reworked screens
             def rowName(f : meta.F) : Elem =
                 if (meta.setupDesign)
-                    (hidden.has(f).?(meta.randomNameOf(f).hl : Elem).|(meta.factionRowIcon(f) ~ names.get(f).|(meta.factionName(f)).hl)).div(ExternalStyle("setup-name"))
+                    (hidden.has(f).?(names.get(f).|(meta.randomNameOf(f)).hl : Elem).|(meta.factionRowIcon(f) ~ names.get(f).|(meta.factionName(f)).hl)).div(ExternalStyle("setup-name"))
                 else
-                    (padding(f) ~ hidden.has(f).?(meta.randomNameOf(f).txt).|(names.get(f)./(_.txt).|(meta.factionElem(f))) ~ padding(f)).div(xstyles.width18ch)
+                    (padding(f) ~ hidden.has(f).?(names.get(f).|(meta.randomNameOf(f)).txt).|(names.get(f)./(_.txt).|(meta.factionElem(f))) ~ padding(f)).div(xstyles.width18ch)
 
             ui.action.asker.zask(
                 setupMark ++
@@ -4120,7 +4125,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         def tableRows(n : Int, page : Int) : $[ZOption] = {
             val label = meta.setupDesign.?(meta.setupRowsLabel).|("Setup Factions").styled(xstyles.larger125)
             val host = ZOption(label, Div(Input(notes.get(tableHost).|(""), "Your name", s => notes += tableHost -> s.sanitize(32), 9, 16, ZBasic.inputT, ZBasic.inputD) ~ " " ~
-                (hidden.has(tableHost).?(meta.randomNameOf(tableHost).hl : Elem).|(meta.factionRowIcon(tableHost) ~ meta.factionName(tableHost).hl)).div(ExternalStyle("setup-name")) ~ " " ~
+                (hidden.has(tableHost).?(names.get(tableHost).|(meta.randomNameOf(tableHost)).hl : Elem).|(meta.factionRowIcon(tableHost) ~ meta.factionName(tableHost).hl)).div(ExternalStyle("setup-name")) ~ " " ~
                 Span(" You ".pre.hl.div(xstyles.width14ex), xstyles.outlined), ZBasic.choice :+ xstyles.player), _ => {})
             val bots = meta.getBots(tableHost)
             $(ZOption(label, Div("You play the side you picked. Each open seat is taken by a player opening the table's link, who picks their side then; tap a seat to give it to a bot instead, which plays any side left.".spn(xstyles.smaller85), ZBasic.info))) ++
@@ -4514,7 +4519,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         var busy = false
 
         // a side as the server names it: a faction (writeFaction), or a random pick (tableRandom)
-        def sideElem(v : String) : Elem = meta.parseFaction(v)./(meta.factionElem).|(meta.randomFactions.find(r => meta.tableRandom(r._2) == v)./(r => meta.randomNameOf(r._2.head).hl : Elem).|("Any side".hh))
+        def sideElem(v : String) : Elem = meta.parseFaction(v)./(meta.factionElem).|(meta.randomFactions.find(r => meta.tableRandom(r._2) == v)./(r => meta.randomNameIn(r._2.head, r._2).hl : Elem).|("Any side".hh))
         def sidePick(v : String) : (|[Elem], Elem => ZOption) = meta.parseFaction(v) match {
             case Some(f) => (meta.factionGroup(f), (g : Elem) => ZOption(Div(g), OnClick(factionPick(f)), {
                 case "faction-info" =>
