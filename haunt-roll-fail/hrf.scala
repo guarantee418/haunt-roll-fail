@@ -3339,6 +3339,12 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         if (HRF.segments.startsWith($("online", "lobby")) && HRF.segments.num >= 3)
             goOnlineLobby(HRF.segments(2))
         else
+        if (HRF.segments.startsWith($("online", "table")) && HRF.segments.num >= 3) {
+            val id = HRF.segments(2)
+            history.pushState("/play/" + meta.name + "/online/table/" + id, () => onlineGame())
+            tableMenu(id)
+        }
+        else
             HRF.segments = $
 
         HRF.segments = $
@@ -3664,19 +3670,52 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
 
             def modeOptions = meta.pickerModes.lift(mode)./(_._2).|($)
 
+            // Open tables (Meta.openTables, good-game/Tables.scala; 2026-12-16, a player on Discord): online, the host picks only their
+            // own side and the number of players, and each player picks theirs on joining the table's link; "I pick every side" is the
+            // old way, every side picked here and a link made for each. Both remembered for the next game
+            val openKey = meta.name + ".open-table"
+            val countKey = meta.name + ".open-table-players"
+            var openTable = online && meta.openTables && hrf.web.Local.get(openKey, "1") == "1"
+            var count = hrf.web.Local.get(countKey, "").toIntOption.filter(n => n >= meta.minPlayers && n <= meta.maxPlayers).|(meta.minPlayers)
+
+            // in an open table the host has one side: a new pick replaces it
+            def single() = if (openTable) {
+                opponents = $
+                hidden = Map()
+                variants = Map()
+            }
+
             def askAdd() {
                 val t = "Play " ~ meta.label.hl ~ " " ~ (online).?("Online").|("Hotseat")
-                val v = meta.validateFactionCombination(opponents)
+                val v =
+                    if (openTable.not)
+                        meta.validateFactionCombination(opponents)
+                    else
+                    if (opponents.num != 1)
+                        ErrorResult("Pick your side")
+                    else
+                    if (tableSeating(opponents.head, count, None).none)
+                        ErrorResult("No sides can play with yours for " + count + " players")
+                    else
+                        InfoResult(meta.label)
 
                 def goOn() {
                     // The setup screen's Back comes back here with the picks kept
                     history.pushState(null, () => askAdd())
+                    if (openTable) {
+                        // the setup screen's options are worked out for a seating of that many with the host's side, the others open
+                        val f = opponents.head
+                        val value = hidden.get(f)./(meta.tableRandom).|(meta.writeFaction(f))
+                        startSetup(tableSeating(f, count, None).get, online, None, hidden = hidden.keys.$, extra = modeOptions, picked = true, table = |(value -> count))
+                    }
+                    else
                     startSetup(opponents, online, online.not.?("hotseat"), hidden = hidden.keys.$, extra = modeOptions ++ opponents./~(variants.get(_)./~(_.options)), picked = true, names = variants.view.mapValues(_.name).toMap)
                 }
 
                 // a random pick with a group of its own (Company of Heroes' Random Allies and Random Axis, Meta.randomGroup)
                 // heads that group's section; the others are in the "Play as" row
-                val randoms = meta.randomFactions.filter { case (_, pool) => pool.diff(opponents).any }./ { case (label, pool) => (meta.randomGroup(pool), (g : Elem) => ZOption(Div(g), OnClick(randomPick(label)), (_ : Any) => {
+                val randoms = meta.randomFactions.filter { case (_, pool) => openTable || pool.diff(opponents).any }./ { case (label, pool) => (meta.randomGroup(pool), (g : Elem) => ZOption(Div(g), OnClick(randomPick(label)), (_ : Any) => {
+                    single()
                     val f = pool.diff(opponents).shuffle.head
                     opponents :+= f
                     hidden += f -> pool
@@ -3687,7 +3726,29 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                     setupMark ++
                     $(ZOption(t, Empty)) ++
                     // players took this page for a lobby to join and pick their own side, as on Discord (2026-12-10, coh-games)
-                    online.$(ZOption(t, Div("Pick a side for every player, yours too. The next screens give a link for each side: open yours and send each other player theirs.".spn(xstyles.smaller85), ZBasic.info))) ++
+                    (online && meta.openTables).$(
+                        ZOption("Sides".styled(xstyles.larger125), OnClick(Div("Each player picks theirs", ZBasic.choice ++ openTable.$(xstyles.optionOn, xstyles.bold) ++ $(xstyles.optionE, xstyles.halfbutton))), _ => {
+                            if (openTable.not) {
+                                openTable = true
+                                hrf.web.Local.set(openKey, "1")
+                                opponents = opponents.take(1)
+                                hidden = hidden.view.filterKeys(opponents.has).toMap
+                                variants = variants.view.filterKeys(opponents.has).toMap
+                            }
+                            askAdd()
+                        }),
+                        ZOption("Sides".styled(xstyles.larger125), OnClick(Div("I pick every side", ZBasic.choice ++ openTable.not.$(xstyles.optionOn, xstyles.bold) ++ $(xstyles.optionE, xstyles.halfbutton))), _ => {
+                            openTable = false
+                            hrf.web.Local.set(openKey, "0")
+                            askAdd()
+                        })) ++
+                    (online && openTable).$(ZOption(t, Div("Pick your own side and the number of players. The next screens give a table link: send it to the other players, and each picks their side on joining. The game starts when every seat is taken.".spn(xstyles.smaller85), ZBasic.info))) ++
+                    (online && openTable).??((meta.minPlayers to meta.maxPlayers).$./(n => ZOption("Players".styled(xstyles.larger125), OnClick(Div(n.toString.txt, ZBasic.choice ++ (n == count).$(xstyles.optionOn, xstyles.bold) ++ $(ExternalStyle("setup-count")))), _ => {
+                        count = n
+                        hrf.web.Local.set(countKey, n.toString)
+                        askAdd()
+                    }))) ++
+                    (online && openTable.not).$(ZOption(t, Div("Pick a side for every player, yours too. The next screens give a link for each side: open yours and send each other player theirs.".spn(xstyles.smaller85), ZBasic.info))) ++
                     opponents./(f => ZBasic(t, chosenElem(f), () => {
                         opponents :-= f
                         hidden -= f
@@ -3708,6 +3769,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                             meta.factionInfo(f).foreach { case (_, title, l) => showOverlayRaw(title, l) }
                             setTimeout(0) { askAdd() }
                         case _ =>
+                            single()
                             pick(f)
                             askAdd()
                     }))) ++
@@ -3717,6 +3779,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                             v.info.foreach { case (_, title, l) => showOverlayRaw(title, l) }
                             setTimeout(0) { askAdd() }
                         case _ =>
+                            single()
                             pick(v.faction)
                             variants += v.faction -> v
                             askAdd()
@@ -3725,7 +3788,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                         // nothing picked yet is no mistake
                         (v.message.any && v.message != meta.label).?(v.message.styled((opponents.num < meta.minPlayers).?(xstyles.halfhigh).|(v.style)) : Elem).|(Empty),
                         "Cancel".txt, () => history.popState(),
-                        v.ok.?("Continue with ".hl ~ opponents.num.hlb ~ (" " + meta.factionsWord).hl).|("Continue".txt), v.ok.?(() => goOn()))) ++
+                        v.ok.?(openTable.?("Continue with ".hl ~ count.hlb ~ " players".hl).|("Continue with ".hl ~ opponents.num.hlb ~ (" " + meta.factionsWord).hl)).|("Continue".txt), v.ok.?(() => goOn()))) ++
                     meta.setupDesign.not.??(ZBasic(" ", "Cancel", () => {
                         // metaMenu()
                         history.popState()
@@ -3745,7 +3808,14 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
     lazy val prefetch : Unit = if (HRF.embedded.not)
         meta.assets.%(meta.deferrable(_).not)./~(_.get).%(_.lzy == Laziness.Immediate).foreach(a => HRF.imageCache.queue("webp2/" + meta.path + "/images/" + a.copy(ext = "webp").src))
 
-    def startSetup(factions : $[meta.F], online : Boolean, keep : |[String] = None, mode : |[String] = None, hidden : $[meta.F] = $, extra : $[meta.O] = $, picked : Boolean = false, names : Map[meta.F, String] = Map()) {
+    // A seating of n factions with this one, that can play together (with these options), for an open table's setup screen
+    // (Meta.openTables): its options and checks are worked out for it, the other seats being open
+    def tableSeating(host : meta.F, n : Int, options : |[$[meta.O]]) : |[$[meta.F]] =
+        meta.factions.but(host).combinations(n - 1).map(host +: _).find(l => meta.validateFactionCombination(l).ok && options.forall(o => meta.validateFactionSeatingOptions(l, o).ok))
+
+    // table: an open table (Meta.openTables): the host's side (as the server names it, Lfg's picks) and the number of players; the
+    // first of the factions is the host's, the others only stand in for the open seats
+    def startSetup(factions : $[meta.F], online : Boolean, keep : |[String] = None, mode : |[String] = None, hidden : $[meta.F] = $, extra : $[meta.O] = $, picked : Boolean = false, names : Map[meta.F, String] = Map(), table : |[(String, Int)] = None) {
         prefetch
 
         val optionsSaveKey = meta.name + mode./("." + _).|("") + "." + online.?("online").|("offline") + ".options." + factions.num + "p"
@@ -3784,9 +3854,13 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
 
         var notes = Map[meta.F, String]()
 
+        // an open table's seats past the host's: a player joins it (None), or a bot of that level plays it
+        var tableBots = Map[Int, String]()
+        def tableHost = factions.head
+
         // A game with a bot is never ranked (owner, 2026-12-06: a Northgard game against a bot made as Ranked had Limited undo and
         // refused fan options, though bots never count): the game is made Unranked, so none of the ranked restrictions apply
-        def botsSeated = seating.exists(f => difficulties(f) != Human)
+        def botsSeated = table.any.?(tableBots.any).|(seating.exists(f => difficulties(f) != Human))
         def botsUnranked(l : $[meta.O]) : $[meta.O] =
             if (botsSeated && l.of[RankingChoice].exists(_.ranked))
                 meta.options.of[RankingChoice].%(_.ranked.not).single./(u => l.%(_.is[RankingChoice].not) :+ (u : meta.O)).|(l)
@@ -3794,7 +3868,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                 l
 
         def setupQuestions(page : Int) {
-            val v = meta.validateFactionSeatingOptions(seating, botsUnranked(options.actual)) &&
+            val v = table./(t => tableSeating(tableHost, t._2, |(botsUnranked(options.actual))).any.?(InfoResult("Each other player picks their side on joining") : ValidationResult).|(meta.validateFactionSeatingOptions(seating, botsUnranked(options.actual)))).|(meta.validateFactionSeatingOptions(seating, botsUnranked(options.actual))) &&
                 (options.actual.of[RankingChoice].exists(_.ranked) && botsSeated).?(WarningResult("A game with a bot is played Unranked") : ValidationResult)
             // Factions drawn at random are shown only as random until the game starts
             def shownName(f : meta.F) = hidden.has(f).?(meta.randomNameOf(f)).|(names.get(f).|(meta.factionName(f)))
@@ -3811,6 +3885,9 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
 
                 val started = meta.startOptions(botsUnranked(options.actual), seating.num)
 
+                if (table.any)
+                    openTable(table.get._1, table.get._2, notes.get(tableHost).|(""), 1.until(table.get._2).$./~(tableBots.get), started)
+                else
                 if (online)
                     arrangeOnlineGame(seating, difficulties, started, Map(), notes, false, meta.randomGameName(), HRF.now(), $(meta.start), None, g => {})
                 else {
@@ -3885,7 +3962,8 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                 setupMark ++
                 meta.setupDesign.not.??(buttons) ++
                 (page == 0).?? {
-                    seating./(f => ZOption(meta.setupDesign.?(meta.setupRowsLabel).|("Setup Factions").styled(xstyles.larger125), Div(Empty ~ online.?(Input(notes.get(f).|(""), "Player #" + (seating.indexOf(f) + 1), s => notes += f -> s.sanitize(32), 9, 16, ZBasic.inputT, ZBasic.inputD)) ~ " " ~ rowName(f) ~ " " ~
+                    table./(t => tableRows(t._2, page)).|($) ++
+                    table.none.??(seating)./(f => ZOption(meta.setupDesign.?(meta.setupRowsLabel).|("Setup Factions").styled(xstyles.larger125), Div(Empty ~ online.?(Input(notes.get(f).|(""), "Player #" + (seating.indexOf(f) + 1), s => notes += f -> s.sanitize(32), 9, 16, ZBasic.inputT, ZBasic.inputD)) ~ " " ~ rowName(f) ~ " " ~
                         Parameter("difficulty", OnClick(Span((difficulties(f) match {
                             case Human  => " Human ".pre.hl
                             case Bot(s) => " Bot / ".pre ~ (s + " ").pre.hl
@@ -4036,6 +4114,28 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                 $
 
             )
+        }
+
+        // an open table's rows: the host's side, with their name, then each other seat: open (a player joins it) or a bot
+        def tableRows(n : Int, page : Int) : $[ZOption] = {
+            val label = meta.setupDesign.?(meta.setupRowsLabel).|("Setup Factions").styled(xstyles.larger125)
+            val host = ZOption(label, Div(Input(notes.get(tableHost).|(""), "Your name", s => notes += tableHost -> s.sanitize(32), 9, 16, ZBasic.inputT, ZBasic.inputD) ~ " " ~
+                (hidden.has(tableHost).?(meta.randomNameOf(tableHost).hl : Elem).|(meta.factionRowIcon(tableHost) ~ meta.factionName(tableHost).hl)).div(ExternalStyle("setup-name")) ~ " " ~
+                Span(" You ".pre.hl.div(xstyles.width14ex), xstyles.outlined), ZBasic.choice :+ xstyles.player), _ => {})
+            val bots = meta.getBots(tableHost)
+            $(ZOption(label, Div("You play the side you picked. Each open seat is taken by a player opening the table's link, who picks their side then; tap a seat to give it to a bot instead, which plays any side left.".spn(xstyles.smaller85), ZBasic.info))) ++
+            $(host) ++ 1.until(n).$./(i => ZOption(label, Div(("Seat " + (i + 1)).hh.div(ExternalStyle("setup-name")) ~ " " ~
+                Parameter("difficulty", OnClick(Span((tableBots.get(i) match {
+                    case None => " Open seat ".pre.hl
+                    case Some(b) => " Bot / ".pre ~ (b + " ").pre.hl
+                }).div(xstyles.width14ex), xstyles.outlined))), ZBasic.choice :+ xstyles.player), _ => {
+                    // open, then each bot level, then open again
+                    (($(None) ++ bots./(b => |(b)) ++ $(None)).dropWhile(_ != tableBots.get(i)).drop(1).head) match {
+                        case Some(b) => tableBots += i -> b
+                        case None => tableBots -= i
+                    }
+                    setupQuestions(page)
+                }))
         }
 
         setupQuestions(0)
@@ -4368,6 +4468,160 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                 }
             }
         }
+    }
+
+    // OPEN TABLES (Meta.openTables, good-game/Tables.scala; 2026-12-16): the host's setup screen opens a table on the server with
+    // their side, the number of players, the options and any bots, and goes to the table's page, whose link the host shares
+    def openTable(side : String, players : Int, name : String, bots : $[String], options : $[meta.O]) {
+        val body = ($(meta.name, HRF.version, meta.randomGameName(), players.toString, options./(meta.writeOption).join(" "), name, side) ++ bots./("bot " + _)).join("\n")
+
+        ui.action.asker.zask($(ZOption((meta.label.hl ~ " Online Game").spn(xstyles.larger110), Div("Opening the table...".spn, ZBasic.info))))
+
+        postF(HRF.server.get + "/table/new", body) { r =>
+            if (r.startsWith("!") || r.split('\n').length < 2) {
+                ui.action.asker.zask($(
+                    ZOption((meta.label.hl ~ " Online Game").spn(xstyles.larger110), Div(r.drop(1).some.|("The server refused the table.").spn(xstyles.warning), ZBasic.info)),
+                    ZBasic(" ", "Back", () => history.popState())))
+            }
+            else {
+                val id = r.split('\n')(0)
+                Local.set("hrf.table." + id, r.split('\n')(1))
+                Local.set("hrf.table-name", name)
+                if (name.trim.any)
+                    setCookie("name", name.trim, Some(3650))
+                history.pushState("/play/" + meta.name + "/online/table/" + id, () => onlineGame())
+                tableMenu(id)
+            }
+        } {
+            ui.action.asker.zask($(
+                ZOption((meta.label.hl ~ " Online Game").spn(xstyles.larger110), Div("The server isn't answering: check your connection and try again.".spn(xstyles.warning), ZBasic.info)),
+                ZBasic(" ", "Back", () => history.popState())))
+        }
+    }
+
+    // A table's page (/play/<meta>/online/table/<table>): its link to share, its seats, and for a player not seated yet, a name and
+    // the sides still free; it asks the server again every few seconds, and once the game is made, goes to this player's seat
+    def tableMenu(id : String) {
+        HRF.segments = $
+
+        val at = dom.document.location.pathname
+        val link = HRF.server.get + "/play/" + meta.name + "/online/table/" + id
+        def key = Local.get("hrf.table." + id, "").some
+        var name = Local.get("hrf.table-name", "")
+        var last = ""
+        var copied : Elem = "Copy the table link".hl
+        var problem : |[String] = None
+        var busy = false
+
+        // a side as the server names it: a faction (writeFaction), or a random pick (tableRandom)
+        def sideElem(v : String) : Elem = meta.parseFaction(v)./(meta.factionElem).|(meta.randomFactions.find(r => meta.tableRandom(r._2) == v)./(r => meta.randomNameOf(r._2.head).hl : Elem).|("Any side".hh))
+        def sidePick(v : String) : (|[Elem], Elem => ZOption) = meta.parseFaction(v) match {
+            case Some(f) => (meta.factionGroup(f), (g : Elem) => ZOption(Div(g), OnClick(factionPick(f)), {
+                case "faction-info" =>
+                    meta.factionInfo(f).foreach { case (_, title, l) => showOverlayRaw(title, l) }
+                    setTimeout(0) { show(last) }
+                case _ => join(v)
+            }))
+            case None => meta.randomFactions.find(r => meta.tableRandom(r._2) == v) match {
+                case Some((label, pool)) => (meta.randomGroup(pool), (g : Elem) => ZOption(Div(g), OnClick(randomPick(label)), (_ : Any) => join(v)))
+                case None => (None, (g : Elem) => ZOption(Div(g), OnClick(randomPick("Any side".hlb)), (_ : Any) => join(v)))
+            }
+        }
+
+        def join(v : String) {
+            if (busy.not) {
+                busy = true
+                Local.set("hrf.table-name", name)
+                if (name.trim.any)
+                    setCookie("name", name.trim, Some(3650))
+                postF(HRF.server.get + "/table/" + id + "/join", name + "\n" + v) { r =>
+                    busy = false
+                    if (r.startsWith("!"))
+                        problem = |(r.drop(1))
+                    else {
+                        problem = None
+                        Local.set("hrf.table." + id, r)
+                    }
+                    poll()
+                } { busy = false ; problem = |("The server isn't answering: try again.") ; show(last) }
+            }
+        }
+
+        def leave() {
+            key.foreach { k =>
+                postF(HRF.server.get + "/table/" + id + "/" + k + "/leave", "") { _ =>
+                    Local.remove("hrf.table." + id)
+                    poll()
+                } { }
+            }
+        }
+
+        def show(r : String) {
+            if (dom.document.location.pathname == at) {
+                val lines = r.split('\n').$
+                def field(k : String) = lines.find(_.startsWith(k + " "))./(_.drop(k.length + 1)).|("")
+                val players = field("players").toIntOption.|(0)
+                val state = field("state")
+                val seats = lines.%(l => l.startsWith("seat ") || l.startsWith("bot "))./(_.split(' ').$)
+                val you = field("you").toIntOption
+                val free = field("free").split(' ').$.%(_.nonEmpty)
+                val options = field("options").split(' ').$./~(meta.parseOption).diff(meta.hiddenOptions)
+                val heading = (meta.label.hl ~ " Online Game").spn(xstyles.larger110)
+
+                ui.action.asker.zask(
+                    $(ZOption(heading, Div(field("title").hl ~ options./(o => " · ".txt ~ o.group ~ " " ~ o.valueOn).merge, ZBasic.info))) ++
+                    (r == "").$(ZOption(heading, Div("This table isn't there: check the link.".spn(xstyles.warning), ZBasic.info))) ++
+                    (state == "open" && you.any).$(ZOption("Table Link".hl, Div(("Send this link to the other players: each picks their side on opening it. The game starts when every seat is taken, and this page then takes you to it." ~ Break ~ link.hh).spn(xstyles.smaller85), ZBasic.info))) ++
+                    (state == "open" && you.any).$(ZBasic("Table Link".hl, copied, () => {
+                        copied = clipboard(link).?("Copied the table link").|("Error copying to clipboard").hl
+                        show(last)
+                    })) ++
+                    (state == "open" && you.none).$(ZOption("Join".hl, Div("Type your name, then tap the side you want to play. The game starts when every seat is taken, and this page then takes you to it.".spn(xstyles.smaller85), ZBasic.info))) ++
+                    seats./(l => ZOption(("Seats (" + seats.num + " of " + players + ")").hl, Div((
+                        sideElem(l(2)) ~ ": " ~ (l(0) == "bot").?(("Bot / " + l.drop(3).join(" ")).hh : Elem).|(l.drop(3).join(" ").replace('_', ' ').hl) ~ (you.has(l(1).toIntOption.|(-1))).?(" (you)".txt).|(Empty)
+                    ).spn, ZBasic.info))) ++
+                    (seats.num < players && state == "open").$(ZOption(("Seats (" + seats.num + " of " + players + ")").hl, Div(((players - seats.num) + " open: waiting for players to join...").hh, ZBasic.info))) ++
+                    problem./(p => ZOption(heading, Div(p.spn(xstyles.warning), ZBasic.info))).$ ++
+                    (state == "open" && you.none).$(ZOption("Join".hl, Div(Input(name, "Your name", s => name = s.sanitize(32), 9, 16, ZBasic.inputT, ZBasic.inputD), ZBasic.choice :+ xstyles.player), _ => {})) ++
+                    (state == "open" && you.none).??(grouped(free./(sidePick), () => show(last))) ++
+                    (state == "started" && you.any).$(ZOption(heading, Div("The game has started: going to your seat...".spn, ZBasic.info))) ++
+                    (state == "started" && you.none).$(ZOption(heading, Div("This table's game has started, and every seat is taken.".spn, ZBasic.info))) ++
+                    (state == "cancelled").$(ZOption(heading, Div("The host cancelled this table.".spn, ZBasic.info))) ++
+                    (state == "open" && you.has(0)).$(ZBasic(" ", "Cancel the table", () => leave())) ++
+                    (state == "open" && you.exists(_ > 0)).$(ZBasic(" ", "Leave the table", () => leave())) ++
+                    $(ZBasic("  ", "Back", () => history.popState()))
+                )
+
+                lines.find(_.startsWith("play "))./(_.drop(5)).foreach { secret =>
+                    dom.document.location.assign(HRF.offsite./(_ + "?play=" + secret).|(HRF.server.get + "/play/" + meta.name + "/" + secret))
+                }
+            }
+        }
+
+        def poll() {
+            if (dom.document.location.pathname == at)
+                getF(HRF.server.get + "/table/" + id + key./("/" + _).|("")) { r =>
+                    // re-drawn only when something changed, so a name being typed isn't lost
+                    if (r != last) {
+                        last = r
+                        show(r)
+                    }
+                } {
+                    if (last == "")
+                        show("")
+                }
+        }
+
+        def loop() {
+            if (dom.document.location.pathname == at) {
+                poll()
+                setTimeout(3000) { loop() }
+            }
+        }
+
+        ui.action.asker.zask($(ZOption((meta.label.hl ~ " Online Game").spn(xstyles.larger110), Div("Loading the table...".spn, ZBasic.info))))
+
+        loop()
     }
 
     def showLinksMenu(og : OnlineGame) {

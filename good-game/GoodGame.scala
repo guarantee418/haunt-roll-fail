@@ -569,6 +569,39 @@ object GoodGame {
                         }
                 }
             } ~
+            // Open tables (Tables.scala; 2026-12-16): a host picks only their own side and shares the table's link; each player
+            // joining picks theirs, and the server makes the game when the last seat is taken
+            (post & path("table" / "new")) {
+                extractHost { host =>
+                    entity(as[String]) { body =>
+                        plain(Tables.open(body, Sites.of(host)))
+                    }
+                }
+            } ~
+            (post & path("table" / Segment / "join")) { id =>
+                entity(as[String]) { body =>
+                    plain(Tables.join(id, body))
+                }
+            } ~
+            (post & path("table" / Segment / Segment / "leave")) { (id, key) =>
+                plain(Tables.leave(id, key))
+            } ~
+            (get & path("table" / Segment)) { id =>
+                respondWithHeader(`Cache-Control`(CacheDirectives.`no-cache`)) {
+                    Tables.get(id) match {
+                        case Some(t) => plain(Tables.show(t, None))
+                        case None => complete(StatusCodes.NotFound, "")
+                    }
+                }
+            } ~
+            (get & path("table" / Segment / Segment)) { (id, key) =>
+                respondWithHeader(`Cache-Control`(CacheDirectives.`no-cache`)) {
+                    Tables.get(id) match {
+                        case Some(t) => plain(Tables.show(t, Some(key)))
+                        case None => complete(StatusCodes.NotFound, "")
+                    }
+                }
+            } ~
             // A player resigns (Resign.scala; 2026-12-11): the seat's user names the game's lobby, and the body is the game's meta and
             // title, then the result as report-result takes it (the resigner's side lost, every other won), or nothing when the game
             // counts toward no rating, and "R <faction>", the resigner's faction by name. Answers "ok", "already" (resigned before) or "over" (the game had ended)

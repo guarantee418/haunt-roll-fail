@@ -1443,6 +1443,15 @@ server. No session can reach the server, and none needs to.
   `haunt-roll-fail/tools/webhook-avatars.py`): the tournament changes `webhooks`, `make-webhook <name> | in <channel> | avatar <file> |
   for <turns channel>` (sets it as that turns channel without anyone copying its URL), `rename-webhook <name> -> <new> [| avatar <file>]` and `test-ping <turns channel> | role <role>` (a "Test ping" thread through that webhook, mentioning the role) (`DiscordServer.scala`;
   the bot needs Manage Webhooks).
+- Open tables (2026-12-16, ironhide on Discord: picking every side when starting an online game was counterintuitive): an online
+  Company of Heroes game starts with the host picking only their own side (`Meta.openTables`, `tableRandom` in `meta.scala`, overridden in
+  `tactics/meta.scala`; the picker's "Sides" row, "Each player picks theirs", the default, or "I pick every side", the old way, and
+  "Players", remembered as `<meta>.open-table` and `-players`). The setup screen then lists the seats, each open or a bot, and Start opens a
+  table (`openTable` in `hrf.scala`, POST `/table/new`) at `/play/<meta>/online/table/<id>` (`tableMenu`): its link is shared, each joiner
+  types a name and taps a side among those still free that can play with the others (GET `/table/<id>[/<key>]`, POST `/table/<id>/join`,
+  `/table/<id>/<key>/leave`), and once every seat is taken the server makes the game as an LFG post's (`Lfg.create`, given the client's
+  version and options and the site, `good-game/Tables.scala`, events in `tables.tsv`) and every page goes to its seat link. The game
+  is made the old way, so no option is needed.
 - Bots in Discord LFG posts (2026-12-14, asked for: "allow hosts to include bots in setup to help fill out a team", Company of Heroes and
   Northgard; the site's own online setup already let a host set any seat to a bot): `/coh` and `/northgard` posts (standard and Adset) have a
   second row of buttons, Add bot and Remove bot, for the host only (`Kind.bots`, the levels, the first the default; `Kind.botSide`, the

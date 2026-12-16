@@ -38,6 +38,10 @@ object Meta extends MetaGame { mmm =>
     override def randomGroup(pool : $[Faction]) = |((if (pool.exists(_.axis)) "Axis" else "Allies").txt)
     override def randomNameOf(f : Faction) = "Random " + f.axis.?("Axis").|("Allies")
 
+    // the host picks only their own side, the players joining theirs (2026-12-16, a player on Discord; good-game/Tables.scala)
+    override def openTables = true
+    override def tableRandom(pool : $[Faction]) = pool.exists(_.axis).?("RandomAxis").|("RandomAllies")
+
     // eight, a 4v4, since 2026-12-04 (asked for): every side takes a second seat of one of its factions at least
     override val maxPlayers = 8
 
