@@ -369,7 +369,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     def factionStatus(f : Faction) {
         val container = statuses(game.setup.indexOf(f))
 
-        val name = resources.getName(f).|(f.name)
+        val name : Elem = resources.getName(f)./(hrf.Champion.mark(_)).|(f.name.txt)
 
         val badge = (f == game.current).?("Turn".styled(styles.badge)).|((game.highlightFaction.has(f)).?("Choosing".styled(styles.badge)).|(Empty))
 

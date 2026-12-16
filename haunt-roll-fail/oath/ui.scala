@@ -67,7 +67,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         val p = game.states(f)
 
         val user = resources.getName(f).|(f.name)
-        val name = f.name.styled(f).spn(styles.name) ~ (user != f.name).?(" " ~ user.spn(styles.username))
+        val name = f.name.styled(f).spn(styles.name) ~ (user != f.name).?(" " ~ hrf.Champion.mark(user).spn(styles.username))
 
         val title = game.oathkeeper.has(f).?(Break ~ (game.usurper.?("Usurper").|("Oathkeeper")).styled(styles.title))
         val banners = game.heldBanners(f)./(b => Break ~ b.elem ~ " (" ~ game.bannerValue(b).hl ~ ")")

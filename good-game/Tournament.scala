@@ -814,7 +814,9 @@ object Tournament {
 
         if (isFinal(id) && c.robin) {
             if (c.finalWins.getOrElse(k, 0) >= c.winsToChampion) {
+                val before = champion(cups())
                 event("champion", n, k)
+                DiscordServer.crown(k, before)
                 announce(congratulation(n, id, k, ff), n)
                 announce("🏆 **" + display(k) + "** won game " + finalNumber(id) + winnerLine(k, ff) + ", their second win, and is the new champion!" + seriesLine(c) + after, n, id)
             }
@@ -827,7 +829,9 @@ object Tournament {
             }
         }
         else if (id == finalId) {
+            val before = champion(cups())
             event("champion", n, k)
+            DiscordServer.crown(k, before)
             announce(congratulation(n, id, k, ff), n)
             announce("🏆 **" + display(k) + "** won the final" + winnerLine(k, ff) + " and is the champion!" + after, n, id)
         }
