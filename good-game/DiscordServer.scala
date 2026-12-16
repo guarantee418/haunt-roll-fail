@@ -67,6 +67,12 @@ import java.nio.charset.StandardCharsets.UTF_8
 //                                             question whose answers give only roles among its own or roles since deleted (the yes/no
 //                                             question for each game)
 //   onboarding-remove <title>                 takes that question out of onboarding
+//   onboarding-channels <answer> -> <channel or category>, ...
+//                                             the channels (a category: all of it) that answer adds to the member's channel list, in
+//                                             place of those it added (none: "-> none"); every answer of that title in any question.
+//                                             With onboarding on, a channel neither default nor added by an answer is listed only
+//                                             under Suggested, even to members who can see it (2026-12-16: the Company of Heroes and
+//                                             Arcs categories, private to their roles, which can't be default channels)
 object DiscordServer {
     def api = sys.props.getOrElse("hrf.discord.api", "https://discord.com/api/v10")
 
@@ -216,6 +222,7 @@ object DiscordServer {
                     case l => call("PUT", "/guilds/" + g + "/onboarding", writeOnboarding(o.copy(questions = o.questions.filterNot(l.contains)))).map(_ => "removed")
                 }
             }
+            case "onboarding-channels" => onboardingChannels(g, rest)
             case "webhooks" => listWebhooks(g)
             case "make-webhook" => makeWebhook(g, rest)
             case "test-ping" => testPing(g, rest)
@@ -535,7 +542,7 @@ object DiscordServer {
     }
 
     val words = Set("roles", "role", "rename-role", "merge-role", "give-role", "take-role", "channels", "category", "channel", "rename-channel", "move-channel", "order", "move-category",
-        "webhooks", "make-webhook", "rename-webhook", "test-ping", "onboarding", "onboarding-question", "onboarding-remove")
+        "webhooks", "make-webhook", "rename-webhook", "test-ping", "onboarding", "onboarding-question", "onboarding-remove", "onboarding-channels")
 
     // ONBOARDING: Discord's onboarding as read (GET /guilds/<g>/onboarding), written back whole (PUT), as the API takes only the whole
     case class Answer(id : String, title : String, description : String, roleIds : List[String], channelIds : List[String], emojiId : String, emojiName : String, animated : Boolean)
@@ -590,6 +597,17 @@ object DiscordServer {
         lastId.toString
     }
 
+    def onboardingChannels(g : String, rest : String) : Either[String, String] = arrow(rest).flatMap { case (label, to) =>
+        for {
+            o <- onboarding(g)
+            cc <- channels(g)
+            found <- (if (norm(to) == "none") Nil else names(to)).foldLeft[Either[String, List[Channel]]](Right(Nil))((a, n) => a.flatMap(x => findChannel(cc, n).map(x :+ _)))
+            _ <- if (o.questions.exists(_.answers.exists(a => norm(a.title) == norm(label)))) Right(()) else Left("no onboarding answer called " + label)
+            _ <- call("PUT", "/guilds/" + g + "/onboarding", writeOnboarding(o.copy(questions = o.questions.map(q => q.copy(answers = q.answers.map(a =>
+                if (norm(a.title) == norm(label)) a.copy(channelIds = found.map(_.id)) else a))))))
+        } yield label + ": " + (if (found.isEmpty) "no channels" else found.map("#" + _.name).mkString(", "))
+    }
+
     def onboardingQuestion(g : String, rest : String) : Either[String, String] = {
         val parts = rest.split("\\|").toList.map(_.trim).filter(_.nonEmpty)
         val title = parts.headOption.getOrElse("")
@@ -618,7 +636,7 @@ object DiscordServer {
                                     if (custom.isEmpty && emoji.exists(_.isLetterOrDigit)) Left("the server has no emoji " + emoji)
                                     else {
                                         val old = o.questions.flatMap(_.answers).find(a => norm(a.title) == norm(label))
-                                        Right(l :+ Answer(old.map(_.id).getOrElse(snowflake()), label, described, found.map(_.id), Nil,
+                                        Right(l :+ Answer(old.map(_.id).getOrElse(snowflake()), label, described, found.map(_.id), old.map(_.channelIds).getOrElse(Nil),
                                             custom.map(_._2).getOrElse(""), custom.map(_._1).getOrElse(emoji), custom.exists(_._3)))
                                     }
                                 }
