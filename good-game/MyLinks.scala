@@ -38,7 +38,7 @@ object MyLinks extends BotCommand {
             case Some(l) =>
                 val mine = l.lines.map(_.split(" ").toList).collect { case "user" :: f :: u :: Nil if us.contains(u) => (u, f) }
                 val secrets = if (mine.isEmpty) Nil else TurnPings.run(plays.filter(_.journalId === l.lobby).filter(_.userId inSet mine.map(_._1)).map(p => (p.userId, p.secret)).result).toList
-                val found = mine.flatMap { case (u, f) => secrets.filter(_._1 == u).map(s => (f, Tournament.site + "/play/" + l.meta + "/" + s._2)) }.distinct
+                val found = mine.flatMap { case (u, f) => secrets.filter(_._1 == u).map(s => (f, Sites.siteOf(game) + "/play/" + l.meta + "/" + s._2)) }.distinct
                 val title = "**" + Lfg.clean(if (l.title.nonEmpty) l.title else "this game") + "**"
                 if (found.nonEmpty)
                     Lfg.privately("🔗 Your seat" + (if (found.size > 1) "s" else "") + " in " + title + " (only you see this; a seat link lets anyone play your seat, so keep it to yourself):\n" +
@@ -69,7 +69,7 @@ object MyLinks extends BotCommand {
                     .map { m =>
                         val turn = TurnPings.lobbyOf(m("server")).flatMap(_.lines.map(_.split(" ").toList).collectFirst { case "user" :: f :: u :: Nil if u == p.userId => f })
                             .exists(f => Turns.asked(m("server")).contains(f))
-                        (turn, m.getOrElse("title", "Game"), TurnPings.metas.getOrElse(m("meta"), m("meta")), Tournament.site + "/play/" + m("meta") + "/" + p.secret)
+                        (turn, m.getOrElse("title", "Game"), TurnPings.metas.getOrElse(m("meta"), m("meta")), Sites.siteOf(m("server")) + "/play/" + m("meta") + "/" + p.secret)
                     }
             }.distinct.sortBy(g => (!g._1, g._2))
         }

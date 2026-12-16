@@ -62,6 +62,12 @@ object Sites {
         else new String(Files.readAllBytes(games), UTF_8).split('\n').toList.map(_.split('\t').toList).collect { case g :: h :: _ if g.trim == game => h.trim }.lastOption
     }
 
+    // the address of a game's pages, its separate site's or the main site's (seat and spectator links in Discord)
+    def siteOf(game : String) : String = hostOf(game).map("https://" + _).getOrElse(Tournament.site)
+
+    // the separate site that shows a game's meta, if any
+    def forMeta(meta : String) : Option[Site] = all.find(_.shows(meta))
+
     def mark(game : String, site : Site) : Unit = synchronized {
         if (!local(game)) {
             Files.write(games, (game + "\t" + site.host + "\t" + System.currentTimeMillis + "\n").getBytes(UTF_8), StandardOpenOption.CREATE, StandardOpenOption.APPEND)

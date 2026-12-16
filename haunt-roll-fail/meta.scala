@@ -480,9 +480,8 @@ trait MetaBots extends MetaBase {
     val quickMin : Int
     val quickMax : Int
     def quickFactions = factions
-    // each setup option at even odds, never a hidden one (a game's rules fixes come with mandatoryFor): drawn, Company of Heroes'
-    // Ironbotos cheats went to any side, the player's too (Bad Crow's Corin, 2026-12-16: as the OKW he got 4 starting Infantry and a
-    // free one each turn), and a game's TutorialOption gave the tutorial's tips
+    // each option a Quick Game may pick, with its chance; never a hidden one (2026-12-16: Company of Heroes' Quick Games drew its hidden
+    // IronbotosOption, so a person's side got the cheat bot's 2 more starting Infantry and a free squad every Supply Phase)
     def quickOptions = options.diff(hiddenOptions)./(_ -> 0.5).toMap
 
     def randomQuickGame() : (F, $[F], Map[F, String], $[O]) = {
