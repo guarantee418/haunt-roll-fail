@@ -73,6 +73,8 @@ import scala.concurrent.duration.Duration
 //   lfg-key <public key>              the Discord application's public key, for /root, /northgard and the LFG posts' buttons (Lfg.scala;
 //                                     the file discord-public-key, "lfg-key off" removes it); registers the commands in the Discord server
 //   lfg-commands                      registers /root and /northgard again
+//   lfg-server <server> -> <command>  an LFG command in another Discord server the bot is in, e.g. lfg-server Bad Crow Games -> coh
+//                                     | role LFG; "lfg-server <server> off" takes them away; lfg-servers lists them (LfgGuests.scala)
 //   emojis                            lists the Discord server's emojis and the LFG options and sections each is shown for
 //   discord <name> -> <username>      a name's Discord, for a player who didn't give it (a username the bot finds, or a user ID;
 //                                     "-> off" forgets it)
@@ -1129,7 +1131,8 @@ object Tournament {
                 case "signup-button" => signupButton(rest)
                 // the General Announcements webhook's posts (Announce.scala; 2026-11-26)
                 case w if Announce.words(w) => Announce.change(w, rest)
-                case _ => "not done: not a change (remove, winner, replace, cancel, format, standings, scores, finalists, seat, webhook, forum, congratulate, turns, nort-turns, pincer-turns, tactics-turns, cyclades-turns, arcs-turns, bot, guild, discord, ping waiting, pings, status, no-discord, lfg-key, lfg-commands, invite, royal-claim, signup-button, or the server changes roles, role, rename-role, merge-role, give-role, take-role, channels, category, channel, rename-channel, move-channel, order, webhooks, make-webhook, rename-webhook, test-ping, self-roles, self-role, self-role-off and role-picker, roast-role, roasts, announce, nort-announce, root-announce, pincer-announce, coh-announce, cyclades-announce, arcs-announce, announce-voices)"
+                case w if LfgGuests.words(w) => LfgGuests.change(w, rest)
+                case _ => "not done: not a change (remove, winner, replace, cancel, format, standings, scores, finalists, seat, webhook, forum, congratulate, turns, nort-turns, pincer-turns, tactics-turns, cyclades-turns, arcs-turns, bot, guild, discord, ping waiting, pings, status, no-discord, lfg-key, lfg-commands, lfg-server, lfg-servers, invite, royal-claim, signup-button, or the server changes roles, role, rename-role, merge-role, give-role, take-role, channels, category, channel, rename-channel, move-channel, order, webhooks, make-webhook, rename-webhook, test-ping, self-roles, self-role, self-role-off and role-picker, roast-role, roasts, announce, nort-announce, root-announce, pincer-announce, coh-announce, cyclades-announce, arcs-announce, announce-voices)"
             }
 
             (if (word == "webhook" || word == "forum" || TurnPings.slot(word).nonEmpty || word == "bot") word else line) + ": " + result

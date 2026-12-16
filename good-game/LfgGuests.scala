@@ -1,0 +1,92 @@
+package hrf.gg
+
+import java.nio.file.Files
+
+// LFG IN OTHER DISCORD SERVERS (2026-12-16, asked for: Company of Heroes' /coh in Bad Crow Games' server, once the bot is invited there).
+// The LFG commands are registered in the site's own server (DiscordBot.guild); a guest server gets only the commands the owner lists for
+// it, registered there too (Lfg.register). A post made in a guest server:
+//   - pings the guest server's role (the one named in its row, else the kind's usual role names, looked up in that server; Lfg.role);
+//   - shows no emoji of the site's own server, only the bot's own and Unicode ones (LfgSetup.emojiMap is empty while `away`);
+//   - makes its game on the separate site that shows the game (Sites.forMeta: coh.clean5110.com for /coh), so its seat links point
+//     there, and its post and turn pings go to that site's turns webhook (tactics-site-turns, TurnPings.slotOf), not the site's own
+//     server; with no separate site for the game, it is the main site's game, posted as any other.
+// The posts remember their server (the event "guild" after "open" in turns/lfg.tsv).
+//
+// File turns/lfg-guests.tsv: time, server ID, commands (comma-separated, "off" for none), role name, server name; the last row of a
+// server counts. Set by the tournament changes
+//   lfg-server <server ID or name> -> <command>[, <command>...] [| role <role name>]    e.g. lfg-server Bad Crow Games -> coh | role LFG
+//   lfg-server <server ID or name> off
+//   lfg-servers                       lists the servers the bot is in and the LFG commands each has
+object LfgGuests {
+    import Backup.{rows, row}
+
+    val file = TurnPings.dir.resolve("lfg-guests.tsv")
+
+    case class Guest(guild : String, commands : List[String], role : String, name : String) {
+        def kinds = Lfg.kinds.filter(k => commands.contains(k.command))
+        def has(command : String) = commands.contains(command)
+    }
+
+    def all() : Map[String, Guest] = rows(file).collect {
+        case _ :: g :: cc :: rest => g -> Guest(g, if (cc == "off") Nil else cc.split(',').toList.map(_.trim).filter(_.nonEmpty), rest.headOption.getOrElse(""), rest.lift(1).getOrElse(""))
+    }.toMap.filter(_._2.commands.nonEmpty)
+
+    def of(guild : String) : Option[Guest] = if (guild.isEmpty || DiscordBot.guild.contains(guild)) None else all().get(guild)
+
+    // the server an interaction came from, while it is answered (Lfg.interaction)
+    val current = new scala.util.DynamicVariable[String]("")
+
+    // answering in a guest server: none of the site's own server's emojis
+    def away = of(current.value).nonEmpty
+
+    // the separate site a guest server's post makes its game on
+    def siteOf(guild : String, meta : String) : Option[Sites.Site] = of(guild).flatMap(_ => Sites.forMeta(meta))
+
+    // the servers the bot is in: (ID, name)
+    def servers() : List[(String, String)] = DiscordBot.token.toList.flatMap { t =>
+        DiscordBot.get("https://discord.com/api/v10/users/@me/guilds", Some(t)).toList.flatMap(b => Json.parse(b) match {
+            case l : List[_] => l.map(Lfg.obj).map(g => (Lfg.str(g.get("id")), Lfg.str(g.get("name")))).filter(_._1.nonEmpty)
+            case _ => Nil
+        })
+    }
+
+    val words = Set("lfg-server", "lfg-servers")
+
+    def change(w : String, rest : String) : String = w match {
+        case "lfg-servers" =>
+            val g = all()
+            val ss = servers()
+            if (ss.isEmpty) "the bot is in no server, or there is no bot"
+            else ss.map { case (id, n) =>
+                n + " (" + id + "): " + (if (DiscordBot.guild.contains(id)) "the site's own server" else g.get(id).map(x => x.commands.map("/" + _).mkString(", ") + (if (x.role.nonEmpty) ", role " + x.role else "")).getOrElse("no LFG commands"))
+            }.mkString("; ")
+        case "lfg-server" =>
+            val (who, what) = rest.split(" -> ", 2).toList match {
+                case a :: b :: Nil => (a.trim, b.trim)
+                case a :: Nil if a.trim.endsWith(" off") => (a.trim.stripSuffix(" off").trim, "off")
+                case _ => ("", "")
+            }
+            if (who.isEmpty || what.isEmpty)
+                return "not done: lfg-server <server ID or name> -> <command>[, ...] [| role <role name>], or lfg-server <server> off"
+            val ss = servers()
+            val found = ss.find(_._1 == who).orElse(ss.find(_._2.equalsIgnoreCase(who))).orElse(if (Tournament.isDiscordId(who)) Some((who, "")) else None)
+            found match {
+                case None => "not done: the bot isn't in a server named " + who + " (lfg-servers lists them); invite it there first"
+                case Some((id, _)) if DiscordBot.guild.contains(id) => "not done: that is the site's own server, which has every LFG command"
+                case Some((id, name)) =>
+                    val parts = what.split("\\|").toList.map(_.trim)
+                    val cc = if (parts.head == "off") List("off") else parts.head.split(',').toList.map(_.trim.stripPrefix("/")).filter(_.nonEmpty)
+                    val unknown = cc.filter(c => c != "off" && !Lfg.kinds.exists(_.command == c))
+                    val role = parts.drop(1).collectFirst { case r if r.startsWith("role ") => r.drop(5).trim.stripPrefix("@") }.getOrElse("")
+                    if (unknown.nonEmpty)
+                        "not done: no LFG command " + unknown.mkString(", ") + " (" + Lfg.kinds.map("/" + _.command).distinct.mkString(", ") + ")"
+                    else {
+                        Files.createDirectories(TurnPings.dir)
+                        Ranking.append(file, row(Ranking.now(), id, cc.mkString(","), role, name))
+                        val sites = cc.filter(_ != "off").flatMap(c => Lfg.kinds.filter(_.command == c)).map(_.meta).distinct.map(m => m + " games on " + Sites.forMeta(m).map(_.host).getOrElse("the main site (no separate site shows them)"))
+                        (if (cc == List("off")) "removed" else "set: " + cc.map("/" + _).mkString(", ") + (if (sites.nonEmpty) "; " + sites.mkString(", ") else "")) + "; " + Lfg.register()
+                    }
+            }
+        case _ => "not done"
+    }
+}

@@ -206,7 +206,10 @@ object LfgSetup {
     // THE DISCORD SERVER'S EMOJIS: name -> id, looked up with the bot's token, for 10 minutes
     @volatile var emojis : (Long, Map[String, (String, Boolean)]) = (0L, Map())
 
-    def emojiMap() : Map[String, (String, Boolean)] = {
+    // (none while answering in another Discord server, whose members can't see this server's emojis: LfgGuests.away)
+    def emojiMap() : Map[String, (String, Boolean)] = if (LfgGuests.away) Map() else homeEmojiMap()
+
+    def homeEmojiMap() : Map[String, (String, Boolean)] = {
         if (System.currentTimeMillis - emojis._1 > 10 * 60 * 1000) {
             emojis = (System.currentTimeMillis, emojis._2)
             try {
