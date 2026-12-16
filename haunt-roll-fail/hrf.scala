@@ -268,8 +268,53 @@ object HRF {
 
         originalOuterHtml = "<!doctype html>\n<html>\n    " + dom.document.documentElement.innerHTML + "\n<html>"
 
+        HRF.server.foreach(Champion.load)
+
         HRFR.load(resources => new HRFUI()(resources))
     }
+}
+
+// The last tournament's champion (good-game/Tournament.scala, its "champion" event): their name is drawn in gold with a 🏆 in front
+// of it wherever the site shows player names (the rankings, the tournament page, My Online Games, the game panels), until the next
+// tournament has a champion (pivert, Root Tournament 1, 2026-12-16, asked for). Asked of the server once a page (`/champion`); display only.
+object Champion {
+    var name : |[String] = None
+
+    def load(server : String) {
+        getF(server + "/champion") { text => name = Some(text.trim).filter(_.nonEmpty) } { }
+    }
+
+    def is(n : String) : Boolean = name.exists(_.toLowerCase == n.trim.toLowerCase)
+
+    // the name as text, the trophy in front for the champion (where only text fits)
+    def text(n : String) : String = is(n).?("🏆 " + n).|(n)
+
+    // the name, golden with the trophy for the champion, else as given
+    def mark(n : String, plain : String => Elem) : Elem = is(n).?(Span(Text("🏆 " + n), $(ExternalStyle("hrf-golden"))) : Elem).|(plain(n))
+    def mark(n : String) : Elem = mark(n, (x : String) => Text(x))
+
+    // a line of text with the champion's name marked wherever it stands as a whole word ("as pivert against Bapgo, ShuShuBana")
+    def in(s : String) : Elem = name.%(_.nonEmpty)./{ c =>
+        val lower = s.toLowerCase
+        val key = c.toLowerCase
+        def word(i : Int) = i >= 0 && i < s.length && s(i).isLetterOrDigit
+        var parts : $[Elem] = $
+        var from = 0
+        var i = lower.indexOf(key)
+        while (i >= 0) {
+            if (word(i - 1).not && word(i + key.length).not) {
+                if (i > from)
+                    parts :+= Text(s.substring(from, i))
+                parts :+= Span(Text("🏆 " + s.substring(i, i + key.length)), $(ExternalStyle("hrf-golden")))
+                from = i + key.length
+            }
+            i = lower.indexOf(key, i + key.length)
+        }
+        if (parts.none)
+            Text(s) : Elem
+        else
+            (parts ++ (from < s.length).$(Text(s.substring(from)) : Elem)).reduce(_ ~ _)
+    }.|(Text(s))
 }
 
 class Quants(duration : Int, count : Int, onQuant : () => Boolean) {
@@ -1822,7 +1867,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         def heading(s : String) : Elem = tag(Text(s), "rk-h")
         // the tournament champion's name is golden on the ladder until the next champion (good-game/Tournament.scala)
         var golden : |[String] = None
-        def rkName(n : String) : Elem = tag(Text(n), (golden.exists(_.toLowerCase == n.toLowerCase)).?($("rk-name", "hrf-golden")).|($("rk-name")) : _*)
+        def rkName(n : String) : Elem = (golden.exists(_.toLowerCase == n.toLowerCase) || Champion.is(n)).?(tag(Text("🏆 " + n), "rk-name", "hrf-golden")).|(tag(Text(n), "rk-name"))
 
         def back = ZBasic(" ", Div("Back"), () => metaMenu())
 
@@ -1959,7 +2004,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                         c.entry.seat./(e => glyph(e.faction)).|(tag(Empty, "rk-glyph", "rk-glyph-none")) ~
                         tag(
                             tag(Text(c.result.title), "rk-game-title") ~
-                            tag(Text(c.result.time.take(10) + c.entry.seat./(e => " · " + e.faction + ", seat " + e.seat + e.score./(x => " · " + (x == "D").?("dominance").|(x + " " + unit)).|("")).|("") + " · against " + c.opponents.join(", ")), "rk-sub"),
+                            tag(Text(c.result.time.take(10) + c.entry.seat./(e => " · " + e.faction + ", seat " + e.seat + e.score./(x => " · " + (x == "D").?("dominance").|(x + " " + unit)).|("")).|("") + " · against ") ~ Champion.in(c.opponents.join(", ")), "rk-sub"),
                         "rk-who") ~
                         tag(delta(c.after - c.before) ~ tag(num(c.after.round.toString), "rk-after"), "rk-change"),
                     "rk-game"))
@@ -2492,7 +2537,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         def back = ZBasic(" ", Div("Back"), () => metaMenu())
         // (the text in one span: the info box lays out its children apart, so each highlighted word was on a line of its own)
         def note(group : Elem, e : Elem) = ZOption(group, Div(e.spn, ZBasic.info))
-        def golden(n : String) : Elem = Span(Text(n), $(ExternalStyle("hrf-golden")))
+        def golden(n : String) : Elem = Span(Text("🏆 " + n), $(ExternalStyle("hrf-golden")))
         def url(secret : String) = server + "/play/" + tmeta.name + "/" + secret
         def linked(u : String, e : Elem) = (Link(u, e, $(xstyles.link, xlo.fullwidth, xlo.fullheight)) ~ Image("external-link")(xstyles.explain)(xstyles.clickThrough)).div(ZBasic.choice)
 
@@ -3164,13 +3209,13 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             val against = r.lift(10).|("").trim.some./(" against " + _).|("")
             val turn = myTurn(r)
             // (a finished unranked game in Completed Games says so)
-            val sub = turn.?(Span(Text("Your turn"), $(ExternalStyle("hrf-my-turn-tag"))) ~ " · ".txt).|(Empty) ~ (other + "as " + r(3) + against).txt
+            val sub = turn.?(Span(Text("Your turn"), $(ExternalStyle("hrf-my-turn-tag"))) ~ " · ".txt).|(Empty) ~ Champion.in(other + "as " + r(3) + against)
             // a finished game's winners, the server's twelfth field, and the thirteenth "1" when the player won (2026-11-25, asked for)
             val won = r.lift(12).has("1")
             // (a resigned game, the fourteenth and fifteenth fields: who resigned, and "1" when it was the player; 2026-12-11)
             val resignedBy = r.lift(13).|("").trim.some
             val winners = resignedBy./(w => Div(Text(r.lift(14).has("1").?("🏳️ You resigned").|("🏳️ " + w + " resigned")), $(xstyles.smaller75))) ||
-                (r(4) == "1").??(r.lift(11).|("").trim.some./(w => Div(Span(Text(won.?("🏆 You won").|("🏆 Won by " + w)), $(ExternalStyle("hrf-winner"))) ~ won.??(" · " + w).txt, $(xstyles.smaller75))))
+                (r(4) == "1").??(r.lift(11).|("").trim.some./(w => Div(Span(won.?(Text("🏆 You won") : Elem).|(Text("🏆 Won by ") ~ Champion.in(w)), $(ExternalStyle("hrf-winner"))) ~ won.?(Champion.in(" · " + w)).|(Empty), $(xstyles.smaller75))))
             ZOption(group, (Link(HRF.server.get + "/play/" + r(0) + "/" + r(2), (unranked(r).not.??("🏅 ") + r(1).but("").|(label)).hh ~ overviewOf(r) ~ sub.spn(xstyles.smaller75) ~ winners.|(Empty), $(xstyles.link, xlo.fullwidth, xlo.fullheight)) ~ Image("external-link")(xstyles.explain)(xstyles.clickThrough)).div(ZBasic.choice ++ turn.$(ExternalStyle("hrf-my-turn"))))
         }
 
@@ -3236,7 +3281,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         // highlighted like the active games while it waits on the player (the server's seventh field; 2026-11-21)
         val tournamentGames = tour.|($).%(_ => shown("root"))./{ r =>
             val turn = r.lift(6).has("1")
-            val sub = turn.?(Span(Text("Your turn"), $(ExternalStyle("hrf-my-turn-tag"))) ~ " · ".txt).|(Empty) ~ ("as " + r(4) + " against " + r(5)).txt
+            val sub = turn.?(Span(Text("Your turn"), $(ExternalStyle("hrf-my-turn-tag"))) ~ " · ".txt).|(Empty) ~ Champion.in("as " + r(4) + " against " + r(5))
             // (the map and factions, the server's eighth field, once a player's client has reported them: the draft picks the map)
             ZOption("Your Tournament Game".hl, (Link(HRF.server.get + "/play/" + meta.tournament.get + "/" + r(3), r(2).hh ~ overviewIcons(r.lift(7).|("").split(' ').$.but("")) ~ sub.spn(xstyles.smaller75), $(xstyles.link, xlo.fullwidth, xlo.fullheight)) ~ Image("external-link")(xstyles.explain)(xstyles.clickThrough)).div(ZBasic.choice ++ turn.$(ExternalStyle("hrf-my-turn"))))
         }

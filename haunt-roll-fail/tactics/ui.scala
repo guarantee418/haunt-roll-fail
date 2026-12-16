@@ -1113,7 +1113,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         val container = statuses(game.setup.indexOf(f))
 
         // the player's name, tapped, the faction's, and back, as in Root (2026-12-04, asked for); with no player name, the faction's
-        val name : Elem = resources.getName(f)./(n => OnClick("swap-names", Span(showFactions.?(f.name).|(n), xlo.pointer)) : Elem).|(Span(f.name))
+        val name : Elem = resources.getName(f)./(n => OnClick("swap-names", Span(showFactions.?(f.name.txt : Elem).|(hrf.Champion.mark(n)), xlo.pointer)) : Elem).|(Span(f.name))
 
         val badge = (f == game.current).?("Turn".styled(styles.badge)).|((game.highlightFaction.has(f)).?("Choosing".styled(styles.badge)).|(Empty))
 

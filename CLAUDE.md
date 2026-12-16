@@ -1363,7 +1363,12 @@ server. No session can reach the server, and none needs to.
   `tournament-changes/<name>.txt` in `hrf-games`) makes four Advanced Setup tables of four itself, from the version and
   options a client sent with its sign-up (`Meta.tournamentOptions` in `root/meta-adset.scala`: official factions without the
   Vagabond, no hirelings). Each table's winner, as reported to the rankings, goes to the final; its winner's name is golden
-  (`hrf-golden` in `index.html`) on the Tournament and Rankings pages until the next champion. Play Online lists the player's
+  (`hrf-golden` in `index.html`) on the Tournament and Rankings pages until the next champion. Since 2026-12-16 (pivert, Tournament 1, asked for) the champion's name is gold with a 🏆 in front wherever the site shows player
+  names: the Rankings of every game, the Tournament page, My Online Games and every game's player panels (`Champion` in `hrf.scala`,
+  asked of the server's `/champion` once a page; `Champion.in` marks the name inside a line of text), and in Discord the role
+  "Tournament Champion" (made with the server change `role Tournament Champion | color #f5c542 | top`, `top` putting it right under
+  the bot's own highest role so its color shows) goes to each new champion when the final ends and comes off the one before
+  (`DiscordServer.crown`). Play Online lists the player's
   tournament game first (`/tournament/mine`). A Discord webhook (`HRF_DISCORD_WEBHOOK`, or the file `discord-webhook`) is told
   of the start, each table's winner and the champion (as each game finishes, a congratulation mentioning the winner, with every player's faction and final score from the game's reported result, `finals` and `win` in `good-game/Tournament.scala`; 2026-11-24), and invited to sign up, with the Tournament page's link, once for each
   tournament as soon as its sign-ups open and a webhook is set (`invite` in `good-game/Tournament.scala`, `tournament/invited.tsv`;

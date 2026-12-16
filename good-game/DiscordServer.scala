@@ -11,9 +11,11 @@ import java.nio.charset.StandardCharsets.UTF_8
 // dashes, as Discord writes them); a user or channel ID, or a <@...>, <#...> or <@&...> mention, works in place of any name.
 //
 //   roles                                     lists the roles, highest first: name, ID, color, members shown apart, mentionable
-//   role <name> [| color #rrggbb] [| hoist] [| mentionable] [| plain]
+//   role <name> [| color #rrggbb] [| hoist] [| mentionable] [| plain] [| top]
 //                                             creates the role, or changes one of that name (hoist: its members are shown apart;
-//                                             plain: neither hoisted nor mentionable)
+//                                             plain: neither hoisted nor mentionable; top: moved right under the bot's own highest
+//                                             role, so its color shows over the member's other roles: the Tournament Champion's gold,
+//                                             2026-12-16)
 //   rename-role <name> -> <new name>
 //   give-role <user> -> <role>                a user ID, a mention, a username or display name the bot finds, or a ranking name
 //   take-role <user> -> <role>                with a Discord (Tournament.discordId)
@@ -320,8 +322,8 @@ object DiscordServer {
 
     def role(g : String, rest : String) : Either[String, String] = {
         val (name, opts) = split(rest)
-        if (name.isEmpty) return Left("role <name> [| color #rrggbb] [| hoist] [| mentionable] [| plain]")
-        val bad = opts.map(_._1).filterNot(Set("color", "colour", "hoist", "mentionable", "plain"))
+        if (name.isEmpty) return Left("role <name> [| color #rrggbb] [| hoist] [| mentionable] [| plain] [| top]")
+        val bad = opts.map(_._1).filterNot(Set("color", "colour", "hoist", "mentionable", "plain", "top"))
         if (bad.nonEmpty) return Left("not an option: " + bad.mkString(", "))
         val c = opts.find(o => o._1 == "color" || o._1 == "colour").map(_._2.stripPrefix("#"))
         if (c.exists(x => x.length != 6 || !x.forall(ch => "0123456789abcdefABCDEF".contains(ch)))) return Left("a color is #rrggbb")
@@ -330,18 +332,32 @@ object DiscordServer {
             (if (opts.exists(_._1 == "plain")) List("\"hoist\":false", "\"mentionable\":false") else Nil) ++
             (if (opts.exists(_._1 == "hoist")) List("\"hoist\":true") else Nil) ++
             (if (opts.exists(_._1 == "mentionable")) List("\"mentionable\":true") else Nil)
-        roles(g).flatMap { rr =>
+        val made = roles(g).flatMap { rr =>
             rr.filter(r => norm(r.name) == norm(name)) match {
                 case Nil =>
                     call("POST", "/guilds/" + g + "/roles", ("\"name\":" + Tournament.json(name) :: "\"permissions\":\"0\"" :: fields).mkString("{", ",", "}"))
-                        .map(b => "created (" + str(obj(b), "id") + ")")
+                        .map(b => (str(obj(b), "id"), "created (" + str(obj(b), "id") + ")"))
                 case r :: Nil if r.managed => Left("that role belongs to a bot or integration")
-                case r :: Nil if fields.isEmpty => Right("already there (" + r.id + ")")
-                case r :: Nil => call("PATCH", "/guilds/" + g + "/roles/" + r.id, fields.mkString("{", ",", "}")).map(_ => "updated (" + r.id + ")")
+                case r :: Nil if fields.isEmpty => Right((r.id, "already there (" + r.id + ")"))
+                case r :: Nil => call("PATCH", "/guilds/" + g + "/roles/" + r.id, fields.mkString("{", ",", "}")).map(_ => (r.id, "updated (" + r.id + ")"))
                 case l => Left(l.size + " roles are called " + name)
             }
         }
+        if (opts.exists(_._1 == "top"))
+            made.flatMap { case (id, said) => toTop(g, id).map(p => said + ", moved to position " + p) }
+        else
+            made.map(_._2)
     }
+
+    // the role moved right under the bot's own highest role (Modify Guild Role Positions), the highest a bot may place a role
+    def toTop(g : String, id : String) : Either[String, Long] = for {
+        bot <- me
+        mine <- call("GET", "/guilds/" + g + "/members/" + bot).map(b => obj(b).get("roles").collect { case l : List[_] => l.collect { case s : String => s } }.getOrElse(Nil))
+        rr <- roles(g)
+        highest = rr.filter(r => mine.contains(r.id)).map(_.position).foldLeft(0L)(_ max _)
+        _ <- if (highest < 2) Left("the bot has no role of its own high enough to place a role under it") else Right(())
+        _ <- call("PATCH", "/guilds/" + g + "/roles", "[{\"id\":" + Tournament.json(id) + ",\"position\":" + (highest - 1) + "}]")
+    } yield highest - 1
 
     def user(v : String) : Either[String, String] = idIn(v).map(Right(_)).getOrElse {
         Tournament.discordId(Ranking.clean(v).toLowerCase).map(Right(_)).getOrElse {
@@ -389,6 +405,19 @@ object DiscordServer {
                 }
             }
         page("0", Nil)
+    }
+
+    // THE TOURNAMENT CHAMPION'S ROLE (2026-12-16, asked for: pivert's name gold in Discord): when a tournament crowns its champion, the
+    // server's "Tournament Champion" role, if it has one (made with "role Tournament Champion | color #f5c542 | top"), goes to the new
+    // champion's Discord and comes off the one before, as the name is golden on the site only until the next champion
+    val championRole = "Tournament Champion"
+
+    def crown(winner : String, before : Option[String]) : Unit = DiscordBot.guild.foreach { g =>
+        new Thread(() => {
+            before.filterNot(_.equalsIgnoreCase(winner)).foreach(b => member(g, b + " -> " + championRole, "DELETE"))
+            val r = member(g, winner + " -> " + championRole, "PUT")
+            println("tournament champion role for " + winner + ": " + r.fold("not given: " + _, _ => "given"))
+        }).start()
     }
 
     def member(g : String, rest : String, method : String) : Either[String, String] = arrow(rest).flatMap { case (u, r) =>

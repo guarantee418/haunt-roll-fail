@@ -1847,7 +1847,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
         val container = statusPane(p)
         val color = elem.styles.get(AdsetExpansion.color(p))
         val label = p.as[Seat]./(_.name).|("")
-        val name = resources.getName(p)./(n => n.styled(color)(styles.title) ~ " " ~ label.txt).|(label.styled(color)(styles.title))
+        val name = resources.getName(p)./(n => hrf.Champion.mark(n, _.styled(color)(styles.title)) ~ " " ~ label.txt).|(label.styled(color)(styles.title))
         val seat = game.seats.indexOf(p)
         val note = (seat >= 0).?(("Seat " + (seat + 1)).hl ~ ", choosing a clan".txt).|("Seating...".txt)
 
@@ -1955,7 +1955,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
             if (showClans)
                 clanName ~ OnClick("swap-names", f.name.styled(colorOf(f))(styles.title).spn(styles.tappable)(xlo.pointer))
             else
-                clanName ~ OnClick("swap-names", n.styled(colorOf(f))(styles.title).spn(styles.tappable)(xlo.pointer))
+                clanName ~ OnClick("swap-names", hrf.Champion.mark(n, _.styled(colorOf(f))(styles.title)).spn(styles.tappable)(xlo.pointer))
         ).|(clanName ~ OnClick(ClanInfo(f), f.name.styled(colorOf(f))(styles.title).spn(styles.tappable)(xlo.pointer)))
 
         if (!game.states.contains(f)) {
