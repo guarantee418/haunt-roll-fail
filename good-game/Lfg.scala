@@ -319,7 +319,9 @@ object Lfg {
 
     // options: the ones its host picked on the setup panel (LfgSetup.scala); none, the site's defaults (the template)
     // chosen: the options its host picked, which the post lists (none: an older post, which lists none)
-    case class Post(id : String, host : String, size : Int, title : String, players : List[(String, String)], cancelled : Boolean, game : Option[Started], options : List[String] = Nil, meta : String = root.meta, clans : Map[String, String] = Map(), chosen : List[String] = Nil, hues : Map[String, String] = Map(), start : Option[Long] = None, where : Option[(String, String)] = None, reminded : Boolean = false, invited : List[String] = Nil, command : String = "", inviteRole : String = "", gather : Boolean = false, gathered : Option[String] = None) {
+    case class Post(id : String, host : String, size : Int, title : String, players : List[(String, String)], cancelled : Boolean, game : Option[Started], options : List[String] = Nil, meta : String = root.meta, clans : Map[String, String] = Map(), chosen : List[String] = Nil, hues : Map[String, String] = Map(), start : Option[Long] = None, where : Option[(String, String)] = None, reminded : Boolean = false, invited : List[String] = Nil, command : String = "", inviteRole : String = "", gather : Boolean = false, gathered : Option[String] = None, guild : String = "") {
+        // the separate site its game is made on, for a post in another Discord server (LfgGuests.scala)
+        def site = LfgGuests.siteOf(guild, meta)
         // an invite-only game: only the host and the players invited may join
         def invites = invited.nonEmpty
         // invited players or a role (/root-live's invite_role): only they (and the host) may join
@@ -360,6 +362,8 @@ object Lfg {
             case _ :: "thread" :: id :: t :: _ => m.get(id).foreach(p => m += id -> p.copy(gathered = Some(t)))
             // where the post is (its channel and message), for the reminder at its start time; and that reminder sent
             case _ :: "where" :: id :: ch :: msg :: _ => m.get(id).foreach(p => if (p.where.isEmpty) m += id -> p.copy(where = Some(ch -> msg)))
+            // the Discord server a post was made in, when it isn't the site's own (LfgGuests.scala)
+            case _ :: "guild" :: id :: g :: _ => m.get(id).foreach(p => m += id -> p.copy(guild = g))
             case _ :: "remind" :: id :: _ => m.get(id).foreach(p => m += id -> p.copy(reminded = true))
             case _ :: "join" :: id :: u :: name :: rest => m.get(id).foreach(p => if (!p.players.exists(_._1 == u)) m += id -> p.copy(players = p.players :+ (u -> name), clans = p.clans ++ rest.headOption.filter(_.nonEmpty).map(u -> _)))
             case _ :: "clan" :: id :: u :: c :: _ => m.get(id).foreach(p => m += id -> p.copy(clans = p.clans + (u -> c)))
@@ -375,6 +379,9 @@ object Lfg {
         }
         m
     }
+
+    // a post opened in another Discord server keeps it (LfgGuests.scala)
+    def guestOpened(id : String) = LfgGuests.of(LfgGuests.current.value).foreach(g => event("guild", id, g.guild))
 
     def event(fields : Any*) = { Files.createDirectories(TurnPings.dir) ; Ranking.append(file, row((Ranking.now() +: fields) : _*)) }
 
@@ -497,8 +504,10 @@ object Lfg {
     // they type their own (a "prename", as New Online Game's notes)
     // given: the version and options of a table opened on the site (Tables.scala), as its host's setup screen made them; site: the
     // separate site it was opened on, whose games get nothing in Discord (Sites.scala)
-    def create(p : Post, given1 : Option[(String, List[String])] = None, site : Option[Sites.Site] = None) : Either[String, Started] = {
+    def create(p : Post, given1 : Option[(String, List[String])] = None, site0 : Option[Sites.Site] = None) : Either[String, Started] = {
         val meta = p.meta
+        // a post in another Discord server makes its game on the separate site that shows it (LfgGuests.scala)
+        val site = site0.orElse(p.site)
         val (version, given0) = given1.orElse(if (p.options.nonEmpty) LfgSetup.catalog(meta).map(c => (c.version, LfgSetup.rankedOptions(Some(c), p.options))) else None).getOrElse(rows(p.kind.template).lastOption match {
             case Some(m :: v :: o :: _) if m == meta => (v, o.split(' ').toList.filter(_.nonEmpty))
             case _ => return Left("The server doesn't know the game's options yet: open Play Online on the site once, then press Start again.")
@@ -602,14 +611,15 @@ object Lfg {
 
         // its post in the turns channel, with its players and spectator link (and turn pings from there); none on a separate site
         site match {
-            case Some(s) => Sites.mark(game, s)
+            // (its site's own turns webhook, if set, gets its post: TurnPings.slotOf)
+            case Some(s) => Sites.mark(game, s) ; TurnPings.lobbyWritten(lobby, lines)
             case None => TurnPings.lobbyWritten(lobby, lines)
         }
 
         Right(s)
     }
 
-    def link(p : Post, secret : String) = Tournament.site + "/play/" + p.meta + "/" + secret
+    def link(p : Post, secret : String) = p.game.flatMap(s => Sites.hostOf(s.game)).orElse(p.site.map(_.host)).map("https://" + _).getOrElse(Tournament.site) + "/play/" + p.meta + "/" + secret
 
     // DISCORD INTERACTIONS
 
@@ -636,24 +646,29 @@ object Lfg {
     // starts with the role's mention and allows it, so it stays highlighted after a Join or Leave (2026-11-21: the edits dropped it,
     // then kept the text but not the allowance, so nobody saw it highlighted); an edit notifies no one, so only the first one pings.
     // Root's posts ping root-lfg, Northgard's ng-lfg (Kind.roles; renamed root and northgard on 2026-11-27, the old names kept as fallbacks); /root-live pings root-live, else root (2026-12-04)
-    @volatile var roleCache : (Long, List[(String, String)]) = (0L, Nil)
+    // (each server's roles: a post in another server pings that server's role, its row's in LfgGuests, else one of the kind's names)
+    @volatile var roleCaches : Map[String, (Long, List[(String, String)])] = Map()
 
-    def role(k : Kind) : Option[String] = {
-        if (System.currentTimeMillis - roleCache._1 > 10 * 60 * 1000) {
-            roleCache = (System.currentTimeMillis, roleCache._2)
-            try (DiscordBot.token, DiscordBot.guild) match {
-                case (Some(t), Some(g)) =>
+    def role(k : Kind, guild : String = "") : Option[String] = {
+        val guest = LfgGuests.of(guild)
+        val g = guest.map(_.guild).orElse(DiscordBot.guild)
+        g.flatMap { g =>
+            val cached = roleCaches.getOrElse(g, (0L, Nil))
+            if (System.currentTimeMillis - cached._1 > 10 * 60 * 1000) {
+                roleCaches += g -> (System.currentTimeMillis, cached._2)
+                try DiscordBot.token.foreach { t =>
                     DiscordBot.get("https://discord.com/api/v10/guilds/" + g + "/roles", Some(t)).foreach { b =>
                         Json.parse(b) match {
-                            case l : List[_] => roleCache = (System.currentTimeMillis, l.map(obj).map(r => (str(r.get("name")).toLowerCase, str(r.get("id")))).filter(_._2.nonEmpty))
+                            case l : List[_] => roleCaches += g -> (System.currentTimeMillis, l.map(obj).map(r => (str(r.get("name")).toLowerCase, str(r.get("id")))).filter(_._2.nonEmpty))
                             case _ =>
                         }
                     }
-                case _ =>
+                }
+                catch { case e : Exception => println("LFG: role not read: " + e) }
             }
-            catch { case e : Exception => println("LFG: role not read: " + e) }
+            val names = guest.map(_.role).filter(_.nonEmpty).map(List(_)).getOrElse(k.roles)
+            names.flatMap(n => roleCaches.getOrElse(g, (0L, Nil))._2.find(_._1 == n.toLowerCase.stripPrefix("@")).map(_._2)).headOption
         }
-        k.roles.flatMap(n => roleCache._2.find(_._1 == n.toLowerCase).map(_._2)).headOption
     }
 
     // the new post, pinging the LFG role
@@ -718,7 +733,7 @@ object Lfg {
         }
         // (an invite-only game pings its invited players, not the role; 2026-12-01)
         // (an invited role, /root-live's invite_role, is pinged in place of the game's role; 2026-12-03)
-        val pinged = if (p.inviteRole.nonEmpty) Some(p.inviteRole).filter(_ => !p.done && !p.cancelled) else if (p.invites) None else role(p.kind)
+        val pinged = if (p.inviteRole.nonEmpty) Some(p.inviteRole).filter(_ => !p.done && !p.cancelled) else if (p.invites) None else role(p.kind, p.guild)
         val inviting = if (p.invites && !p.done && !p.cancelled) p.invited.map(mention).mkString(" ") + " " else ""
         "{\"content\":" + json(pinged.map("<@&" + _ + "> ").getOrElse("") + inviting + text) + ",\"components\":" + bb +
             ",\"allowed_mentions\":{\"parse\":[],\"users\":[" + listed(p).map(json).mkString(",") + "]" + pinged.map(r => ",\"roles\":[" + json(r) + "]").getOrElse("") + "}}"
@@ -730,6 +745,7 @@ object Lfg {
     def posted(d : LfgSetup.Draft, app : String, token : String) = synchronized {
         val id = Tournament.newSecret(10)
         event("open", id, d.host, clean(d.name), d.n, d.title, d.state.actual.mkString(" "), d.state.c.meta, d.picked.mkString(" "), d.start.map(_.toString).getOrElse(""), d.invited.mkString(","), d.command, d.inviteRole, "")
+        guestOpened(id)
         val body = announced(posts()(id))
         Tournament.poster.execute { () =>
             try DiscordBot.send("POST", "https://discord.com/api/v10/webhooks/" + app + "/" + token, body, None).foreach(b => if (d.start.nonEmpty) placed(id, b))
@@ -881,9 +897,13 @@ object Lfg {
         // (the server it was used in, for the commands that show less outside the site's own: Lookup.away)
         val data = obj(i.get("data")) + ("guild_id" -> str(i.get("guild_id")))
 
-        Some(try {
+        // (answered as in the server it came from: another server's posts, LfgGuests.scala)
+        Some(try LfgGuests.current.withValue(str(i.get("guild_id"))) {
             str(i.get("type")) match {
                 case "1" => "{\"type\":1}"
+                // another server has only the LFG commands its row lists (LfgGuests.scala)
+                case "2" if uid.nonEmpty && kinds.exists(_.command == str(data.get("name"))) && LfgGuests.of(str(i.get("guild_id"))).exists(g => !g.has(str(data.get("name")))) =>
+                    privately("/" + str(data.get("name")) + " isn't offered in this server.")
                 case "2" if uid.nonEmpty && kinds.exists(_.command == str(data.get("name"))) => command(str(data.get("name")), uid, name, data)
                 // the other commands (Lookup.scala: /card), and the suggestions while their options are typed
                 case "2" if uid.nonEmpty && BotCommands.of(str(data.get("name"))).nonEmpty => BotCommands.of(str(data.get("name"))).get.run(uid, name, data)
@@ -946,6 +966,7 @@ object Lfg {
         (if (k.panel && !gather) LfgSetup.open(k, uid, clean(name), seats, title, picks, at, invited, inviteRole) else None).getOrElse {
             val id = Tournament.newSecret(10)
             event("open", id, uid, clean(name), seats, title, "", k.meta, "", at.map(_.toString).getOrElse(""), invited.mkString(","), k.command, inviteRole, if (gather) "gather" else "")
+            guestOpened(id)
             reply(4, announced(posts()(id)))
         }
     }
@@ -1190,6 +1211,31 @@ object Lfg {
         }
     }
 
+    // a command's registration: its kinds' mode, players, title and options
+    def commandJson(cmd : String) : String = {
+        val kk = kindsOf(cmd)
+        val k = kk.head
+        // (Discord refuses the whole list when any description is over 100 characters, 2026-12-03: so each option's is cut to 100, as
+        // /arcs's setup_card and politics went over on 2026-12-08 and no command was registered again until 2026-12-11)
+        // the mode, for a command with several kinds; each option once, with the first kind's choices
+        // (one the command asks for, modeAsked, is required and so first: Discord wants the required options first)
+        val modeOption = if (kk.size < 2) "" else "{\"type\":3,\"name\":" + json(k.modeName) + ",\"description\":" + json(if (k.modeHelp.nonEmpty) k.modeHelp else "Standard (clans picked on Join) or Adset (a clan draft); standard if not given") + ",\"required\":" + k.modeAsked + ",\"choices\":[" +
+            kk.map(x => "{\"name\":" + json(if (x.mode.nonEmpty) x.mode else if (x.clans) "Standard" else x.label.split(": ").last) + ",\"value\":" + json(x.meta) + "}").mkString(",") + "]}"
+        val mode = if (modeOption.isEmpty || k.modeAsked) "" else "," + modeOption
+        val asked = if (modeOption.nonEmpty && k.modeAsked) modeOption + "," else ""
+        val opts = kk.flatMap(LfgSetup.commandOptions).foldLeft(List[(String, String, List[(String, String)])]()) { case (l, o) => if (l.exists(_._1 == o._1)) l else l :+ o }
+        "{\"name\":" + json(k.command) + ",\"type\":1,\"description\":" + json(k.description) + ",\"options\":[" + asked +
+        "{\"type\":4,\"name\":\"players\",\"description\":\"How many players (" + kk.map(_.minSeats).min + " to " + kk.map(_.maxSeats).max + (if (kk.map(k => (k.minSeats, k.maxSeats)).distinct.size > 1) ", " + (if (kk.last.meta == "arcs-br") "the campaign" else "the " + kk.last.mode) + " " + kk.last.minSeats + " to " + kk.last.maxSeats else "") + ", " + k.size + " if not given)\",\"required\":false,\"min_value\":" + kk.map(_.minSeats).min + ",\"max_value\":" + kk.map(_.maxSeats).max + "}," +
+        "{\"type\":3,\"name\":\"title\",\"description\":\"The game's name (a random one if not given)\",\"required\":false,\"max_length\":32}" + mode +
+        (if (k.times) ",{\"type\":3,\"name\":\"setup\",\"description\":\"Who sets it up: the bot (a setup panel), or the host on the site (the bot gathers the table)\",\"required\":false,\"choices\":[{\"name\":\"The bot (setup panel)\",\"value\":\"bot\"},{\"name\":\"The host on the site (the bot gathers the table and opens a thread)\",\"value\":\"site\"}]}" +
+            ",{\"type\":8,\"name\":\"invite_role\",\"description\":\"Invite a role: the post pings it, not the Root role, and only its members can join\",\"required\":false}" else "") +
+        (if (k.times) StartTime.registration + (1 to invites).map(i => ",{\"type\":6,\"name\":\"invite" + i + "\",\"description\":\"" + (if (i == 1) "Invite a player: the post pings only those invited, and only they can join" else "Invite another player") + "\",\"required\":false}").mkString else "") +
+        opts.map { case (n, d, cc) =>
+            ",{\"type\":3,\"name\":" + json(n) + ",\"description\":" + json(LfgSetup.cut(d + " (the site's default if not given)", 100)) + ",\"required\":false,\"choices\":[" +
+            cc.map { case (label, value) => "{\"name\":" + json(LfgSetup.cut(label, 100)) + ",\"value\":" + json(value) + "}" }.mkString(",") + "]}"
+        }.mkString + "]}"
+    }
+
     // the commands (/root, /northgard, and BotCommands.all's: /card) in the Discord server, with the bot's token; the application is the bot's own. A PUT sets every
     // command the server has, so they all go together
     def register() : String = {
@@ -1202,34 +1248,20 @@ object Lfg {
                     app match {
                         case None => "not registered: Discord didn't give the bot's application"
                         case Some(a) =>
-                            val command = kinds.map(_.command).distinct.map(kindsOf(_)).map { kk =>
-                                val k = kk.head
-                                // (Discord refuses the whole list when any description is over 100 characters, 2026-12-03: so each option's is cut to 100, as
-                                // /arcs's setup_card and politics went over on 2026-12-08 and no command was registered again until 2026-12-11)
-                                // the mode, for a command with several kinds; each option once, with the first kind's choices
-                                // (one the command asks for, modeAsked, is required and so first: Discord wants the required options first)
-                                val modeOption = if (kk.size < 2) "" else "{\"type\":3,\"name\":" + json(k.modeName) + ",\"description\":" + json(if (k.modeHelp.nonEmpty) k.modeHelp else "Standard (clans picked on Join) or Adset (a clan draft); standard if not given") + ",\"required\":" + k.modeAsked + ",\"choices\":[" +
-                                    kk.map(x => "{\"name\":" + json(if (x.mode.nonEmpty) x.mode else if (x.clans) "Standard" else x.label.split(": ").last) + ",\"value\":" + json(x.meta) + "}").mkString(",") + "]}"
-                                val mode = if (modeOption.isEmpty || k.modeAsked) "" else "," + modeOption
-                                val asked = if (modeOption.nonEmpty && k.modeAsked) modeOption + "," else ""
-                                val opts = kk.flatMap(LfgSetup.commandOptions).foldLeft(List[(String, String, List[(String, String)])]()) { case (l, o) => if (l.exists(_._1 == o._1)) l else l :+ o }
-                                "{\"name\":" + json(k.command) + ",\"type\":1,\"description\":" + json(k.description) + ",\"options\":[" + asked +
-                                "{\"type\":4,\"name\":\"players\",\"description\":\"How many players (" + kk.map(_.minSeats).min + " to " + kk.map(_.maxSeats).max + (if (kk.map(k => (k.minSeats, k.maxSeats)).distinct.size > 1) ", " + (if (kk.last.meta == "arcs-br") "the campaign" else "the " + kk.last.mode) + " " + kk.last.minSeats + " to " + kk.last.maxSeats else "") + ", " + k.size + " if not given)\",\"required\":false,\"min_value\":" + kk.map(_.minSeats).min + ",\"max_value\":" + kk.map(_.maxSeats).max + "}," +
-                                "{\"type\":3,\"name\":\"title\",\"description\":\"The game's name (a random one if not given)\",\"required\":false,\"max_length\":32}" + mode +
-                                (if (k.times) ",{\"type\":3,\"name\":\"setup\",\"description\":\"Who sets it up: the bot (a setup panel), or the host on the site (the bot gathers the table)\",\"required\":false,\"choices\":[{\"name\":\"The bot (setup panel)\",\"value\":\"bot\"},{\"name\":\"The host on the site (the bot gathers the table and opens a thread)\",\"value\":\"site\"}]}" +
-                                    ",{\"type\":8,\"name\":\"invite_role\",\"description\":\"Invite a role: the post pings it, not the Root role, and only its members can join\",\"required\":false}" else "") +
-                                (if (k.times) StartTime.registration + (1 to invites).map(i => ",{\"type\":6,\"name\":\"invite" + i + "\",\"description\":\"" + (if (i == 1) "Invite a player: the post pings only those invited, and only they can join" else "Invite another player") + "\",\"required\":false}").mkString else "") +
-                                opts.map { case (n, d, cc) =>
-                                    ",{\"type\":3,\"name\":" + json(n) + ",\"description\":" + json(LfgSetup.cut(d + " (the site's default if not given)", 100)) + ",\"required\":false,\"choices\":[" +
-                                    cc.map { case (label, value) => "{\"name\":" + json(LfgSetup.cut(label, 100)) + ",\"value\":" + json(value) + "}" }.mkString(",") + "]}"
-                                }.mkString + "]}"
-                            }.++(BotCommands.all.filterNot(_.global).map(_.registration)).mkString("[", ",", "]")
+                            val command = kinds.map(_.command).distinct.map(commandJson).++(BotCommands.all.filterNot(_.global).map(_.registration)).mkString("[", ",", "]")
                             // the global ones (/card, /rule, /mylinks, /newcode) for every server the bot is in and DMs; not in the server's own list
                             // too, or the server would show each twice (2026-12-16)
                             val global = BotCommands.all.filter(_.global).map(_.globalRegistration).mkString("[", ",", "]")
                             val here = DiscordBot.send("PUT", "https://discord.com/api/v10/applications/" + a + "/guilds/" + g + "/commands", command, Some(t)).nonEmpty
                             val everywhere = DiscordBot.send("PUT", "https://discord.com/api/v10/applications/" + a + "/commands", global, Some(t)).nonEmpty
-                            (if (here) "registered" else "not registered: Discord refused it") + (if (everywhere) "; global commands registered" else "; global commands not registered: Discord refused them")
+                            // the other servers' LFG commands (LfgGuests.scala), a server turned off getting none
+                            val guests = rows(LfgGuests.file).flatMap(_.lift(1)).distinct.filterNot(DiscordBot.guild.contains).map { gid =>
+                                val cc = LfgGuests.all().get(gid).toList.flatMap(_.commands).filter(c => kinds.exists(_.command == c)).distinct
+                                val ok = DiscordBot.send("PUT", "https://discord.com/api/v10/applications/" + a + "/guilds/" + gid + "/commands", cc.map(commandJson).mkString("[", ",", "]"), Some(t)).nonEmpty
+                                if (ok) None else Some(gid)
+                            }.flatten
+                            (if (here) "registered" else "not registered: Discord refused it") + (if (everywhere) "; global commands registered" else "; global commands not registered: Discord refused them") +
+                                (if (guests.nonEmpty) "; not registered in the other servers " + guests.mkString(", ") + " (is the bot in them, with the applications.commands scope?)" else "")
                     }
                 }
                 catch {
