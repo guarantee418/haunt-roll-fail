@@ -172,7 +172,12 @@ What the rulebook's grey boxes add (`full` in `game.scala`), and Moro River's ow
   wins it. Infantry assaulting into a Building can be pinned.
 - **Barbed wire and tank traps** (4.1.2, Additional Battlefield Defenses; 2026-11-25): a unit with a Wrench, not in a Building,
   not assaulting or assaulted, builds Barbed Wire or a Tank Trap on its own hex for 1 CP (both at once with two Wrenches;
-  `defenseChoices`, `DefensesAction`). Barbed Wire keeps every Infantry out of its hex and Emplacements off it, whoever built it;
+  `defenseChoices`, `DefensesAction`). In games with the hidden `TwoDefensesPerCP` every new game gets (2026-12-16, Corin of Bad Crow
+  Games on Discord: "I also don't get the option to build x2 with 2 wrenches on Sturmpioneers"), a unit with two Wrenches builds any
+  two Battlefield Defenses for 1 CP, as 4.1.1 says ("Sturmpioneers with 2 Wrenches can build 2 Battlefield Defenses for 1 CP"):
+  after Sandbags, Barbed Wire, a Tank Trap or a Barricade it is offered a second one for free, or "Build nothing more"
+  (`freeDefense`, `buildDefense`, `oneDefenseChoices`, `SecondDefenseDoneAction`; First Game Rules too, two Sandbags); older games
+  build only Barbed Wire and a Tank Trap together, and `TwoDefensesPerCPAction(X)` switches a running game. Barbed Wire keeps every Infantry out of its hex and Emplacements off it, whoever built it;
   a Heavy Vehicle moving in crushes it, and Light Vehicles ignore it. A Tank Trap keeps every Vehicle out. Units already there may
   leave but not come back. An Assault may still go into an enemy-held hex behind them (`canAssault`). Like Sandbags they have 2 flat
   health: two damage assigned to the hex destroys every Battlefield Defense there (`destroyDefenses`), and a unit in range may fire

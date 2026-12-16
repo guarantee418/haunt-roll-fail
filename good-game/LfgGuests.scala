@@ -22,6 +22,13 @@ import java.nio.file.Files
 //                                     the bot's own nickname and picture in that server (Discord's per-server profile, Modify
 //                                     Current Member); avatar a .png in webp2/lfg/webhooks/; "nick off" and "avatar off" put back
 //                                     the bot's own (2026-12-16, asked for: Cobbler as The Major in Bad Crow Games' server)
+//   bot-account | name <name> [| avatar <picture>]
+//                                     the bot's own name and picture everywhere (Modify Current User): what DMs and every server
+//                                     without a nickname for it show (2026-12-16, asked for: "5110 Games" with the site's server's
+//                                     drop, so Company of Heroes players aren't sent DMs by "Cobbler", which stays the nickname in the
+//                                     site's own server). Discord allows two name changes an hour.
+// In both, <server> may be "home" (the site's own server), and <picture> a .png in webp2/lfg/webhooks/, "current" (the bot's picture
+// as it is now, to keep it as a server's before changing the bot's own) or "icon <server>" (that server's icon).
 object LfgGuests {
     import Backup.{rows, row}
 
@@ -55,7 +62,44 @@ object LfgGuests {
         })
     }
 
-    val words = Set("lfg-server", "lfg-servers", "bot-profile")
+    val words = Set("lfg-server", "lfg-servers", "bot-profile", "bot-account")
+
+    // a server the bot is in, by ID, name or "home" (the site's own)
+    def find(who : String) : Option[(String, String)] = {
+        val ss = servers()
+        if (who.equalsIgnoreCase("home")) DiscordBot.guild.map(g => ss.find(_._1 == g).getOrElse((g, "the site's own server")))
+        else ss.find(_._1 == who).orElse(ss.find(_._2.equalsIgnoreCase(who)))
+    }
+
+    def png(url : String, what : String) : Either[String, String] = try {
+        val r = DiscordBot.client.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(url)).timeout(java.time.Duration.ofSeconds(15)).GET().build(),
+            java.net.http.HttpResponse.BodyHandlers.ofByteArray())
+        if (r.statusCode / 100 == 2) Right("data:image/png;base64," + java.util.Base64.getEncoder.encodeToString(r.body))
+        else Left("Discord answered " + r.statusCode + " for " + what)
+    } catch { case e : Exception => Left("couldn't fetch " + what + ": " + e.getMessage) }
+
+    // a picture for the bot: a file in webp2/lfg/webhooks/, "current" or "icon <server>"
+    def picture(a : String) : Either[String, String] =
+        if (a == "current")
+            DiscordServer.call("GET", "/users/@me").flatMap { b =>
+                val me = Lfg.obj(Json.parse(b))
+                val (id, hash) = (Lfg.str(me.get("id")), Lfg.str(me.get("avatar")))
+                if (hash.isEmpty) Left("the bot has no picture of its own") else png("https://cdn.discordapp.com/avatars/" + id + "/" + hash + ".png?size=512", "the bot's picture")
+            }
+        else if (a.startsWith("icon "))
+            find(a.drop(5).trim) match {
+                case None => Left("the bot isn't in a server named " + a.drop(5).trim)
+                case Some((id, name)) => DiscordServer.call("GET", "/guilds/" + id).flatMap { b =>
+                    val hash = Lfg.str(Lfg.obj(Json.parse(b)).get("icon"))
+                    if (hash.isEmpty) Left(name + " has no icon") else png("https://cdn.discordapp.com/icons/" + id + "/" + hash + ".png?size=512", name + "'s icon")
+                }
+            }
+        else DiscordServer.avatar(a)
+
+    def options(rest : String) : (String, Map[String, String]) = {
+        val parts = rest.split("\\|").toList.map(_.trim)
+        (parts.head, parts.drop(1).map(o => o.split(" ", 2).toList match { case k :: v :: Nil => k -> v.trim ; case k :: Nil => k -> "" ; case _ => "" -> "" }).toMap)
+    }
 
     def change(w : String, rest : String) : String = w match {
         case "lfg-servers" =>
@@ -93,17 +137,14 @@ object LfgGuests {
                     }
             }
         case "bot-profile" =>
-            val parts = rest.split("\\|").toList.map(_.trim)
-            val who = parts.head
-            val opts = parts.drop(1).map(o => o.split(" ", 2).toList match { case k :: v :: Nil => k -> v.trim ; case k :: Nil => k -> "" ; case _ => "" -> "" }).toMap
+            val (who, opts) = options(rest)
             if (who.isEmpty || (opts.get("nick").isEmpty && opts.get("avatar").isEmpty))
-                return "not done: bot-profile <server ID or name> | nick <name> [| avatar <file>.png]"
-            val ss = servers()
-            ss.find(_._1 == who).orElse(ss.find(_._2.equalsIgnoreCase(who))) match {
+                return "not done: bot-profile <server ID or name, or home> | nick <name> [| avatar <file>.png, current or icon <server>]"
+            find(who) match {
                 case None => "not done: the bot isn't in a server named " + who + " (lfg-servers lists them)"
                 case Some((id, name)) =>
                     val nick = opts.get("nick").map(n => if (n == "off" || n.isEmpty) Right("null") else if (n.length > 32) Left("a nickname is at most 32 characters") else Right(Tournament.json(n)))
-                    val pic = opts.get("avatar").map(a => if (a == "off" || a.isEmpty) Right("null") else DiscordServer.avatar(a).map(Tournament.json))
+                    val pic = opts.get("avatar").map(a => if (a == "off" || a.isEmpty) Right("null") else picture(a).map(Tournament.json))
                     (nick.toList ++ pic.toList).collectFirst { case Left(e) => e } match {
                         case Some(e) => "not done: " + e
                         case None =>
@@ -112,6 +153,21 @@ object LfgGuests {
                                 case Right(_) => "set in " + name + ": " + opts.filter(o => o._1 == "nick" || o._1 == "avatar").map { case (k, v) => k + " " + v }.mkString(", ")
                                 case Left(e) => "not done: " + e
                             }
+                    }
+            }
+        case "bot-account" =>
+            val (_, opts) = options("| " + rest.stripPrefix("|"))
+            if (opts.get("name").isEmpty && opts.get("avatar").isEmpty)
+                return "not done: bot-account | name <name> [| avatar <file>.png, current or icon <server>]"
+            val name = opts.get("name").map(n => if (n.length < 2 || n.length > 32) Left("a name is 2 to 32 characters") else if (n.toLowerCase.contains("discord") || n.toLowerCase.contains("clyde")) Left("a name can't hold \"discord\" or \"clyde\"") else Right(Tournament.json(n)))
+            val pic = opts.get("avatar").map(a => if (a == "off" || a.isEmpty) Right("null") else picture(a).map(Tournament.json))
+            (name.toList ++ pic.toList).collectFirst { case Left(e) => e } match {
+                case Some(e) => "not done: " + e
+                case None =>
+                    val body = (name.map("\"username\":" + _.toOption.get).toList ++ pic.map("\"avatar\":" + _.toOption.get).toList).mkString("{", ",", "}")
+                    DiscordServer.call("PATCH", "/users/@me", body) match {
+                        case Right(_) => "set: " + opts.filter(o => o._1 == "name" || o._1 == "avatar").map { case (k, v) => k + " " + v }.mkString(", ")
+                        case Left(e) => "not done: " + e
                     }
             }
         case _ => "not done"
