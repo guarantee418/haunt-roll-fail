@@ -107,20 +107,40 @@ object TurnPings {
     def webhookFor(meta : String) = hookOf(slotOf(meta))
     def threadsFor(meta : String) = slotOf(meta).threads
 
-    // a turns channel's webhook set (the threads made through the one before forgotten), or removed with "off"
-    def setHook(s : Slot, url : String) : String =
+    // NEW GAMES ONLY (2026-12-16, asked for with the "My link" button, which only a webhook the bot made can carry): a turns webhook set
+    // with "| new games" (the change "turns <url> | new games", or make-webhook ... | for turns | new games) takes only the games that
+    // have no thread yet; the running games keep their threads and the webhook that made them, so their players see nothing change.
+    // Their rows go to the slot's old threads file with that webhook's URL ("game, thread, url"), where post looks first. Keep the old
+    // webhook until those games end: deleted, their pings have nowhere to go.
+    def oldThreads(s : Slot) = s.threads.resolveSibling(s.threads.getFileName.toString.stripSuffix(".tsv") + "-old.tsv")
+
+    // a running game's thread and the old webhook it was made through
+    def oldThread(meta : String, game : String) : Option[String] =
+        rows(oldThreads(slotOf(meta))).filter(r => r.headOption.contains(game) && r.lift(2).exists(_.nonEmpty)).lastOption.flatMap(_.lift(2))
+
+    // a turns channel's webhook set (the threads made through the one before forgotten, or with newOnly kept with it), or removed with "off"
+    def setHook(s : Slot, url0 : String) : String = {
+        val newOnly = url0.split('|').drop(1).map(_.trim.toLowerCase).contains("new games")
+        val url = url0.split('|').head.trim
         if (url.startsWith("https://discord.com/api/webhooks/") || url.startsWith("https://discordapp.com/api/webhooks/")) {
+            val before = hookOf(s).filter(_ != url)
+            val kept = if (newOnly) before.map { old =>
+                val rr = rows(s.threads).filter(_.size >= 2)
+                rr.foreach(r => Ranking.append(oldThreads(s), row(r(0), r(1), old)))
+                rr.size
+            } else None
             Files.write(Paths.get(s.file), (url + "\n").getBytes(UTF_8))
             Files.deleteIfExists(s.threads)
             Tournament.plainChannels = Set()
-            "set"
+            kept.map(n => "set for new games; " + n + " running game" + (if (n == 1) "" else "s") + " keep the webhook before").getOrElse("set")
         }
         else if (url == "off") {
             Files.deleteIfExists(Paths.get(s.file))
             "removed"
         }
         else
-            "not done: " + s.name + " <https://discord.com/api/webhooks/...> or " + s.name + " off"
+            "not done: " + s.name + " <https://discord.com/api/webhooks/...> [| new games] or " + s.name + " off"
+    }
 
     // the emoji a game with no faction emojis leads its pings with
     val gameIcon = Map("pincer" -> "🥁 ", "tactics" -> "🎖️ ", "cyclades" -> "🏛️ ", "cycladesle" -> "🏛️ ", "arcs" -> "🚀 ", "arcs-br" -> "🚀 ")
@@ -329,20 +349,30 @@ object TurnPings {
     def table(game : String) : Option[(Int, String)] = Tournament.cups().flatMap(c => c.tables.find(_.game == game).map(t => (c.n, t.id))).headOption
 
     // (now: post on the calling thread, for a post already on the poster's, like the hecklers'; persona: Tournament.post's)
-    def post(game : String, lobby : Lobby, text : String, ids : List[String], persona : String = "", now : Boolean = false) {
+    // (components: buttons, Tournament.post's, like linkButton)
+    def post(game : String, lobby : Lobby, text : String, ids : List[String], persona : String = "", now : Boolean = false, components : String = "") {
         def go(f : () => Unit) = if (now) f() else Tournament.poster.execute(() => f())
         table(game) match {
             case Some((n, id)) =>
                 Tournament.forumWebhook.orElse(Tournament.webhook).foreach { url =>
-                    go(() => Tournament.post(url, text, Tournament.threadKey(n, id), Tournament.threadName(n, id), ids, persona = persona))
+                    go(() => Tournament.post(url, text, Tournament.threadKey(n, id), Tournament.threadName(n, id), ids, persona = persona, components = components))
                 }
             case None =>
-                webhookFor(lobby.meta).foreach { url =>
-                    val name = (if (lobby.title.nonEmpty) lobby.title else "Game " + game.take(6)) + " · " + metas.getOrElse(lobby.meta, lobby.meta)
-                    go(() => Tournament.post(url, text, game, name, ids, threadsFor(lobby.meta), persona))
+                val name = (if (lobby.title.nonEmpty) lobby.title else "Game " + game.take(6)) + " · " + metas.getOrElse(lobby.meta, lobby.meta)
+                oldThread(lobby.meta, game) match {
+                    // a game running when its turns webhook was set for new games only (setHook)
+                    case Some(url) => go(() => Tournament.post(url, text, game, name, ids, oldThreads(slotOf(lobby.meta)), persona, components))
+                    case None => webhookFor(lobby.meta).foreach { url => go(() => Tournament.post(url, text, game, name, ids, threadsFor(lobby.meta), persona, components)) }
                 }
         }
     }
+
+    // the "My link" button under every turn ping (2026-12-16, asked for): a tap gets the tapper, privately, their own seat's link in the
+    // game (MyLinks.forGame, through Lfg.interaction); only on posts the bot can put buttons on (Tournament.botOwned)
+    def linkButton(game : String) : String =
+        if (("seatlink:" + game).length > 100) ""
+        else "[{\"type\":1,\"components\":[{\"type\":2,\"style\":2,\"emoji\":{\"name\":\"🔗\"},\"custom_id\":" + Tournament.json("seatlink:" + game) + "}]}]"
+
 
     // a faction's (or clan's) emoji, with a space after it, for its name in a game of that meta (2026-11-25, asked for): the report names
     // the faction as the game shows it, so a Root faction is found by its label in the LFG catalog ("Vagabond (Thief)" by "Vagabond"), a
@@ -526,7 +556,7 @@ object TurnPings {
         lobbyOf(game).filter(l => metas.contains(l.meta)).foreach { l =>
             if (introduced(game) || table(game).nonEmpty) {
                 val id = mentionOf(user, table(game).nonEmpty)
-                post(game, l, reasonOf(game, l, user)._1 + "**" + nameOf(l, user) + "** takes the first turn in **" + l.title + "**" + id.map(i => " (<@" + i + ">)").getOrElse("") + ".", id.toList)
+                post(game, l, reasonOf(game, l, user)._1 + "**" + nameOf(l, user) + "** takes the first turn in **" + l.title + "**" + id.map(i => " (<@" + i + ">)").getOrElse("") + ".", id.toList, components = linkButton(game))
                 // the seat is told now: its first ping waits for its next turn
                 id.foreach { _ =>
                     sent = pings + ((game, user) -> (System.currentTimeMillis :: pings.getOrElse((game, user), Nil)))
@@ -718,7 +748,7 @@ object TurnPings {
         // it, in place of the turns webhook's own ping and a second message (asked for: "don't have them get double pinged, the Court Crow
         // should replace Command Warren"); everyone else gets the plain ping
         val why = lobby.lines.map(_.split(" ").toList).collectFirst { case "user" :: s :: u :: _ if u == user => s }.flatMap(s => Turns.reason(game, s)).getOrElse("")
-        Heckler.ping(lobby.meta, why.split("/").head, why.split("/").lift(1).getOrElse(""), id, text, reminder, (t, persona) => post(game, lobby, t, List(id), persona, now = true), game)
+        Heckler.ping(lobby.meta, why.split("/").head, why.split("/").lift(1).getOrElse(""), id, text, reminder, (t, persona) => post(game, lobby, t, List(id), persona, now = true, components = linkButton(game)), game)
         "pinged"
     }
 }

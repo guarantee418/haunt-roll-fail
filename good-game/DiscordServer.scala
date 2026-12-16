@@ -41,9 +41,12 @@ import java.nio.charset.StandardCharsets.UTF_8
 // (TurnPings.slots), so nobody copies a webhook URL by hand. Needs Manage Webhooks. A webhook's URL holds its token: no result shows it.
 //   webhooks                                  lists the server's webhooks: name, channel, ID, whether the bot made it, the turns
 //                                             channel it is set as
-//   make-webhook <name> | in <channel> [| avatar <file>] [| for <turns channel>]
+//   make-webhook <name> | in <channel> [| avatar <file> | like <webhook>] [| for <turns channel> [| new games]]
 //                                             makes the channel's webhook, or renames and gives the avatar to the one of that name
-//                                             there; avatar is a picture in webp2/lfg/webhooks/ (made by tools/webhook-avatars.py:
+//                                             the bot made there (one made by hand is left alone and a new one made beside it, so it
+//                                             can carry buttons; 2026-12-16); like copies another webhook's picture; new games (with a
+//                                             turns channel) keeps the running games on the webhook before (TurnPings.setHook); for
+//                                             royal-claim sets it as the tournament's announcements webhook (Tournament.webhook); avatar is a picture in webp2/lfg/webhooks/ (made by tools/webhook-avatars.py:
 //                                             drummer-boy.png, field-wireless.png, the-major.png, herald-of-olympus.png); for sets it as turns, nort-turns,
 //                                             pincer-turns, tactics-turns, cyclades-turns or arcs-turns, as that change would (only a webhook Discord gives the bot the token of), or
 //                                             general, the General Announcements webhook, or nort-announcements, pincer-announcements,
@@ -444,11 +447,11 @@ object DiscordServer {
         } yield result
     }
 
-    case class Webhook(id : String, name : String, channel : String, token : String, application : String, kind : Int) {
+    case class Webhook(id : String, name : String, channel : String, token : String, application : String, kind : Int, avatarHash : String = "") {
         def url = "https://discord.com/api/webhooks/" + id + "/" + token
     }
 
-    def webhook(m : Map[String, Any]) = Webhook(str(m, "id"), str(m, "name"), str(m, "channel_id"), str(m, "token"), str(m, "application_id"), num(m, "type").toInt)
+    def webhook(m : Map[String, Any]) = Webhook(str(m, "id"), str(m, "name"), str(m, "channel_id"), str(m, "token"), str(m, "application_id"), num(m, "type").toInt, str(m, "avatar"))
 
     def webhooks(g : String) : Either[String, List[Webhook]] = call("GET", "/guilds/" + g + "/webhooks").map(b => list(b).map(webhook))
 
@@ -491,16 +494,24 @@ object DiscordServer {
             _ <- if (name.isEmpty || name.length > 80 || norm(name).contains("discord") || norm(name).contains("clyde")) Left("a webhook's name is 1 to 80 characters, without \"discord\" or \"clyde\"") else Right(())
             in <- opt("in").toRight("which channel? make-webhook <name> | in <channel>")
             desk = opt("for").flatMap(Announce.desk)
-            target <- opt("for").filter(_ => desk.isEmpty) match {
+            target <- opt("for").filter(f => desk.isEmpty && !royalClaim(f)) match {
                 case None => Right(None)
                 case Some(s) => TurnPings.slot(s.trim).map(Some(_)).toRight("for takes " + (Announce.desks.map(_.name) ++ TurnPings.slots.map(_.name)).mkString(", "))
             }
-            picture <- opt("avatar") match { case None => Right(None) ; case Some(f) => avatar(f.trim).map(Some(_)) }
+            royal = opt("for").exists(f => royalClaim(f))
+            picture <- (opt("avatar"), opt("like")) match {
+                case (Some(f), _) => avatar(f.trim).map(Some(_))
+                case (None, Some(l)) => webhooks(g).flatMap(findWebhook(_, l)).flatMap(avatarOf).map(Some(_))
+                case _ => Right(None)
+            }
+            bot <- me
             cc <- channels(g)
             c <- findChannel(cc, in, k => k == 0 || k == 5 || k == 15)
             there <- call("GET", "/channels/" + c.id + "/webhooks").map(b => list(b).map(webhook))
             fields = ("\"name\":" + Tournament.json(name)) :: picture.map(p => "\"avatar\":" + Tournament.json(p)).toList
-            made <- there.filter(w => w.kind == 1 && norm(w.name) == norm(name)) match {
+            // (only a webhook the bot made is renamed: Discord gives no one else's token; one made by hand with that name stays, and a new
+            // one is made beside it, so its buttons work, Tournament.botOwned; 2026-12-16)
+            made <- there.filter(w => w.kind == 1 && norm(w.name) == norm(name) && w.application == bot) match {
                 case Nil => call("POST", "/channels/" + c.id + "/webhooks", fields.mkString("{", ",", "}")).map(b => ("made", webhook(obj(b))))
                 case w :: Nil => call("PATCH", "/webhooks/" + w.id, fields.mkString("{", ",", "}")).map(b => ("updated", webhook(obj(b)).copy(token = w.token)))
                 case l => Left(l.size + " webhooks in " + c.name + " are called " + name + "; rename one (rename-webhook <its ID> -> ...)")
@@ -509,10 +520,25 @@ object DiscordServer {
             val (what, w) = made
             what + " " + w.name + " (" + w.id + ") in " + c.name + (if (picture.nonEmpty) ", with its avatar" else "") + target.map { s =>
                 if (w.token.isEmpty) "; not set as " + s.name + ": Discord didn't give the bot its URL (make one with another name)"
-                else "; " + s.name + ": " + TurnPings.setHook(s, w.url)
-            }.getOrElse("") + desk.map { k => if (w.token.isEmpty) "; not set as " + k.name + ": Discord didn't give the bot its URL" else "; " + Announce.setHook(k, w.url) }.getOrElse("")
+                else "; " + s.name + ": " + TurnPings.setHook(s, w.url + (if (opt("new").exists(_.toLowerCase == "games")) " | new games" else ""))
+            }.getOrElse("") + desk.map { k => if (w.token.isEmpty) "; not set as " + k.name + ": Discord didn't give the bot its URL" else "; " + Announce.setHook(k, w.url) }.getOrElse("") +
+            (if (!royal) "" else if (w.token.isEmpty) "; not set as Royal Claim: Discord didn't give the bot its URL" else "; " + Tournament.setRoyalClaim(w.url))
         }
     }
+
+    // make-webhook's "for royal-claim" (or root-announcements): the tournament's announcements webhook (Tournament.webhook), which also
+    // posts Root's game updates as Informants; remade by the bot (2026-12-16, asked for) so the Sign up buttons can go out through it
+    def royalClaim(f : String) = Set("royal-claim", "royalclaim", "root-announcements", "root").contains(f.trim.toLowerCase)
+
+    // a webhook's own picture, for make-webhook's "like": the remade webhook looks the same as the one it stands in for
+    def avatarOf(w : Webhook) : Either[String, String] =
+        if (w.avatarHash.isEmpty) Left(w.name + " has no picture of its own")
+        else try {
+            val r = DiscordBot.client.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create("https://cdn.discordapp.com/avatars/" + w.id + "/" + w.avatarHash + ".png?size=512"))
+                .timeout(java.time.Duration.ofSeconds(15)).GET().build(), java.net.http.HttpResponse.BodyHandlers.ofByteArray())
+            if (r.statusCode / 100 == 2) Right("data:image/png;base64," + java.util.Base64.getEncoder.encodeToString(r.body))
+            else Left("Discord answered " + r.statusCode + " for " + w.name + "'s picture")
+        } catch { case e : Exception => Left("couldn't fetch " + w.name + "'s picture: " + e.getMessage) }
 
     def testPing(g : String, rest : String) : Either[String, String] = {
         val (name, opts) = split(rest)
