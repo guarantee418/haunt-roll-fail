@@ -432,18 +432,43 @@ object Tournament {
 
     def reply(kind : Int, data : String) = "{\"type\":" + kind + ",\"data\":" + data + "}"
 
+    // (in Royal Claim's own channel, #root-announcements, where the bot can't post: through Royal Claim, once the bot made it,
+    // make-webhook ... | for royal-claim; 2026-12-16, asked for)
     def signupButton(rest : String) : String = (for {
         g <- DiscordBot.guild.toRight("no Discord server")
         r <- {
             val (ch, opts) = DiscordServer.split(rest)
             val text = opts.find(_._1 == "text").map(_._2).getOrElse("**Sign up for the Root tournament**\nTap the button: it signs you up under the ranking name linked to your Discord, and tapping it again takes you off the list. \"Who's signed up?\" lists everyone so far. Only you see the answers.")
+            val buttons = "[{\"type\":1,\"components\":[" + LfgSetup.button("Sign up", 3, "tourney:signup") + "," + LfgSetup.button("Who's signed up?", 2, "tourney:list") + "]}]"
             DiscordServer.channels(g).flatMap(DiscordServer.findChannel(_, ch, k => k == 0 || k == 5)).flatMap { c =>
-                DiscordServer.call("POST", "/channels/" + c.id + "/messages", "{\"content\":" + json(text.take(1900)) +
-                    ",\"allowed_mentions\":{\"parse\":[]},\"components\":[{\"type\":1,\"components\":[" + LfgSetup.button("Sign up", 3, "tourney:signup") + "," + LfgSetup.button("Who's signed up?", 2, "tourney:list") + "]}]}")
-                    .map(_ => "posted in #" + c.name)
+                webhook.filter(u => botOwned(u) && hookChannel(u).contains(c.id)) match {
+                    case Some(u) =>
+                        val r = client.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(u + "?wait=true&with_components=true")).timeout(java.time.Duration.ofSeconds(15))
+                            .header("Content-Type", "application/json")
+                            .POST(java.net.http.HttpRequest.BodyPublishers.ofString("{\"content\":" + json(text.take(1900)) + ",\"allowed_mentions\":{\"parse\":[]},\"components\":" + buttons + "}", UTF_8)).build(),
+                            java.net.http.HttpResponse.BodyHandlers.ofString(UTF_8))
+                        if (r.statusCode / 100 == 2) Right("posted in #" + c.name + " through Royal Claim") else Left("Discord answered " + r.statusCode + ": " + r.body.take(200))
+                    case None =>
+                        DiscordServer.call("POST", "/channels/" + c.id + "/messages", "{\"content\":" + json(text.take(1900)) +
+                            ",\"allowed_mentions\":{\"parse\":[]},\"components\":" + buttons + "}")
+                            .map(_ => "posted in #" + c.name)
+                }
             }
         }
     } yield r).fold("not done: " + _, x => x)
+
+    // the channel a webhook posts in (its own URL tells, no token needed)
+    def hookChannel(url : String) : Option[String] = try {
+        val r = client.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(url)).timeout(java.time.Duration.ofSeconds(15)).GET().build(), java.net.http.HttpResponse.BodyHandlers.ofString(UTF_8))
+        if (r.statusCode / 100 == 2) "\"channel_id\"\\s*:\\s*\"(\\d+)\"".r.findFirstMatchIn(r.body).map(_.group(1)) else None
+    } catch { case _ : Exception => None }
+
+    // Royal Claim set by the bot (DiscordServer's make-webhook ... | for royal-claim): only its URL changes; unlike the "webhook" change,
+    // the tables' threads, the announcement and the invitation are left alone, as nothing moved
+    def setRoyalClaim(url : String) : String = {
+        Files.write(Paths.get("discord-webhook"), (url + "\n").getBytes(UTF_8))
+        "set as Royal Claim (the tournament's and Root's announcements)"
+    }
 
     // the games of the tournaments still running at the tables of the names a code holds: tournament, table, title, player link
     def mine(key : String) : String = synchronized {
@@ -1262,20 +1287,37 @@ object Tournament {
 
     def withoutAppEmojis(text : String) = { val ids = Lfg.appEmojiIds ; customEmoji.replaceAllIn(text, m => if (ids.contains(m.group(1))) "" else scala.util.matching.Regex.quoteReplacement(m.matched)) }
 
-    // persona: more JSON fields for a webhook post, its own username and avatar_url (the Roast Me hecklers, Heckler.scala)
-    def post(url : String, text0 : String, key : String, name : String, ids : List[String], file : Path = threads, persona : String = "") {
+    // BUTTONS ON WEBHOOK POSTS (2026-12-16: the turn pings' "My link", TurnPings.linkButton): Discord takes buttons that send the bot an
+    // interaction only from a webhook the bot made (application-owned, as make-webhook makes them); a webhook made by hand would refuse
+    // the post, so its posts go without them. Asked of Discord once per webhook (the webhook's own URL needs no token).
+    val ownedHooks = new java.util.concurrent.ConcurrentHashMap[String, java.lang.Boolean]()
+
+    def botOwned(url : String) : Boolean = ownedHooks.computeIfAbsent(url, u => try {
+        val r = client.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(u)).timeout(java.time.Duration.ofSeconds(15)).GET().build(),
+            java.net.http.HttpResponse.BodyHandlers.ofString(UTF_8))
+        val app = "\"application_id\"\\s*:\\s*\"(\\d+)\"".r.findFirstMatchIn(r.body).map(_.group(1))
+        java.lang.Boolean.valueOf(r.statusCode / 100 == 2 && app.nonEmpty && DiscordServer.me.toOption.exists(app.contains))
+    } catch { case e : Exception => println("webhook owner not found: " + e) ; null }) == java.lang.Boolean.TRUE
+
+    // persona: more JSON fields for a webhook post, its own username and avatar_url (the Roast Me hecklers, Heckler.scala); components:
+    // its buttons (a JSON array), on the post only when the bot posts it or made the webhook (botOwned)
+    def post(url : String, text0 : String, key : String, name : String, ids : List[String], file : Path = threads, persona : String = "", components : String = "") {
         val byBot = persona.isEmpty && appEmojis(text0) && DiscordBot.token.exists(t => threadOf(key, file).exists { thread =>
             DiscordBot.send("POST", "https://discord.com/api/v10/channels/" + thread + "/messages",
-                "{\"content\":" + json(text0.take(1900)) + ",\"allowed_mentions\":{\"parse\":[],\"users\":[" + ids.map(json).mkString(",") + "]}}", Some(t)).nonEmpty
+                "{\"content\":" + json(text0.take(1900)) + ",\"allowed_mentions\":{\"parse\":[],\"users\":[" + ids.map(json).mkString(",") + "]}" +
+                    (if (components.nonEmpty) ",\"components\":" + components else "") + "}", Some(t)).nonEmpty
         })
         if (byBot)
             return
 
         val text = withoutAppEmojis(text0)
 
+        val buttons = components.nonEmpty && botOwned(url)
+
         def send(fields : String, query : String) = {
-            val body = "{\"content\":" + json(text.take(1900)) + ",\"allowed_mentions\":{\"parse\":[],\"users\":[" + ids.map(json).mkString(",") + "]}" + persona + fields + "}"
-            val request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(url + "?wait=true" + query))
+            val body = "{\"content\":" + json(text.take(1900)) + ",\"allowed_mentions\":{\"parse\":[],\"users\":[" + ids.map(json).mkString(",") + "]}" + persona +
+                (if (buttons) ",\"components\":" + components else "") + fields + "}"
+            val request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(url + "?wait=true" + (if (buttons) "&with_components=true" else "") + query))
                 .header("Content-Type", "application/json")
                 .POST(java.net.http.HttpRequest.BodyPublishers.ofString(body, UTF_8))
                 .build()

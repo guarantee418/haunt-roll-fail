@@ -894,6 +894,8 @@ object Lfg {
                     SelfRoles.press(uid, member.get("roles").collect { case l : List[_] => l.collect { case v : String => v } }.getOrElse(Nil), str(data.get("custom_id")),
                         data.get("values").collect { case l : List[_] => l.collect { case v : String => v } }.getOrElse(Nil))
                 // the tournament's Sign up button (Tournament.discordPress)
+                // a turn ping's "My link" button (MyLinks.forGame)
+                case "3" if uid.nonEmpty && str(data.get("custom_id")).startsWith("seatlink:") => MyLinks.forGame(uid, str(data.get("custom_id")).stripPrefix("seatlink:"))
                 case "3" if uid.nonEmpty && str(data.get("custom_id")).startsWith("tourney:") => Tournament.discordPress(uid, str(data.get("custom_id")))
                 case "3" if uid.nonEmpty && str(data.get("custom_id")).startsWith("lfgs:") =>
                     LfgSetup.press(uid, str(data.get("custom_id")), data.get("values").collect { case l : List[_] => l.collect { case v : String => v } }.getOrElse(Nil), str(i.get("application_id")), str(i.get("token")))

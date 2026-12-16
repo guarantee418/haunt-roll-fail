@@ -19,11 +19,40 @@ object MyLinks extends BotCommand {
 
     def names(uid : String) : Set[String] = Ranking.claims().keySet.filter(k => Tournament.storedId(k).contains(uid))
 
+    // the site's users (seats) that are this Discord user's: under the ranking names linked to it, and the LFG seats it joined
+    def usersOf(uid : String) : List[String] = {
+        val seated = Ranking.seatsOf(names(uid)).map(_._1)
+        val lfg = Lfg.posts().values.flatMap(_.game).flatMap(s => s.ids.zip(s.users).filter(_._1 == uid).map(_._2)).toList
+        (seated ++ lfg).distinct
+    }
+
+    // the "My link" button under a turn ping (TurnPings.linkButton, custom_id "seatlink:<game>"; 2026-12-16, asked for): whoever taps
+    // it gets, privately, their own seat's link in that game, found by their Discord as /mylinks finds them, or a word that they have
+    // no seat there; the ping may be anyone's, so the link is never posted where others see it
+    def forGame(uid : String, game : String) : String = try {
+        val us = usersOf(uid)
+        TurnPings.lobbyOf(game) match {
+            case None => Lfg.privately("I can't find that game any more.")
+            case Some(l) =>
+                val mine = l.lines.map(_.split(" ").toList).collect { case "user" :: f :: u :: Nil if us.contains(u) => (u, f) }
+                val secrets = if (mine.isEmpty) Nil else TurnPings.run(plays.filter(_.journalId === l.lobby).filter(_.userId inSet mine.map(_._1)).map(p => (p.userId, p.secret)).result).toList
+                val found = mine.flatMap { case (u, f) => secrets.filter(_._1 == u).map(s => (f, Tournament.site + "/play/" + l.meta + "/" + s._2)) }.distinct
+                val title = "**" + Lfg.clean(if (l.title.nonEmpty) l.title else "this game") + "**"
+                if (found.nonEmpty)
+                    Lfg.privately("🔗 Your seat" + (if (found.size > 1) "s" else "") + " in " + title + " (only you see this; a seat link lets anyone play your seat, so keep it to yourself):\n" +
+                        found.map { case (f, link) => "• " + f + "\n<" + link + ">" }.mkString("\n"))
+                else if (names(uid).isEmpty && us.isEmpty)
+                    Lfg.privately("No ranking name on the site has your Discord yet, so I can't tell which seat is yours. On the site, open " +
+                        "**Rankings** on a device signed in as your name and give your Discord there, or ask the owner to link it.")
+                else
+                    Lfg.privately("You have no seat in " + title + ". Use /mylinks for the links to your own games.")
+        }
+    } catch { case e : Exception => println("seat link failed: " + e) ; Lfg.privately("Something went wrong finding your seat. Try again in a minute.") }
+
     def run(uid : String, user : String, data : Lfg.J) : String = try {
         val kk = names(uid)
-        val seated = Ranking.seatsOf(kk).map(_._1)
+        val us = usersOf(uid)
         val lfg = Lfg.posts().values.flatMap(_.game).flatMap(s => s.ids.zip(s.users).filter(_._1 == uid).map(_._2)).toList
-        val us = (seated ++ lfg).distinct
 
         val found = if (us.isEmpty) Nil else {
             val ps = TurnPings.run(plays.filter(_.userId inSet us).result)
