@@ -369,13 +369,28 @@ object Tournament {
         "ok"
     }
 
+    // a sign-up taken back, and said in the announcements once a count was announced, so the count there stays right
+    // (2026-12-16: GentleGerry's second tap on Sign up withdrew him 8 seconds after Royal Claim posted "19 of 20, one spot left!",
+    // and nothing said so)
+    def leave(c : Cup, k : String) {
+        event("withdraw", c.n, k)
+
+        val count = c.signups.count(_._1 != k)
+        val size = sizeOf(c)
+        val left = size - count
+
+        if (count + 1 >= size / 2)
+            announce(display(k) + " withdrew from Root Tournament " + c.n + ": " + count + " of " + size + ", " +
+                (if (left == 1) "one spot" else left + " spots") + " left. Sign up: " + signUpLink, c.n)
+    }
+
     def withdraw(key : String, name : String) : String = synchronized {
         val k = Ranking.clean(name).toLowerCase
         val cc = cups()
 
         openNumber(cc).flatMap(n => cc.find(_.n == n)) match {
             case Some(c) if c.signups.exists(_._1 == k) && ownedKeys(key).contains(k) =>
-                event("withdraw", c.n, k)
+                leave(c, k)
                 "ok"
             case _ => "no"
         }
@@ -402,11 +417,25 @@ object Tournament {
                 // who has signed up so far, in sign-up order (the Tournament page lists them too)
                 def who(l : List[String]) = if (l.isEmpty) "No one has signed up yet." else "Signed up (" + l.size + " of " + size + "): " + l.map(display).mkString(", ") + "."
 
+                // a press on Sign up by a member already on the list asks first, with a Withdraw button only they see: a second tap
+                // withdrew at once, and GentleGerry was taken off 8 seconds after his sign-up was announced (2026-12-16)
+                val confirmed = if (custom.startsWith("tourney:withdraw:")) Some(custom.drop("tourney:withdraw:".length)).filter(names.contains) else None
+
                 c.signups.map(_._1).find(names.contains) match {
                     case _ if custom == "tourney:list" => say(who(c.signups.map(_._1)))
+                    case _ if custom.startsWith("tourney:withdraw:") =>
+                        confirmed.filter(k => c.signups.exists(_._1 == k)) match {
+                            case Some(k) =>
+                                leave(c, k)
+                                say("You're off the list for Root Tournament " + n + " (" + display(k) + "). Tap Sign up again to come back.\n" + who(c.signups.map(_._1).filter(_ != k)))
+                            case None => say("You aren't on the list for Root Tournament " + n + ".\n" + who(c.signups.map(_._1)))
+                        }
                     case Some(k) if asked.isEmpty || asked.contains(k) =>
-                        event("withdraw", n, k)
-                        say("You're off the list for Root Tournament " + n + " (" + display(k) + "). Tap Sign up again to come back.\n" + who(c.signups.map(_._1).filter(_ != k)))
+                        val place = c.signups.indexWhere(_._1 == k) + 1
+                        reply(4, "{\"content\":" + json("You're already signed up for Root Tournament " + n + " as " + display(k) + " (" + place + " of " + size + "). " +
+                            "To take yourself off the list, tap Withdraw.\n" + who(c.signups.map(_._1))) +
+                            ",\"flags\":64,\"allowed_mentions\":{\"parse\":[]},\"components\":[{\"type\":1,\"components\":[" +
+                            LfgSetup.button("Withdraw", 4, "tourney:withdraw:" + k) + "]}]}")
                     case _ if names.isEmpty =>
                         say("Your Discord isn't linked to a ranking name yet. Sign up once on the Tournament page, " + signUpLink + ", with the name you play under, and give your Discord there when it asks; after that this button works for you.")
                     case _ if names.size > 1 && asked.isEmpty =>
@@ -430,7 +459,7 @@ object Tournament {
                         else {
                             admit(c, k, hashes.last)
                             say("You're signed up for Root Tournament " + n + " as " + display(k) + ": " + (count + 1) + " of " + size + ". " +
-                                (if (count + 1 >= size) "That was the last seat: the tournament has started!" else "Tap Sign up again to withdraw. Your games will be in My Online Games and /mylinks.") +
+                                (if (count + 1 >= size) "That was the last seat: the tournament has started!" else "To withdraw, tap Sign up again and then Withdraw. Your games will be in My Online Games and /mylinks.") +
                                 "\n" + who(c.signups.map(_._1) :+ k))
                         }
                 }
