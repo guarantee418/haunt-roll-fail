@@ -1649,14 +1649,14 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 val on = game.commanderOf.get(f).has(c) && i < game.tiersOf.getOrElse(f, 0)
                 Div((on.?("✔ ").|("") + t.xp + " XP" + (t.needs > 0).??(", Tier " + t.needs)).spn(styles.small) ~ " " ~ t.ability.elem ~ ": " ~ t.ability.text.txt)
             }.merge
-            showOverlay(overlayScrollX(Div(f.elem ~ " Commander" ~ (l.num > 1).?(" (three drawn, one to take)".txt).|(Empty)) ~ l./(card).merge ~
+            showOverlay(overlayScrollX(Div(f.elem ~ " Commander" ~ (l.num > 1).?((" (" + l.num + " drawn, one to take)").txt).|(Empty)) ~ l./(card).merge ~
                 (game.tiersOf.getOrElse(f, 0) >= 4).?(Div("All tiers unlocked: 2 XP trade for 1 Manpower, Munitions or Fuel in the purchases.".txt)).|(Empty)), onClick)
 
         // a player's Lost Brigade (or the three drawn)
         case ("brigade", f : Faction) =>
             val l = game.brigadeOf.get(f).$ ++ game.brigadeOf.get(f).none.??(game.brigadesDrawn.getOrElse(f, $[Brigade]()))
             def card(b : Brigade) = Div(Image(b.image, styles.boardImg)) ~ Div(b.elem ~ " " ~ ("(" + b.xp + " XP)").spn(styles.small) ~ ": " ~ b.text.txt)
-            showOverlay(overlayScrollX(Div(f.elem ~ " Lost Brigade" ~ (l.num > 1).?(" (three drawn, one to pick)".txt).|(Empty)) ~ l./(card).merge), onClick)
+            showOverlay(overlayScrollX(Div(f.elem ~ " Lost Brigade" ~ (l.num > 1).?((" (" + l.num + " drawn, one to pick)").txt).|(Empty)) ~ l./(card).merge), onClick)
 
         case "legend" =>
             def line(i : Elem, s : String) = Div(i ~ " " ~ s.txt)
