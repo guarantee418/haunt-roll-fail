@@ -6,7 +6,8 @@ import java.nio.file.Files
 // The LFG commands are registered in the site's own server (DiscordBot.guild); a guest server gets only the commands the owner lists for
 // it, registered there too (Lfg.register). A post made in a guest server:
 //   - pings the guest server's role (the one named in its row, else the kind's usual role names, looked up in that server; Lfg.role);
-//   - shows no emoji of the site's own server, only the bot's own and Unicode ones (LfgSetup.emojiMap is empty while `away`);
+//   - shows the site's own server's emojis as the bot's copies of them (Lfg.serverCopies, which LfgSetup.emojiMap gives while `away`;
+//     2026-12-16, asked for), with the bot's own and Unicode ones;
 //   - makes its game on the separate site that shows the game (Sites.forMeta: coh.clean5110.com for /coh), so its seat links point
 //     there, and its post and turn pings go to that site's turns webhook (tactics-site-turns, TurnPings.slotOf), not the site's own
 //     server; with no separate site for the game, it is the main site's game, posted as any other.

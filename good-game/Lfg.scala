@@ -206,7 +206,16 @@ object Lfg {
     @volatile var clanEmojis : Map[String, String] = Map()
 
     // the ids of the bot's own (application) emojis, which only the bot can post (Tournament.post)
-    def appEmojiIds : Set[String] = (clanEmojis.values ++ iconEmojis.values).toSet
+    def appEmojiIds : Set[String] = (clanEmojis.values ++ iconEmojis.values ++ serverCopies.values.map(_._1)).toSet
+
+    // THE SERVER'S EMOJIS IN THE BOT'S LIBRARY (2026-12-16, the owner: "lets do the custom emojis. we can build that bots library"): a
+    // post in another Discord server (LfgGuests.scala, Bad Crow Games') can't show the site's own server's emojis, so each of them is
+    // copied once into the bot's application emojis as s_<name> (syncClanEmojis, at the server's start and with the change
+    // lfg-commands), and LfgSetup.emojiMap gives those copies, by the server emoji's name, while answering in another server: the
+    // posts there look as they do at home. Only the bot can post them, which it does (its own interactions; Tournament.post).
+    @volatile var serverCopies : Map[String, (String, Boolean)] = Map()
+
+    def copyName(n : String) = ("s_" + n.filter(c => c.isLetterOrDigit && c < 128 || c == '_')).take(32)
 
     def emojiName(c : String) = "ng_" + c.toLowerCase
 
@@ -258,8 +267,31 @@ object Lfg {
                             }
                         }
                         iconEmojis = found.collect { case (n, id) if n.startsWith("hrf_") => n.drop(4) -> id }
+                        // the site's own server's emojis, copied into the bot's (serverCopies); a changed picture keeps its old copy until the
+                        // copy is deleted in the Developer Portal
+                        val home = LfgSetup.homeEmojiMap()
+                        var copyFailed = 0
+                        home.toList.sortBy(_._1).foreach { case (n, (id, animated)) =>
+                            val c = copyName(n)
+                            if (c.length >= 4 && !found.contains(c) && copyFailed < 5)
+                                (try {
+                                    val r = DiscordBot.client.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create("https://cdn.discordapp.com/emojis/" + id + (if (animated) ".gif" else ".png")))
+                                        .timeout(java.time.Duration.ofSeconds(20)).build(), java.net.http.HttpResponse.BodyHandlers.ofByteArray())
+                                    if (r.statusCode / 100 == 2 && r.body.length <= 256 * 1024) {
+                                        val image = "data:image/" + (if (animated) "gif" else "png") + ";base64," + java.util.Base64.getEncoder.encodeToString(r.body)
+                                        DiscordBot.send("POST", url, "{\"name\":" + json(c) + ",\"image\":" + json(image) + "}", Some(t))
+                                    }
+                                    else None
+                                } catch { case e : Exception => println("LFG: emoji " + n + " not copied: " + e) ; None }) match {
+                                    case Some(b) =>
+                                        val e = obj(Json.parse(b))
+                                        found += str(e.get("name")) -> str(e.get("id"))
+                                    case None => copyFailed += 1
+                                }
+                        }
+                        serverCopies = home.flatMap { case (n, (_, animated)) => found.get(copyName(n)).map(i => n -> (i, animated)) }
                         nortClans.count(c => serverEmoji(c).nonEmpty) + " clan icons on the server, " + clanEmojis.size + " of the bot's, " +
-                            iconEmojis.size + " of " + iconOf.values.toSet.size + " option icons"
+                            iconEmojis.size + " of " + iconOf.values.toSet.size + " option icons, " + serverCopies.size + " of the server's " + home.size + " emojis copied"
                 }
             }
             catch { case e : Exception => "failed: " + e.getClass.getSimpleName }

@@ -122,8 +122,9 @@ object TurnPings {
 
     // a game that may post in Discord: any of the main site's, and a separate site's once its site's turns webhook is set
     def discordFor(game : String) = !Sites.local(game) || lobbyOf(game).exists(l => webhookFor(l.meta, game).nonEmpty)
-    // the heckler's jabs and the troll role are the main site's server's (its own role), so not in another server
-    def hecklable(game : String) = !Sites.local(game)
+    // the heckler's jabs: the main site's games, with the Roast Me role, and a separate site's once its turns webhook is set, for the
+    // players who turned them on under My Account there (Heckler.siteRoasted; 2026-12-16, asked for); never a game with no Discord
+    def hecklable(game : String) = discordFor(game)
 
     // NEW GAMES ONLY (2026-12-16, asked for with the "My link" button, which only a webhook the bot made can carry): a turns webhook set
     // with "| new games" (the change "turns <url> | new games", or make-webhook ... | for turns | new games) takes only the games that
