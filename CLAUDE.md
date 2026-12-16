@@ -1185,6 +1185,13 @@ server. No session can reach the server, and none needs to.
   Tournament 1 Table B: Saboteurs offered with no Outcast garden), so new games get the hidden `LizardsOutcastOnly`, in
   `RulesVersion7`: only Outcast gardens craft (`FanaticExpansion.outcastOnly`); older games keep the house rule, and a running game
   can be switched over with `LizardsOutcastOnlyAction(X)` (done for that table).
+- Laborers (the Homeland Lilypad Diaspora's Frog cards), Charm Offensive and Cobbler all happen at the start of Evening, so the player
+  whose turn it is picks their order (Law of Root 1.1.3): a menu offers Laborers beside the other two, which come back to it with
+  Repeat until Laborers is picked (`startOfEveningOrder`, `InvasiveEEELaborersStartAction` in `root/faction-invasive-eee.scala`;
+  2026-12-16, Tournament 1 Final: a player wanted to draw with Charm Offensive before crafting with Rabbit Laborers). Laborers always
+  came first. New games get the hidden `StartOfEveningOrder`, in `RulesVersion14`; a running game can be switched over with
+  `StartOfEveningOrderAction(X)`. The Capitalists deck's paid Cobbler keeps its own menu. `ReplayCheck <games> ld exiles laborers`
+  deals Charm Offensive and the three Laborers crafted at the first Evening (hidden `LaborersTestDeal`) and picks the order at random.
 - The Knaves' Captains "cannot be replaced" (Law of Root 18.2.5), so the Lizard Cult's Convert and Propaganda Bureau, both
   replacements, never offer one (`KnavesExpansion.replaceable` in `root/faction-knaves.scala`; 2026-12-15, Discord root-feedback: a
   Convert offered the Captain in Beach). New games get the hidden `CaptainsNotReplaced`, in `RulesVersion13`; older games keep offering

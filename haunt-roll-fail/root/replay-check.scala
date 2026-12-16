@@ -39,6 +39,8 @@ object ReplayCheck {
     var capitalists = false
     var capitalistsAll = false
     var kdTunnels = false
+    // "laborers": Charm Offensive and the three Laborers dealt crafted at the first Evening, counting the start of Evening order (StartOfEveningOrder)
+    var laborers = false
     var doomedVB = false
     // "doomedcap": the Doomed Expansion's Knave Captains, picked whenever dealt, their choices taken whenever offered
     var doomedCap = false
@@ -107,7 +109,7 @@ object ReplayCheck {
         case SetupOrderPriority => SetupOrderReverse
         case CardDraftStandard => CardDraftFive
         case o => o
-    }).|(o)).map(o => (draft && o == CardDraftStandard).?[Meta.O](CardDraftFive).|(o)).map(o => (exiles && o == MixedDeck).?[Meta.O](ExilesDeck).|(o)).map(o => (squires && o == MixedDeck).?[Meta.O](SquiresDeck).|(o)).map(o => (franken && o == MixedDeck).?[Meta.O](FrankenDeck).|(o)).map(o => (dusk && o == MixedDeck).?[Meta.O](DuskDeck).|(o)).map(o => (dark && o == MixedDeck).?[Meta.O](DarkDeck).|(o)).map(o => (upstartsDeck && o == MixedDeck).?[Meta.O](UpstartsDeck).|(o)).map(o => (sorceryDeck && o == MixedDeck).?[Meta.O](SorceryDeck).|(o)).map(o => (capitalists && o == MixedDeck).?[Meta.O](CapitalistsDeck).|(o)) ++ sorceryAll.$(SorceryTestDeal) ++ capitalistsAll.$(CapitalistsTestDeal) ++ kdTunnels.$(KnavesTunnelsTestDeal) ++ upstartsAll.$(UpstartsTestDeal).map(o => (hire.any && o == NoHirelings).?[Meta.O](SelectedHirelings).|(o)) ++ hire.any.??($(HirelingHirelingClash, FactionHirelingClash) ++ oldHire.not.$(HirelingsByTheCard) ++ hire./(IncludeHireling)) ++ exiles.$(ErrataCoffinMakers) ++ oldFrogs.not.??($[Meta.O](RulesVersion.latest, OutragePeekNeedsOk, KnavesCaptainsInDraft)) ++ (async || chooseHits).??($[Meta.O](AutoHitsAssignmentMode, AutoAmbushSkippingMode, ForcedAsyncMode)) ++ chooseHits.$(ForcedAsyncChooseHits) ++ offline.??($[Meta.O](HitsAndAmbushesSetup, OffTurnFieldHospitals)) ++ preset.$(OffTurnHitsPreset) ++ action.$(ActionBooster) ++ doomedVB.$(DoomedVagabonds, RandomCharacter) ++ doomedCap.$(DoomedCaptains) ++ turnOver.$(TurnOverHirelings) ++ legends ++ mapRules ++ adset.??($(InsurgentLockOn, RandomCharacter)) ++ seating./(IncludeFaction)
+    }).|(o)).map(o => (draft && o == CardDraftStandard).?[Meta.O](CardDraftFive).|(o)).map(o => (exiles && o == MixedDeck).?[Meta.O](ExilesDeck).|(o)).map(o => (squires && o == MixedDeck).?[Meta.O](SquiresDeck).|(o)).map(o => (franken && o == MixedDeck).?[Meta.O](FrankenDeck).|(o)).map(o => (dusk && o == MixedDeck).?[Meta.O](DuskDeck).|(o)).map(o => (dark && o == MixedDeck).?[Meta.O](DarkDeck).|(o)).map(o => (upstartsDeck && o == MixedDeck).?[Meta.O](UpstartsDeck).|(o)).map(o => (sorceryDeck && o == MixedDeck).?[Meta.O](SorceryDeck).|(o)).map(o => (capitalists && o == MixedDeck).?[Meta.O](CapitalistsDeck).|(o)) ++ sorceryAll.$(SorceryTestDeal) ++ capitalistsAll.$(CapitalistsTestDeal) ++ kdTunnels.$(KnavesTunnelsTestDeal) ++ laborers.$(LaborersTestDeal) ++ upstartsAll.$(UpstartsTestDeal).map(o => (hire.any && o == NoHirelings).?[Meta.O](SelectedHirelings).|(o)) ++ hire.any.??($(HirelingHirelingClash, FactionHirelingClash) ++ oldHire.not.$(HirelingsByTheCard) ++ hire./(IncludeHireling)) ++ exiles.$(ErrataCoffinMakers) ++ oldFrogs.not.??($[Meta.O](RulesVersion.latest, OutragePeekNeedsOk, KnavesCaptainsInDraft)) ++ (async || chooseHits).??($[Meta.O](AutoHitsAssignmentMode, AutoAmbushSkippingMode, ForcedAsyncMode)) ++ chooseHits.$(ForcedAsyncChooseHits) ++ offline.??($[Meta.O](HitsAndAmbushesSetup, OffTurnFieldHospitals)) ++ preset.$(OffTurnHitsPreset) ++ action.$(ActionBooster) ++ doomedVB.$(DoomedVagabonds, RandomCharacter) ++ doomedCap.$(DoomedCaptains) ++ turnOver.$(TurnOverHirelings) ++ legends ++ mapRules ++ adset.??($(InsurgentLockOn, RandomCharacter)) ++ seating./(IncludeFaction)
 
     def options(seating : $[Faction]) : $[Meta.O] = tournament.?(baseOptions(seating).notOf[MapOption].notOf[DeckOption].notOf[ClearingsOption] :+ TournamentDraft).|(baseOptions(seating))
 
@@ -227,6 +229,7 @@ object ReplayCheck {
         capitalistsAll = args.contains("capitalistsall")
         // "kdtunnels": the Knaves start with Tunnels crafted (KnavesCaptainTunnels)
         kdTunnels = args.contains("kdtunnels")
+        laborers = args.contains("laborers")
         doomedVB = args.contains("doomedvb")
         doomedCap = args.contains("doomedcap")
         turnOver = args.contains("turnover")
@@ -361,6 +364,8 @@ object ReplayCheck {
                         // "ldkd": the Knaves picking the order of their Nab move and the Fears it set off (NabFearsOrder)
                         case _ : KnavesNabFearsFirstAction => used += "Nab: Fears first" -> (used.getOrElse("Nab: Fears first", 0) + 1)
                         case _ : KnavesNabMoveFirstAction => used += "Nab: move first" -> (used.getOrElse("Nab: move first", 0) + 1)
+                        case _ : InvasiveEEELaborersStartAction => used += "Laborers started" -> (used.getOrElse("Laborers started", 0) + 1)
+                        case CharmOffensiveAction(f, _, _) if { implicit val g = game ; factions.of[InvasiveEEE].%(game.states.contains).exists(e => e.laborers.has(game.turn).not && InvasiveEEEExpansion.laborersAssets(f, e).any) } => used += "Charm Offensive before Laborers" -> (used.getOrElse("Charm Offensive before Laborers", 0) + 1)
                         case KnavesChooseCaptainAction(_, k) if doomedCap => used += ("captain " + k.name) -> (used.getOrElse("captain " + k.name, 0) + 1)
                         case CharacterRandomAction(_, c) if doomedVB => used += ("character " + c.name) -> (used.getOrElse("character " + c.name, 0) + 1)
                         case CharactersCombinationAction(t) if doomedVB => t.take(seating.of[Hero].num).foreach(c => used += ("character " + c.name) -> (used.getOrElse("character " + c.name, 0) + 1))
@@ -508,6 +513,8 @@ object ReplayCheck {
                             val nab = l.shuffle.%(_.is[Choice]).%(_.is[Info].not).%(_.unwrap match {
                                 case _ : KnavesNabFearsFirstAction | _ : KnavesNabMoveFirstAction => true
                                 case KnavesItemMainAction(_, KnavesNab, _) | KnavesItemAction(_, KnavesNab, _, _) => scala.util.Random.nextBoolean()
+                                // "laborers": Laborers or Charm Offensive first, at random (StartOfEveningOrder)
+                                case _ : InvasiveEEELaborersStartAction | _ : CharmOffensiveMainAction => laborers && l.exists(_.unwrap.is[InvasiveEEELaborersStartAction])
                                 case _ => false
                             }).take(1)
                             l.foreach(x => x.unwrap match {
