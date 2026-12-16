@@ -77,7 +77,7 @@ object Heckler {
     // (faction: the seat's faction its reason names, "RF" for the Riverfolk Company: on the otters' own turns, the otters' lines and GIF)
     def ping(meta : String, tag : String, faction : String, uid : String, text : String, reminder : Boolean, post : (String, String) => Unit, game : String = "") {
         Tournament.poster.execute { () =>
-            val troll = roleName.nonEmpty && DiscordBot.configured && (try roasted(uid) catch { case e : Exception => println("Heckler: " + e) ; false })
+            val troll = roleName.nonEmpty && DiscordBot.configured && TurnPings.hecklable(game) && (try roasted(uid) catch { case e : Exception => println("Heckler: " + e) ; false })
             if (troll) {
                 val v = voiceOf(meta)
                 val otters = v == crow && tag == "turn" && faction == "RF" && !reminder
@@ -341,7 +341,7 @@ object Heckler {
         lastTaken
     }
 
-    def jests(game : String, events : List[String]) : Unit = if (!Sites.local(game)) try {
+    def jests(game : String, events : List[String]) : Unit = if (TurnPings.discordFor(game)) try {
         val parsed = events.flatMap(e => e.split(":", 2).toList match {
             case n :: rest :: Nil if n.toIntOption.nonEmpty => Some(n.toInt -> rest.split("/").toList)
             case _ => None
@@ -367,7 +367,7 @@ object Heckler {
         // the Herald's war reports (Herald.scala), for every Arcs game, troll role or not
         val heralded = if (fresh.isEmpty) Set[(String, String, String)]() else
             TurnPings.lobbyOf(game).filter(l => l.meta == "arcs" || l.meta == "arcs-br").map(lobby => Herald.report(game, lobby, fresh.sortBy(_._1).map(_._2))).getOrElse(Set())
-        if (fresh.nonEmpty && roleName.nonEmpty && DiscordBot.configured)
+        if (fresh.nonEmpty && roleName.nonEmpty && DiscordBot.configured && TurnPings.hecklable(game))
             TurnPings.lobbyOf(game).filter(l => TurnPings.rootMetas.contains(l.meta) || TurnPings.nortMetas.contains(l.meta) || sideJests.contains(l.meta)).foreach { lobby =>
                 val nort = TurnPings.nortMetas.contains(lobby.meta)
                 // Pincer's and Company of Heroes' (2026-11-27): their players named by their color or faction (Lfg.sideOf)
@@ -702,7 +702,7 @@ object Heckler {
         "A one-point win, {name}! Lucky, lucky. Next time the crows want a proper show.",
         "{name} took {game} with {top}, one VP clear. The crows demand a rematch on behalf of everyone else.")
 
-    def gameOver(game : String, meta : String, sides : String) : Unit = if (!Sites.local(game) && roleName.nonEmpty && DiscordBot.configured && (TurnPings.rootMetas.contains(meta) || TurnPings.nortMetas.contains(meta))) try {
+    def gameOver(game : String, meta : String, sides : String) : Unit = if (TurnPings.hecklable(game) && roleName.nonEmpty && DiscordBot.configured && (TurnPings.rootMetas.contains(meta) || TurnPings.nortMetas.contains(meta))) try {
         val nort = TurnPings.nortMetas.contains(meta)
         val all = sides.split(';').toList.flatMap(t => t.split(":", 2).toList match {
             case w :: rest :: Nil if w == "W" || w == "L" => rest.split(',').toList.flatMap(x => x.split('/').toList match {
@@ -789,7 +789,7 @@ object Heckler {
         "{name}, your {hours}-hour turn in {game} has been added to the Woodland's history books. Under \"geology\".",
         "After {hours} hours, {name} makes a move in {game}. The forest bursts into polite applause.")
 
-    def slow(game : String, user : String, hours : Long) : Unit = if (roleName.nonEmpty && DiscordBot.configured) try {
+    def slow(game : String, user : String, hours : Long) : Unit = if (roleName.nonEmpty && DiscordBot.configured && TurnPings.hecklable(game)) try {
         TurnPings.lobbyOf(game).foreach { lobby =>
             val v = voiceOf(lobby.meta)
             TurnPings.mentionOf(user, TurnPings.table(game).nonEmpty).foreach { id =>
@@ -875,7 +875,7 @@ object Heckler {
         def idOf(u : String, game : String) = { val t = TurnPings.table(game).nonEmpty ; ids.getOrElseUpdate((u, t), TurnPings.mentionOf(u, t)) }
 
         // a game the heckler can post in: a tournament table, or a game whose turns webhook is set
-        def postable(l : TurnPings.Lobby, game : String) = TurnPings.table(game).nonEmpty || TurnPings.webhookFor(l.meta).nonEmpty
+        def postable(l : TurnPings.Lobby, game : String) = TurnPings.table(game).nonEmpty || TurnPings.webhookFor(l.meta, game).nonEmpty
 
         // every seat of every game the site has turn reports for, by the Discord user ID it pings
         val seats : Map[String, List[Seat]] = Turns.all.keys.toList.sorted.flatMap { game =>

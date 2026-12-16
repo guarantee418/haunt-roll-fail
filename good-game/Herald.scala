@@ -203,7 +203,7 @@ object Herald {
     // Agitator's jests the posts covered (("fleet" or "city", the victim, the system)), so the Agitator comments on the report instead of
     // reporting the same thing again (owner, 2026-12-09)
     def report(game : String, lobby : TurnPings.Lobby, events : List[List[String]]) : Set[(String, String, String)] = try {
-        if ((lobby.meta == "arcs" || lobby.meta == "arcs-br") && TurnPings.webhookFor(lobby.meta).nonEmpty) {
+        if ((lobby.meta == "arcs" || lobby.meta == "arcs-br") && TurnPings.webhookFor(lobby.meta, game).nonEmpty) {
             val posts = events.flatMap {
                 case tag :: seat :: rest => reportOf(tag, seat, rest)
                 case _ => None

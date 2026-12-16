@@ -56,6 +56,12 @@ object Sites {
         marked.get.contains(game)
     }
 
+    // the address a game was made on, when it was made on a separate site (its links in Discord point there)
+    def hostOf(game : String) : Option[String] = synchronized {
+        if (!local(game)) None
+        else new String(Files.readAllBytes(games), UTF_8).split('\n').toList.map(_.split('\t').toList).collect { case g :: h :: _ if g.trim == game => h.trim }.lastOption
+    }
+
     def mark(game : String, site : Site) : Unit = synchronized {
         if (!local(game)) {
             Files.write(games, (game + "\t" + site.host + "\t" + System.currentTimeMillis + "\n").getBytes(UTF_8), StandardOpenOption.CREATE, StandardOpenOption.APPEND)

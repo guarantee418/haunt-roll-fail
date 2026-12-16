@@ -187,7 +187,7 @@ object Casualties {
     // hits and losses up to its "phase" event are one summary post (all noted in one action, so they come in one report); losses
     // outside a Damage Phase (Overwatch, a failed Assault's fall back...) are one bulletin a report
     def report(game : String, lobby : TurnPings.Lobby, events : List[List[String]]) : Unit = try {
-        if (lobby.meta == "tactics" && TurnPings.webhookFor(lobby.meta).nonEmpty) {
+        if (lobby.meta == "tactics" && TurnPings.webhookFor(lobby.meta, game).nonEmpty) {
             var hits = List[Hit]()
             var losses = List[Loss]()
             var ruins = List[String]()
