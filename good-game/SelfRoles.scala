@@ -18,6 +18,10 @@ import java.nio.file.Files
 // So Manager, or any role that moderates, can't be self-assigned even by mistake.
 // The site's My Account page offers the same roles (2026-11-26, asked for): /discord/roles lists them for a name the device's player code
 // holds, with that name's Discord ticked or not (site), and /discord/role gives or takes one (siteSet), with the same checks. Discord's menus hold 25 options, so the list does too.
+// Other servers the bot is in (2026-12-16, asked for: a role Bad Crow Games' members give themselves to be pinged for /coh games) have
+// lists of their own: the changes take "| server <ID or name>" (self-roles, self-role, self-role-off, role-picker), the list is
+// tournament/self-roles-<server ID>.tsv, /roles is registered in a server once its list has a role (Lfg.register), and the button and
+// /roles there act on that server's list (the interaction's server, LfgGuests.current). The site's My Account offers the home server's only.
 object SelfRoles extends BotCommand {
     val name = "roles"
     val file = Tournament.dir.resolve("self-roles.tsv")
@@ -25,13 +29,28 @@ object SelfRoles extends BotCommand {
 
     def registration = "{\"name\":\"roles\",\"type\":1,\"description\":\"Pick the game and ping roles you want (only you see the menu)\",\"options\":[]}"
 
-    def listed : List[String] = if (!Files.exists(file)) Nil else
-        new String(Files.readAllBytes(file), UTF_8).split('\n').toList.map(_.split('\t').head.trim).filter(Tournament.isDiscordId).distinct
+    def fileOf(g : String) = if (DiscordBot.guild.contains(g)) file else Tournament.dir.resolve("self-roles-" + g + ".tsv")
 
-    def save(l : List[DiscordServer.Role]) = synchronized {
-        Files.createDirectories(file.getParent)
-        Files.write(file, l.map(r => r.id + "\t" + r.name.replace('\t', ' ') + "\n").mkString.getBytes(UTF_8))
+    // the home server's list
+    def listed : List[String] = DiscordBot.guild.map(listedIn).getOrElse(Nil)
+
+    def listedIn(g : String) : List[String] = { val f = fileOf(g) ; if (!Files.exists(f)) Nil else
+        new String(Files.readAllBytes(f), UTF_8).split('\n').toList.map(_.split('\t').head.trim).filter(Tournament.isDiscordId).distinct }
+
+    def save(g : String, l : List[DiscordServer.Role]) = synchronized {
+        val f = fileOf(g)
+        Files.createDirectories(f.getParent)
+        Files.write(f, l.map(r => r.id + "\t" + r.name.replace('\t', ' ') + "\n").mkString.getBytes(UTF_8))
     }
+
+    // the other servers with a list of their own, for /roles there (Lfg.register)
+    def guestServers : List[String] = try {
+        val s = Files.list(Tournament.dir) ; try s.toArray.toList.map(_.toString.split('/').last).collect { case n if n.startsWith("self-roles-") && n.endsWith(".tsv") => n.stripPrefix("self-roles-").stripSuffix(".tsv") }
+            .filter(g => Tournament.isDiscordId(g) && !DiscordBot.guild.contains(g) && listedIn(g).nonEmpty) finally s.close()
+    } catch { case _ : Exception => Nil }
+
+    // the server an interaction came from (LfgGuests.current), else the site's own
+    def here : Option[String] = Some(LfgGuests.current.value).filter(_.nonEmpty).orElse(DiscordBot.guild)
 
     // the highest position among the bot's own roles: Discord lets it give only roles under that
     def botTop(g : String, rr : List[DiscordServer.Role]) : Either[String, Long] = for {
@@ -55,7 +74,7 @@ object SelfRoles extends BotCommand {
         rr <- DiscordServer.roles(g)
         top <- botTop(g, rr)
     } yield {
-        val ids = listed
+        val ids = listedIn(g)
         rr.filter(r => ids.contains(r.id) && unsafe(r, top).isEmpty).sortBy(-_.position).take(max)
     }
 
@@ -76,7 +95,7 @@ object SelfRoles extends BotCommand {
     }
 
     // /roles typed: the member's roles asked from Discord, as a command's run isn't given them
-    def run(uid : String, user : String, data : Lfg.J) : String = DiscordBot.guild match {
+    def run(uid : String, user : String, data : Lfg.J) : String = here match {
         case None => Lfg.privately("The roles can't be shown right now.")
         case Some(g) => memberRoles(g, uid) match {
             case Left(e) => println("Roles: " + e) ; Lfg.privately("The roles can't be shown right now.")
@@ -85,7 +104,7 @@ object SelfRoles extends BotCommand {
     }
 
     // the button under the role picker post, and the menu's picks; have is the member's roles as the interaction gave them
-    def press(uid : String, have : List[String], custom : String, values : List[String]) : String = DiscordBot.guild match {
+    def press(uid : String, have : List[String], custom : String, values : List[String]) : String = here match {
         case None => Lfg.privately("The roles can't be changed right now.")
         case Some(g) => custom match {
             case "roles:open" => menu(g, have, 4)
@@ -157,14 +176,16 @@ object SelfRoles extends BotCommand {
     } yield "ok").fold(x => x, x => x)
 
     // the tournament changes
-    def change(word : String, rest : String) : String = (DiscordBot.guild match {
+    def change(word : String, rest0 : String) : String = (DiscordServer.serverOf(rest0) match {
+        case Left(e) => Left(e)
+        case Right((other, rest)) => other.orElse(DiscordBot.guild) match {
         case None => Left("no Discord server known (a webhook, or the guild change)")
         case Some(g) => for {
             rr <- DiscordServer.roles(g)
             top <- botTop(g, rr)
             r <- word match {
                 case "self-roles" =>
-                    val ids = listed
+                    val ids = listedIn(g)
                     def line(r : DiscordServer.Role) = "@" + r.name + " (" + r.id + ")" + unsafe(r, top).map(": not offered, " + _).getOrElse("")
                     Right("\nmembers may pick: " + (rr.filter(r => ids.contains(r.id)).sortBy(-_.position).map(line) match { case Nil => "none" ; case l => l.mkString("\n  ", "\n  ", "") }) +
                         "\ncould be added: " + (rr.filter(r => !ids.contains(r.id) && unsafe(r, top).isEmpty).sortBy(-_.position).map(line) match { case Nil => "none" ; case l => l.mkString(", ") }) +
@@ -176,19 +197,20 @@ object SelfRoles extends BotCommand {
                         add.map(r => unsafe(r, top).map("@" + r.name + " can't be self-assigned: " + _)).flatten match {
                             case e :: _ => Left(e)
                             case Nil =>
-                                val kept = rr.filter(r => listed.contains(r.id))
+                                val kept = rr.filter(r => listedIn(g).contains(r.id))
                                 val all = (kept ++ add).distinctBy(_.id)
                                 if (all.size > max) Left("at most " + max + " roles (Discord's menus hold no more)")
-                                else { save(all) ; Right("members may pick " + all.map("@" + _.name).mkString(", ")) }
+                                else { save(g, all) ; Right("members may pick " + all.map("@" + _.name).mkString(", ") + registered(g, kept.isEmpty)) }
                         }
                     }
                 case "self-role-off" =>
                     val found = DiscordServer.names(rest).map(DiscordServer.findRole(rr, _))
                     found.collectFirst { case Left(e) => Left(e) }.getOrElse {
                         val off = found.collect { case Right(r) => r.id }
-                        val all = rr.filter(r => listed.contains(r.id) && !off.contains(r.id))
-                        save(all)
-                        Right("members may pick " + (if (all.isEmpty) "no roles" else all.map("@" + _.name).mkString(", ")))
+                        val before = listedIn(g)
+                        val all = rr.filter(r => before.contains(r.id) && !off.contains(r.id))
+                        save(g, all)
+                        Right("members may pick " + (if (all.isEmpty) "no roles" else all.map("@" + _.name).mkString(", ")) + registered(g, all.isEmpty && before.nonEmpty))
                     }
                 case "role-picker" =>
                     val (ch, opts) = DiscordServer.split(rest)
@@ -200,7 +222,11 @@ object SelfRoles extends BotCommand {
                     }
             }
         } yield r
+        }
     }).fold("not done: " + _, x => x)
+
+    // another server's /roles comes and goes with its list
+    def registered(g : String, changed : Boolean) : String = if (DiscordBot.guild.contains(g) || !changed) "" else "; " + Lfg.register()
 
     val words = Set("self-roles", "self-role", "self-role-off", "role-picker")
 }

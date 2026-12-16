@@ -1287,9 +1287,11 @@ object Lfg {
                             val here = DiscordBot.send("PUT", "https://discord.com/api/v10/applications/" + a + "/guilds/" + g + "/commands", command, Some(t)).nonEmpty
                             val everywhere = DiscordBot.send("PUT", "https://discord.com/api/v10/applications/" + a + "/commands", global, Some(t)).nonEmpty
                             // the other servers' LFG commands (LfgGuests.scala), a server turned off getting none
-                            val guests = rows(LfgGuests.file).flatMap(_.lift(1)).distinct.filterNot(DiscordBot.guild.contains).map { gid =>
+                            // (and /roles where the server has roles of its own for members to pick, SelfRoles.scala)
+                            val guests = (rows(LfgGuests.file).flatMap(_.lift(1)) ++ SelfRoles.guestServers).distinct.filterNot(DiscordBot.guild.contains).map { gid =>
                                 val cc = LfgGuests.all().get(gid).toList.flatMap(_.commands).filter(c => kinds.exists(_.command == c)).distinct
-                                val ok = DiscordBot.send("PUT", "https://discord.com/api/v10/applications/" + a + "/guilds/" + gid + "/commands", cc.map(commandJson).mkString("[", ",", "]"), Some(t)).nonEmpty
+                                val roles = if (SelfRoles.listedIn(gid).nonEmpty) List(SelfRoles.registration) else Nil
+                                val ok = DiscordBot.send("PUT", "https://discord.com/api/v10/applications/" + a + "/guilds/" + gid + "/commands", (cc.map(commandJson) ++ roles).mkString("[", ",", "]"), Some(t)).nonEmpty
                                 if (ok) None else Some(gid)
                             }.flatten
                             (if (here) "registered" else "not registered: Discord refused it") + (if (everywhere) "; global commands registered" else "; global commands not registered: Discord refused them") +

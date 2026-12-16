@@ -87,7 +87,8 @@ import scala.concurrent.duration.Duration
 //   roles, role, rename-role, give-role, take-role, channels, category, channel, rename-channel, move-channel, order
 //                                     the Discord server's roles and channels, through the bot (DiscordServer.scala has the forms)
 //   self-roles, self-role, self-role-off, role-picker
-//                                     the roles members may pick for themselves with /roles or the role picker post (SelfRoles.scala)
+//                                     the roles members may pick for themselves with /roles or the role picker post (SelfRoles.scala); each
+//                                     takes "| server <ID or name>" for another server's own list
 // The Discord channel of the webhook in HRF_DISCORD_WEBHOOK (or the file discord-webhook) is invited to sign up, with the link to
 // the Tournament page, once for each tournament as soon as its sign-ups open and a webhook is set (at the server's start, when the
 // webhook is set, when a final starts or a tournament is cancelled; asked for on 2026-11-20, as nobody could find the page), told
