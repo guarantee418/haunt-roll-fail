@@ -199,6 +199,12 @@ trait MetaBase {
     def randomFactions : $[(Elem, $[F])] = $
     // the picker section a random pick heads (one of factionGroup's), else it is in the "Play as" row
     def randomGroup(pool : $[F]) : |[Elem] = None
+
+    // Open tables (good-game/Tables.scala; 2026-12-16): an online game's host picks only their own side and shares the table's link,
+    // and each player joining picks theirs; for a game whose Discord LFG players pick their sides on Join (Lfg.Kind's picks), whose
+    // values are writeFaction's. tableRandom: the value of a random pick from that pool (Lfg's "RandomAllies"...)
+    def openTables : Boolean = false
+    def tableRandom(pool : $[F]) : String = "Random"
     def randomName : String = "Random"
     // the name a faction drawn at random shows until the game starts (Company of Heroes names its side)
     def randomNameOf(f : F) : String = randomName

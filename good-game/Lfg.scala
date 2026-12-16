@@ -495,9 +495,11 @@ object Lfg {
     // spectator; a player with a ranking name (rankingNameOf) plays under it from the start, as at the tournament ("name" in the lobby,
     // the seat counted under it, so the game is in their Play Online), and the others' seats are named with their Discord name until
     // they type their own (a "prename", as New Online Game's notes)
-    def create(p : Post) : Either[String, Started] = {
+    // given: the version and options of a table opened on the site (Tables.scala), as its host's setup screen made them; site: the
+    // separate site it was opened on, whose games get nothing in Discord (Sites.scala)
+    def create(p : Post, given1 : Option[(String, List[String])] = None, site : Option[Sites.Site] = None) : Either[String, Started] = {
         val meta = p.meta
-        val (version, given0) = (if (p.options.nonEmpty) LfgSetup.catalog(meta).map(c => (c.version, LfgSetup.rankedOptions(Some(c), p.options))) else None).getOrElse(rows(p.kind.template).lastOption match {
+        val (version, given0) = given1.orElse(if (p.options.nonEmpty) LfgSetup.catalog(meta).map(c => (c.version, LfgSetup.rankedOptions(Some(c), p.options))) else None).getOrElse(rows(p.kind.template).lastOption match {
             case Some(m :: v :: o :: _) if m == meta => (v, o.split(' ').toList.filter(_.nonEmpty))
             case _ => return Left("The server doesn't know the game's options yet: open Play Online on the site once, then press Start again.")
         })
@@ -598,8 +600,11 @@ object Lfg {
 
         seats.zip(ranked).foreach { case ((u, _), k) => k.foreach(k => Ranking.append(Ranking.seats, row(u.id, k))) }
 
-        // its post in the turns channel, with its players and spectator link (and turn pings from there)
-        TurnPings.lobbyWritten(lobby, lines)
+        // its post in the turns channel, with its players and spectator link (and turn pings from there); none on a separate site
+        site match {
+            case Some(s) => Sites.mark(game, s)
+            case None => TurnPings.lobbyWritten(lobby, lines)
+        }
 
         Right(s)
     }
