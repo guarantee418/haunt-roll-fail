@@ -343,7 +343,7 @@ object Meta extends MetaGame { mmm =>
         (Face.all :+ FaceRunner)./(f => ImageAsset(f.toString.toLowerCase))
     ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "status", "status:", "webp")(
-        ($("pinned", "setup", "nofire", "slow", "retreat", "splash", "transport") ++ Faction.all./("flag-" + _.id))./(ImageAsset(_))
+        ($("pinned", "setup", "nofire", "slow", "retreat", "splash", "transport") ++ Faction.seats./(_.flag))./(ImageAsset(_))
     ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "ops", "ops:", "webp")(
         (0.until(Operations.designs.num).$./("ops-" + _) :+ "ops-back")./(ImageAsset(_))

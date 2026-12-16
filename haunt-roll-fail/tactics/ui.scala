@@ -1002,7 +1002,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 structures.add(Sprite($(scaled("res:" + r.id, 50)), $))(Board.x(h) - 36 + (l.num == 1).?(36).|(i * 36 * 2 / (l.num - 1)) - (l.num == 1).?(0).|(0), Board.y(h) - 70)
             }
             game.control.get(h).foreach { f =>
-                structures.add(Sprite($(scaled("status:flag-" + f.id, 92)), $))(Board.x(h) + 70, Board.y(h) - 30)
+                structures.add(Sprite($(scaled("status:" + f.flag, 92)), $))(Board.x(h) + 70, Board.y(h) - 30)
             }
         }
 
@@ -1149,7 +1149,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         val ledger = (
             Res.spent./(r => cell(r.icon)).merge ~ cell(Hint("Experience", XP.icon)) ~
                 cell(tap(("board", f), Hint(tierTip, Image("boardicon:" + Tiers.board(f, p.tier), styles.boardIcon, "Tier")))) ~
-                cell(Hint(cpTip, Image("status:flag-" + f.id, styles.iconOnly, "Control Points"))) ~ cell(tap(("vp", f), Hint(vpTip, VP.icon))) ~
+                cell(Hint(cpTip, Image("status:" + f.flag, styles.iconOnly, "Control Points"))) ~ cell(tap(("vp", f), Hint(vpTip, VP.icon))) ~
             Res.spent./(r => cell(Hint(r.name, p.stock(r).hlb))).merge ~
                 cell(Hint("Experience", p.stock(XP).hlb)) ~ cell(tap(("board", f), Hint(tierTip, p.tier.hlb))) ~ cell(Hint(cpTip, points.num.hlb)) ~
                 cell(tap(("vp", f), Hint(vpTip, p.stock(VP).hlb ~ game.teamGame.?((" (" + game.teamVP(game.team(f)) + ")").spn(styles.small) : Elem).|(Empty)))) ~
