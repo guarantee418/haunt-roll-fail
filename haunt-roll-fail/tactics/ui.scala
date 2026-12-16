@@ -890,7 +890,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         squads.foreach { u =>
             val l = squadActions(u)
             if (l.any)
-                return choose(l)
+                return choose(l, |(u))
         }
 
         target.of[Hex].foreach { h =>
@@ -905,11 +905,19 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         }
     }
 
-    def choose(l : $[UserAction]) {
-        if (l.num == 1)
+    // what a tap on the map can't do without a second tap: spend resources on a unit (Bryk on Bad Crow's Discord, 2026-12-16: in the
+    // Supply Phase's upgrades a tap on his Kübelwagen, to look at it, bought its XP upgrade at once, as it was the only choice there)
+    def spends(a : UserAction) = a.unwrap match {
+        case _ : UpgradeAction | _ : CommandBuyAction | _ : BraceAction | _ : OberBraceAction | _ : SmokeAction => true
+        case _ => false
+    }
+
+    def choose(l : $[UserAction], unit : |[Squad] = None) {
+        if (l.num == 1 && spends(l.only).not)
             onClick(l.only)
         else
             showOverlay(overlayScrollX(l./(a => (a.question(game) ~ " " ~ a.option(game)).div(xstyles.choice)(xstyles.xx)(xstyles.chm)(xstyles.chp)(xstyles.thu)(xlo.fullwidth).pointer.onClick.param(a)).merge ~
+                unit.%(_ => l.exists(spends))./(u => ("About " + u.utype.name).txt.div(xstyles.choice)(xstyles.xx)(xstyles.chm)(xstyles.chp)(xstyles.thu)(xlo.fullwidth).pointer.onClick.param(u)).|(Empty) ~
                 "Cancel".txt.div(xstyles.choice)(xstyles.xx)(xstyles.chm)(xstyles.chp)(xstyles.thu)(xlo.fullwidth).pointer.onClick.param(Nil)), onClick)
     }
 
