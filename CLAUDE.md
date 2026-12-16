@@ -365,6 +365,7 @@ three of their faction's thirteen Lost Brigade Building Extensions (its twelve a
 `tactics/tools/commander-art.py`): one may be picked, once, for its XP in the purchases (0 XP ones before the starting Infantry, some giving
 starting Infantry), and its units need no Tier Building; a brigade gives the matching Commander abilities through `unlocked` (`abilities`
 is Commanders or brigades), at the card's price (`Brigade.price` in `costOf`).
+The setup's "Draw four, ban one" toggle under Commanders (`BanOneOfFour` in `tactics/commanders.scala`, off by default; That Dutch Guy of Bad Crow Games on Discord, 2026-12-16) deals four Commanders, and four Lost Brigades when they are on, in place of three, and before the first roll each player's first opponent after them in turn order sees them and bans one of each (`BanOpeningAction`, `CommanderBanAction`, `BrigadeBanAction`, `banner` in `tactics/game.scala`), leaving three; games without it are unchanged. `TACTICS_BAN=1` in `tactics.Host`.
 
 Cyclades (Bruno Cathala and Ludovic Maublanc, Matagot, 2009; asked for on 2026-11-27), the base game for 2 to 5
 players, is in `haunt-roll-fail/cyclades/` (meta `cyclades`, URL `/play/cyclades`, on the main menu since 2026-11-27: `HRF.menuMetas`), with the
