@@ -217,6 +217,10 @@ case class InvasiveEEEFearsPlaceAction(self : InvasiveEEE, l : $[Clearing], then
 // places its warriors once the removed ones are back in the supply (game.fearsAfterRemoval), then goes on with then
 case class FearsAfterRemovalAction(then : ForcedAction) extends ForcedAction with SkipValidate
 
+// A one-time fix for games started before StartOfEveningOrder, added to a live game's log by hand: from here a player with
+// Laborers and Charm Offensive or Cobbler picks which goes first at the start of Evening (game.startOfEveningOrder), then goes on with then
+case class StartOfEveningOrderAction(then : ForcedAction) extends ForcedAction with SkipValidate
+
 // A one-time fix for games started before NabFearsOrder, added to a live game's log by hand: from here the Knaves pick whether their
 // Nab move or the Fears Come to Pass it set off resolves first (game.nabFearsOrder), then goes on with then
 case class NabFearsOrderAction(then : ForcedAction) extends ForcedAction with SkipValidate
@@ -264,6 +268,7 @@ case class InvasiveEEELaborersMainAction(self : Faction, e : InvasiveEEE) extend
 case class InvasiveEEELaborersCraftAction(self : Faction, e : InvasiveEEE, d : CraftCard) extends ForcedAction with Soft
 case class InvasiveEEELaborersAssignAction(self : Faction, e : InvasiveEEE, d : CraftCard, used : $[SuitAsset]) extends ForcedAction
 case class InvasiveEEELaborersDoneAction(self : Faction, e : InvasiveEEE) extends ForcedAction
+case class InvasiveEEELaborersStartAction(self : Faction, e : InvasiveEEE) extends ForcedAction
 
 case class InvasiveEEEAdvocatesAction(self : Faction, e : InvasiveEEE, s : BaseSuit) extends ForcedAction
 
@@ -317,6 +322,13 @@ object InvasiveEEEExpansion extends FactionExpansion[InvasiveEEE] {
 
     def fearsAfterRemoval(implicit game : Game) = game.options.has(FearsAfterRemoval) || game.fearsAfterRemoval
     def nabFearsOrder(implicit game : Game) = game.options.has(NabFearsOrder) || game.nabFearsOrder
+
+    // StartOfEveningOrder: Laborers, Charm Offensive and Cobbler all happen at the start of Evening, so the player picks their order
+    // (Law of Root 1.1.3); Laborers always came first
+    def startOfEveningOrder(implicit game : Game) = game.options.has(StartOfEveningOrder) || game.startOfEveningOrder
+
+    // the other start of Evening effects offered beside Laborers (the Capitalists and Anarchists deck's paid Cobbler has its own menu)
+    def eveningCobbler(f : Faction)(implicit game : Game) = f.can(Cobbler) && options.has(CapitalistsDeck).not
 
     def craftByClearing(implicit game : Game) = game.options.has(FrogsCraftByClearing) || game.frogsCraftByClearing
 
@@ -456,6 +468,11 @@ object InvasiveEEEExpansion extends FactionExpansion[InvasiveEEE] {
 
         case NabFearsOrderAction(then) =>
             game.nabFearsOrder = true
+
+            then
+
+        case StartOfEveningOrderAction(then) =>
+            game.startOfEveningOrder = true
 
             then
 
@@ -1017,11 +1034,40 @@ object InvasiveEEEExpansion extends FactionExpansion[InvasiveEEE] {
 
             then
 
+        // ReplayCheck's "laborers": Charm Offensive and the three Laborers from the deck crafted at the first Evening (LaborersTestDeal)
+        case EveningStartAction(f) if options.has(LaborersTestDeal) && f.is[InvasiveEEE].not && f.has(CharmOffensive).not && game.deck.$.of[CraftEffectCard].exists(_.effect == CharmOffensive) =>
+            game.deck.$.of[CraftEffectCard].%(d => d.effect == CharmOffensive || d.effect.is[EnclaveLaborers]).foreach { d =>
+                if (f.has(d.effect).not) {
+                    game.deck --> d --> f.stuck
+                    f.effects :+= d.effect
+                }
+            }
+
+            EveningStartAction(f)
+
         // FROG CARDS
         // Laborers: at start of Evening, craft with Peaceful enclaves in matching clearings
         case EveningNAction(0, f) if factions.of[InvasiveEEE].exists(e => e.laborers.has(game.turn).not && laborersAssets(f, e).any) =>
             val e = factions.of[InvasiveEEE].%(e => e.laborers.has(game.turn).not && laborersAssets(f, e).any).first
 
+            if (startOfEveningOrder && (eveningCobbler(f) || f.can(CharmOffensive))) {
+                soft()
+
+                // Charm Offensive and Cobbler go on with Repeat, which comes back here until Laborers is picked
+                Ask(f)
+                    .add(InvasiveEEELaborersStartAction(f, e).as("Laborers".hl)(Evening))
+                    .when(eveningCobbler(f))(MoveInitAction(f, f, $, WithEffect(Cobbler), f.moveFrom, f.movable, $(CancelAction), UsedEffectAction(f, Cobbler, Repeat)).as(Cobbler)(Evening))
+                    .when(f.can(CharmOffensive))(CharmOffensiveMainAction(f, factions.but(f), Repeat).as(CharmOffensive)(Evening))
+                    .evening(f)
+            }
+            else {
+                e.laborers = Some(game.turn)
+                e.laborersUsed = $
+
+                InvasiveEEELaborersMainAction(f, e)
+            }
+
+        case InvasiveEEELaborersStartAction(f, e) =>
             e.laborers = Some(game.turn)
             e.laborersUsed = $
 
