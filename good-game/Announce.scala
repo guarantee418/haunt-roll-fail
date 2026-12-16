@@ -176,7 +176,11 @@ object Announce {
         catch { case e : Exception => Left("Discord couldn't be asked: " + e.getMessage) }
     }
 
-    def announce(k : Desk, name : String) : String = {
+    def announce(k : Desk, name0 : String) : String = {
+        // "<name> | site only" posts only in the separate site's forum thread (siteThread), as for earlier updates
+        // posted before that thread was set up (2026-12-16)
+        val siteOnly = name0.split("\\|").drop(1).exists(_.trim == "site only")
+        val name = name0.split("\\|").head
         val clean = name.trim.stripSuffix(".md")
         if (!clean.matches("[A-Za-z0-9._-]+")) "not done: an announcement is a file name in announcements/ (letters, digits, - and _)"
         else k.hook match {
@@ -184,6 +188,10 @@ object Announce {
             case Some(url) => Backup.directory.map(_.resolve("announcements").resolve(clean + ".md")) match {
                 case None => "not done: no hrf-games copy (backup-dir)"
                 case Some(p) if !Files.isRegularFile(p) => "not done: no announcements/" + clean + ".md"
+                case Some(p) if siteOnly =>
+                    val mm = posts(new String(Files.readAllBytes(p), UTF_8))
+                    if (siteSlot(k).flatMap(TurnPings.hookOf).isEmpty) "not done: no separate site's forum webhook for " + k.title
+                    else "posted " + clean + " only" + siteThread(k, mm, k.voices.head).stripPrefix("; also")
                 case Some(p) =>
                     val mm = posts(new String(Files.readAllBytes(p), UTF_8))
                     val i = nextIndex(k)
