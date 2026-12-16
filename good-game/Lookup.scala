@@ -180,8 +180,8 @@ object RuleLookup extends BotCommand {
 
     override def global = true
 
-    def registration = "{\"name\":\"rule\",\"type\":1,\"description\":\"Cite a rule: by its number (Root's Law of Root, Company of Heroes) or its name\",\"options\":[" +
-        "{\"type\":3,\"name\":\"rule\",\"description\":\"A rule number (4.3.2) or name (pick from the suggestions)\",\"required\":true,\"autocomplete\":true,\"max_length\":100}," +
+    def registration = "{\"name\":\"rule\",\"type\":1,\"description\":\"Cite a rule by its number or its name\",\"options\":[" +
+        "{\"type\":3,\"name\":\"rule\",\"description\":\"A rule number (5.4) or name (pick from the suggestions)\",\"required\":true,\"autocomplete\":true,\"max_length\":100}," +
         "{\"type\":3,\"name\":\"game\",\"description\":\"Only this game's rules\",\"required\":false,\"choices\":[" +
         Lookup.ruleGames.toList.map { case (v, n) => "{\"name\":" + Lfg.json(n) + ",\"value\":" + Lfg.json(v) + "}" }.mkString(",") + "]}," +
         "{\"type\":5,\"name\":\"private\",\"description\":\"Show it only to me\",\"required\":false}]}"
