@@ -227,7 +227,8 @@ object DiscordServer {
     // 2026-12-16, asked for: a bot-made webhook in Bad Crow Games' forum, so its turn pings carry the seat link button), and on
     // channels, rename-channel, move-channel and order (the same day: renaming and reordering Bad Crow's LFG channel and forum, the
     // bot a moderator there); the other changes act on the site's own server only
-    val elsewhere = Set("webhooks", "make-webhook", "rename-webhook", "test-ping", "channels", "rename-channel", "move-channel", "order", "commands-access", "allow-commands")
+    // (and roles and role: making a role in another server, 2026-12-16, Bad Crow Games' self-assigned ping role for /coh, SelfRoles.scala)
+    val elsewhere = Set("webhooks", "make-webhook", "rename-webhook", "test-ping", "channels", "rename-channel", "move-channel", "order", "commands-access", "allow-commands", "roles", "role")
 
     def serverOf(rest : String) : Either[String, (Option[String], String)] = {
         val parts = rest.split("\\|").toList
