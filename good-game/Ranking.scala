@@ -329,6 +329,9 @@ object Ranking {
             false
         else {
             append(results, row(game, meta, now(), title, sides))
+            // the Company of Heroes leaderboard in Discord, edited once the game's final scores are posted (Leaderboard.scala)
+            if (Leaderboard.metas.contains(meta))
+                Leaderboard.later()
             true
         }
     }

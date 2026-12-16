@@ -60,6 +60,10 @@ import scala.concurrent.duration.Duration
 //   tactics-turns <url>               discord-tactics-turns-webhook) and Cyclades' (cyclades-turns, discord-cyclades-turns-webhook);
 //   cyclades-turns <url>              the bot's make-webhook change can make and set them itself
 //   arcs-turns <url>                  the same for Arcs' (discord-arcs-turns-webhook; 2026-12-05)
+//   tactics-leaderboard <url>         the channel (a forum) of the Company of Heroes leaderboard in this server, and
+//   tactics-site-leaderboard <url>    in the Company of Heroes site's (Bad Crow's); unset, the leaderboard is a thread of the turns
+//                                     forum (tactics-turns, tactics-site-turns); "... off" removes it (Leaderboard.scala)
+//   leaderboard                       posts or edits the Company of Heroes leaderboards now
 //   bot <token>                       the Discord bot's token, so a username given on the Tournament page pings (DiscordBot.scala;
 //                                     the file discord-bot-token, "bot off" removes it); delete the change file once its .result is read
 //   guild <id>                        the Discord server the bot looks usernames up in, if not the webhook's (the file discord-guild)
@@ -1020,7 +1024,14 @@ object Tournament {
                 case "invite" => invite(true)
                 // the channel (a forum: a post for each game) for the turn pings and new games (TurnPings.scala; 2026-11-20), Northgard's
                 // (2026-11-21), Pincer's and Company of Heroes' (2026-11-24)
-                case w if TurnPings.slot(w).nonEmpty => TurnPings.setHook(TurnPings.slot(w).get, rest)
+                case w if TurnPings.slot(w).nonEmpty =>
+                    val r = TurnPings.setHook(TurnPings.slot(w).get, rest)
+                    // a Company of Heroes channel set: its leaderboard thread is posted (Leaderboard.scala)
+                    if (w.startsWith("tactics-"))
+                        Leaderboard.later(5)
+                    r
+                // the Company of Heroes leaderboard in Discord posted or edited now (Leaderboard.scala; 2026-12-16)
+                case "leaderboard" => Leaderboard.update()
                 // the Discord bot's token, so usernames can be pinged (DiscordBot.scala; the file discord-bot-token, never written
                 // back in the .result); "bot off" removes it
                 case "bot" =>
