@@ -420,6 +420,11 @@ plays rulebook 8.0 and 8.2 with the thirty core Commander cards (six a faction, 
 - At setup each player draws three of their faction's six (a shuffle each). A player takes one when unlocking its first tier and keeps
   it. Tiers are unlocked left to right in the purchases (each a purchase, alternating as usual), for the XP printed at their top left,
   some only after a Tier Building. With all four, 2 XP trade for 1 Manpower, Munitions or Fuel any number of times (not a purchase).
+- Draw four, ban one (`BanOneOfFour`, a setup toggle, off by default; That Dutch Guy of Bad Crow Games, 2026-12-16, a house rule he
+  plays with): each player draws four Commanders, and four Lost Brigades when they are played, instead of three. Once everyone has
+  drawn, before the first roll, each player's Commanders and then their Lost Brigades are shown to an opponent, who bans one, leaving
+  three. Reading: the opponent is the first one after the player in turn order (in a two-player game each bans the other's; in a team
+  game the next enemy seat, so a player may ban for two in uneven teams), the bans asked one at a time in turn order.
 - "One spawns for free" spawns that unit right after the tier is unlocked (in the Spawn Area; a Paratrooper on a visible hex), if there
   is room; the free Paratrooper or Airdropped Group counts toward its once-a-round limit.
 - Call-ins: the M7 Priest (2 health, range 4, two indirect HE, fixed gun; 1 Manpower 3 Fuel), the Sherman Easy Eight (4 health, range 3,

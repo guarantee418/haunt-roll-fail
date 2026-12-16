@@ -1943,6 +1943,9 @@ case class ShotAction(self : Faction, unit : Squad, hex : Hex, dice : $[Attack],
 // COMMANDERS
 case class CommandersShuffledAction(f : Faction, shuffled : $[Commander]) extends ShuffledAction[Commander]
 case class BrigadesShuffledAction(f : Faction, shuffled : $[Brigade]) extends ShuffledAction[Brigade]
+case class BanOpeningAction(order : $[Faction], brigade : Boolean) extends ForcedAction
+case class CommanderBanAction(self : Faction, target : Faction, c : Commander, rest : $[Faction]) extends BaseAction("Ban one of", target, "Commanders", "(they pick from the other three)".spn(styles.small))(c.elem)
+case class BrigadeBanAction(self : Faction, target : Faction, b : Brigade, rest : $[Faction]) extends BaseAction("Ban one of", target, "Lost Brigades", "(they pick from the other three)".spn(styles.small))(b.elem)
 case class BrigadeOpeningAction(order : $[Faction]) extends ForcedAction
 case class BrigadeStartAction(self : Faction, b : Brigade, rest : $[Faction]) extends BaseAction("Lost Brigade", "(0 XP ones may be picked now, before the starting Infantry)".spn(styles.small))(b.elem, (b.starting > 0).?(("(" + (b.starting > 1).?("up to " + b.starting).|("one") + " as starting Infantry)").spn(styles.small) : Elem).|(Empty))
 case class BrigadeStartSkipAction(self : Faction, rest : $[Faction]) extends BaseAction(None)("Not now")
@@ -2361,6 +2364,14 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // the Lost Brigades (brigades.scala), and whether anything gives abilities: Commanders or brigades
     val brigades = full && options.has(LostBrigades)
     val abilities = commanders || brigades
+    // Draw four, ban one (commanders.scala): four Commanders and Lost Brigades drawn, and an opponent bans one of each
+    val banning = options.has(BanOneOfFour)
+    def drawCount = banning.?(4).|(3)
+    def drawWord = banning.?("four").|("three")
+    // who bans a player's cards: the first opponent after them in turn order
+    def banner(t : Faction) : Faction = (setup.dropWhile(_ != t).drop(1) ++ setup).find(e => foe(e, t)).get
+    // once every player drew: the bans, else the first roll
+    def afterDraws : Continue = banning.?(BanOpeningAction(setup, false) : Continue).|(Roll[Face]((3 * teams.num).times(faceDie), FirstRolledAction(_)))
     var drawn = Map[Faction, $[Commander]]()
     var brigadesDrawn = Map[Faction, $[Brigade]]()
     var brigadeOf = Map[Faction, Brigade]()
@@ -4257,22 +4268,44 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             // each player draws three Commanders of their faction's six
             case CommandersShuffledAction(f, l) =>
-                drawn += f -> l.take(3)
-                log(f, "drew three Commanders")
+                drawn += f -> l.take(drawCount)
+                log(f, "drew", drawWord, "Commanders")
                 setup.dropWhile(_ != f).drop(1).starting match {
                     case Some(e) => Shuffle[Commander](Commander.pool(e, options), CommandersShuffledAction(e, _))
                     case None if brigades => Shuffle[Brigade](Brigade.of(setup(0), options), BrigadesShuffledAction(setup(0), _))
-                    case None => Roll[Face]((3 * teams.num).times(faceDie), FirstRolledAction(_))
+                    case None => afterDraws
                 }
 
             // each player draws three of their faction's Lost Brigades
             case BrigadesShuffledAction(f, l) =>
-                brigadesDrawn += f -> l.take(3)
-                log(f, "drew three Lost Brigades")
+                brigadesDrawn += f -> l.take(drawCount)
+                log(f, "drew", drawWord, "Lost Brigades")
                 setup.dropWhile(_ != f).drop(1).starting match {
                     case Some(e) => Shuffle[Brigade](Brigade.of(e, options), BrigadesShuffledAction(e, _))
-                    case None => Roll[Face]((3 * teams.num).times(faceDie), FirstRolledAction(_))
+                    case None => afterDraws
                 }
+
+            // Draw four, ban one: for each player in turn order, an opponent bans one of their Commanders, then one of their Lost Brigades
+            case BanOpeningAction(order, brigade) =>
+                order match {
+                    case t :: rest if brigade.not && drawn.getOrElse(t, $[Commander]()).num > 3 =>
+                        Ask(banner(t)).each(drawn(t))(c => CommanderBanAction(banner(t), t, c, rest))
+                    case t :: rest if brigade && brigadesDrawn.getOrElse(t, $[Brigade]()).num > 3 =>
+                        Ask(banner(t)).each(brigadesDrawn(t))(b => BrigadeBanAction(banner(t), t, b, rest))
+                    case _ :: rest => BanOpeningAction(rest, brigade)
+                    case Nil if brigade.not && brigades => BanOpeningAction(setup, true)
+                    case Nil => Roll[Face]((3 * teams.num).times(faceDie), FirstRolledAction(_))
+                }
+
+            case CommanderBanAction(f, t, c, rest) =>
+                drawn += t -> drawn(t).but(c)
+                log(f, "banned", c, "from", t, "Commanders")
+                BanOpeningAction(rest, false)
+
+            case BrigadeBanAction(f, t, b, rest) =>
+                brigadesDrawn += t -> brigadesDrawn(t).but(b)
+                log(f, "banned", b, "from", t, "Lost Brigades")
+                BanOpeningAction(rest, true)
 
             // in turn order, a Lost Brigade of 0 XP may be picked before the starting Infantry
             case BrigadeOpeningAction(order) =>
