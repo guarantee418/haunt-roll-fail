@@ -31,7 +31,7 @@ package object html {
                 val i = dom.document.createElement("img").asInstanceOf[dom.html.Image]
                 i.setAttribute("data-url", url)
                 late += key -> i
-                loader.wait($(url)) { i.src = loader.get(url).get.src }
+                loader.wait($(url)) { val w = loader.get(url) ; i.src = w.get.src ; w.follow(i) }
                 i
             })
 

@@ -624,6 +624,12 @@ server. No session can reach the server, and none needs to.
   `cache.add`, which downloads), is given up for the page's life (`CacheGuard.broken`) and every load waiting on it, and
   after, goes straight to the network. Test with Chromium and `CacheStorage.prototype.open` replaced by a never-settling or
   rejecting promise: the menu should show after about 6 seconds.
+- A picture that fails to load (the server is down for a few minutes at each deploy; a 404; a dropped request) no longer stays
+  broken for the page's life (2026-12-16: a Northgard game opened during a deploy showed a broken Market Place card and black map
+  tiles; Arcs did the same): `CachedBlobImageLoader.direct` in `loader.scala` treats an error answer like a failed request, gives the
+  game an empty image so it starts, and `BlobRetry` fetches it again in the background, 2 s, 4 s, 8 s ... then every minute, for about
+  seven minutes; once it comes, the same image element takes it (`BlobImageWrapper.replace`, and the deferred assets' copies through
+  `follow`), the panes' `<img>` showing the old address are given the new one and a `resize` event redraws the canvases. Every game.
 - Browsers keep every image in Cache Storage under `hrf-image-cache-<imageDataVersion>`
   (`HRF.imageDataVersion` in `haunt-roll-fail/hrf.scala`) and never refetch it. When an image
   changes but keeps its file name, bump `imageDataVersion`, or players keep seeing the old one
