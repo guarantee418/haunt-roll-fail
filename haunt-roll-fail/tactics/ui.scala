@@ -954,6 +954,34 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             }
         }
 
+        // picking a unit's targets: its hex and the hexes of the targets on offer outlined in white, as a move's hexes are, the target
+        // hovered (or its choice listed) and the firing unit doubled (ironhide on Discord, 2026-12-16: on a phone he tapped the map to
+        // find which hex the choice's code was)
+        val firing = lastActions./~(_.unwrap @@ {
+            case a : TargetAction => $(a.unit)
+            case a : StrafeAction => $(a.unit)
+            case a : NoStrafeAction => $(a.unit)
+            case a : HoldFireAction => $(a.squad)
+            case a : ShotAction => $(a.unit)
+            case a : SplashAction => $(a.unit)
+            case a : CoverSmokeAction => $(a.squad)
+            case _ => $()
+        }).distinct./~(game.pos.get)
+        val aimed = lastActions./~(_.unwrap @@ {
+            case a : TargetAction => $(a.target)
+            case a : StrafeAction => $(a.target)
+            case _ => $()
+        }).distinct./~(game.pos.get).diff(firing)
+        aimed.distinct.foreach { h =>
+            val strong = highlightHex.has(h) || listedHexes.has(h)
+            val select = ImageRect(new RawImage(img("hex-select")), Rectangle(-90, -98, 180, 196), 1.0)
+            highlighted.add(Sprite(strong.?($(select, select)).|($(select)), $))(Board.x(h), Board.y(h))
+        }
+        firing.distinct.foreach { h =>
+            val select = ImageRect(new RawImage(img("hex-select")), Rectangle(-90, -98, 180, 196), 1.0)
+            highlighted.add(Sprite($(select, select), $))(Board.x(h), Board.y(h))
+        }
+
         drawOpponentMoves()
 
         drawRanges()
