@@ -124,6 +124,8 @@ abstract class Loader[T] {
 trait ImageWrapper {
     def load(onLoad : html.Image => Unit, onFail : String => Unit)
     def get : html.Image
+    // an image elsewhere showing this one (a deferred asset's), given the new picture when a failed load is retried and succeeds
+    def follow(other : html.Image) {}
 }
 
 class RawImageWrapper(img : html.Image) extends ImageWrapper {
@@ -140,6 +142,7 @@ class RawImageWrapper(img : html.Image) extends ImageWrapper {
 class BlobImageWrapper(url : String, private var blob : dom.Blob) extends ImageWrapper {
     private var img : html.Image = null
     private var loaded = false
+    private var followers = $[html.Image]()
 
     def load(onLoad : html.Image => Unit, onFail : String => Unit) {
         if (loaded)
@@ -173,6 +176,91 @@ class BlobImageWrapper(url : String, private var blob : dom.Blob) extends ImageW
             load(_ => {}, _ => {})
 
         img
+    }
+
+    override def follow(other : html.Image) { followers :+= other }
+
+    // the picture a retry brought, in place of the empty one a failed load gave (BlobRetry): the same image element takes
+    // it, so canvases drawing it and the next render of the panes show it; returns the old address, which panes may still show
+    def replace(fresh : dom.Blob) : Option[String] = {
+        if (img == null) {
+            blob = fresh
+            None
+        }
+        else {
+            val old = img.src
+            loaded = false
+            img.src = dom.URL.createObjectURL(fresh)
+            followers.foreach(_.src = img.src)
+            Some(old)
+        }
+    }
+}
+
+// A picture that failed to load (2026-12-16: the server restarts for a few minutes at each deploy, and a game opened then showed
+// broken cards and black map tiles until reloaded): the game goes on with an empty image, and the load is tried again in the
+// background, longer and longer apart, for about seven minutes; once it comes, the image takes it and the game is redrawn
+object BlobRetry {
+    val delays = $(2000, 4000, 8000, 15000, 30000, 60000, 60000, 60000, 60000, 60000, 60000)
+
+    private var redrawSoon = false
+
+    def redraw(old : $[String], fresh : String) {
+        // the panes' <img> elements copied the old address
+        old.foreach { o =>
+            val l = dom.document.querySelectorAll("img")
+            (0 until l.length).foreach { i =>
+                val e = l(i).asInstanceOf[html.Image]
+                if (e.src == o)
+                    e.src = fresh
+            }
+        }
+
+        // the maps and other canvases are drawn again on a resize
+        if (!redrawSoon) {
+            redrawSoon = true
+            setTimeout(1500) {
+                redrawSoon = false
+                dom.window.dispatchEvent(new dom.Event("resize"))
+            }
+        }
+    }
+
+    // the picture, or None for a failed request or an error answer (a 404, or a page from a proxy while the server is down)
+    def fetch(url : String)(then : Option[dom.Blob] => Unit) {
+        try {
+            dom.fetch(url).`then`[Null]({ response : dom.Response =>
+                if (response.ok)
+                    response.blob().`then`[Null]({ blob : dom.Blob =>
+                        then(Some(blob))
+                        null
+                    }, CacheGuard.reject(then(None)))
+                else
+                    then(None)
+                null
+            }, CacheGuard.reject(then(None)))
+        }
+        catch {
+            case e : Throwable => then(None)
+        }
+    }
+
+    def again(url : String, wrapper : BlobImageWrapper, left : $[Int]) {
+        left match {
+            case delay :: rest =>
+                setTimeout(delay) {
+                    fetch(url) {
+                        case Some(blob) =>
+                            warn("loaded on retry " + url)
+                            val old = wrapper.replace(blob)
+                            redraw(old.toList, wrapper.get.src)
+                        case None =>
+                            again(url, wrapper, rest)
+                    }
+                }
+            case Nil =>
+                warn("gave up loading " + url)
+        }
     }
 }
 
@@ -314,15 +402,16 @@ abstract class CacheFirstLoader[T](id : String) extends Loader[T] {
 }
 
 class CachedBlobImageLoader(id : String) extends CacheFirstLoader[ImageWrapper](id) {
-    // a network error gives an empty image instead of never finishing
+    // a network error or an error answer gives an empty image instead of never finishing, and is tried again (BlobRetry)
     def direct(url : String) {
-        dom.fetch(url).`then`[Null]({ response : dom.Response =>
-            response.blob().`then`[Null]({ blob : dom.Blob =>
+        BlobRetry.fetch(url) {
+            case Some(blob) =>
                 put(url, new BlobImageWrapper(url, blob))
-                null
-            }, CacheGuard.reject(put(url, new BlobImageWrapper(url, new dom.Blob(js.Array())))))
-            null
-        }, CacheGuard.reject(put(url, new BlobImageWrapper(url, new dom.Blob(js.Array())))))
+            case None =>
+                val wrapper = new BlobImageWrapper(url, new dom.Blob(js.Array()))
+                put(url, wrapper)
+                BlobRetry.again(url, wrapper, BlobRetry.delays)
+        }
     }
 
     def cached(url : String, response : dom.Response) {
