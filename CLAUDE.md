@@ -644,6 +644,16 @@ server. No session can reach the server, and none needs to.
   game (keys `<settings key>.<kind>.game.<time>` and `.moves.<time>`, any game, never the one being written) and tries again; storage
   refused altogether reads as empty. Every game. Test: fill localStorage with `nort.quick.moves.<time>` keys in Chromium and open
   `/play/nort`: the menu should show, with "storage full, deleted saved local game" in the console.
+- Timers and a page that never starts (2026-12-17, addidinu on Discord: Northgard still blank in Discord's in-app browser on iPhone and iPad
+  after the localStorage fix): `index.html`'s `fix-timer` runs every timer in a worker (HackTimer), and a worker that never answers stops
+  every timer and so the page, blank. It now checks the worker: with no answer in 2 seconds it puts back the page's own timers and moves
+  what was waiting to them (`window.hrfTimers` says which). Its `startup-check` script shows a box when nothing (no choice, no canvas, no
+  action pane text) is on the page 20 seconds after it began loading: the game, the timers, local storage, Cache Storage, the log and the
+  last console lines (never the address; the seat's user and secret are cut out), with Reload and "Send to the site" (a `/report-bug`
+  issue titled "Page didn't start"). `window.onerror` in `hrf.scala` logs an error with no error object by its message (it threw before).
+  Test both with WebKit: `PLAYWRIGHT_BROWSERS_PATH=<dir> node <playwright>/cli.js install webkit` (installs into its own folder; its
+  host check fails but the browser runs once the apt packages it names are installed), a `Worker` replaced by one that never answers,
+  and `hrf-opt.js` blocked.
 - A picture that fails to load (the server is down for a few minutes at each deploy; a 404; a dropped request) no longer stays
   broken for the page's life (2026-12-16: a Northgard game opened during a deploy showed a broken Market Place card and black map
   tiles; Arcs did the same): `CachedBlobImageLoader.direct` in `loader.scala` treats an error answer like a failed request, gives the
