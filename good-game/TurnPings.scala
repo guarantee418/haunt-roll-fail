@@ -120,10 +120,12 @@ object TurnPings {
     // picture), so its posts go out under the name and picture the main server's turns webhook has: Company of Heroes' The Major
     // (2026-12-16, Garrett: "Can we brand the turn pings?"). Tournament.post adds it to the posts that carry no persona of their own
     // (a heckler's, the Propaganda War's keep theirs); a webhook the bot made there (make-webhook) looks the same with or without it.
+    // The running games that kept the hand-made webhook when a bot-made one took the slot for new games (setHook's "new games", the old
+    // threads file) post under it too (2026-12-17, Garrett: Crossing past Ford's pings went out as "CoHBGWH" again once The Major was made).
     val sitePersonas = Map("tactics-site-turns" -> ("The Major", "lfg/webhooks/the-major.png"))
 
     def sitePersona(url : String) : String = sitePersonas.collectFirst {
-        case (s, (name, avatar)) if slot(s).flatMap(hookOf).contains(url) =>
+        case (s, (name, avatar)) if slot(s).exists(x => hookOf(x).contains(url) || rows(oldThreads(x)).exists(_.lift(2).contains(url))) =>
             ",\"username\":" + Tournament.json(name) + (if (Tournament.site.nonEmpty) ",\"avatar_url\":" + Tournament.json(Tournament.site + "/art/" + avatar) else "")
     }.getOrElse("")
 
