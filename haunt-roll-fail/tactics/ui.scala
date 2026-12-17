@@ -1482,6 +1482,194 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     val layoutKey = "v" + 3 + "." + "arity-" + arity + narrow.??(".narrow") + (Board.width != 2400 || Board.height != 1800).??(".map-" + Board.width + "x" + Board.height)
 
+    // A phone held upright gets a fixed layout (2026-12-17, asked for in a 3v3 on Lorraine: the game info and the log took the panels'
+    // room): the player panels in one row across the top, each wide enough for its numbers, swiped left and right when they don't all
+    // fit (a scrolling strip they are moved into, `panelStrip`); the map under them; the game info and the log in a row under the map
+    // (or a column beside a map taller than wide), each folding to a small tab like Northgard's log (each browser remembers it), the map taking the room; the choices below
+    def tall(width : Int, height : Int) = width < 900 && height > width * 1.2
+
+    val infoFoldKey = Meta.settingsKey + ".info-folded"
+    val logFoldKey = Meta.settingsKey + ".log-folded"
+
+    def folded(key : String) = try { hrf.web.Local.get(key, "") == "yes" } catch { case _ : Throwable => false }
+
+    var infoFolded = folded(infoFoldKey)
+    var logFolded = folded(logFoldKey)
+
+    // where the panels' panes normally live, and the strip they go into on a phone
+    lazy val panesParent = statuses(0).node.parentElement
+
+    lazy val panelStrip = {
+        val e = dom.document.createElement("div").asInstanceOf[dom.html.Element]
+        e.className = "tactics-panel-strip"
+        val st = e.style
+        st.position = "absolute"
+        st.overflowX = "auto"
+        st.overflowY = "hidden"
+        st.zIndex = "100"
+        st.setProperty("-webkit-overflow-scrolling", "touch")
+        st.setProperty("overscroll-behavior-x", "contain")
+        st.setProperty("touch-action", "pan-x pan-y")
+        st.setProperty("scrollbar-width", "thin")
+        st.display = "none"
+        panesParent.appendChild(e)
+        e
+    }
+
+    def foldButton(name : String, key : String, fold : Boolean => Unit, isFolded : () => Boolean) = {
+        val e = dom.document.createElement("div").asInstanceOf[dom.html.Element]
+        e.className = "tactics-fold-" + name
+        val st = e.style
+        st.position = "absolute"
+        st.boxSizing = "border-box"
+        st.background = "#2a2a2af0"
+        st.border = "1px solid #c0c0c0"
+        st.color = "#f0f0f0"
+        st.cursor = "pointer"
+        st.zIndex = "199"
+        st.display = "none"
+        st.setProperty("align-items", "center")
+        st.setProperty("justify-content", "center")
+        st.overflow = "hidden"
+        st.whiteSpace = "nowrap"
+        st.fontSize = "14px"
+        st.lineHeight = "1"
+        st.setProperty("touch-action", "manipulation")
+        st.setProperty("user-select", "none")
+        e.addEventListener("click", (ev : dom.MouseEvent) => {
+            ev.preventDefault()
+            ev.stopPropagation()
+            val f = isFolded().not
+            fold(f)
+            try { hrf.web.Local.set(key, f.?("yes").|("")) } catch { case _ : Throwable => }
+            resize()
+            if (name == "log" && f.not)
+                dom.window.requestAnimationFrame((_ : Double) => logger.scrollToBottom())
+        })
+        panesParent.appendChild(e)
+        e
+    }
+
+    lazy val infoToggle = foldButton("info", infoFoldKey, infoFolded = _, () => infoFolded)
+    lazy val logToggle = foldButton("log", logFoldKey, logFolded = _, () => logFolded)
+
+    // a pane's toggle: the small round "–" in its top right corner, or folded, the tab that stands for it
+    def placeToggle(e : dom.html.Element, r : |[Rect], isFolded : Boolean, label : String) {
+        val st = e.style
+        // a tab narrower than it is tall reads down its length
+        st.setProperty("writing-mode", r.exists(r => isFolded && r.width < r.height).?("vertical-rl").|("horizontal-tb"))
+        r match {
+            case Some(r) if isFolded =>
+                st.left = r.x + "px"
+                st.top = r.y + "px"
+                st.width = r.width + "px"
+                st.height = r.height + "px"
+                st.borderRadius = "0"
+                st.boxShadow = "none"
+                e.title = "Show the " + label.toLowerCase
+                e.textContent = "+ " + label
+                st.display = "flex"
+            case Some(r) =>
+                st.left = (r.x + r.width - 26) + "px"
+                st.top = (r.y + 4) + "px"
+                st.width = "22px"
+                st.height = "22px"
+                st.borderRadius = "11px"
+                st.boxShadow = "0 0 4px #000"
+                e.title = "Fold the " + label.toLowerCase
+                e.textContent = "–"
+                st.display = "flex"
+            case None =>
+                st.display = "none"
+        }
+    }
+
+    // the panels back where they live, out of the phone's strip
+    def unstrip() {
+        statuses.foreach(c => if (c.node.parentElement != panesParent) panesParent.appendChild(c.node))
+        panelStrip.style.display = "none"
+    }
+
+    override def layout(width : Int, height : Int)(onLayout : $[PanePlacement] => Unit) {
+        if (tall(width, height).not) {
+            unstrip()
+            placeToggle(infoToggle, None, false, "")
+            placeToggle(logToggle, None, false, "")
+            return super.layout(width, height)(onLayout)
+        }
+
+        val font = min(width / 32.5, height / 55.0)
+        // a pane's font is a percentage, font * 3612 / height, of the page's 16 px
+        val em = font * 3612 / height / 100 * 16
+
+        // each panel as wide as its numbers need (about 18 em), one and a half showing, so the strip shows there is more to swipe to
+        val panelW = max(width * 1.0 / arity, min(width * 0.62, em * 18.5)).round.toInt
+        val topH = (em * 12.6).round.toInt
+        val tab = 26
+        val minAction = (height * 0.22).round.toInt
+        val ratio = Board.width * 1.0 / Board.height
+        val both = infoFolded && logFolded
+
+        def place(name : String, x : Int, y : Int, w : Int, h : Int) = PanePlacement(name, Rect(x, y, w, h), Some(font))
+
+        // A map taller than wide (Lorraine, the square ones) leaves room on its sides: the info and the log go in a column beside
+        // it, info above, log below, so no pixel is left blank (2026-12-17, asked for). A wide map has them in a row under it.
+        // A folded one is a tab at its end of the column or row, the other taking the room; both folded, the map takes it all but
+        // a strip with the two tabs
+        val column = ratio < 1.0
+
+        val (mapRect, infoRect, logRect) = if (column) {
+            val mapH = height - topH - minAction
+            val colW = both.?(tab).|(max((em * 10).round.toInt, width - (mapH * ratio).round.toInt))
+            val mapW = width - colW
+            val x = mapW
+            val y = topH
+            val infoH = infoFolded.?(tab).|(logFolded.?(mapH - tab).|((mapH * 0.4).round.toInt))
+            if (both)
+                (Rect(0, y, mapW, mapH), Rect(x, y, colW, mapH / 2), Rect(x, y + mapH / 2, colW, mapH - mapH / 2))
+            else
+                (Rect(0, y, mapW, mapH), Rect(x, y, colW, infoH), Rect(x, y + infoH, colW, mapH - infoH))
+        }
+        else {
+            val rowH = both.?(tab).|((em * 6.6).round.toInt)
+            // no taller than the map, so no blank bands above and below it
+            val mapH = min((width / ratio).round.toInt, height - topH - rowH - minAction)
+            val y = topH + mapH
+            val infoW = infoFolded.?(tab).|(logFolded.?(width - tab).|((width * 0.42).round.toInt))
+            if (both)
+                (Rect(0, topH, width, mapH), Rect(0, y, width / 2, rowH), Rect(width / 2, y, width - width / 2, rowH))
+            else
+                (Rect(0, topH, width, mapH), Rect(0, y, infoW, rowH), Rect(infoW, y, width - infoW, rowH))
+        }
+
+        val actionY = column.?(mapRect.y + mapRect.height).|(infoRect.y + infoRect.height)
+        val action = place("action", 0, actionY, width, height - actionY)
+
+        val strip = panelStrip
+        strip.style.left = "0px"
+        strip.style.top = "0px"
+        strip.style.width = width + "px"
+        strip.style.height = topH + "px"
+        strip.style.display = "block"
+        statuses.foreach(c => if (c.node.parentElement != strip) strip.appendChild(c.node))
+
+        onLayout(
+            1.to(arity)./(n => place("status-" + n, (n - 1) * panelW, 0, panelW, topH)) ++
+            $(
+                PanePlacement("map-small", mapRect, Some(font)),
+                PanePlacement("map-small-overlay", mapRect, Some(font)),
+                action, action.copy(name = "undo"), action.copy(name = "settings")
+            ) ++
+            infoFolded.not.$(PanePlacement("status-game", infoRect, Some(font))) ++
+            logFolded.not.$(PanePlacement("log", logRect, Some(font)))
+        )
+
+        placeToggle(infoToggle, |(infoRect), infoFolded, "Info")
+        placeToggle(logToggle, |(logRect), logFolded, "Log")
+        if (logFolded.not)
+            dom.window.requestAnimationFrame((_ : Double) => logger.scrollToBottom())
+    }
+
     def overlayScrollX(e : Elem) = overlayScroll(e)(styles.seeThroughInner).onClick
     def overlayFitX(e : Elem) = overlayFit(e)(styles.seeThroughInner).onClick
 
