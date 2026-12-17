@@ -581,11 +581,17 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     // Attack Ranges (the Building Boards' range symbol at the top of the units table's first column, on every player panel, which
     // shows and hides them, after Northgard's Creature Moves; Garrett, 2026-12-10; it was a button under the action pane, then over the map's corner):
-    // each hex a unit can fire into, tinted in its faction's color with a solid line round the area; the hexes a Building or Smoke
-    // hides from it that only its indirect dice reach get a fainter tint and a dashed line. Its minimum range, its Firing Arc
-    // (set up, or a fixed gun) and the range of its Commanders and upgrades count; who is there, and whether it can fire now, don't.
-    // Only the unit picked (Garrett's choice): the one whose menu is open, else the last one tapped on the map, any team's.
-    // This page's view only, so no game records change
+    // each hex a unit can fire into, tinted in its faction's color. Reworked on 2026-12-17 (Garrett: "make sure it's consistent across
+    // every single unit"): a strong tint with a solid line round it where every one of its attack dice reaches, a pale tint with a
+    // dashed line where only some do (a turret's dice outside a fixed gun's arc, the dice beyond the close-range ones' hex, the
+    // indirect dice over a Building or Smoke when it also has direct ones); a unit firing only indirect dice is strong over Buildings
+    // too, as nothing is lost there. Each hex of it that no unit of its team sees (seesHexBy), or with a Camouflaged enemy the unit
+    // can't see (seenBy: no unit of its team next to it or Spotting Camo there; Garrett asked the same day), has the boards' sight
+    // symbol crossed out, as it must be spotted to be fired at (5.1). A unit that can't fire now (pinned, rested, packed up, retreating, ...) gets
+    // only the dashed outline of where it would reach, no tint; a packed-up unit's is all round it, where it could set up to fire.
+    // Its minimum range, its Firing Arc (set up, or a fixed gun) and the range of its Commanders and upgrades count. The Overwatch
+    // hatching is no longer drawn here (it meant two things). Only the unit picked (Garrett's choice): the one whose menu is open,
+    // else the last one tapped on the map, any team's. This page's view only, so no game records change
     var showRanges = false
     var tappedUnit : |[Squad] = None
 
@@ -596,7 +602,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     // Overwatch (Garrett, 2026-12-11: "an overwatch button in the second row on the table, unlike attack ranges, have it turn on
     // everyone's overwatch at once"): an eye under the Attack Ranges crosshair on every panel's units table shows and hides, for
     // every set-up machine gun on the map, any team's, the hexes its Overwatch covers (game.covers: range, Firing Arc and line of
-    // sight, its own hex too; Smoke doesn't block it), hatched in its faction's color with a solid line round the area.
+    // sight, its own hex too; Smoke blocks it in games with OverwatchSmokeBlocks), hatched in its faction's color with a solid line round the area.
     // Full Game Rules only; this page's view only, so no game records change.
     // With Planes it also shows anti-air Overwatch (Garrett, 2026-12-11: "display it differently ... put the anti-air icon in each
     // tile that it applies to"): each hex an anti-air unit's Overwatch reaches (game.aaCovers; not pinned, as `overwatch` asks)
@@ -627,7 +633,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     var watchFillImages = Map[(String, Boolean), CanvasImage]()
 
-    // the Overwatch hatching; without its own tint (tinted = false) for the Attack Ranges' Firing Arc, drawn over the range's tint
+    // the Overwatch hatching (tinted = false: the hatching alone)
     def watchFillImage(color : String, tinted : Boolean = true) = watchFillImages.getOrElse((color, tinted), {
         val canvas = dom.document.createElement("canvas").asInstanceOf[dom.html.Canvas]
         canvas.width = 200
@@ -689,41 +695,55 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     def rangesOffered = game.pos.any && currentGame.isOver.not && game.phase != "Setup"
 
-    // the hexes a unit reaches: true where a direct die does, false where only indirect ones do
-    def reach(u : Squad) : Map[Hex, Boolean] = {
+    // the attack dice of a unit that reach a hex from where it is: range and minimum range, Smoke beyond the next hex, a set-up unit's
+    // or a fixed gun's Firing Arc, the close-range dice only next to it, the line (a Building or Smoke stopping all but indirect dice)
+    def diceAt(u : Squad, h : Hex) : $[Attack] = {
         val from = game.where(u)
+        val d = Board.distance(from, h)
+        if (d < math.max(1, game.minRangeOf(u)) || d > game.rangeOf(u))
+            return $
+        if ((game.smoke.contains(from) || game.smoke.contains(h)) && d > 1)
+            return $
+        val arc = game.inArc(u, h)
+        if (game.setsUp(u) && arc.not)
+            return $
+        val clear = if (game.full) game.lineClear(from, h) else game.buildingsClear(from, h)
+        val close = game.closeAttacks(u)
+        val all = (d > 1 && close.any).?(game.attacksOf(u).diff(close)).|(game.attacksOf(u))
+        all.%(a => game.fixedGun(u, a).not || arc).%(a => clear || (a.indirect && game.indirectPast(from, h)))
+    }
+
+    // the hexes a unit reaches: true where every one of its dice does, false where only some do
+    def reach(u : Squad) : Map[Hex, Boolean] = {
         val all = game.attacksOf(u)
         if (all.none || (game.isPassenger(u) && game.weaponTeam(u)))
             return Map()
-        val lo = math.max(1, game.minRangeOf(u))
-        val hi = game.rangeOf(u)
         Board.hexes./~{ h =>
-            val d = Board.distance(from, h)
-            val arc = game.inArc(u, h)
-            val dice = all.%(a => game.fixedGun(u, a).not || arc)
-            if (d < lo || d > hi || dice.none || (game.setsUp(u) && arc.not) || ((game.smoke.contains(from) || game.smoke.contains(h)) && d > 1))
-                $
-            else {
-                val clear = if (game.full) game.lineClear(from, h) else game.buildingsClear(from, h)
-                if (clear) $(h -> true)
-                else if (dice.exists(_.indirect) && game.indirectPast(from, h)) $(h -> false)
-                else $
-            }
+            val n = diceAt(u, h).num
+            (n > 0).$(h -> (n == all.num))
         }.toMap
     }
 
-    // the hexes of its reach that the unit's facing limits: where a fixed gun's die (straight arrows on the board) reaches, inside
-    // its Firing Arc, or all of a set-up unit's reach; hatched over the range's tint, the Overwatch pattern (asked for on 2026-12-12:
-    // "a pattern inside the highlighted area that shows what it can actually hit given the direction that it's pointing").
-    // Turreted guns (curved arrows) fire in any direction (4.1.7), so a unit with only those, or with no facing, gets none
-    def arcReach(u : Squad, reached : Map[Hex, Boolean]) : Set[Hex] = {
-        if (game.facing.contains(u).not)
-            return Set()
-        val from = game.where(u)
-        val limited = game.attacksOf(u).%(a => game.setsUp(u) || game.fixedGun(u, a))
-        if (limited.none)
-            return Set()
-        reached.keys.%(h => game.inArc(u, h) && limited.exists(a => a.indirect || reached(h))).toSet
+    // the sight symbol crossed out, for a hex of the reach no unit of the team sees
+    var unseenImage : |[CanvasImage] = None
+
+    def unseenMark : CanvasImage = unseenImage.getOrElse {
+        val canvas = dom.document.createElement("canvas").asInstanceOf[dom.html.Canvas]
+        canvas.width = 60
+        canvas.height = 60
+        val g = canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
+        g.lineCap = "round"
+        $(("#f3eee2", 11.0), ("#7a1c14", 6.0)).foreach { case (c, w) =>
+            g.strokeStyle = c
+            g.lineWidth = w
+            g.beginPath()
+            g.moveTo(10, 50)
+            g.lineTo(50, 10)
+            g.stroke()
+        }
+        val i = new CanvasImage(canvas)
+        unseenImage = |(i)
+        i
     }
 
     def hexCorners(k : Double) = {
@@ -790,25 +810,27 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         val shown = rangeUnit.$
 
         game.setup.%(f => shown.exists(_.faction == f)).zipWithIndex.foreach { case (f, i) =>
-            val rs = shown.%(_.faction == f)./(reach)
-            val direct : Set[Hex] = rs.flatMap(m => m.toList.collect { case (h, true) => h }).toSet
+            val us = shown.%(_.faction == f)
+            val ready = us.exists(game.canFire)
+            val rs = us./(reach)
+            val strong : Set[Hex] = rs.flatMap(m => m.toList.collect { case (h, true) => h }).toSet
             val any : Set[Hex] = rs.flatMap(m => m.keys.toList).toSet
+            // or where a Camouflaged enemy stands that it can't see: it needs a unit next to it, or one that Spots Camo (5.1)
+            val camo : Set[Hex] = game.pos.keys.$.%(v => game.camouflaged(v) && game.isPassenger(v).not && us.exists(u => game.foe(v.faction, u.faction)) && us.forall(u => game.seenBy(u, v).not))./(game.where).toSet
+            val unseen : Set[Hex] = any.%(h => camo.contains(h) || us.forall(u => game.seesHexBy(u, h).not)).toSet
             val inset = i % 3
             any.foreach { h =>
-                val d = direct.contains(h)
-                val l = $(ImageRect(rangeFillImage(f.color, d), Rectangle(-100, -105, 200, 210), 1.0)) ++
-                    0.until(6).$./~{ e =>
-                        val n = Board.toward(h, e)
-                        // a solid line where the direct area ends, a dashed one where the indirect area does
-                        if (d && n.forall(direct.contains(_).not)) $(ImageRect(rangeEdgeImage(f.color, e, n.exists(any.contains), inset), Rectangle(-100, -105, 200, 210), 1.0))
-                        else if (d.not && n.forall(any.contains(_).not)) $(ImageRect(rangeEdgeImage(f.color, e, true, inset), Rectangle(-100, -105, 200, 210), 1.0))
-                        else $
-                    }
-                rangesLayer.add(Sprite(l, $))(Board.x(h), Board.y(h))
-            }
-            val arc : Set[Hex] = shown.%(_.faction == f)./~(u => arcReach(u, reach(u))).toSet
-            arc.foreach { h =>
-                rangesLayer.add(Sprite($(ImageRect(watchFillImage(f.color, false), Rectangle(-100, -105, 200, 210), 1.0)), $))(Board.x(h), Board.y(h))
+                val d = strong.contains(h) && ready
+                val fill = ready.$(ImageRect(rangeFillImage(f.color, d), Rectangle(-100, -105, 200, 210), 1.0))
+                val edges = 0.until(6).$./~{ e =>
+                    val n = Board.toward(h, e)
+                    // a solid line where the strong area ends, a dashed one where the pale area does (all dashed when it can't fire now)
+                    if (d && n.forall(strong.contains(_).not)) $(ImageRect(rangeEdgeImage(f.color, e, n.exists(any.contains), inset), Rectangle(-100, -105, 200, 210), 1.0))
+                    else if (d.not && n.forall(any.contains(_).not)) $(ImageRect(rangeEdgeImage(f.color, e, true, inset), Rectangle(-100, -105, 200, 210), 1.0))
+                    else $
+                }
+                val eye = (ready && unseen.contains(h)).$(ImageRect(new RawImage(img("icon:sight")), Rectangle(-22, 46, 44, 44), 0.9), ImageRect(unseenMark, Rectangle(-22, 46, 44, 44), 1.0))
+                rangesLayer.add(Sprite(fill ++ edges ++ eye, $))(Board.x(h), Board.y(h))
             }
         }
     }
@@ -1711,10 +1733,11 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 line(Image("icon:nofire", styles.icon), "Packed up: the weapon team can move, not fire (the boards' Weapon Team mark: it must set up to fire)") ~
                 line(Image("icon:slow", styles.icon), "Slow: one CP less this round") ~
                 line(Image("status:transport", styles.icon, ""), "Transport (the Building Boards' icon): on a vehicle, it carries an Infantry unit, drawn small on it; tap the vehicle for its passenger") ~
+                line(Image("icon:range", styles.icon), "Attack Ranges (the crosshair heading the units table, then tap a unit): a strong tint with a solid line where all of the unit's attack dice reach, a pale tint with a dashed line where only some do (outside a fixed gun's arc, beyond the close-range dice's hex, over a Building or Smoke for its indirect dice); the crossed-out eye on a hex nobody on its team sees, or with a Camouflaged enemy not yet spotted, so it needs a spotter there first; only a dashed outline, no tint, while it can't fire (pinned, packed up, ...), all round a packed-up unit") ~
                 game.full.?(
                     line(Image("status:retreat", styles.icon), "Retreating: moves up to six hexes toward a Retreat Point (a Spawn Area hex, or next to the Major), and can't attack, spot, capture or spend CP until the round ends there") ~
                     line("▲".txt, "Facing: the side a Heavy Vehicle or set-up Weapon Team faces; " + (if (game.heavyArcFromFront) "a Weapon Team, Emplacement or fixed gun fires only into the cone that starts at the hex in front of it (only that hex at distance 1, widening 60° either side beyond), which is also a Heavy Vehicle's Frontal Armor" else if (game.arcFromFront) "a Weapon Team, Emplacement or fixed gun fires only into the cone that starts at the hex in front of it (only that hex at distance 1, widening 60° either side beyond); a Heavy Vehicle's fixed guns and Frontal Armor use the 120° in front of its own hex" else "a Weapon Team, and a fixed gun, fires only into the 120° in front, which is also a Heavy Vehicle's Frontal Armor") + " (2 Defense Dice against AP from there)") ~
-                    line(Image("status:setup", styles.icon), "Overwatch: a set-up machine gun deals 1 damage at once, with no save, to each enemy Infantry unit moving onto a hex in its range, line of sight and Firing Arc, every hex of a move counting (a Camouflaged unit only once spotted); the Attack Ranges view shows those hexes for the unit picked, and the eye under it on the units table every set-up machine gun's at once, and with Planes the anti-air symbol, in its faction's color, on each hex an anti-air unit's Overwatch reaches (a Plane entering it takes 1 damage)") ~
+                    line(Image("status:setup", styles.icon), "Overwatch: a set-up machine gun deals 1 damage at once, with no save, to each enemy Infantry unit moving onto a hex in its range, line of sight (Buildings and Smoke block it) and Firing Arc, every hex of a move counting (a Camouflaged unit only once spotted); the eye under the Attack Ranges crosshair on the units table hatches those hexes for every set-up machine gun at once, and with Planes the anti-air symbol, in its faction's color, on each hex an anti-air unit's Overwatch reaches (a Plane entering it takes 1 damage)") ~
                     line(Image("icon:splash", styles.icon), "HE Splash: the HE dice hit every unit the attacker's team sees in the target hex and around it, allies too")
                 ).|(Empty) ~
                 line(Image("status:flag-us", styles.icon), "Control Point held") ~

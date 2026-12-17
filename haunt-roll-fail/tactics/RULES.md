@@ -196,6 +196,8 @@ What the rulebook's grey boxes add (`full` in `game.scala`), and Moro River's ow
   through and the hex an Infantry leaves a transport to. Not for Retreats, boarding a transport, or entering a Building
   (unless assaulting a machine gun there: only that one fires). A Camouflaged unit must be spotted (an enemy next to it,
   or a "spots Camouflage" unit in sight). A unit destroyed this way gives the machine gun's team 1 VP, and its owner no XP.
+  Smoke blocks the line too, and a machine gun in Smoke, or a hex in Smoke, is covered only next to it, as for fire (new games,
+  `OverwatchSmokeBlocks`, 2026-12-17; older games let Smoke through, as 4.1.4's "or Smoke" was missed).
 - **Firing Arcs and facing** (4.1.3, 4.1.7): a Weapon Team setting up picks one of the six hex sides to face, and fires
   only into its arc; packing up drops it. Heavy Vehicles always face a hex side (picked when spawned): each CP moves one
   forward or backward, turning one side before or after, or turns one side in place; through an occupied hex it goes
