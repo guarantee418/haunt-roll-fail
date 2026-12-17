@@ -1894,6 +1894,8 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         val tierWord = ladderMetas./(_.rankingTierWord).find(_ != "Tier").|("Tier")
         val titles = ladderMetas./(_.rankingTitles).find(_.any).|($)
         val modes = ladderMetas.exists(_.rankingModes)
+        // every mode its own ladder, none of them together (Company of Heroes)
+        val apart = modes && ladderMetas.exists(_.rankingModesApart)
         // the Northgard ladder speaks of clans, the others of factions
         val clans = meta.ranking.has("nort")
         val codexNote = ladderMetas./~(_.rankingTiersNote(Elo.provisional, start)).headOption
@@ -2347,7 +2349,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         // the mode chips (Northgard): every mode, then each mode its games have
         def modeChips(group : Elem, again : () => Unit) = modes.??({
             val counts = results.groupBy(modeOf)./{ case (k, l) => k -> l.num }.toMap
-            ZBasic(group, tag(Text("All modes"), "rk-chip-text"), () => { mode = None ; again() }, css("rk-chip") ++ mode.none.$(ExternalStyle("rk-chip-on")) ++ $(xlo.pointer)) +:
+            apart.not.$(ZBasic(group, tag(Text("All modes"), "rk-chip-text"), () => { mode = None ; again() }, css("rk-chip") ++ mode.none.$(ExternalStyle("rk-chip-on")) ++ $(xlo.pointer))) ++
             modeNames.%(counts.contains)./(k => ZBasic(group, tag(Text(k), "rk-chip-text") ~ tag(Text(counts(k).toString), "rk-num", "rk-chip-n"), () => { mode = |(k) ; again() }, css("rk-chip") ++ mode.has(k).$(ExternalStyle("rk-chip-on")) ++ $(xlo.pointer)))
         })
 
@@ -2364,7 +2366,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                 tabs("Leaderboard", everyone) ++
                 $(tierStrip) ++
                 modeChips(heading("Mode"), () => show(everyone)) ++
-                mode.filter(_ => modes)./(m => note(group, "Ratings from " ~ m.hl ~ " games only.")).$ ++
+                mode.filter(_ => modes)./(m => note(group, apart.?("Ratings from " ~ m.hl ~ " games only: each mode is a ladder of its own" ~ (m != "1v1" && m != "FFA").??(", a team rated by its players' average") ~ ".").|("Ratings from " ~ m.hl ~ " games only."))).$ ++
                 (all.any).$(lbHead(group)) ++
                 ranked.zipWithIndex./{ case (p, i) => lbRow(p, i, all, group) } ++
                 (ranked.none && provisional.any).$(note(group, "No one has a " ~ tierWord.toLowerCase ~ " yet: a " ~ tierWord.toLowerCase ~ " comes after " ~ Elo.provisional.hl ~ " rated games.")) ++
@@ -2456,7 +2458,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                 tiers./(t => ZOption(heading(tierWord + "s"), box(tierPill(t) ~ tag(num(tierRange(t)), "rk-tier-min") ~ tag(Text(t.note), "rk-sub"), "rk-tier-row"))) ++
                 $(note(heading(tierWord + "s"), codexNote./(_.txt : Elem).|(clans.?("A league comes after " ~ Elo.provisional.hl ~ " rated games; until then a rating is provisional and shows a " ~ "?".hl ~ ". The leagues are the game's ranked leagues; here they follow the rating, not Glory Points, 100 apart, with everyone starting in Stone at " ~ start.round.toString.hl ~ ", as the game starts everyone in Stone.").|("A tier comes after " ~ Elo.provisional.hl ~ " rated games; until then a rating is provisional and shows a " ~ "?".hl ~ ". The tiers follow the rootelo ladder's, each 200 lower (rootelo starts at 1200); ratings here start at " ~ start.round.toString.hl ~ ".")))) ++
                 titles./{ case (t, w) => ZOption(heading("Ranks · by wins"), box(tag(Text(t), "rk-title", "rk-title-big") ~ tag(num((w == 0).?("start").|(w + "+")), "rk-tier-min") ~ tag(Text((w == 0).?("Where everyone starts").|(plural(w, "win") + " in any mode, with any clan")), "rk-sub"), "rk-tier-row")) } ++
-                modes.$(note(heading("Modes"), "1v1".hl ~ ": two players. " ~ "2v2".hl ~ ": two teams of two. " ~ modeNames.has("3v3").?("3v3".hl ~ ": two teams of three. " : Elem).|(Empty) ~ modeNames.has("4v4").?("4v4".hl ~ ": two teams of four. " : Elem).|(Empty) ~ "FFA".hl ~ ": three players or more, each on their own. " ~ "Teams".hl ~ ": any other teams. The ladder counts every mode together; pick a mode to see a ladder of its games only.")) ++
+                modes.$(note(heading("Modes"), "1v1".hl ~ ": two players. " ~ "2v2".hl ~ ": two teams of two. " ~ modeNames.has("3v3").?("3v3".hl ~ ": two teams of three. " : Elem).|(Empty) ~ modeNames.has("4v4").?("4v4".hl ~ ": two teams of four. " : Elem).|(Empty) ~ "FFA".hl ~ ": three players or more, each on their own. " ~ "Teams".hl ~ ": any other teams. " ~ apart.?("Each mode is a ladder of its own, with its own ratings; pick one to see it.").|("The ladder counts every mode together; pick a mode to see a ladder of its games only."))) ++
                 $(note(heading("How the rankings work"), explainRatings)) ++
                 $(note(heading("Not tracked here"), notTracked./(_.txt : Elem).|(clans.?("Glory Points and seasons: one rating ladder counts every rated game.").|("Seasons and leagues: every rated game since 2026-11-18 counts in one ladder. Live or async play: games don't record it.").txt))) ++
                 $(back)
@@ -2508,6 +2510,9 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             def rankings() =
                 getF(server + "/rankings/" + metas) { text =>
                     results = Elo.parse(text)
+                    // every mode its own ladder: the first mode with games is shown first
+                    if (apart && mode.none)
+                        mode = modeNames.find(k => results.exists(r => modeOf(r) == k))
                     show(Elo.compute(results, start))
                 } {
                     ui.action.asker.zask($(ZOption(title, Div("The server can't be reached.", ZBasic.info)), back))

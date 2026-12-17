@@ -129,9 +129,11 @@ object Meta extends MetaGame { mmm =>
     override def rankingTierWord = "League"
     override def rankingUnplaced = |("Placement")
     override def rankingModes = true
+    // a rating for each game size (2026-12-17, Garrett: "Each type will get its own tab"), as the Discord leaderboard has one for each
+    override def rankingModesApart = true
     override def rankingModeNames = $("1v1", "2v2", "3v3", "4v4", "FFA", "Teams")
     override def rankingTiersNote(provisional : Int, start : Double) = |("The leagues are Company of Heroes 3's: Brass, Bronze, Iron, Silver and Gold, each with three tiers (3 the lowest), at the game's Elo thresholds, and Challenger at 1600 or more for the top of the ladder (the game's top 50; here the first five places, Challenger 1 the first). Everyone starts at " + start.round + ", Bronze 2, and plays " + provisional + " rated games to be placed (the game's 10); until then a rating is provisional, shows a ? and the league says Placement.")
-    override def rankingNotTracked = |("A ladder for each faction and each mode, rank decay and seasons: one rating per player counts every rated game; pick a mode to see a ladder of its games only.")
+    override def rankingNotTracked = |("A ladder for each faction, rank decay and seasons: each game size (1v1, 2v2, 3v3, 4v4, free-for-all, uneven teams) is a ladder of its own, a team rated by its players' average.")
     override def rankingSetup(g : G) = $("M" -> g.options.of[MapChoice].single./(_.map.name).|(MoroRiver.name))
     // only the game's own map picture is loaded before it starts; every other asset list is wanted in every game anyway. All 70 maps
     // were loaded for each game (2026-12-16: about 100 MB, and on an iPhone on LTE the map showed no art, a few hexes filling the screen)
