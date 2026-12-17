@@ -697,17 +697,21 @@ object TurnPings {
                 case ("pincer", "revive") => "revive your frigate ⛵?"
                 case ("pincer", "founders") => "Founder's Oath 📜: pick the harvest" + by("for")
                 case ("pincer", "harvest") => "pick your harvest 🌾"
-                case ("tactics", "setup") => ("time to set up " + sym("status", "setup", "")).trim
-                case ("tactics", "ops") => "pick the Operation card " + sym("ops", "back", "📋")
-                case ("tactics", "fire") => "Damage Phase: assign your fire " + sym("symbol", "range", "🎯")
-                case ("tactics", "brace") => "your targeted units can brace " + sym("symbol", "defense", "🛡️")
-                case ("tactics", "smoke") => "smoke your vehicles 💨?"
-                case ("tactics", "retreat") => "Final Retreats " + sym("status", "retreat", "🏃")
-                case ("tactics", "demolish") => "demolitions " + sym("damage", "he", "💥")
-                case ("tactics", "supply") => "Supply Phase: purchase and spawn " + (if (coh && Lfg.cohEmoji("res", "manpower").nonEmpty) List("manpower", "munitions", "fuel").map(r => sym("res", r, "")).mkString(" ") else "🏭")
-                // a turn of its own (2026-12-17, Garrett: emojis "as much as possible"): the faction's three CP cubes
-                case ("tactics", "turn") => ("it's your turn " + cubes).trim
-                case ("tactics", "asked") => ("you're needed " + cubes).trim
+                // THE MAJOR'S PING LIBRARY (2026-12-17, Garrett: "Build out the ping library for coh"): several lines a reason, in
+                // MajorLines.scala, each with the bot's emojis from the art (the seat's CP cubes on its own turn, the resources in the
+                // Supply Phase; Garrett, the same day: emojis "as much as possible")
+                case ("tactics", t) if MajorLines.lines.contains(t) => MajorLines.line(t, {
+                    case "setup" => sym("status", "setup", "")
+                    case "ops" => sym("ops", "back", "📋")
+                    case "range" => sym("symbol", "range", "🎯")
+                    case "defense" => sym("symbol", "defense", "🛡️")
+                    case "smoke" => "💨"
+                    case "retreat" => sym("status", "retreat", "🏃")
+                    case "he" => sym("damage", "he", "💥")
+                    case "res" => if (coh && Lfg.cohEmoji("res", "manpower").nonEmpty) List("manpower", "munitions", "fuel").map(r => sym("res", r, "")).mkString(" ") else "🏭"
+                    case "cubes" => cubes
+                    case _ => ""
+                })
                 // ARCS (2026-12-05): the Quartermaster's plain words (arcs/online.scala gives the tags)
                 case ("arcs" | "arcs-br", "setup") => "time to set up: your leader, lore or Fate 🧭"
                 case ("arcs" | "arcs-br", "lead") => "your turn: lead a card or pass the initiative"
@@ -794,7 +798,7 @@ object TurnPings {
         Ranking.append(pinged, row(Ranking.now(), game, user))
 
         val (icon, words) = reasonOf(game, lobby, user)
-        val text = icon + "<@" + id + ">, " + (if (reminder) "a reminder: " + (if (words == "it's your turn") "it's still your turn" else words) else words) + " in **" + lobby.title + "**" + " (" + nameOf(lobby, user) + ")."
+        val text = icon + "<@" + id + ">, " + (if (reminder) (if (lobby.meta == "tactics") MajorLines.pick(MajorLines.reminders) else "a reminder: ") + (if (words == "it's your turn") "it's still your turn" else words) else words) + " in **" + lobby.title + "**" + " (" + nameOf(lobby, user) + ")."
 
         // a player with the troll role (Heckler.scala; 2026-11-25) gets one message from the game's heckler, the ping with its jab under
         // it, in place of the turns webhook's own ping and a second message (asked for: "don't have them get double pinged, the Court Crow

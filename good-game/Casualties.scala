@@ -133,19 +133,37 @@ object Casualties {
             "The Ministry is pleased to report {victim}'s {unit} wiped out by {killer}. Enemy morale: collapsing. Ours: magnificent.",
             "{killer} advance! {victim}'s {unit} falls back for the last time.",
             "EXTRA! {victim}'s {unit} lost to {killer}. Full footage in tonight's newsreel, before the main feature.",
-            "Superior propaganda efforts confirm it: {victim}'s {unit} is no more. {killer} send their compliments."),
+            "Superior propaganda efforts confirm it: {victim}'s {unit} is no more. {killer} send their compliments.",
+            "Another heroic action! {killer} have scattered {victim}'s {unit} to the four winds.",
+            "The Ministry regrets nothing: {victim}'s {unit} has been struck from the rolls by {killer}.",
+            "Victory in the hedgerows! {victim}'s {unit} meets {killer}, and does not walk away.",
+            "Our correspondent reports {victim}'s {unit} routed and gone. {killer} did not even break a sweat.",
+            "A grim day for {victim}: their {unit} is lost to {killer}. A splendid day for the newsreel.",
+            "{victim}'s {unit} went forward bravely. {killer} made sure it went no further."),
         "Vehicle" -> List(
             "Steel and fire! {killer} have knocked out {victim}'s {unit}. Another wreck for the newsreels.",
             "{victim}'s {unit} brews up! {killer} claim the kill, and our cameramen claim the footage.",
             "Scratch one {unit}! {killer} have turned {victim}'s armor into scrap for the war effort.",
             "Bulletin from the front: {victim}'s {unit} is burning. {killer} are not taking questions.",
-            "Citizens, rejoice! {victim}'s {unit} lies smoking in a field, courtesy of {killer}."),
+            "Citizens, rejoice! {victim}'s {unit} lies smoking in a field, courtesy of {killer}.",
+            "KNOCKED OUT! {victim}'s {unit} will be towed away by the scrap merchants. {killer} have the honours.",
+            "One less tank to worry about: {killer} have gutted {victim}'s {unit}. The footage is spectacular.",
+            "The armour gave up before the crew did. {victim}'s {unit}, destroyed by {killer}.",
+            "A pillar of black smoke marks the spot where {victim}'s {unit} met {killer}.",
+            "{killer} find the weak spot! {victim}'s {unit} is finished."),
         "Emplacement" -> List(
             "{killer} have silenced {victim}'s {unit}. The position is quiet now. Very quiet.",
-            "Fortifications fall! {victim}'s {unit} is rubble, courtesy of {killer}. The enemy's engineers weep."),
+            "Fortifications fall! {victim}'s {unit} is rubble, courtesy of {killer}. The enemy's engineers weep.",
+            "Dug in, and dug out again: {killer} have levelled {victim}'s {unit}.",
+            "The concrete was thick. {killer} were thicker. {victim}'s {unit} is no more.",
+            "{victim}'s {unit} held the line until {killer} erased it.",
+            "Sandbags and all! {killer} have flattened {victim}'s {unit}."),
         "Plane" -> List(
             "{victim}'s {unit} goes down in flames! {killer} cheer from the ground.",
-            "Out of the sky! {killer} have downed {victim}'s {unit}. Watch the skies, and our newsreels."))
+            "Out of the sky! {killer} have downed {victim}'s {unit}. Watch the skies, and our newsreels.",
+            "Flak bursts, a trail of smoke, and {victim}'s {unit} is gone. {killer} claim the kill.",
+            "{victim}'s {unit} will not be flying home. {killer} saw to that from below.",
+            "A crater in the countryside: all that is left of {victim}'s {unit} after {killer} took aim."))
 
     def linesFor(kind : String) = kind match {
         case "Heavy Vehicle" | "Light Vehicle" => lines("Vehicle")
@@ -160,11 +178,19 @@ object Casualties {
     val tookLines = List(
         "{who} {unit}raise the flag over {where}. The Ministry calls it liberation.",
         "A change of hands at {where}! {who} {unit}plant their colours, and the cameras roll.",
-        "Ground gained: {who} {unit}hold {where}. Citizens are advised to look at the map.")
+        "Ground gained: {who} {unit}hold {where}. Citizens are advised to look at the map.",
+            "The map room moves a pin: {where} belongs to {who} {unit}now.",
+            "{who} {unit}dig in at {where}. The Ministry has ordered more flags.",
+            "VICTORY at {where}! {who} {unit}take the ground and the headlines.",
+            "Up goes the flag at {where}. {who} {unit}will be holding it, the Ministry assures us.")
     val lostLines = List(
         "{who} {unit}tear down the flag of {holder} at {where}. The point stands neutral, for now.",
         "{holder} lose their grip on {where}: {who} {unit}see to that.",
-        "Silence at {where}: the flag of {holder} is down. {who} {unit}did it.")
+        "Silence at {where}: the flag of {holder} is down. {who} {unit}did it.",
+            "{where} is up for grabs: {who} {unit}have knocked {holder} off it.",
+            "The Ministry announces with pleasure that {holder} no longer hold {where}. Thank {who} {unit}for that.",
+            "{holder}'s flag at {where} hits the mud. {who} {unit}are not apologising.",
+            "A blow to {holder}! {where} stands neutral after {who} {unit}moved in.")
 
     def pointLine(p : Point) : String = {
         val where = flagIcon(p.flag) + "the " + resIcons(p.res) + "**" + (if (p.res.nonEmpty) resNames(p.res) + " " else "") + "Control Point in " + p.hex + "**"
@@ -179,13 +205,27 @@ object Casualties {
 
     def line(l : Loss) = pick(linesFor(l.kind)).replace("{victim}", faction(l.victim)).replace("{killer}", faction(l.killer)).replace("{unit}", unitIcon(l.token) + (if (l.unit.nonEmpty) l.unit else "unit"))
 
+    // a Building the Damage Phase destroyed
+    val ruinLines = List(
+        "The Building in {where} is rubble. The architects will be informed.",
+        "{where}: four walls this morning, none this evening.",
+        "The Building in {where} comes down in a cloud of brick dust. The cameras love it.",
+        "Another landmark lost: {where} is now a pile of stones and regret.",
+        "The roof is gone in {where}. So are the walls. So is the Building.")
+
     // the Damage Phase's opening line, in the newsreel's voice
     val openers = List(
         "📽️ **NEWSREEL: THE DAMAGE PHASE, ROUND {round}.** The guns have spoken. The Ministry reports:",
         "📽️ **FRONT-LINE BULLETIN, ROUND {round}.** Our cameramen were there when the shooting started:",
         "📽️ **PROPAGANDA WAR, ROUND {round}.** Superior firepower, superior reporting. Tonight's footage:",
-        "📽️ **THE WEEK IN REVIEW, ROUND {round}.** Smoke over the front, and the Ministry has the figures:")
-    val quiet = List("Not a scratch. The enemy calls it luck; we call it censorship.", "Shrugged it off! A triumph of morale.", "Untouched, and the cameras rolled anyway.")
+        "📽️ **THE WEEK IN REVIEW, ROUND {round}.** Smoke over the front, and the Ministry has the figures:",
+        "📽️ **SPECIAL REPORT, ROUND {round}.** Shells, sandbags and splendid footage. The Ministry reports:",
+        "📽️ **THE FRONT TONIGHT, ROUND {round}.** Brought to you by the Ministry, which has checked every figure twice:",
+        "📽️ **NEWS FROM THE LINE, ROUND {round}.** The fighting was fierce. The editing, fiercer:",
+        "📽️ **YOUR WAR, ROUND {round}.** Stay tuned, citizens. Tonight's footage from the Damage Phase:",
+        "📽️ **DISPATCHES, ROUND {round}.** Hot off the front, cooled down by the censors:")
+    val quiet = List("Not a scratch. The enemy calls it luck; we call it censorship.", "Shrugged it off! A triumph of morale.", "Untouched, and the cameras rolled anyway.",
+        "Every shot a miss. The Ministry blames the weather.", "Bounced off! The footage has been slowed down for effect.", "Nothing. Absolutely nothing. A moral victory.", "The dust settles: still standing.")
 
     // ONE MESSAGE A DAMAGE PHASE (2026-12-07, owner: exactly one, never split): who fired at whom and the damage each unit took, then the
     // units destroyed, in one post with at most one GIF; a phase too big for Discord's 2000 characters (Tournament.post keeps 1900) is
@@ -198,7 +238,7 @@ object Casualties {
             "• " + faction(h.attacker) + "'s " + by + " → " + faction(h.victim) + "'s " + unitIcon(h.token) + h.unit + ": " +
                 (if (h.damage > 0) emoji("symbol", "heart-cracked") + "**" + h.damage + "** damage" + (if (h.he) " " + emoji("damage", "he").trim else "") else pick(quiet))
         }
-        val lossLines = losses.map(l => "💀 " + line(l)) ++ ruins.map(x => "🏚️ The Building in " + x + " is rubble. The architects will be informed.") ++ points.map(pointLine)
+        val lossLines = losses.map(l => "💀 " + line(l)) ++ ruins.map(x => "🏚️ " + pick(ruinLines).replace("{where}", x)) ++ points.map(pointLine)
         val tail = if (lossLines.isEmpty) "" else if (losses.isEmpty && ruins.isEmpty) "\n**The front line:**" else "\n**Losses:**"
         // the losses first in what is kept, as they are the news; then as many hit lines as fit
         def fit(lines : List[String], room : Int) : (List[String], Int) = {
