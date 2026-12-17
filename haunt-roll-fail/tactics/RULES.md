@@ -889,11 +889,16 @@ Vehicles: 3 of each tier 1 and 2 vehicle, 2 of each tier 3 one, at a time.
 2. **Lines**: a Cover line drawn inside a hex covers that hex; Infantry gets it when the line from the attacker's hex
    center to its own crosses that edge (both edges when it passes a corner). A red line on either side of an edge
    closes it both ways. Water hexes ringed in red can't be entered; the river elsewhere (unringed) can.
-3. **Line of sight**: Buildings and Destroyed Buildings between two hexes block sight and direct fire, a line running
-   along the edge of one too, as the Smoke box (p. 16) blocks a line that "intersects a line of the smoked hex" (hidden
-   `EdgesBlockSight`, every new game; 2026-12-15, That Dutch Guy and ironhide on Discord: a 76mm AT Gun in F5 was offered
-   an SdKfz 222 in J6 past the Destroyed Building in H6; Smoke the same; `EdgesBlockSightAction(X)` switches a running game;
-   older games let a line along an edge through); indirect HE fires over them but still needs sight from some unit.
+3. **Line of sight**: Buildings and Destroyed Buildings between two hexes block sight and direct fire; a line running only
+   along the edge of one is not blocked (5.6.1, "Building (Including Blocking Attacks and Sight)": "the attack line must
+   fully intersect the two hex lines to be blocked, not just run along the edge of them"). A line touching a smoked hex's
+   edge is blocked, as the Smoke box (p. 16) blocks a line that "intersects a line of the smoked hex". From 2026-12-15 to
+   2026-12-17 new games (hidden `EdgesBlockSight`, That Dutch Guy and ironhide: a 76mm AT Gun in F5 offered an SdKfz 222 in
+   J6 past the Destroyed Building in H6) blocked a line along a Building's edge too; every new game since also has hidden
+   `BuildingEdgesSee` (ironhide, Bridge under Chapel: his Mortar Emplacement in J4 wasn't offered the Building in J8, seen by
+   his Infantry Section in H7 along the edge of the Building in I7), which lets it through again and keeps only Smoke's edges
+   blocking (`BuildingEdgesSeeAction(X)` switches a running game; games before both let every line along an edge through).
+   Indirect HE fires over Buildings but still needs sight from some unit.
 4. **Sandbags**: one Sandbags token covers two neighboring edges of its hex (Heavy Cover), the player picks which; a
    Heavy Vehicle moving in destroys them.
 5. **Repair** picks the most damaged adjacent allied vehicle; Reinforce stacks as the rulebook says.
