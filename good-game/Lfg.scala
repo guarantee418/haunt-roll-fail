@@ -370,8 +370,12 @@ object Lfg {
         def kind = Lfg.kindOf(meta, command)
         def clan(u : String) = clans.getOrElse(u, "")
         // a player's team in a game whose teams are picked (free teams): theirs, else their faction's side ("" a Random faction's)
-        def teamsPicked = kind.picks.exists(_.teamsPicked) && size > 2 && !options.exists(freeForAll)
-        def team(u : String) = sides.getOrElse(u, historicalTeam(clan(u)))
+        // (Northgard's team play, 2026-12-17, asked for: /northgard's `teams`, the hidden TeamPlay, each player picking Team A, B... on Join,
+        // as many teams as half the seats, two at least; no team until picked)
+        def nortTeams = kind.picks.exists(_.colors) && options.contains("TeamPlay")
+        def teamList : List[String] = if (nortTeams) (0 until (size / 2).max(2)).toList.map(i => "Team " + "ABCDEF".charAt(i)) else teamNames
+        def teamsPicked = (kind.picks.exists(_.teamsPicked) && size > 2 && !options.exists(freeForAll)) || (nortTeams && size > 2)
+        def team(u : String) = if (nortTeams) sides.getOrElse(u, "") else sides.getOrElse(u, historicalTeam(clan(u)))
         // every player has a clan (always, in a game whose clans aren't picked on Join)
         def clansPicked = !kind.clans || players.forall(x => clan(x._1).nonEmpty)
         // the concrete clans other players took
@@ -410,7 +414,7 @@ object Lfg {
             case _ :: "clan" :: id :: u :: c :: _ => m.get(id).foreach(p => m += id -> p.copy(clans = p.clans + (u -> c)))
             // a bot's level changed by the host
             case _ :: "botlevel" :: id :: u :: l :: _ => m.get(id).foreach(p => m += id -> p.copy(players = p.players.map(x => if (x._1 == u) (u, l) else x)))
-            case _ :: "team" :: id :: u :: t :: _ => m.get(id).foreach(p => m += id -> p.copy(sides = if (teamNames.contains(t)) p.sides + (u -> t) else p.sides - u))
+            case _ :: "team" :: id :: u :: t :: _ => m.get(id).foreach(p => m += id -> p.copy(sides = if (teamNames.contains(t) || t.startsWith("Team ")) p.sides + (u -> t) else p.sides - u))
             case _ :: "color" :: id :: u :: rest => m.get(id).foreach(p => m += id -> p.copy(hues = rest.headOption.filter(colors.contains).map(c => p.hues + (u -> c)).getOrElse(p.hues - u)))
             case _ :: "leave" :: id :: u :: _ => m.get(id).foreach(p => m += id -> p.copy(players = p.players.filter(_._1 != u), clans = p.clans - u, hues = p.hues - u, sides = p.sides - u))
             case _ :: "cancel" :: id :: _ => m.get(id).foreach(p => m += id -> p.copy(cancelled = true))
@@ -603,14 +607,15 @@ object Lfg {
         // free teams (2026-12-17): each seat's team, picked or its faction's side, a Random faction's on the smaller team; each team
         // needs a player and has four at most, and the game gets a SideOption for each seat
         val teamOf : List[String] = if (!p.teamsPicked) Nil else {
-            val known = p.players.map(x => p.sides.get(x._1).orElse(Some(historicalTeam(p.clan(x._1))).filter(_.nonEmpty)))
-            var a = known.count(_.contains("Allies"))
-            var x = known.count(_.contains("Axis"))
-            known.map(_.getOrElse { if (a <= x) { a += 1 ; "Allies" } else { x += 1 ; "Axis" } })
+            val known = p.players.map(x => Some(p.team(x._1)).filter(_.nonEmpty))
+            var count = p.teamList.map(t => t -> known.count(_.contains(t))).toMap
+            known.map(_.getOrElse { val t = p.teamList.minBy(count) ; count += t -> (count(t) + 1) ; t })
         }
-        if (teamOf.nonEmpty && (teamOf.distinct.size < 2)) return Left("Both teams need a player: pick a team under your faction (Allies or Axis).")
-        if (teamOf.count(_ == "Allies") > 4 || teamOf.count(_ == "Axis") > 4) return Left("Four players a team at most.")
-        val sideOptions = clanOf.zip(teamOf).map { case (c, t) => "SideOption(" + sideObject(c) + "," + (t == "Axis") + ")" }
+        if (teamOf.nonEmpty && (teamOf.distinct.size < 2)) return Left(if (p.nortTeams) "At least two teams need players: pick a team under your clan." else "Both teams need a player: pick a team under your faction (Allies or Axis).")
+        if (!p.nortTeams && (teamOf.count(_ == "Allies") > 4 || teamOf.count(_ == "Axis") > 4)) return Left("Four players a team at most.")
+        val sideOptions = if (p.nortTeams) Nil else clanOf.zip(teamOf).map { case (c, t) => "SideOption(" + sideObject(c) + "," + (t == "Axis") + ")" }
+        // Northgard's team play: each clan's TeamOption is its player's team (Team A is 0)
+        val nortTeamOf : Map[String, Int] = if (!p.nortTeams) Map() else clanOf.zip(teamOf).map { case (c, t) => c -> p.teamList.indexOf(t) }.toMap
         val colorsPicked = p.kind.picks.exists(_.colors)
         val seatName = if (p.kind.clans) clanOf else p.players.indices.map(i => "P" + (i + 1)).toList
         val order = scala.util.Random.shuffle(seatName)
@@ -621,7 +626,7 @@ object Lfg {
             order.map { c => c -> picked.getOrElse(c, { val h = left.headOption.getOrElse(colors.head); left = left.drop(1); h }) }.toMap
         }
         val clanOptions = if (!colorsPicked) Nil else
-            order.zipWithIndex.flatMap { case (c, i) => List("ColorOption(" + c + "," + colorOf(c) + ")", "TeamOption(" + c + "," + (i % 2) + ")") }
+            order.zipWithIndex.flatMap { case (c, i) => List("ColorOption(" + c + "," + colorOf(c) + ")", "TeamOption(" + c + "," + nortTeamOf.getOrElse(c, i % 2) + ")") }
         val gameOptions = (if (colorsPicked) options.filterNot(o => o.startsWith("ColorOption(") || o.startsWith("TeamOption(")) ++ clanOptions else options).filterNot(_.startsWith("SideOption(")) ++ sideOptions
         val ranked = p.people.map(x => rankingNameOf(x._1))
         val dd = Ranking.displays()
@@ -772,7 +777,7 @@ object Lfg {
                         case c if !p.kind.picks.exists(_.colors) && c.nonEmpty => clanShown(p.kind, c)
                         case c if p.kind.picks.exists(_.random(c).nonEmpty) || clanIcon(c).nonEmpty => clanShown(p.kind, c)
                         case c => "(" + clanLabel(p.kind, c) + ")"
-                    }) + colorEmoji.get(p.color(x._1)).map(" " + _).getOrElse("")).mkString(", ") + "\n" +
+                    }) + colorEmoji.get(p.color(x._1)).map(" " + _).getOrElse("") + teamTag(p, x._1)).mkString(", ") + "\n" +
                     "👍 Press **" + pickButton(p.kind) + "** to join, or to change your " + pickWhat(p.kind) + ". The game starts by itself when all " + p.size + " seats are taken and everyone has " + aWord(p.kind) + ", or when the host presses **Start** (" + minSeats + " players or more)." + botHint(p),
                     // (one button joins and changes the clan, asked for on 2026-11-21; the Clan button of the first posts still works)
                     buttonRows(List(button(pickButton(p.kind), 1, "join", p.id, "👍"), button("Leave", 2, "leave", p.id, "🚪"), button("Start", 3, "start", p.id, "▶️"), button("Cancel", 4, "cancel", p.id, "✖️")), botButtons(p)))
@@ -1030,18 +1035,28 @@ object Lfg {
         val half = p.size / 2
         val split = if (p.size % 2 == 0) half + "v" + half else (half + 1) + "v" + half
         val of = if (p.size % 2 == 0) "/" + half else ""
-        val a = p.players.count(x => p.team(x._1) == "Allies")
-        val x = p.players.count(y => p.team(y._1) == "Axis")
-        val left = p.size - a - x
-        "🤝 **Teams** (" + split + "): **Allies** " + a + of + " · **Axis** " + x + of + (if (left > 0) " · " + left + " to pick" else "") +
+        val counts = p.teamList.map(t => t -> p.players.count(x => p.team(x._1) == t))
+        val left = p.size - counts.map(_._2).sum
+        if (p.nortTeams)
+            "🤝 **Teams**: " + counts.map { case (t, n) => "**" + t + "** " + n }.mkString(" · ") + (if (left > 0) " · " + left + " to pick" else "") +
+                ". Pick your team under your clan; at least two teams need players.\n"
+        else
+        "🤝 **Teams** (" + split + "): " + counts.map { case (t, n) => "**" + t + "** " + n + of }.mkString(" · ") + (if (left > 0) " · " + left + " to pick" else "") +
             ". Any faction plays on either team: pick yours under your faction.\n"
     }
 
     // the team menu of a player (or a bot, `custom` its id) in a game whose teams are picked
     def teamMenu(p : Post, u : String, custom : String) =
         if (!p.teamsPicked || !p.players.exists(_._1 == u)) Nil
-        else List(LfgSetup.select(custom, "Pick your team", 1, 1, teamNames.map(t => (t + " team", t, p.team(u) == t,
-            ",\"emoji\":{\"name\":" + json(if (t == "Allies") "🟦" else "🟥") + "}", if (historicalTeam(p.clan(u)) == t) "Your faction's own side" else ""))))
+        else List(LfgSetup.select(custom, "Pick your team", 1, 1, p.teamList.zipWithIndex.map { case (t, i) => (if (t.startsWith("Team ")) t else t + " team", t, p.team(u) == t,
+            ",\"emoji\":{\"name\":" + json(teamEmoji(i)) + "}", if (!p.nortTeams && historicalTeam(p.clan(u)) == t) "Your faction's own side" else "") }))
+    val teamEmojis = List("🟦", "🟥", "🟩", "🟨", "🟪", "🟧")
+    def teamEmoji(i : Int) = teamEmojis.lift(i).getOrElse("⬜")
+    // a player's team in the Players line (2026-12-17, asked for: "say who's on which team"), in a game whose teams are picked
+    def teamTag(p : Post, u : String) = if (!p.teamsPicked) "" else p.team(u) match {
+        case "" => " (no team yet)"
+        case t => " " + teamEmoji(p.teamList.indexOf(t)) + " **" + t + "**"
+    }
 
     // the clan menu (only the player sees it): the clans no other player took, and the random picks; the pick edits the post
     // (its channel and message, from the button's interaction, ride in the menu's id)
@@ -1161,7 +1176,7 @@ object Lfg {
                     case Some(p) if !p.players.exists(_._1 == uid) => privately("Pick your " + p.kind.word + " first, to join.")
                     case Some(p) =>
                         val t = values.headOption.getOrElse("")
-                        if (!teamNames.contains(t))
+                        if (!p.teamList.contains(t))
                             privately("That isn't a team I know.")
                         else {
                             event("team", id, uid, t)
@@ -1206,7 +1221,7 @@ object Lfg {
                                 event("leave", id, bot)
                                 editPost(ch, msg, p.copy(players = p.players.filter(_._1 != bot), clans = p.clans - bot, sides = p.sides - bot))
                                 reply(7, "{\"content\":" + json("The " + p.level(bot) + " bot was taken out of **" + p.title + "**.") + ",\"components\":[],\"allowed_mentions\":{\"parse\":[]}}")
-                            case "botteam" if !teamNames.contains(v) => privately("That isn't a team I know.")
+                            case "botteam" if !p.teamList.contains(v) => privately("That isn't a team I know.")
                             case "botteam" =>
                                 event("team", id, bot, v)
                                 val q = p.copy(sides = p.sides + (bot -> v))
