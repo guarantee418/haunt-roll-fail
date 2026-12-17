@@ -336,8 +336,8 @@ object Meta extends MetaGame { mmm =>
 
     val assets =
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "", "", "webp")(
-        ImageAsset("hex-select") ::
-        ImageAsset("hex-target") ::
+        ImageAsset("hex-select-line") ::
+        ImageAsset("hex-target-line") ::
     $) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "", "", "webp")(
         Faction.all./(f => ImageAsset("hex-spawn-" + f.id))
