@@ -129,7 +129,11 @@ object Casualties {
     def emblem(s : String) : String = if (s.isEmpty) "" else try { Lfg.sideEmoji(Lfg.coh, s).map(_ + " ").getOrElse("") } catch { case _ : Exception => "" }
     def unitIcon(token : String) = if (token.isEmpty || token == "-") "" else emoji("unit", token)
     def flagIcon(flag : String) = emoji("flag", flag.stripPrefix("flag-"))
-    def teamIcon(team : String) = emoji("team", team)
+    def teamIcon(team : String) = if (team.isEmpty) "" else emoji("team", team)
+    // a team game: more than two seats, not a free-for-all; only there are the Allies' and Axis' markers shown (2026-12-17, Garrett:
+    // "only use the Axes and Allies team icons in team games", as The Major showed them in 1v1 reports)
+    def teamGame(lobby : TurnPings.Lobby) = lobby.lines.count(l => l.startsWith("user ") || l.startsWith("bot ")) > 2 &&
+        !lobby.lines.exists(l => l.startsWith("options ") && l.split(' ').exists(o => try { Lfg.freeForAll(o) } catch { case _ : Exception => false }))
     def resIcons(res : String) = res.split('+').toList.filter(_.nonEmpty).map(r => emoji("res", r)).mkString
     def resNames(res : String) = res.split('+').toList.filter(_.nonEmpty).map {
         case "vp" => "VP" case "manpower" => "Manpower" case "munitions" => "Munitions" case "fuel" => "Fuel" case r => r }.mkString(" and ")
@@ -441,6 +445,8 @@ object Casualties {
             // the last Damage Phase's, for its line when the Supply Phase's Control Points join its report
             var last = ("", List[Hit](), List[Loss](), 0, List[Point]())
             def field(l : List[String], i : Int) = l.lift(i).filter(_ != "-").getOrElse("")
+            val teams = teamGame(lobby)
+            def team(l : List[String]) = if (teams) field(l, 3) else ""
             events.foreach {
                 case "hit" :: victim :: attacker :: unit :: damage :: rest =>
                     hits :+= Hit(victim, attacker, text(unit), damage.toIntOption.getOrElse(0), rest.headOption.filter(_ != "-").toList.flatMap(_.split('#').toList).map(text).filter(_.nonEmpty), rest.lift(1).contains("HE"),
@@ -452,9 +458,9 @@ object Casualties {
                 // Control Points (2026-12-17, Garrett): neutralized in the Damage Phase come before its "phase", so they are in its report;
                 // the Supply Phase's after it (captures and neutralizations) join the last report of the turn report, or are one of their own
                 case "neutralized" :: holder :: who :: hex :: rest =>
-                    points :+= Point(false, holder, who, text(hex), field(rest, 0), field(rest, 1), field(rest, 2), field(rest, 3))
+                    points :+= Point(false, holder, who, text(hex), field(rest, 0), field(rest, 1), field(rest, 2), team(rest))
                 case "took" :: who :: _ :: hex :: rest =>
-                    points :+= Point(true, who, who, text(hex), field(rest, 0), field(rest, 1), field(rest, 2), field(rest, 3))
+                    points :+= Point(true, who, who, text(hex), field(rest, 0), field(rest, 1), field(rest, 2), team(rest))
                 case "phase" :: _ :: _ :: round :: _ =>
                     // every Damage Phase gets its report, a quiet one too (owner: one message per Damage Phase)
                     posts :+= (summary(round, hits, losses, ruins, points), gifFor(hits, losses, ruins.size), teaser(round, hits, losses, ruins.size, points))
