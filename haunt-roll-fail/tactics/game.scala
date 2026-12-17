@@ -1625,6 +1625,13 @@ case object EdgesBlockSight extends GameOption with ToggleOption {
     val group = "Damage".txt
     def valueOn = "A line along a Building's edge is blocked".txt
 }
+// every new game (2026-12-17, That Dutch Guy on Discord: in Crossing past Ford his T-70's first CP was the turn's last, and Armored
+// Assault Tactics' Recon Mode wasn't offered): the free moves bought after a unit's first CP (Recon Mode, Emergency War Speed, Step
+// on it, Raid Point, Rapid Production, Bersaglieri's dash) are offered when that CP was the turn's last too; older games ended the turn
+case object FreeMoveOnLastCP extends GameOption with ToggleOption {
+    val group = "Maneuver".txt
+    def valueOn = "Free moves after the turn's last CP".txt
+}
 case object ThroughUnitsInARow extends GameOption with ToggleOption {
     val group = "Maneuver".txt
     def valueOn = "Move through several units in a row".txt
@@ -1972,6 +1979,8 @@ case class BuildingRetreatAction(self : Faction, squad : Squad, hex : Hex, then 
 case class PickBuildingRetreatAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to ThroughUnitsInARow through an hrf-games fix, from the step it wraps on
 case class ThroughUnitsInARowAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to FreeMoveOnLastCP through an hrf-games fix, from the step it wraps on
+case class FreeMoveOnLastCPAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to OverwatchSmokeBlocks through an hrf-games fix, from the step it wraps on
 case class OverwatchSmokeBlocksAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to EdgesBlockSight through an hrf-games fix, from the step it wraps on
@@ -2841,10 +2850,21 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     def mayMove(u : Squad) = setUp.contains(u).not && u.kind != Emplacement && stance.contains(u).not && beaconed.contains(u).not
 
+    // FreeMoveOnLastCP: the free moves a unit buys after its first CP, offered when that CP was the turn's last
+    var freeOnLastCP = options.has(FreeMoveOnLastCP)
+
+    def freeMove(a : UserAction) = a match {
+        case _ : ReconModeAction | _ : WarSpeedAction | _ : StepOnItAction | _ : RaidPointAction | _ : RapidProductionAction | _ : BersaglieriDashAction => true
+        case _ => false
+    }
+
     def unitActions(f : Faction, u : Squad, k : Int) : $[UserAction] = {
         val left = pointsLeft(u)
-        if (left <= 0 || u.utype == KradScout)
+        if (u.utype == KradScout)
             $
+        else
+        if (left <= 0)
+            (freeOnLastCP && full && isPassenger(u).not && u.kind != Plane && mayMove(u) && retreating.contains(u).not && assaulting(u).not).??(commanderActions(f, u, k).%(freeMove))
         else
         if (full && (retreating.contains(u) || assaulting(u) || stance.contains(u)))
             // a Retreating unit spends no CP, an Assaulting one no more (its passenger may still leave), nor one in a Defensive Stance
@@ -5768,6 +5788,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             case ThroughUnitsInARowAction(then) =>
                 throughRow = true
+                Then(then)
+
+            case FreeMoveOnLastCPAction(then) =>
+                freeOnLastCP = true
                 Then(then)
 
             case OverwatchSmokeBlocksAction(then) =>
