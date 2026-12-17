@@ -254,16 +254,61 @@ package object web {
         None
     }
 
+    // The browser's localStorage, which never stops the page: a webview can refuse it, and a full one throws on every write that
+    // grows it (2026-12-17: in Discord's in-app browser on an iPhone, Northgard's saved local games, each growing a move at a time,
+    // filled it, and the settings saved on load threw, so Northgard showed only its first log lines on a black page, while Safari,
+    // with its own storage, worked). A write that doesn't fit deletes the oldest saved local game (any game's, any kind) and tries again
     object Local {
-        def set(name : String, value : String) : Unit = dom.window.localStorage.setItem(name, value)
+        private def storage : |[dom.Storage] = try { Option(dom.window.localStorage) } catch { case e : Throwable => None }
 
-        def get(name : String, default : String) : String = dom.window.localStorage.getItem(name).some.|(default)
+        // a saved local game's two keys, "<settings key>.<kind>.game.<time>" and "<settings key>.<kind>.moves.<time>"
+        private val saved = """^(.+)\.(game|moves)\.(\d+)$""".r
 
-        def list(prefix : String) : $[String] = 0.until(dom.window.localStorage.length)./(i => dom.window.localStorage.key(i)).%(_.startsWith(prefix))
+        // deletes the oldest saved local game that isn't the one being written; false when there is none
+        private def makeRoom(s : dom.Storage, keeping : String) : Boolean = {
+            val games = list("")./~{ k => k match {
+                case saved(prefix, _, time) if k.contains(".online.").not => |((prefix + "." + time, time.toLong, k))
+                case _ => None
+            } }
+            val keep = keeping match {
+                case saved(prefix, _, time) => |(prefix + "." + time)
+                case _ => None
+            }
+            games.%(g => keep.has(g._1).not).sortBy(_._2).headOption match {
+                case Some((id, _, _)) =>
+                    games.%(_._1 == id).foreach(g => remove(g._3))
+                    dom.console.warn("storage full, deleted saved local game " + id)
+                    true
+                case None => false
+            }
+        }
 
-        def remove(name : String) : Unit = dom.window.localStorage.removeItem(name)
+        def set(name : String, value : String) : Unit = storage.foreach { s =>
+            var tries = 0
+            var done = false
+            while (done.not) {
+                try {
+                    s.setItem(name, value)
+                    done = true
+                }
+                catch {
+                    case e : Throwable =>
+                        tries += 1
+                        if (tries > 100 || makeRoom(s, name).not) {
+                            dom.console.warn("not saved in local storage: " + name + " (" + e + ")")
+                            done = true
+                        }
+                }
+            }
+        }
 
-        def clear() : Unit = dom.window.localStorage.clear()
+        def get(name : String, default : String) : String = storage./~(s => try { Option(s.getItem(name)) } catch { case e : Throwable => None }).|(default)
+
+        def list(prefix : String) : $[String] = storage./(s => try { 0.until(s.length).$./~(i => Option(s.key(i))).%(_.startsWith(prefix)) } catch { case e : Throwable => Nil }).|($)
+
+        def remove(name : String) : Unit = storage.foreach(s => try { s.removeItem(name) } catch { case e : Throwable => })
+
+        def clear() : Unit = storage.foreach(s => try { s.clear() } catch { case e : Throwable => })
     }
 
     def newDiv(cl : String, content : String, click : () => Unit = null) = {
