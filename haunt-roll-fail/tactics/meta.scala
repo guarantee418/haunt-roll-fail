@@ -215,9 +215,6 @@ object Meta extends MetaGame { mmm =>
         if (factions.%(_.second).exists(f => factions.has(f.base).not))
             ErrorResult(factions.%(_.second).%(f => factions.has(f.base).not)./(f => f.name + " needs " + f.base.name).mkString(", "))
         else
-        if (factions.num < 3 && factions.exists(_.second))
-            ErrorResult("A second seat of a faction is for games of three players or more")
-        else
             InfoResult("Company of Heroes")
 
     // a free-for-all mission takes its number of players (3 or 4); three or more on another map play Allies against Axis
@@ -227,6 +224,10 @@ object Meta extends MetaGame { mmm =>
         def axis(f : Faction) = SideOption.axisOf(f, options)
         if (players.exists(_ != factions.num))
             ErrorResult(options.of[MapChoice].single.get.map.name + " takes " + players.get + " players")
+        else
+        // a faction twice draws eight of its Commanders with Draw four, ban one, more than the core ones (2026-12-17, Garrett)
+        if (options.has(BanOneOfFour) && factions.%(_.second).exists(f => Commander.pool(f, options).num < 8))
+            ErrorResult("Draw four, ban one with a faction picked twice needs Expansion Commanders")
         else
         if (ffa)
             InfoResult("Free-for-all: " + factions./(_.short).mkString(", "))

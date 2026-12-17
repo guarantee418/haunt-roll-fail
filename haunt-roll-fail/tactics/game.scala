@@ -2513,6 +2513,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // once every player drew: the bans, else the first roll
     def afterDraws : Continue = banning.?(BanOpeningAction(setup, false) : Continue).|(Roll[Face]((3 * teams.num).times(faceDie), FirstRolledAction(_)))
     var drawn = Map[Faction, $[Commander]]()
+    // the Commanders a faction draws from: a second seat ("Wehrmacht II") never gets one its first already drew, so no two players
+    // play the same Commander (2026-12-17, Garrett: "make sure it doesn't allow duplicate commanders"); with too few left it draws fewer
+    def commanderPool(f : Faction) = Commander.pool(f, options).diff(drawn.filter(_._1.base == f.base).values.toList.flatten)
     var brigadesDrawn = Map[Faction, $[Brigade]]()
     var brigadeOf = Map[Faction, Brigade]()
     var commanderOf = Map[Faction, Commander]()
@@ -4442,7 +4445,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 opsDeck = l
                 log("The Operations deck was shuffled")
                 if (commanders)
-                    Shuffle[Commander](Commander.pool(setup(0), options), CommandersShuffledAction(setup(0), _))
+                    Shuffle[Commander](commanderPool(setup(0)), CommandersShuffledAction(setup(0), _))
                 else
                 if (brigades)
                     Shuffle[Brigade](Brigade.of(setup(0), options), BrigadesShuffledAction(setup(0), _))
@@ -4454,7 +4457,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 drawn += f -> l.take(drawCount)
                 log(f, "drew", drawWord, "Commanders")
                 setup.dropWhile(_ != f).drop(1).starting match {
-                    case Some(e) => Shuffle[Commander](Commander.pool(e, options), CommandersShuffledAction(e, _))
+                    case Some(e) => Shuffle[Commander](commanderPool(e), CommandersShuffledAction(e, _))
                     case None if brigades => Shuffle[Brigade](Brigade.of(setup(0), options), BrigadesShuffledAction(setup(0), _))
                     case None => afterDraws
                 }

@@ -109,8 +109,9 @@ object Lfg {
     // COMPANY OF HEROES (2026-11-27): any two factions, or three to eight in teams (six, a 3v3, on a map of three panels or more; seven or
     // eight, a 4v4, on one of four panels or more, 2026-12-04) (the DAK since the same day), Allies (US, British, Soviet) against Axis (Wehrmacht,
     // OKW, DAK), as the setup screen checks (validateFactionSeatingOptions in tactics/meta.scala); the skirmishes are for two
-    // A side's fourth player takes a second seat of a faction ("US Forces II", "US2"; tactics' SecondFaction), offered on Join with
-    // more than six seats; one whose first nobody took plays that first (normalize), and a random pick draws one only once its first is in
+    // A faction may be picked twice: the second takes its second seat ("US Forces II", "US2"; tactics' SecondFaction), offered on Join
+    // once its first is taken, in any game (2026-12-17, Garrett: "every lfg should allow duplicate factions"; it was a 4v4's only);
+    // one whose first nobody took plays that first (normalize), and a random pick draws one only once its first is in
     val allies = List("US", "BR", "SU")
     val axis = List("WM", "OKW", "DAK")
     val seconds = (allies ++ axis).map(_ + "2")
@@ -135,7 +136,9 @@ object Lfg {
             // (MetaGame.lfgPlayersFor; 2026-11-28), else the skirmishes' two, for a catalog from before
             mapFor(options).filter(o => o.ns.nonEmpty && !o.ns.contains(ss.size)).map(o => o.label.split(" · ").head + " is for " + o.ns.toList.sorted.mkString(" or ") + " players.")
             .orElse(if (ss.size != 2 && options.exists(skirmishes.contains)) Some("That map is a skirmish, for two players.") else None)
-            .orElse(if (ss.size < 3 && ss.exists(seconds.contains)) Some("A second seat of a faction is for games of three players or more.") else None)
+            // (a faction twice and Draw four, ban one: eight of its Commanders, more than the core ones; 2026-12-17, Garrett)
+            .orElse(if (ss.exists(seconds.contains) && options.contains("BanOneOfFour") && !options.contains("ExpansionCommanders"))
+                Some("Draw four, ban one with a faction picked twice needs Expansion Commanders: turn them on in the setup panel, or turn off Draw four, ban one.") else None)
             .orElse(
             if (ss.size > 6 && !options.exists(bigMap)) Some("A 4v4 needs a map of four panels or more: pick one of the 4-panel or square maps in /coh's big_map.")
             else if (ss.size > 5 && !options.exists(wideMap)) Some("A 3v3 needs a map of three panels or more: pick one of the 3-panel maps in /coh's map.")
@@ -1067,7 +1070,7 @@ object Lfg {
     def clanMenu(p : Post, uid : String, channel : String, message : String, text : String, kind : Int = 4) = {
         val taken = p.taken(uid)
         val k = p.kind.picks.get
-        val choices = k.sides.filterNot(s => taken.contains(s.value)).filter(s => p.size > 6 || k.requires(s.value).isEmpty).map(s => (s.label, s.value)) ++ k.randoms.map { case (v, l, _) => (l, v) }
+        val choices = k.sides.filterNot(s => taken.contains(s.value)).filter(s => k.requires(s.value).forall(taken.contains)).map(s => (s.label, s.value)) ++ k.randoms.map { case (v, l, _) => (l, v) }
         val menu = LfgSetup.select("lfg:pick:" + p.id + ":" + channel + ":" + message, "Pick your " + k.word, 1, 1,
             choices.map { case (l, v) => (l, v, p.clan(uid) == v, clanIconField(p.kind, v), "") })
         val hues = if (!k.colors || !p.players.exists(_._1 == uid)) Nil else {
@@ -1087,7 +1090,7 @@ object Lfg {
         val tail = ":" + p.id + ":" + bot + ":" + channel + ":" + message
         val side = p.kind.picks.toList.map { k =>
             val taken = p.taken(bot)
-            val choices = k.sides.filterNot(s => taken.contains(s.value)).filter(s => p.size > 6 || k.requires(s.value).isEmpty).map(s => (s.label, s.value)) ++ k.randoms.map { case (v, l, _) => (l, v) }
+            val choices = k.sides.filterNot(s => taken.contains(s.value)).filter(s => k.requires(s.value).forall(taken.contains)).map(s => (s.label, s.value)) ++ k.randoms.map { case (v, l, _) => (l, v) }
             LfgSetup.select("lfg:botside" + tail, "The bot's " + k.word, 1, 1, choices.map { case (l, v) => (l, v, p.clan(bot) == v, clanIconField(p.kind, v), "") })
         }
         val level = if (p.kind.bots.size < 2) Nil else List(LfgSetup.select("lfg:botlevel" + tail, "The bot's level", 1, 1,
