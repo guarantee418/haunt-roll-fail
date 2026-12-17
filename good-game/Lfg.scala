@@ -235,6 +235,14 @@ object Lfg {
 
     def iconEmoji(key : String) : Option[(String, String, Boolean)] = iconOf.get(key).flatMap(s => iconEmojis.get(s).map(id => ("hrf_" + s, id, false)))
 
+    // THE MAJOR'S LIBRARY (2026-12-17, Garrett: "go crazy with his emoji library ... especially from Company of Heroes"): every piece of
+    // Company of Heroes art that reads at emoji size is one of the bot's emojis (tools/lfg-emoji.py, keyed "lib:tactics:<kind>:<name>"):
+    // kinds team (allies, axis), res (manpower, munitions, fuel, vp, xp), unit (its token's file, sherman-us), commander (its id, or
+    // "<faction short>:<Name_With_Underscores>"), flag, cube, face, damage, ops, status and symbol. Only the bot can post them
+    // (Tournament.post sends a post holding one from the bot, else from the webhook without it).
+    def cohEmoji(kind : String, name : String) : Option[(String, String, Boolean)] = iconEmoji("lib:tactics:" + kind + ":" + name)
+    def emojiText(e : (String, String, Boolean)) = "<" + (if (e._3) "a" else "") + ":" + e._1 + ":" + e._2 + ">"
+
     def syncClanEmojis() : String = (DiscordBot.token match {
         case None => "no bot token"
         case Some(t) =>
@@ -1044,9 +1052,15 @@ object Lfg {
     def teamMenu(p : Post, u : String, custom : String) =
         if (!p.teamsPicked || !p.players.exists(_._1 == u)) Nil
         else List(LfgSetup.select(custom, "Pick your team", 1, 1, p.teamList.zipWithIndex.map { case (t, i) => (if (t.startsWith("Team ")) t else t + " team", t, p.team(u) == t,
-            ",\"emoji\":{\"name\":" + json(teamEmoji(i)) + "}", if (!p.nortTeams && historicalTeam(p.clan(u)) == t) "Your faction's own side" else "") }))
+            teamEmojiField(p, t, i), if (!p.nortTeams && historicalTeam(p.clan(u)) == t) "Your faction's own side" else "") }))
     val teamEmojis = List("🔵", "🔴", "🟢", "🟡", "🟣", "🟠")
     def teamEmoji(i : Int) = teamEmojis.lift(i).getOrElse("⬜")
+    // a Company of Heroes team by its marker (the Allies' star in a laurel wreath, the Axis' winged iron cross; 2026-12-17, Garrett: "upload
+    // that to the bot's emoji library and use those in the LFG posts"), as the bot's own emoji, else its colored circle
+    def teamMarker(p : Post, t : String) = if (p.nortTeams) None else cohEmoji("team", t.toLowerCase)
+    def teamShown(p : Post, t : String, i : Int) = teamMarker(p, t).map(e => emojiText(e)).getOrElse(teamEmoji(i))
+    def teamEmojiField(p : Post, t : String, i : Int) = teamMarker(p, t).map { case (n, id, a) => ",\"emoji\":{\"id\":" + json(id) + ",\"name\":" + json(n) + ",\"animated\":" + a + "}" }
+        .getOrElse(",\"emoji\":{\"name\":" + json(teamEmoji(i)) + "}")
     // a seat in the Players line: its player (or bot), its pick and its color
     def playerShown(p : Post, u : String) = (if (isBot(u)) botShown(p, u) else mention(u)) + " " + (p.clan(u) match {
         case c if !p.kind.picks.exists(_.colors) && c.nonEmpty => clanShown(p.kind, c)
@@ -1059,7 +1073,7 @@ object Lfg {
         val of = if (!p.nortTeams && p.size % 2 == 0) "/" + p.size / 2 else ""
         val teams = p.teamList.zipWithIndex.map { case (t, i) =>
             val in = p.players.filter(x => p.team(x._1) == t)
-            teamEmoji(i) + " **" + t + "** " + in.size + of + ": " + (if (in.isEmpty) "nobody yet" else in.map(x => playerShown(p, x._1)).mkString(", ")) + "\n" }
+            teamShown(p, t, i) + " **" + t + "** " + in.size + of + ": " + (if (in.isEmpty) "nobody yet" else in.map(x => playerShown(p, x._1)).mkString(", ")) + "\n" }
         val none = p.players.filter(x => p.team(x._1) == "")
         teams.mkString + (if (none.isEmpty) "" else "⚪ No team yet: " + none.map(x => playerShown(p, x._1)).mkString(", ") + "\n")
     }

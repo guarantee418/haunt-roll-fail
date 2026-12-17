@@ -418,7 +418,8 @@ object TurnPings {
                 .map(o => LfgSetup.emojiText(o.name)).getOrElse("")
         }
         // Pincer's colors and Company of Heroes' factions by the emoji their LFG picks show (2026-11-27)
-        else Lfg.sideOf(meta, faction).map(_.emoji).filter(_.nonEmpty).map(_ + " ").getOrElse("")
+        // (a Company of Heroes faction by its emblem, the bot's own emoji, 2026-12-17)
+        else Lfg.sideOf(meta, faction).map(x => (if (meta == "tactics") Lfg.sideEmoji(Lfg.coh, x.value) else None).getOrElse(x.emoji)).filter(_.nonEmpty).map(_ + " ").getOrElse("")
     } catch { case _ : Exception => "" }
 
     // FINAL SCORES (owner, 2026-11-25: "when a game ends, always have Command Warren post the final scores with a congratulation
@@ -667,8 +668,19 @@ object TurnPings {
             def split(f : String) = f.split(":", 2).toList match { case c :: n :: _ if n.replace('_', ' ').trim.nonEmpty => (c, Some(n.replace('_', ' ').trim)) ; case c :: _ => (c, None) ; case _ => (f, None) }
             def side(f : String) = Lfg.sideOf(lobby.meta, split(f)._1)
             def named(f : String) = split(f)._2.map("**" + _ + "** ").getOrElse("")
-            val mine = faction.orElse(seat).flatMap(side).map(_.emoji).filter(_.nonEmpty).map(_ + " ").getOrElse("") + faction.map(named).getOrElse("")
-            val vs = other.map(o => side(o).map(x => (if (x.emoji.nonEmpty) x.emoji + " " else "") + "**" + split(o)._2.getOrElse(x.label) + "**").getOrElse("**" + split(o)._2.getOrElse(split(o)._1) + "**"))
+            // (Company of Heroes, 2026-12-17, Garrett: The Major's emoji library: the faction's emblem and the Commander's icon, the bot's own
+            // emojis, so the ping goes out from the bot, The Major in Bad Crow Games' server; the webhook posts it with Unicode when the bot can't)
+            val coh = lobby.meta == "tactics"
+            def mark(f : String) : String = side(f).map { x =>
+                val emblem = if (coh) Lfg.sideEmoji(Lfg.coh, x.value) else None
+                val commander = if (!coh) None else split(f)._2.flatMap(n => Lfg.cohEmoji("commander", x.value.stripSuffix("2") + ":" + n.split(' ').filter(_.nonEmpty).mkString("_")))
+                emblem.getOrElse(x.emoji) + commander.map(c => " " + Lfg.emojiText(c)).getOrElse("")
+            }.getOrElse("")
+            def sp(t : String) = if (t.isEmpty) "" else t + " "
+            val mine = sp(faction.orElse(seat).map(mark).getOrElse("")) + faction.map(named).getOrElse("")
+            val vs = other.map(o => side(o).map(x => sp(mark(o)) + "**" + split(o)._2.getOrElse(x.label) + "**").getOrElse("**" + split(o)._2.getOrElse(split(o)._1) + "**"))
+            // the reason's symbol from the game's own art where it has one, else Unicode
+            def sym(kind : String, name : String, unicode : String) = if (coh) Lfg.cohEmoji(kind, name).map(Lfg.emojiText).getOrElse(unicode) else unicode
             def by(word : String) = vs.map(" " + word + " " + _).getOrElse("")
             val words = (lobby.meta, tag) match {
                 case ("pincer", "setup") => "place your first colony"
@@ -680,14 +692,14 @@ object TurnPings {
                 case ("pincer", "revive") => "revive your frigate ⛵?"
                 case ("pincer", "founders") => "Founder's Oath 📜: pick the harvest" + by("for")
                 case ("pincer", "harvest") => "pick your harvest 🌾"
-                case ("tactics", "setup") => "time to set up"
-                case ("tactics", "ops") => "pick the Operation card 📋"
-                case ("tactics", "fire") => "Damage Phase: assign your fire 🎯"
-                case ("tactics", "brace") => "your targeted units can brace 🛡️"
+                case ("tactics", "setup") => ("time to set up " + sym("status", "setup", "")).trim
+                case ("tactics", "ops") => "pick the Operation card " + sym("ops", "back", "📋")
+                case ("tactics", "fire") => "Damage Phase: assign your fire " + sym("symbol", "range", "🎯")
+                case ("tactics", "brace") => "your targeted units can brace " + sym("symbol", "defense", "🛡️")
                 case ("tactics", "smoke") => "smoke your vehicles 💨?"
-                case ("tactics", "retreat") => "Final Retreats 🏃"
-                case ("tactics", "demolish") => "demolitions 💥"
-                case ("tactics", "supply") => "Supply Phase: purchase and spawn 🏭"
+                case ("tactics", "retreat") => "Final Retreats " + sym("status", "retreat", "🏃")
+                case ("tactics", "demolish") => "demolitions " + sym("damage", "he", "💥")
+                case ("tactics", "supply") => "Supply Phase: purchase and spawn " + sym("res", "manpower", "🏭")
                 // ARCS (2026-12-05): the Quartermaster's plain words (arcs/online.scala gives the tags)
                 case ("arcs" | "arcs-br", "setup") => "time to set up: your leader, lore or Fate 🧭"
                 case ("arcs" | "arcs-br", "lead") => "your turn: lead a card or pass the initiative"
