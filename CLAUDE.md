@@ -628,6 +628,13 @@ server. No session can reach the server, and none needs to.
   `cache.add`, which downloads), is given up for the page's life (`CacheGuard.broken`) and every load waiting on it, and
   after, goes straight to the network. Test with Chromium and `CacheStorage.prototype.open` replaced by a never-settling or
   rejecting promise: the menu should show after about 6 seconds.
+- localStorage never stops a page (2026-12-17, addidinu on Discord: in Discord's in-app browser on an iPhone and iPad, Northgard
+  showed only "John 3:16" and its name on a black page, while Safari worked): Northgard's saved local games (12 of each kind, each
+  growing a move at a time) filled the webview's storage, which is apart from Safari's, and the settings saved on load threw a
+  QuotaExceededError. `web.Local` (`web.scala`) now catches every error, and a write that doesn't fit deletes the oldest saved local
+  game (keys `<settings key>.<kind>.game.<time>` and `.moves.<time>`, any game, never the one being written) and tries again; storage
+  refused altogether reads as empty. Every game. Test: fill localStorage with `nort.quick.moves.<time>` keys in Chromium and open
+  `/play/nort`: the menu should show, with "storage full, deleted saved local game" in the console.
 - A picture that fails to load (the server is down for a few minutes at each deploy; a 404; a dropped request) no longer stays
   broken for the page's life (2026-12-16: a Northgard game opened during a deploy showed a broken Market Place card and black map
   tiles; Arcs did the same): `CachedBlobImageLoader.direct` in `loader.scala` treats an error answer like a failed request, gives the
