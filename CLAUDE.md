@@ -1572,6 +1572,13 @@ server. No session can reach the server, and none needs to.
   lines and final scores show the faction's emblem, the Commander's icon and the reason's symbol from the art (`mark`, `sym` in
   `TurnPings.reasonOf`, `factionIcon`): a post holding the bot's emojis goes out from the bot itself (Cobbler at home, The Major in Bad
   Crow Games' server), the webhook posting it with Unicode when the bot can't post in the thread (`Tournament.post`).
+- The Propaganda War with emojis (2026-12-17, Garrett: "use emojis as much as possible", and the Control Points taken): its bulletins
+  show each faction's emblem, each unit's token, the damage and HE symbols, and a "front line" part for Control Points neutralized (in
+  the Damage Phase or the Supply Phase) and captured, each with its flag, its resources and the capturer's team marker (`pointLine` in
+  `good-game/Casualties.scala`; the clients' jests `neutralized` and `took` and the tokens added to `hit` and `destroyed`, `Jests` in
+  `tactics/online.scala`). A bulletin holding the bot's emojis is posted by the bot itself (`Tournament.post`'s `asBot`, its GIF in
+  `extra`), under the bot's name, else by the webhook as the Propaganda War without them. Company of Heroes turn pings add the seat's three
+  CP cubes to a turn of its own and the three resources to the Supply Phase.
 - `/newcode [name]` (2026-12-01, asked for after a player wanting a second device had to wait for a `key` change): the bot gives the one who
   asked, privately, a new 24-letter player code for the ranking name whose stored Discord ID is theirs (`Tournament.storedId`, as `/mylinks`),
   and adds its SHA-256 to the name's keys in `names.tsv`, like the `key` change; the name's other devices keep working. One a user every

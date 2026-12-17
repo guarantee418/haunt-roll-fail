@@ -109,8 +109,21 @@ object Casualties {
 
     def faction(s : String) : String = {
         val n = factions.get(s).orElse(factions.get(s.stripSuffix("2")).map(_ + " II")).getOrElse(if (s.isEmpty) "the enemy" else s)
-        "**" + n + "**"
+        emblem(s) + "**" + n + "**"
     }
+
+    // THE BOT'S EMOJIS (2026-12-17, Garrett: "use emojis as much as possible", and the Control Points taken "using these emojis"): the
+    // faction's emblem before its name, each unit's token, the damage, HE, the flags, the teams and the Control Points' resources, from
+    // The Major's library (tools/lfg-emoji.py, Lfg.cohEmoji). Only the bot can post them, so a bulletin holding one is posted by the bot
+    // itself (Tournament.post's asBot), under its own name, the webhook posting it as the Propaganda War without them when it can't.
+    def emoji(kind : String, name : String) : String = try { Lfg.cohEmoji(kind, name).map(e => Lfg.emojiText(e) + " ").getOrElse("") } catch { case _ : Exception => "" }
+    def emblem(s : String) : String = if (s.isEmpty) "" else try { Lfg.sideEmoji(Lfg.coh, s).map(_ + " ").getOrElse("") } catch { case _ : Exception => "" }
+    def unitIcon(token : String) = if (token.isEmpty || token == "-") "" else emoji("unit", token)
+    def flagIcon(flag : String) = emoji("flag", flag.stripPrefix("flag-"))
+    def teamIcon(team : String) = emoji("team", team)
+    def resIcons(res : String) = res.split('+').toList.filter(_.nonEmpty).map(r => emoji("res", r)).mkString
+    def resNames(res : String) = res.split('+').toList.filter(_.nonEmpty).map {
+        case "vp" => "VP" case "manpower" => "Manpower" case "munitions" => "Munitions" case "fuel" => "Fuel" case r => r }.mkString(" and ")
 
     // the newsreel's lines, {victim}, {killer} and {unit}
     val lines = Map(
@@ -139,14 +152,32 @@ object Casualties {
         case k => lines.getOrElse(k, lines("Infantry"))
     }
 
-    case class Loss(victim : String, killer : String, unit : String, kind : String)
-    case class Hit(victim : String, attacker : String, unit : String, damage : Int, shooters : List[String], he : Boolean)
+    case class Loss(victim : String, killer : String, unit : String, kind : String, token : String = "")
+    case class Hit(victim : String, attacker : String, unit : String, damage : Int, shooters : List[String], he : Boolean, token : String = "", shooterTokens : List[String] = Nil)
+    // a Control Point neutralized (taken = false; who the unit's side, from the holder) or captured (taken; who the capturer)
+    case class Point(taken : Boolean, holder : String, who : String, hex : String, res : String, token : String, flag : String, team : String)
+
+    val tookLines = List(
+        "{who} {unit}raise the flag over {where}. The Ministry calls it liberation.",
+        "A change of hands at {where}! {who} {unit}plant their colours, and the cameras roll.",
+        "Ground gained: {who} {unit}hold {where}. Citizens are advised to look at the map.")
+    val lostLines = List(
+        "{who} {unit}tear down the flag of {holder} at {where}. The point stands neutral, for now.",
+        "{holder} lose their grip on {where}: {who} {unit}see to that.",
+        "Silence at {where}: the flag of {holder} is down. {who} {unit}did it.")
+
+    def pointLine(p : Point) : String = {
+        val where = flagIcon(p.flag) + "the " + resIcons(p.res) + "**" + (if (p.res.nonEmpty) resNames(p.res) + " " else "") + "Control Point in " + p.hex + "**"
+        val unit = if (p.token.nonEmpty && p.token != "-") unitIcon(p.token) else ""
+        if (p.taken) "🚩 " + teamIcon(p.team) + pick(tookLines).replace("{who}", faction(p.who)).replace("{unit}", unit).replace("{where}", where).replace(" .", ".")
+        else "🏳️ " + pick(lostLines).replace("{who}", faction(p.who)).replace("{holder}", faction(p.holder)).replace("{unit}", unit).replace("{where}", where).replace(" .", ".")
+    }
 
     def pick[T](l : List[T]) : T = l(scala.util.Random.nextInt(l.size))
 
     def text(s : String) = s.replace('_', ' ').trim
 
-    def line(l : Loss) = pick(linesFor(l.kind)).replace("{victim}", faction(l.victim)).replace("{killer}", faction(l.killer)).replace("{unit}", if (l.unit.nonEmpty) l.unit else "unit")
+    def line(l : Loss) = pick(linesFor(l.kind)).replace("{victim}", faction(l.victim)).replace("{killer}", faction(l.killer)).replace("{unit}", unitIcon(l.token) + (if (l.unit.nonEmpty) l.unit else "unit"))
 
     // the Damage Phase's opening line, in the newsreel's voice
     val openers = List(
@@ -159,16 +190,16 @@ object Casualties {
     // ONE MESSAGE A DAMAGE PHASE (2026-12-07, owner: exactly one, never split): who fired at whom and the damage each unit took, then the
     // units destroyed, in one post with at most one GIF; a phase too big for Discord's 2000 characters (Tournament.post keeps 1900) is
     // condensed: the lines past what fits become "...and N more" rather than a second post
-    def summary(round : String, hits : List[Hit], losses : List[Loss], ruins : List[String]) : String = {
+    def summary(round : String, hits : List[Hit], losses : List[Loss], ruins : List[String], points : List[Point] = Nil) : String = {
         val max = 1800
         val head = pick(openers).replace("{round}", round)
         val hitLines = hits.map { h =>
-            val by = if (h.shooters.nonEmpty) h.shooters.mkString(", ") else "fire from " + faction(h.attacker)
-            "• " + faction(h.attacker) + "'s " + by + " → " + faction(h.victim) + "'s " + h.unit + ": " +
-                (if (h.damage > 0) "**" + h.damage + "** damage" else pick(quiet))
+            val by = if (h.shooters.nonEmpty) h.shooters.zipAll(h.shooterTokens, "", "").filter(_._1.nonEmpty).map { case (n, t) => unitIcon(t) + n }.mkString(", ") else "fire from " + faction(h.attacker)
+            "• " + faction(h.attacker) + "'s " + by + " → " + faction(h.victim) + "'s " + unitIcon(h.token) + h.unit + ": " +
+                (if (h.damage > 0) emoji("symbol", "heart-cracked") + "**" + h.damage + "** damage" + (if (h.he) " " + emoji("damage", "he").trim else "") else pick(quiet))
         }
-        val lossLines = losses.map(l => "💀 " + line(l)) ++ ruins.map(x => "🏚️ The Building in " + x + " is rubble. The architects will be informed.")
-        val tail = if (lossLines.isEmpty) "" else "\n**Losses:**"
+        val lossLines = losses.map(l => "💀 " + line(l)) ++ ruins.map(x => "🏚️ The Building in " + x + " is rubble. The architects will be informed.") ++ points.map(pointLine)
+        val tail = if (lossLines.isEmpty) "" else if (losses.isEmpty && ruins.isEmpty) "\n**The front line:**" else "\n**Losses:**"
         // the losses first in what is kept, as they are the news; then as many hit lines as fit
         def fit(lines : List[String], room : Int) : (List[String], Int) = {
             var used = 0
@@ -191,30 +222,49 @@ object Casualties {
             var hits = List[Hit]()
             var losses = List[Loss]()
             var ruins = List[String]()
+            var points = List[Point]()
             var posts = List[(String, String)]()
+            def field(l : List[String], i : Int) = l.lift(i).filter(_ != "-").getOrElse("")
             events.foreach {
                 case "hit" :: victim :: attacker :: unit :: damage :: rest =>
-                    hits :+= Hit(victim, attacker, text(unit), damage.toIntOption.getOrElse(0), rest.headOption.filter(_ != "-").toList.flatMap(_.split('#').toList).map(text).filter(_.nonEmpty), rest.lift(1).contains("HE"))
+                    hits :+= Hit(victim, attacker, text(unit), damage.toIntOption.getOrElse(0), rest.headOption.filter(_ != "-").toList.flatMap(_.split('#').toList).map(text).filter(_.nonEmpty), rest.lift(1).contains("HE"),
+                        field(rest, 2), field(rest, 3).split('#').toList.filter(_.nonEmpty))
                 case "destroyed" :: victim :: killer :: unit :: rest =>
-                    losses :+= Loss(victim, killer, text(unit), text(rest.headOption.getOrElse("")))
+                    losses :+= Loss(victim, killer, text(unit), text(rest.headOption.getOrElse("")), field(rest, 1))
                 case "ruined" :: _ :: _ :: hex :: _ =>
                     ruins :+= text(hex)
+                // Control Points (2026-12-17, Garrett): neutralized in the Damage Phase come before its "phase", so they are in its post;
+                // the Supply Phase's after it (captures and neutralizations) join the last post of the report, or are one of their own
+                case "neutralized" :: holder :: who :: hex :: rest =>
+                    points :+= Point(false, holder, who, text(hex), field(rest, 0), field(rest, 1), field(rest, 2), field(rest, 3))
+                case "took" :: who :: _ :: hex :: rest =>
+                    points :+= Point(true, who, who, text(hex), field(rest, 0), field(rest, 1), field(rest, 2), field(rest, 3))
                 case "phase" :: _ :: _ :: round :: _ =>
                     // every Damage Phase gets its post, a quiet one too (owner: one message per Damage Phase)
-                    posts :+= (summary(round, hits, losses, ruins), gifFor(hits, losses, ruins.size))
+                    posts :+= (summary(round, hits, losses, ruins, points), gifFor(hits, losses, ruins.size))
                     hits = Nil
                     losses = Nil
                     ruins = Nil
+                    points = Nil
                 case _ =>
+            }
+            if (points.nonEmpty) {
+                val lines = points.map(pointLine).mkString("\n")
+                posts.lastOption match {
+                    case Some((body, gif)) if body.length + lines.length + 30 < 1900 =>
+                        posts = posts.init :+ (body + "\n**The front line:**\n" + lines, gif)
+                    case _ =>
+                        posts :+= ("📽️ **NEWSREEL: THE FRONT LINE MOVES.** The Ministry's map room reports:\n" + lines.take(1700), "")
+                }
             }
             // losses with no Damage Phase closing them in this report
             if (losses.nonEmpty) {
                 val body =
                     if (losses.size == 1) "📽️ " + line(losses.head)
-                    else "📽️ **NEWSREEL BULLETIN: " + losses.size + " losses at the front! The Ministry reports:**\n" + losses.map(l => "• " + faction(l.victim) + "'s " + l.unit + ", by " + faction(l.killer)).mkString("\n")
+                    else "📽️ **NEWSREEL BULLETIN: " + losses.size + " losses at the front! The Ministry reports:**\n" + losses.map(l => "• " + faction(l.victim) + "'s " + unitIcon(l.token) + l.unit + ", by " + faction(l.killer)).mkString("\n")
                 posts :+= (body.take(1800), gifFor(Nil, losses, 0))
             }
-            posts.foreach { case (body, gif) => TurnPings.post(game, lobby, body, Nil, Heckler.persona(voice) + gif) }
+            posts.foreach { case (body, gif) => TurnPings.post(game, lobby, body, Nil, Heckler.persona(voice), extra = gif, asBot = true) }
         }
     }
     catch {

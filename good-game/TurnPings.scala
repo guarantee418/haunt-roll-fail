@@ -382,19 +382,19 @@ object TurnPings {
 
     // (now: post on the calling thread, for a post already on the poster's, like the hecklers'; persona: Tournament.post's)
     // (components: buttons, Tournament.post's, like linkButton)
-    def post(game : String, lobby : Lobby, text : String, ids : List[String], persona : String = "", now : Boolean = false, components : String = "") {
+    def post(game : String, lobby : Lobby, text : String, ids : List[String], persona : String = "", now : Boolean = false, components : String = "", extra : String = "", asBot : Boolean = false) {
         def go(f : () => Unit) = if (now) f() else Tournament.poster.execute(() => f())
         table(game) match {
             case Some((n, id)) =>
                 Tournament.forumWebhook.orElse(Tournament.webhook).foreach { url =>
-                    go(() => Tournament.post(url, text, Tournament.threadKey(n, id), Tournament.threadName(n, id), ids, persona = persona, components = components))
+                    go(() => Tournament.post(url, text, Tournament.threadKey(n, id), Tournament.threadName(n, id), ids, persona = persona, components = components, extra = extra, asBot = asBot))
                 }
             case None =>
                 val name = (if (lobby.title.nonEmpty) lobby.title else "Game " + game.take(6)) + " · " + metas.getOrElse(lobby.meta, lobby.meta)
                 oldThread(lobby.meta, game) match {
                     // a game running when its turns webhook was set for new games only (setHook)
-                    case Some(url) => go(() => Tournament.post(url, text, game, name, ids, oldThreads(slotOf(lobby.meta, game)), persona, components))
-                    case None => webhookFor(lobby.meta, game).foreach { url => go(() => Tournament.post(url, text, game, name, ids, threadsFor(lobby.meta, game), persona, components)) }
+                    case Some(url) => go(() => Tournament.post(url, text, game, name, ids, oldThreads(slotOf(lobby.meta, game)), persona, components, extra, asBot))
+                    case None => webhookFor(lobby.meta, game).foreach { url => go(() => Tournament.post(url, text, game, name, ids, threadsFor(lobby.meta, game), persona, components, extra, asBot)) }
                 }
         }
     }
@@ -682,6 +682,11 @@ object TurnPings {
             // the reason's symbol from the game's own art where it has one, else Unicode
             def sym(kind : String, name : String, unicode : String) = if (coh) Lfg.cohEmoji(kind, name).map(Lfg.emojiText).getOrElse(unicode) else unicode
             def by(word : String) = vs.map(" " + word + " " + _).getOrElse("")
+            // the seat's CP cubes, three of them, in its faction's color (cube-<faction id>[2], tools/lfg-emoji.py)
+            lazy val cubes : String = if (!coh) "" else faction.orElse(seat).map(f => split(f)._1).flatMap { f =>
+                val ids = Map("US" -> "us", "BR" -> "british", "SU" -> "soviet", "WM" -> "wehrmacht", "OKW" -> "okw", "DAK" -> "dak")
+                ids.get(f.stripSuffix("2")).flatMap(id => Lfg.cohEmoji("cube", id + (if (f.endsWith("2")) "2" else "")))
+            }.map(c => List.fill(3)(Lfg.emojiText(c)).mkString).getOrElse("")
             val words = (lobby.meta, tag) match {
                 case ("pincer", "setup") => "place your first colony"
                 case ("pincer", "defend") => "you're under attack ⚔️" + by("by") + ": retreat, fortify or take the hit"
@@ -699,7 +704,10 @@ object TurnPings {
                 case ("tactics", "smoke") => "smoke your vehicles 💨?"
                 case ("tactics", "retreat") => "Final Retreats " + sym("status", "retreat", "🏃")
                 case ("tactics", "demolish") => "demolitions " + sym("damage", "he", "💥")
-                case ("tactics", "supply") => "Supply Phase: purchase and spawn " + sym("res", "manpower", "🏭")
+                case ("tactics", "supply") => "Supply Phase: purchase and spawn " + (if (coh && Lfg.cohEmoji("res", "manpower").nonEmpty) List("manpower", "munitions", "fuel").map(r => sym("res", r, "")).mkString(" ") else "🏭")
+                // a turn of its own (2026-12-17, Garrett: emojis "as much as possible"): the faction's three CP cubes
+                case ("tactics", "turn") => ("it's your turn " + cubes).trim
+                case ("tactics", "asked") => ("you're needed " + cubes).trim
                 // ARCS (2026-12-05): the Quartermaster's plain words (arcs/online.scala gives the tags)
                 case ("arcs" | "arcs-br", "setup") => "time to set up: your leader, lore or Fate 🧭"
                 case ("arcs" | "arcs-br", "lead") => "your turn: lead a card or pass the initiative"
