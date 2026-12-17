@@ -62,6 +62,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     lazy val highlighted = new OrderedLayer
     // the enemies' moves (Opponent Moves): under the Control Points and units
     lazy val moves = new OrderedLayer
+    // Attack Lines: over the units, as each arrow runs between two tokens
+    lazy val fireLines = new OrderedLayer
     lazy val labels = new OrderedLayer
 
     val width = Board.width
@@ -86,7 +88,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         val areas = new HitLayer(regions)
 
-        new Scene($(background, spawns, rangesLayer, highlighted, moves, structures, areas, units, labels), width, height, margins)
+        new Scene($(background, spawns, rangesLayer, highlighted, moves, structures, areas, units, fireLines, labels), width, height, margins)
     }
 
     override def adjustCenterZoomX() {
@@ -579,6 +581,99 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         }
     }
 
+    // Attack Lines (Garrett, 2026-12-17: red lines for units attacking each other, as Root and Northgard mark their battles): an
+    // arrow from each unit to the unit or hex it fires at (Game.fires), from the edge of its token to short of the target's, with a
+    // dot of the firing faction's color at its foot; solid red while the Damage Phase is assigned and rolled, then faint and dashed
+    // until the next Damage Phase, as a recap for players who weren't there, with the Overwatch fired since (machine guns and
+    // anti-air) in yellow. Every team's fire, as the Damage Phase is simultaneous; this page's view only
+    var fireArrows = Map[(Int, String, Boolean), dom.html.Canvas]()
+
+    // a horizontal arrow of length d from its left end, drawn turned to its angle on the map (CanvasImageAngled)
+    def fireArrow(d : Int, color : String, live : Boolean) = fireArrows.getOrElse((d, color, live), {
+        val canvas = dom.document.createElement("canvas").asInstanceOf[dom.html.Canvas]
+        canvas.width = d + 8
+        canvas.height = 80
+        val g = canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
+        val y = 40.0
+        val head = live.?(50).|(40)
+        val half = live.?(28).|(22)
+        g.lineCap = "round"
+        g.lineJoin = "round"
+        if (live.not)
+            g.asInstanceOf[scalajs.js.Dynamic].setLineDash(scalajs.js.Array(22, 14))
+        $(("#14181f", live.?(26.0).|(18.0)), (color, live.?(15.0).|(10.0))).foreach { case (c, lw) =>
+            g.strokeStyle = c
+            g.lineWidth = lw
+            g.beginPath()
+            g.moveTo(10, y)
+            g.lineTo(d - head + 4, y)
+            g.stroke()
+        }
+        g.asInstanceOf[scalajs.js.Dynamic].setLineDash(scalajs.js.Array())
+        g.beginPath()
+        g.moveTo(d, y)
+        g.lineTo(d - head, y - half)
+        g.lineTo(d - head, y + half)
+        g.closePath()
+        g.fillStyle = color
+        g.strokeStyle = "#14181f"
+        g.lineWidth = 4
+        g.fill()
+        g.stroke()
+        fireArrows += (d, color, live) -> canvas
+        canvas
+    })
+
+    var fireDots = Map[String, CanvasImage]()
+
+    def fireDot(color : String) = fireDots.getOrElse(color, {
+        val canvas = dom.document.createElement("canvas").asInstanceOf[dom.html.Canvas]
+        canvas.width = 64
+        canvas.height = 64
+        val g = canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
+        g.beginPath()
+        g.arc(32, 32, 24, 0, 2 * math.Pi)
+        g.fillStyle = color
+        g.strokeStyle = "#14181f"
+        g.lineWidth = 7
+        g.fill()
+        g.stroke()
+        val i = new CanvasImage(canvas)
+        fireDots += color -> i
+        i
+    })
+
+    def drawAttackLines() {
+        if (callbacks.settings.has(HideAttackLines) || game.phase == "Setup")
+            return
+
+        val live = game.firesResolved.not
+        // the recap first, so the live arrows are on top
+        val l = game.fires.%(f => f.watch || live.not) ++ game.fires.%(f => f.watch.not && live)
+        l.foreach { f =>
+            val solid = live && f.watch.not
+            val color = f.watch.?("#ffd21f").|("#ff2a2a")
+            val (x0, y0) = (Board.x(f.from), Board.y(f.from))
+            val (x1, y1) = (Board.x(f.to), Board.y(f.to))
+            val dist = math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0))
+            // from the edge of the firing unit's token to short of the target's
+            val start = 56.0
+            val end = 54.0
+            val d = (dist - start - end).round.toInt
+            if (d > 24) {
+                val a = math.atan2(y1 - y0, x1 - x0)
+                // two units firing at each other: each arrow a little to its own right, so both show
+                val side = game.fires.exists(o => o.from == f.to && o.to == f.from).?(17.0).|(0.0)
+                val (ux, uy) = ((x1 - x0) / dist, (y1 - y0) / dist)
+                val (ox, oy) = (-uy * side, ux * side)
+                val mid = start + d / 2.0
+                val arrow = ImageRect(new CanvasImageAngled(fireArrow(d, color, solid), a), Rectangle(-(d + 8) / 2.0, -40, d + 8, 80), solid.?(0.95).|(0.6))
+                fireLines.add(Sprite($(arrow), $))(x0 + ux * mid + ox, y0 + uy * mid + oy)
+                fireLines.add(Sprite($(ImageRect(fireDot(f.attacker.faction.color), Rectangle(-32, -32, 64, 64), solid.?(1.0).|(0.75))), $))(x0 + ux * (start + 12) + ox, y0 + uy * (start + 12) + oy)
+            }
+        }
+    }
+
     // Attack Ranges (the Building Boards' range symbol at the top of the units table's first column, on every player panel, which
     // shows and hides them, after Northgard's Creature Moves; Garrett, 2026-12-10; it was a button under the action pane, then over the map's corner):
     // each hex a unit can fire into, tinted in its faction's color. Reworked on 2026-12-17 (Garrett: "make sure it's consistent across
@@ -959,6 +1054,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         structures.clear()
         highlighted.clear()
         moves.clear()
+        fireLines.clear()
         labels.clear()
 
         val hexes = lastActions./~(_.unwrap @@ {
@@ -1015,6 +1111,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         }
 
         drawOpponentMoves()
+
+        drawAttackLines()
 
         drawRanges()
 

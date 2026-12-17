@@ -152,6 +152,24 @@ class RawImageTurned(val image : dom.html.Image, val quarter : Int) extends Imag
     }
 }
 
+// A canvas drawn turned by any angle (radians) about the middle of its rectangle, which has the unturned canvas's shape: a long
+// line drawn along x in a small canvas, as a canvas the size of its bounding box would use up a phone's canvas memory
+class CanvasImageAngled(val canvas : dom.html.Canvas, val angle : Double) extends Image {
+    def ready = true
+    def width = canvas.width
+    def height = canvas.height
+    def renderable = canvas
+    lazy val toCanvasImage = new CanvasImage(canvas)
+
+    def draw(g : dom.CanvasRenderingContext2D, x : Double, y : Double, w : Double, h : Double) {
+        g.save()
+        g.translate(x + w / 2, y + h / 2)
+        g.rotate(angle)
+        g.drawImage(canvas, -w / 2, -h / 2, w, h)
+        g.restore()
+    }
+}
+
 class CanvasImage(image : dom.html.Canvas) extends Image {
     def ready = true
     def width = image.width
@@ -200,6 +218,7 @@ case class RenderableSprite(sprite : Sprite, x : Double, y : Double, z : Double,
             if (ir.image.ready)
                 ir.image match {
                     case t : RawImageTurned => t.draw(g, x + ir.rect.x * scale, y + ir.rect.y * scale, ir.rect.width * scale, ir.rect.height * scale)
+                    case t : CanvasImageAngled => t.draw(g, x + ir.rect.x * scale, y + ir.rect.y * scale, ir.rect.width * scale, ir.rect.height * scale)
                     case i => g.drawImage(i.renderable, x + ir.rect.x * scale, y + ir.rect.y * scale, ir.rect.width * scale, ir.rect.height * scale)
                 }
         }

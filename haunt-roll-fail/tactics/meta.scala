@@ -63,8 +63,8 @@ object Meta extends MetaGame { mmm =>
     val options = $[O]() ++ RankingOption.all ++ RulesChoice.all ++ CommandersChoice.all ++ $(ExpansionCommanders) ++ $(LostBrigades) ++ $(BanOneOfFour) ++ $(ThirdPrintingCommanders, ThirdPrintingBrigades, Barricades, BlitzCubes, Planes, TroopTransports) ++ MapChoice.ordered ++ $(OptionalMapFeatures) ++ Length.all ++ hiddenOptions
 
     // hidden rules fixes every new game gets, so games made before keep their rules
-    override def settingsList = super.settingsList ++ $(ShowOpponentMoves, HideOpponentMoves)
-    override def settingsDefaults = super.settingsDefaults ++ $(ShowOpponentMoves)
+    override def settingsList = super.settingsList ++ $(ShowOpponentMoves, HideOpponentMoves, ShowAttackLines, HideAttackLines)
+    override def settingsDefaults = super.settingsDefaults ++ $(ShowOpponentMoves, ShowAttackLines)
 
     override def hiddenOptions = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie, ArcFromFront, HeavyArcFromFront, SmokeByTheBook, CommandMarkerEachRound, Flak88BothUpgrades, PickPassengerExit, PassengerExitInSpawn, PickBuildingRetreat, ThroughUnitsInARow, EdgesBlockSight, OverwatchSmokeBlocks, BuildingEdgesSee, TwoDefensesPerCP, MoroRiverSpawnAreas, MirroredSpawnAreas, MoroRiverPointErratum, TutorialOption) ++ IronbotosOption.all
 
@@ -416,5 +416,20 @@ case object ShowOpponentMoves extends OpponentMovesSetting {
 }
 
 case object HideOpponentMoves extends OpponentMovesSetting {
+    val valueOn = "Off".hlb
+}
+
+// Attack Lines (Garrett, 2026-12-17): an arrow from each unit to what it fires at, solid red while the Damage Phase is assigned and
+// rolled, then faint through the Supply Phase, and the Overwatch fired at a unit in yellow until its player's next turn
+// (drawAttackLines in ui.scala), or not
+trait AttackLinesSetting extends hrf.Setting with hrf.options.OneOfGroup {
+    val group = "Attack Lines"
+}
+
+case object ShowAttackLines extends AttackLinesSetting {
+    val valueOn = "Show".hlb ~ " (Who Fired at Whom in the Last Damage Phase, and Overwatch)".hl
+}
+
+case object HideAttackLines extends AttackLinesSetting {
     val valueOn = "Off".hlb
 }
