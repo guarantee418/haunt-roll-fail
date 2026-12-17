@@ -1894,6 +1894,8 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         val tierWord = ladderMetas./(_.rankingTierWord).find(_ != "Tier").|("Tier")
         val titles = ladderMetas./(_.rankingTitles).find(_.any).|($)
         val modes = ladderMetas.exists(_.rankingModes)
+        // every mode its own ladder, none of them together (Company of Heroes)
+        val apart = modes && ladderMetas.exists(_.rankingModesApart)
         // the Northgard ladder speaks of clans, the others of factions
         val clans = meta.ranking.has("nort")
         val codexNote = ladderMetas./~(_.rankingTiersNote(Elo.provisional, start)).headOption
@@ -2347,7 +2349,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         // the mode chips (Northgard): every mode, then each mode its games have
         def modeChips(group : Elem, again : () => Unit) = modes.??({
             val counts = results.groupBy(modeOf)./{ case (k, l) => k -> l.num }.toMap
-            ZBasic(group, tag(Text("All modes"), "rk-chip-text"), () => { mode = None ; again() }, css("rk-chip") ++ mode.none.$(ExternalStyle("rk-chip-on")) ++ $(xlo.pointer)) +:
+            apart.not.$(ZBasic(group, tag(Text("All modes"), "rk-chip-text"), () => { mode = None ; again() }, css("rk-chip") ++ mode.none.$(ExternalStyle("rk-chip-on")) ++ $(xlo.pointer))) ++
             modeNames.%(counts.contains)./(k => ZBasic(group, tag(Text(k), "rk-chip-text") ~ tag(Text(counts(k).toString), "rk-num", "rk-chip-n"), () => { mode = |(k) ; again() }, css("rk-chip") ++ mode.has(k).$(ExternalStyle("rk-chip-on")) ++ $(xlo.pointer)))
         })
 
@@ -2364,7 +2366,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                 tabs("Leaderboard", everyone) ++
                 $(tierStrip) ++
                 modeChips(heading("Mode"), () => show(everyone)) ++
-                mode.filter(_ => modes)./(m => note(group, "Ratings from " ~ m.hl ~ " games only.")).$ ++
+                mode.filter(_ => modes)./(m => note(group, apart.?("Ratings from " ~ m.hl ~ " games only: each mode is a ladder of its own" ~ (m != "1v1" && m != "FFA").??(", a team rated by its players' average") ~ ".").|("Ratings from " ~ m.hl ~ " games only."))).$ ++
                 (all.any).$(lbHead(group)) ++
                 ranked.zipWithIndex./{ case (p, i) => lbRow(p, i, all, group) } ++
                 (ranked.none && provisional.any).$(note(group, "No one has a " ~ tierWord.toLowerCase ~ " yet: a " ~ tierWord.toLowerCase ~ " comes after " ~ Elo.provisional.hl ~ " rated games.")) ++
@@ -2456,7 +2458,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                 tiers./(t => ZOption(heading(tierWord + "s"), box(tierPill(t) ~ tag(num(tierRange(t)), "rk-tier-min") ~ tag(Text(t.note), "rk-sub"), "rk-tier-row"))) ++
                 $(note(heading(tierWord + "s"), codexNote./(_.txt : Elem).|(clans.?("A league comes after " ~ Elo.provisional.hl ~ " rated games; until then a rating is provisional and shows a " ~ "?".hl ~ ". The leagues are the game's ranked leagues; here they follow the rating, not Glory Points, 100 apart, with everyone starting in Stone at " ~ start.round.toString.hl ~ ", as the game starts everyone in Stone.").|("A tier comes after " ~ Elo.provisional.hl ~ " rated games; until then a rating is provisional and shows a " ~ "?".hl ~ ". The tiers follow the rootelo ladder's, each 200 lower (rootelo starts at 1200); ratings here start at " ~ start.round.toString.hl ~ ".")))) ++
                 titles./{ case (t, w) => ZOption(heading("Ranks · by wins"), box(tag(Text(t), "rk-title", "rk-title-big") ~ tag(num((w == 0).?("start").|(w + "+")), "rk-tier-min") ~ tag(Text((w == 0).?("Where everyone starts").|(plural(w, "win") + " in any mode, with any clan")), "rk-sub"), "rk-tier-row")) } ++
-                modes.$(note(heading("Modes"), "1v1".hl ~ ": two players. " ~ "2v2".hl ~ ": two teams of two. " ~ modeNames.has("3v3").?("3v3".hl ~ ": two teams of three. " : Elem).|(Empty) ~ modeNames.has("4v4").?("4v4".hl ~ ": two teams of four. " : Elem).|(Empty) ~ "FFA".hl ~ ": three players or more, each on their own. " ~ "Teams".hl ~ ": any other teams. The ladder counts every mode together; pick a mode to see a ladder of its games only.")) ++
+                modes.$(note(heading("Modes"), "1v1".hl ~ ": two players. " ~ "2v2".hl ~ ": two teams of two. " ~ modeNames.has("3v3").?("3v3".hl ~ ": two teams of three. " : Elem).|(Empty) ~ modeNames.has("4v4").?("4v4".hl ~ ": two teams of four. " : Elem).|(Empty) ~ "FFA".hl ~ ": three players or more, each on their own. " ~ "Teams".hl ~ ": any other teams. " ~ apart.?("Each mode is a ladder of its own, with its own ratings; pick one to see it.").|("The ladder counts every mode together; pick a mode to see a ladder of its games only."))) ++
                 $(note(heading("How the rankings work"), explainRatings)) ++
                 $(note(heading("Not tracked here"), notTracked./(_.txt : Elem).|(clans.?("Glory Points and seasons: one rating ladder counts every rated game.").|("Seasons and leagues: every rated game since 2026-11-18 counts in one ladder. Live or async play: games don't record it.").txt))) ++
                 $(back)
@@ -2508,6 +2510,9 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             def rankings() =
                 getF(server + "/rankings/" + metas) { text =>
                     results = Elo.parse(text)
+                    // every mode its own ladder: the first mode with games is shown first
+                    if (apart && mode.none)
+                        mode = modeNames.find(k => results.exists(r => modeOf(r) == k))
                     show(Elo.compute(results, start))
                 } {
                     ui.action.asker.zask($(ZOption(title, Div("The server can't be reached.", ZBasic.info)), back))
@@ -3266,7 +3271,9 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                     $(ExternalStyle("hrf-filter")) ++ on.$(ExternalStyle("hrf-filter-on")) ++ (turns > 0).$(ExternalStyle("hrf-my-turn")) ++ $(xlo.pointer))))
             val chips = chip("", "", "All", myGames.num, 0, filter.none) +: goingTitles./{ t =>
                 val g = myGames.%(r => gameTitleOf(r(0)) == t)
-                chip(t.key, t.emblem, t.label, g.num, g.%(_(4) != "1").%(myTurn).num, filter.has(t.key))
+                // (a tournament game waiting on the player lights up its game's button too, as it is listed under it)
+                val tourTurns = (t == gameTitleOf("root")).??(tour.|($).%(_.lift(6).has("1")).num)
+                chip(t.key, t.emblem, t.label, g.num, g.%(_(4) != "1").%(myTurn).num + tourTurns, filter.has(t.key))
             }
             $(ZOption(Empty, Div(chips.merge, $(ExternalStyle("hrf-filters"))), {
                 case "" => pick(None)
@@ -3280,21 +3287,24 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         val doneShown = done.%(r => shown(r(0)))
         val listHead = ("Your Active Games" + (names.num == 1).??(" · " + names.head) + filter./(k => " · " + goingTitles.find(_.key == k)./(_.label).|(k)).|("") + " (" + list.num + ")").hl
 
+        // highlighted like the active games while it waits on the player (the server's seventh field; 2026-11-21); listed under the
+        // game buttons, shown with All and with Root, above the active games (2026-12-17, asked for: they sat above the buttons)
+        val tourShown = tour.|($).%(_ => shown("root"))
+        val tournamentGames = tourShown./{ r =>
+            val turn = r.lift(6).has("1")
+            val sub = turn.?(Span(Text("Your turn"), $(ExternalStyle("hrf-my-turn-tag"))) ~ " · ".txt).|(Empty) ~ Champion.in("as " + r(4) + " against " + r(5))
+            // (the map and factions, the server's eighth field, once a player's client has reported them: the draft picks the map)
+            ZOption(((tourShown.num > 1).?("Your Tournament Games").|("Your Tournament Game") + " (" + tourShown.num + ")").hl, (Link(HRF.server.get + "/play/" + meta.tournament.get + "/" + r(3), r(2).hh ~ overviewIcons(r.lift(7).|("").split(' ').$.but("")) ~ sub.spn(xstyles.smaller75), $(xstyles.link, xlo.fullwidth, xlo.fullheight)) ~ Image("external-link")(xstyles.explain)(xstyles.clickThrough)).div(ZBasic.choice ++ turn.$(ExternalStyle("hrf-my-turn"))))
+        }
+
         val myGameRows =
             filterRow ++
+            tournamentGames ++
             list./(r => myGame(listHead, r)) ++
             (myGames.any && list.none).$(ZOption(listHead, Div("None right now.".txt, ZBasic.info))) ++
             list.exists(unranked).$(ZOption(" ".spn, Div("🏅 marks a ranked game. Games with bots, content not approved for ranked play, or picked as Unranked count toward no rating.".txt, ZBasic.info))) ++
             doneShown.any.$(folder(doneOpen, "Completed Games (" + doneShown.num + ")", 0, () => onlineGame(tour, mine, |(doneOpen.not), held, false, unrankedOpen))) ++
             doneOpen.??(doneShown./(r => myGame(" ".spn, r)))
-
-        // highlighted like the active games while it waits on the player (the server's seventh field; 2026-11-21)
-        val tournamentGames = tour.|($).%(_ => shown("root"))./{ r =>
-            val turn = r.lift(6).has("1")
-            val sub = turn.?(Span(Text("Your turn"), $(ExternalStyle("hrf-my-turn-tag"))) ~ " · ".txt).|(Empty) ~ Champion.in("as " + r(4) + " against " + r(5))
-            // (the map and factions, the server's eighth field, once a player's client has reported them: the draft picks the map)
-            ZOption("Your Tournament Game".hl, (Link(HRF.server.get + "/play/" + meta.tournament.get + "/" + r(3), r(2).hh ~ overviewIcons(r.lift(7).|("").split(' ').$.but("")) ~ sub.spn(xstyles.smaller75), $(xstyles.link, xlo.fullwidth, xlo.fullheight)) ~ Image("external-link")(xstyles.explain)(xstyles.clickThrough)).div(ZBasic.choice ++ turn.$(ExternalStyle("hrf-my-turn"))))
-        }
 
         // a one-time ask to add a Discord to the names that have none (2026-11-22, asked for): shown until it is added or
         // "Not now" is tapped (remembered in the browser for each name); the same as Rankings' "Discord turn pings"
@@ -3392,7 +3402,6 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             // the account row at the bottom of My Online Games, above Back (2026-12-08, asked for); on a game's own Play Online at the top
             siteWide.not.??(accountRows) ++
             discordRows ++
-            tournamentGames ++
             myGameRows ++
             // (the Recent Games list, every online game this browser opened, was removed on 2026-11-20, asked for: the player's own
             // games are under Your Active Games; a game's links menu is still at /play/<meta>/online/lobby/<lobby>)

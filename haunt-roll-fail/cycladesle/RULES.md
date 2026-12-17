@@ -10,7 +10,9 @@ plays them, and every choice made where the rulebook leaves room (marked **Readi
 - The board: the archipelago tiles as the Tabletopia room lays them out for 3 players (6 tiles), 4 (8) and 5 (10)
   (`boards.scala`). Land areas that touch make an island. The board prints no names, so islands are named after the Cyclades and
   their areas by where they lie (Tinos Northwest ...); sea areas are numbered.
-- Each player has 5 GP. The Creature deck (18), the Hero deck (9), the god tiles (5) and the Metropolis bonuses (3 of each of 5)
+- Each player has 5 GP, kept behind a screen: a player panel shows only your own and your teammates', everyone's once the game is
+  over (spectators see none); offerings, payments and income are in the log, as they are public at the table (2026-12-17).
+- Each player starts with 5 GP. The Creature deck (18), the Hero deck (9), the god tiles (5) and the Metropolis bonuses (3 of each of 5)
   are shuffled, and the turn order is drawn.
 - **Placement, round 1:** in turn order, each player claims two empty land areas on two different islands, drawing a Priestess for
   a Priestess icon, and places a Fleet in an empty sea area next to each.

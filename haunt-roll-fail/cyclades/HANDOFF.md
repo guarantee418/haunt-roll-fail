@@ -44,6 +44,5 @@ In a JVM project with the sources (see Pincer's HANDOFF.md, the same setup with 
 ## Next
 
 - Rankings, Discord pings (`TurnPings.slots`), as the other games have.
-- Hidden GP (behind screens) for online games.
 - A better bot: it rarely fights or calls Creatures.
 - The expansions.

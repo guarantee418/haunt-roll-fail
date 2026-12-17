@@ -66,7 +66,7 @@ object Meta extends MetaGame { mmm =>
     override def settingsList = super.settingsList ++ $(ShowOpponentMoves, HideOpponentMoves, ShowAttackLines, HideAttackLines)
     override def settingsDefaults = super.settingsDefaults ++ $(ShowOpponentMoves, ShowAttackLines)
 
-    override def hiddenOptions = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie, ArcFromFront, HeavyArcFromFront, SmokeByTheBook, CommandMarkerEachRound, Flak88BothUpgrades, PickPassengerExit, PassengerExitInSpawn, PickBuildingRetreat, ThroughUnitsInARow, EdgesBlockSight, OverwatchSmokeBlocks, BuildingEdgesSee, TwoDefensesPerCP, MoroRiverSpawnAreas, MirroredSpawnAreas, MoroRiverPointErratum, TutorialOption) ++ IronbotosOption.all
+    override def hiddenOptions = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie, ArcFromFront, HeavyArcFromFront, SmokeByTheBook, CommandMarkerEachRound, Flak88BothUpgrades, PickPassengerExit, PassengerExitInSpawn, PickBuildingRetreat, ThroughUnitsInARow, EdgesBlockSight, OverwatchSmokeBlocks, BuildingEdgesSee, SmokeEdgesSee, TwoDefensesPerCP, MoroRiverSpawnAreas, MirroredSpawnAreas, MoroRiverPointErratum, TutorialOption) ++ IronbotosOption.all
 
     // The main menu's "Tutorial" (tutorial.scala): lessons on the First Game Rules as the US Forces, then on the Full Game Rules,
     // each part with a practice game against the Wehrmacht's Easy bot with a tip for every choice
@@ -75,7 +75,7 @@ object Meta extends MetaGame { mmm =>
     override def tutorialGames = Tutorial.games
     override def tutorialLessonGroup(i : Int) = Tutorial.groupOf(i)
 
-    override def mandatoryFor(n : Int, l : $[F]) = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie, ArcFromFront, HeavyArcFromFront, SmokeByTheBook, CommandMarkerEachRound, Flak88BothUpgrades, PickPassengerExit, PassengerExitInSpawn, PickBuildingRetreat, ThroughUnitsInARow, EdgesBlockSight, OverwatchSmokeBlocks, BuildingEdgesSee, TwoDefensesPerCP, MoroRiverSpawnAreas, MirroredSpawnAreas, MoroRiverPointErratum)
+    override def mandatoryFor(n : Int, l : $[F]) = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie, ArcFromFront, HeavyArcFromFront, SmokeByTheBook, CommandMarkerEachRound, Flak88BothUpgrades, PickPassengerExit, PassengerExitInSpawn, PickBuildingRetreat, ThroughUnitsInARow, EdgesBlockSight, OverwatchSmokeBlocks, BuildingEdgesSee, SmokeEdgesSee, TwoDefensesPerCP, MoroRiverSpawnAreas, MirroredSpawnAreas, MoroRiverPointErratum)
 
     // new games play the Full Game Rules (2026-11-24); a game with neither choice (made before) plays the First Game Rules
     // (a map that fits the players: six a 3-panel one, seven or eight a 4-panel one, as the Discord setup panel takes the count's default; 2026-12-04)
@@ -129,9 +129,11 @@ object Meta extends MetaGame { mmm =>
     override def rankingTierWord = "League"
     override def rankingUnplaced = |("Placement")
     override def rankingModes = true
+    // a rating for each game size (2026-12-17, Garrett: "Each type will get its own tab"), as the Discord leaderboard has one for each
+    override def rankingModesApart = true
     override def rankingModeNames = $("1v1", "2v2", "3v3", "4v4", "FFA", "Teams")
     override def rankingTiersNote(provisional : Int, start : Double) = |("The leagues are Company of Heroes 3's: Brass, Bronze, Iron, Silver and Gold, each with three tiers (3 the lowest), at the game's Elo thresholds, and Challenger at 1600 or more for the top of the ladder (the game's top 50; here the first five places, Challenger 1 the first). Everyone starts at " + start.round + ", Bronze 2, and plays " + provisional + " rated games to be placed (the game's 10); until then a rating is provisional, shows a ? and the league says Placement.")
-    override def rankingNotTracked = |("A ladder for each faction and each mode, rank decay and seasons: one rating per player counts every rated game; pick a mode to see a ladder of its games only.")
+    override def rankingNotTracked = |("A ladder for each faction, rank decay and seasons: each game size (1v1, 2v2, 3v3, 4v4, free-for-all, uneven teams) is a ladder of its own, a team rated by its players' average.")
     override def rankingSetup(g : G) = $("M" -> g.options.of[MapChoice].single./(_.map.name).|(MoroRiver.name))
     // only the game's own map picture is loaded before it starts; every other asset list is wanted in every game anyway. All 70 maps
     // were loaded for each game (2026-12-16: about 100 MB, and on an iPhone on LTE the map showed no art, a few hexes filling the screen)
@@ -154,6 +156,7 @@ object Meta extends MetaGame { mmm =>
     override val about = $[Elem](
         "Company of Heroes: The Board Game".hlb ~ ", 2nd Edition, by Bad Crow Games, licensed from SEGA and Relic Entertainment: a work in progress played here by a team helping to test it.",
         "The rules are the core rulebook's Full Game Rules with its thirty core Commanders, the five factions' 44 expansion Commanders and their Lost Brigade Building Extensions as setup options (or its First Game Rules, a setup choice), the six factions' Building Boards (US Forces, Wehrmacht, British Forces, Soviet Forces, Oberkommando West, and the Desert Warfare expansion's Deutsches Afrikakorps, from Bad Crow's 3rd printing change sheet) and the Mission Booklet's ten core missions (six on 2 panels, two skirmishes on 1, two team maps on 3) and every one of its Large Map Pack missions (on 2, 3 and 4 panels, in a row or square, four of them free-for-alls), two players, teams of up to eight (3v3 or 4v4, a faction taking a second seat) or a free-for-all of three to five; the art is from the Tabletop Simulator mod \"Company of Heroes - 2nd Edition\".",
+        "The team markers are \"Faction symbols (allies & axis)\" by jreijonen, from OpenGameArt.org, under CC-BY 3.0.",
         "© SEGA. Developed by Relic Entertainment Inc. SEGA, the SEGA logo, Relic Entertainment and Company of Heroes are either registered trademarks or trademarks of SEGA Corporation or its affiliates.",
     )
 
@@ -213,9 +216,6 @@ object Meta extends MetaGame { mmm =>
         if (factions.%(_.second).exists(f => factions.has(f.base).not))
             ErrorResult(factions.%(_.second).%(f => factions.has(f.base).not)./(f => f.name + " needs " + f.base.name).mkString(", "))
         else
-        if (factions.num < 3 && factions.exists(_.second))
-            ErrorResult("A second seat of a faction is for games of three players or more")
-        else
             InfoResult("Company of Heroes")
 
     // a free-for-all mission takes its number of players (3 or 4); three or more on another map play Allies against Axis
@@ -225,6 +225,10 @@ object Meta extends MetaGame { mmm =>
         def axis(f : Faction) = SideOption.axisOf(f, options)
         if (players.exists(_ != factions.num))
             ErrorResult(options.of[MapChoice].single.get.map.name + " takes " + players.get + " players")
+        else
+        // a faction twice draws eight of its Commanders with Draw four, ban one, more than the core ones (2026-12-17, Garrett)
+        if (options.has(BanOneOfFour) && factions.%(_.second).exists(f => Commander.pool(f, options).num < 8))
+            ErrorResult("Draw four, ban one with a faction picked twice needs Expansion Commanders")
         else
         if (ffa)
             InfoResult("Free-for-all: " + factions./(_.short).mkString(", "))
@@ -359,7 +363,7 @@ object Meta extends MetaGame { mmm =>
         (Face.all :+ FaceRunner)./(f => ImageAsset(f.toString.toLowerCase))
     ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "status", "status:", "webp")(
-        ($("pinned", "setup", "nofire", "slow", "retreat", "splash", "transport") ++ Faction.seats./(_.flag))./(ImageAsset(_))
+        ($("pinned", "setup", "nofire", "slow", "retreat", "splash", "transport", "team-allies", "team-axis") ++ Faction.seats./(_.flag))./(ImageAsset(_))
     ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "ops", "ops:", "webp")(
         (0.until(Operations.designs.num).$./("ops-" + _) :+ "ops-back")./(ImageAsset(_))
