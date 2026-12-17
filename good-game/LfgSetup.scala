@@ -386,7 +386,7 @@ object LfgSetup {
         val pool = c.need.map(_._1)
         val shown = options ++ all.filter(o => pool.exists(o.startsWith))
         val listed = c.options.filter(o => shown.contains(o.name) && o.page >= 0 && !mandatory.contains(o.name))
-            .filterNot(o => o.name.startsWith("ColorOption(") || o.name.startsWith("TeamOption(") || o.group == rankingSection)
+            .filterNot(o => o.name.startsWith("ColorOption(") || o.name.startsWith("TeamOption(") || o.name.startsWith("SideOption(") || o.group == rankingSection)
             .filter(o => c.required.getOrElse(o.name, List(Nil)).exists(_.forall(picked.contains)))
         val lines = listed.map(_.group).distinct.map { g =>
             val oo = listed.filter(_.group == g)
