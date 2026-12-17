@@ -1570,7 +1570,105 @@
     </head>
     <body>
         <script id="fix-timer">
-            (function(s){var w,f={},o=window,l=console,m=Math,z='postMessage',p=0,r='hasOwnProperty',y=[].slice,x='fail',v=o.Worker;function d(){do{p=0x7FFFFFFF>p?p+1:0}while(f[r](p));return p}if(!/MSIE 10/i.test(navigator.userAgent)){try{s=o.URL.createObjectURL(new Blob(["var f={},p=postMessage,r='hasOwnProperty';onmessage=function(e){var d=e.data,i=d.i,t=d[r]('t')?d.t:0;switch(d.n){case'a':f[i]=setInterval(function(){p(i)},t);break;case'b':if(f[r](i)){clearInterval(f[i]);delete f[i]}break;case'c':f[i]=setTimeout(function(){p(i);if(f[r](i))delete f[i]},t);break;case'd':if(f[r](i)){clearTimeout(f[i]);delete f[i]}break}}"]))}catch(e){}}if(typeof(v)!=='undefined'){try{w=new v(s);o.setInterval=function(c,t){var i=d();f[i]={c:c,p:y.call(arguments,2)};w[z]({n:'a',i:i,t:t});return i};o.clearInterval=function(i){if(f[r](i))delete f[i],w[z]({n:'b',i:i})};o.setTimeout=function(c,t){var i=d();f[i]={c:c,p:y.call(arguments,2),t:!0};w[z]({n:'c',i:i,t:t});return i};o.clearTimeout=function(i){if(f[r](i))delete f[i],w[z]({n:'d',i:i})};w.onmessage=function(e){var i=e.data,c,n;if(f[r](i)){n=f[i];c=n.c;if(n[r]('t'))delete f[i]}if(typeof(c)=='string')try{c=new Function(c)}catch(k){}if(typeof(c)=='function')c.apply(o,n.p)}}catch(e){l.log(x)}}else l.log(x)})('HackTimerWorker.min.js');
+            // HackTimer: the timers run in a worker, so a tab in the background keeps its pace. A webview whose worker never answers
+            // (some in-app browsers) would stop every timer, and the page with them, so the worker is checked first: if it hasn't
+            // answered in two seconds, the page's own timers are put back and whatever was waiting is moved to them
+            // (2026-12-17, addidinu on Discord: Northgard stayed blank in Discord's in-app browser on iPhone and iPad).
+            (function () {
+                const o = window;
+                const native = { setTimeout: o.setTimeout.bind(o), clearTimeout: o.clearTimeout.bind(o), setInterval: o.setInterval.bind(o), clearInterval: o.clearInterval.bind(o) };
+                o.hrfNativeTimers = native;
+                o.hrfTimers = "native";
+                if (typeof (o.Worker) === "undefined")
+                    return;
+                let w;
+                try {
+                    const s = o.URL.createObjectURL(new Blob(["var f={},p=postMessage,r='hasOwnProperty';onmessage=function(e){var d=e.data,i=d.i,t=d[r]('t')?d.t:0;switch(d.n){case'a':f[i]=setInterval(function(){p(i)},t);break;case'b':if(f[r](i)){clearInterval(f[i]);delete f[i]}break;case'c':f[i]=setTimeout(function(){p(i);if(f[r](i))delete f[i]},t);break;case'd':if(f[r](i)){clearTimeout(f[i]);delete f[i]}break}}"]));
+                    w = new o.Worker(s);
+                }
+                catch (e) {
+                    console.warn("timer worker failed, using the page's timers", e);
+                    return;
+                }
+                const f = {};
+                let p = 0;
+                const next = () => { do { p = (p < 0x7FFFFFFF) ? p + 1 : 1 } while (f.hasOwnProperty(p)); return p; };
+                const call = (c, args) => {
+                    if (typeof (c) === "string")
+                        try { c = new Function(c) } catch (k) { }
+                    if (typeof (c) === "function")
+                        c.apply(o, args);
+                };
+                let working = false;
+                let fallen = false;
+                // after the fall back: the same ids, kept by the page's own timers
+                const fallBack = () => {
+                    fallen = true;
+                    o.hrfTimers = "native (the timer worker never answered)";
+                    console.warn("timer worker never answered, using the page's timers");
+                    Object.keys(f).forEach(k => {
+                        const n = f[k];
+                        n.h = n.once ? native.setTimeout(() => { delete f[k]; call(n.c, n.p) }, 0) : native.setInterval(() => call(n.c, n.p), n.t);
+                    });
+                };
+                o.setTimeout = function (c, t) {
+                    const i = next();
+                    const n = f[i] = { c: c, p: [].slice.call(arguments, 2), once: true, t: t };
+                    if (fallen)
+                        n.h = native.setTimeout(() => { delete f[i]; call(n.c, n.p) }, t);
+                    else
+                        w.postMessage({ n: "c", i: i, t: t });
+                    return i;
+                };
+                o.clearTimeout = function (i) {
+                    const n = f[i];
+                    if (n) {
+                        delete f[i];
+                        if (fallen)
+                            native.clearTimeout(n.h);
+                        else
+                            w.postMessage({ n: "d", i: i });
+                    }
+                };
+                o.setInterval = function (c, t) {
+                    const i = next();
+                    const n = f[i] = { c: c, p: [].slice.call(arguments, 2), once: false, t: t };
+                    if (fallen)
+                        n.h = native.setInterval(() => call(n.c, n.p), t);
+                    else
+                        w.postMessage({ n: "a", i: i, t: t });
+                    return i;
+                };
+                o.clearInterval = function (i) {
+                    const n = f[i];
+                    if (n) {
+                        delete f[i];
+                        if (fallen)
+                            native.clearInterval(n.h);
+                        else
+                            w.postMessage({ n: "b", i: i });
+                    }
+                };
+                w.onmessage = function (e) {
+                    if (!working) {
+                        working = true;
+                        o.hrfTimers = "worker";
+                    }
+                    if (fallen)
+                        return;
+                    const i = e.data;
+                    const n = f[i];
+                    if (n) {
+                        if (n.once)
+                            delete f[i];
+                        call(n.c, n.p);
+                    }
+                };
+                w.onerror = () => { if (!working && !fallen) fallBack() };
+                // the check: any answer from the worker in two seconds
+                o.setTimeout(() => { }, 0);
+                native.setTimeout(() => { if (!working && !fallen) fallBack() }, 2000);
+            })();
         </script>
 
         <script id="console-capture">
@@ -1603,6 +1701,91 @@
                 });
                 window.addEventListener("error", e => add("uncaught", [e.error || (e.message + " at " + e.filename + ":" + e.lineno)]));
                 window.addEventListener("unhandledrejection", e => add("unhandled", [e.reason]));
+            })();
+        </script>
+
+        <script id="startup-check">
+            // A page that hasn't shown its menu or game 20 seconds after it began loading says so, with what it found (the timers, the
+            // storage, the last console errors), and offers to reload it or send that to the site as a bug report: some in-app
+            // browsers show nothing else, so a screenshot of this is all a player can give (2026-12-17, addidinu on Discord:
+            // Northgard stayed blank in Discord's in-app browser on iPhone and iPad). Never the page's address, as a game link
+            // holds the player's secret.
+            (function () {
+                const later = (window.hrfNativeTimers || window).setTimeout;
+                const started = () => {
+                    if (document.querySelector("[data-onclick], canvas"))
+                        return true;
+                    const pane = document.getElementById("action-pane");
+                    return pane && pane.innerText.trim() !== "";
+                };
+                const facts = () => {
+                    const settings = document.getElementById("settings");
+                    const secrets = settings ? [settings.dataset.secret, settings.dataset.user, settings.dataset.lobby].filter(s => s && s.length > 3) : [];
+                    const scrub = s => secrets.reduce((t, x) => t.split(x).join("..."), String(s));
+                    let storage = "";
+                    try {
+                        let used = 0;
+                        for (let i = 0; i < localStorage.length; i++) {
+                            const k = localStorage.key(i);
+                            used += k.length + (localStorage.getItem(k) || "").length;
+                        }
+                        let writable = "writable";
+                        try { localStorage.setItem("hrf.startup-check", "1"); localStorage.removeItem("hrf.startup-check") } catch (e) { writable = "not writable (" + e.name + ")" }
+                        storage = localStorage.length + " keys, " + Math.round(used / 1024) + " K characters, " + writable;
+                    }
+                    catch (e) { storage = "refused (" + e.name + ")" }
+                    const log = (window.hrfConsoleLog || []).slice(-25).map(scrub);
+                    return [
+                        "Game: " + ((settings && settings.dataset.meta) || "none") + ((settings && settings.dataset.lobby) ? ", an online game" : ""),
+                        "Timers: " + (window.hrfTimers || "?"),
+                        "Local storage: " + storage,
+                        "Cache Storage: " + (window.caches ? "yes" : "no") + ", secure page: " + window.isSecureContext,
+                        "Script loaded: " + !!document.getElementById("script") + ", ready state: " + document.readyState,
+                        "Log: " + scrub((document.getElementById("log") || { innerText: "" }).innerText || ((document.querySelector("[class*=hrf-log]") || { innerText: "" }).innerText)).replace(/\s+/g, " ").substring(0, 300),
+                        "Browser: " + navigator.userAgent + ", window " + window.innerWidth + "x" + window.innerHeight,
+                        "Console:"
+                    ].concat(log.length ? log : ["no errors or warnings"]);
+                };
+                const show = () => {
+                    if (started() || document.getElementById("startup-check-box"))
+                        return;
+                    const lines = facts();
+                    const box = document.createElement("div");
+                    box.id = "startup-check-box";
+                    box.style.cssText = "position: fixed; left: 2vw; right: 2vw; bottom: 2vh; max-height: 70vh; overflow: auto; z-index: 100000; background: #202020; color: #e0e0e0; border: 2px solid #e0b54a; border-radius: 8px; padding: 12px; font: 13px/1.35 system-ui, sans-serif; white-space: pre-wrap; word-break: break-word;";
+                    const head = document.createElement("div");
+                    head.style.cssText = "font-size: 15px; font-weight: bold; color: #e0b54a; margin-bottom: 6px;";
+                    head.textContent = "This page hasn't started. Please send a screenshot of this box, or tap Send.";
+                    const body = document.createElement("div");
+                    body.textContent = lines.join("\n");
+                    const status = document.createElement("div");
+                    status.style.cssText = "margin-top: 6px; color: #80c0ff;";
+                    const button = (label, action) => {
+                        const b = document.createElement("button");
+                        b.textContent = label;
+                        b.style.cssText = "margin: 8px 8px 0 0; padding: 8px 14px; font: 14px system-ui, sans-serif; background: #3a3220; color: #f0e0b0; border: 1px solid #e0b54a; border-radius: 6px;";
+                        b.onclick = action;
+                        return b;
+                    };
+                    const send = button("Send to the site", () => {
+                        send.disabled = true;
+                        status.textContent = "Sending...";
+                        const x = new XMLHttpRequest();
+                        x.onload = () => { status.textContent = (x.status < 400) ? "Sent, thank you." : "Sending failed (" + x.status + ")."; };
+                        x.onerror = () => { status.textContent = "Sending failed: no connection to the server."; send.disabled = false; };
+                        x.open("POST", "/report-bug", true);
+                        x.send("Page didn't start" + ((document.getElementById("settings") || { dataset: {} }).dataset.meta ? " (" + document.getElementById("settings").dataset.meta + ")" : "") + "\n" +
+                            "### What happened\n\nThe page showed nothing 20 seconds after it began loading (sent from the page's own check).\n\n```\n" + lines.join("\n").substring(0, 20000) + "\n```\n");
+                    });
+                    box.appendChild(head);
+                    box.appendChild(body);
+                    box.appendChild(button("Reload", () => location.reload()));
+                    box.appendChild(send);
+                    box.appendChild(button("Close", () => box.remove()));
+                    box.appendChild(status);
+                    document.body.appendChild(box);
+                };
+                later(show, 20000);
             })();
         </script>
 
@@ -1828,7 +2011,7 @@
                     </div>
                 </div>
 
-                <div class="hrf-pane" style="position: absolute; left: 30%; top: 17%; width: 40%; height: 79%; left: calc(50vw - 48vmin); top: 17vh; width: 96vmin; height: 79vh; left: calc(50vw - 48vmin); top: 17svh; width: 96svmin; height: 79svh; z-index: 500;">
+                <div class="hrf-pane" id="action-pane" style="position: absolute; left: 30%; top: 17%; width: 40%; height: 79%; left: calc(50vw - 48vmin); top: 17vh; width: 96vmin; height: 79vh; left: calc(50vw - 48vmin); top: 17svh; width: 96svmin; height: 79svh; z-index: 500;">
                     <div class="hrf-outer">
                         <div class="hrf-inner---hrf-action unselectable" id="action">
                         </div>
@@ -1858,6 +2041,7 @@
             const js = document.createElement("script");
             js.crossorigin = "use-credentials";
             js.id = "script";
+            js.onerror = () => console.error("the game's script didn't load: " + js.src.split("?")[0]);
 
             const version = (window.location.search + "&version=").split("version=")[1].split("&")[0];
 
