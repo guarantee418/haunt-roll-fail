@@ -1244,7 +1244,13 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         val badge = (f == game.current).?("Turn".styled(styles.badge)).|((game.highlightFaction.has(f)).?("Choosing".styled(styles.badge)).|(Empty))
 
-        val title = Div(Image("emblem:" + f.id, styles.token) ~ " " ~ Span(name).styled(f) ~ badge, styles.name, styles.title)
+        // in a team game, the team the player picked (free since 2026-12-17, whatever the faction) as a marker before the emblem: the
+        // Allies' star in a laurel wreath, the Axis' winged iron cross ("Faction symbols (allies & axis)" by jreijonen, OpenGameArt,
+        // CC-BY 3.0; tools/team-markers.py); tapping it lists both teams (Garrett, 2026-12-17: a 3v3 player couldn't tell their team)
+        val teamMark : Elem = game.teamGame.?(OnClick("teams", Span(Hint(SideOption.name(game.axisSide(f)) + " team: " + game.mates(f)./(_.name).mkString(", ") + " (tap for both teams)",
+            Image("status:" + SideOption.marker(game.axisSide(f)), styles.teamMarker, SideOption.name(game.axisSide(f)))), xlo.pointer)) ~ " " : Elem).|(Empty)
+
+        val title = Div(teamMark ~ Image("emblem:" + f.id, styles.token) ~ " " ~ Span(name).styled(f) ~ badge, styles.name, styles.title)
 
         val p = game.states(f)
 
@@ -2077,6 +2083,14 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 Div(("Each Supply Phase: 1 for each Victory Point Control Point held (" + game.income(f, VP) + " for " + f.name + " next).").txt) ~
                 Div(game.freeForAll.?("Each enemy unit destroyed: 1 to every player who damaged it that Damage Phase.").|("Each enemy unit destroyed: 1 to " + game.teamGame.?("the other team").|("the other player") + ".").txt) ~
                 Div(("At the end: 3 more to the " + game.teamGame.?("team").|("player") + " holding the most Victory Point Control Points (none on a tie).").txt), styles.legend)), onClick)
+
+        // the two teams of a team game, each under its marker, with the marker art's credit (2026-12-17)
+        case "teams" =>
+            showOverlay(overlayScrollX(Div(Div("Teams".hlb, styles.title) ~
+                game.teams./(t => Div(Image("status:" + SideOption.marker(game.axisSide(t.head)), styles.teamMarkerLarge, SideOption.name(game.axisSide(t.head))) ~
+                    Div(SideOption.name(game.axisSide(t.head)).hlb ~ (" (" + game.teamVP(game.team(t.head)) + " VP)").txt) ~
+                    t./(f => Div(Image("emblem:" + f.id, styles.token) ~ " " ~ Span(resources.getName(f)./(n => n + " (" + f.name + ")").|(f.name)).styled(f))).merge, styles.teamBlock)).merge ~
+                Div(("Team markers: \"Faction symbols (allies & axis)\" by jreijonen, OpenGameArt.org, CC-BY 3.0.").txt, styles.small), styles.legend)), onClick)
 
         case u : Squad =>
             showOverlay(overlayScrollX(squadInfo(u)), onClick)
