@@ -261,10 +261,19 @@ object Meta extends MetaGame { mmm =>
     // players; an image is fetched only when its section is open
     override def optionTile(o : O) = o match {
         case c : MapChoice => |(Image("thumb-" + c.toString.toLowerCase, $(xstyles.tilePicture)) ~ Div(c.map.name.hlb) ~
-            Div((c.panelsText + ", " + c.playersText).spn(xstyles.smaller85)))
+            Div((c.panelsText + ", " + c.playersText).spn(xstyles.smaller85)) ~ Div(("Best for " + c.bestFor).spn(xstyles.smaller85)))
         case _ => None
     }
     override def optionTileWide(o : O) = o.is[MapChoice]
+    // each map section says the match-up the Mission Booklet recommends for its maps, and so does each map in Discord (2026-12-17)
+    override def groupNote(o : O) = o match {
+        case c : MapChoice => MapChoice.sectionBest(c.section)./(b => ("(best for " + b + ")").txt)
+        case _ => None
+    }
+    override def lfgLabel(o : O) = o match {
+        case c : MapChoice if c.section != "Free-for-all" => c.valueOn ~ " · best for " + c.bestFor
+        case _ => o.valueOn
+    }
     override def factionTile(f : Faction) = |(Div(Image("menu-" + f.id, ExternalStyle("setup-emblem"), "")) ~ Div(f.name.hlb))
     override def factionRowIcon(f : Faction) : Elem = Image("menu-" + f.id, ExternalStyle("setup-row-emblem"), "")
     override def factionChosenElem(f : Faction) = factionRowIcon(f) ~ factionElem(f).spn(xstyles.bold)

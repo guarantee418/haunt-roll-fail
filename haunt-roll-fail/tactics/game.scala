@@ -1657,6 +1657,9 @@ sealed abstract class MapChoice(val map : MapData, val text : String) extends Ga
     override val explain = $[Elem](text.txt)
     // who plays it: the free-for-alls their number, the skirmishes two, the rest two to five (teams)
     def playersText = (map.areas.num > 2).?(map.areas.num + " players, each on their own").|((map.panels == 1).?("2 players").|((map.panels * map.rows > 3).?("2 to 8 players").|((map.panels * map.rows > 2).?("2 to 6 players").|("2 to 5 players"))))
+    // the match-up the Mission Booklet recommends for it (MapChoice.bestFor)
+    def bestFor = MapChoice.bestFor(map)
+    def bestText = "best for " + bestFor
     def panelsText = (map.rows * map.panels > 1).?((map.rows * map.panels) + " panels" + (map.rows > 1).??(", square")).|("1 panel")
 }
 case object MoroRiverMap extends MapChoice(MoroRiver, "MR1 and MR2: a river with fords, tank traps and Buildings. Spawn Areas at the top and bottom. Starting stockpile 4 Manpower, 2 Munitions, 3 Fuel.")
@@ -1803,6 +1806,31 @@ object MapChoice {
         else if (core.has(m)) (m.panels == 3).?("Core panels, 3 panels").|("Core missions")
         else if (m.rows > 1) "Large Map Pack, square"
         else "Large Map Pack, " + m.panels + " panels"
+
+    // RECOMMENDED PLAYER COUNTS (2026-12-17, asked for: "what's a good 3v3 map?"), from the Mission Booklet's Map Setup (p. 2): one
+    // panel is a skirmish for 2 players, two panels ("medium") for 2 players, three ("large") for 4, four ("huge", the square ones
+    // too) for 6 to 8; the rulebook (2.2) the same, "1 vs 1 ... (2 panel) medium maps. For 2 vs 2 ... large maps (3 panel)"; the 3rd
+    // printing's scenarios are 1v1 (Bad Crow's change sheet) and a free-for-all takes its Spawn Areas' number. The site still lets
+    // more play a map (a 3v3 on three panels, up to five on two: playersText); this is only advice
+    def bestFor(m : MapData) : String =
+        if (printing.has(m)) "1v1"
+        else if (m.areas.num > 2) m.areas.num + "-way free-for-all"
+        else (m.panels * m.rows) match {
+            case 1 => "1v1 skirmish"
+            case 2 => "1v1"
+            case 3 => "2v2"
+            case _ => "3v3 or 4v4"
+        }
+
+    // the same for a section, beside its heading
+    def sectionBest(section : String) : |[String] = section match {
+        case "Core missions" | "Large Map Pack, 2 panels" | "3rd printing" => |("1v1")
+        case "Skirmishes" => |("1v1 skirmish")
+        case "Core panels, 3 panels" | "Large Map Pack, 3 panels" => |("2v2")
+        case "Large Map Pack, 4 panels" | "Large Map Pack, square" => |("3v3 or 4v4")
+        case "Free-for-all" => |("as many players as Spawn Areas")
+        case _ => None
+    }
 
     // the choices in the setup's order, section by section
     lazy val ordered = sections./~(n => all.%(_.section == n))

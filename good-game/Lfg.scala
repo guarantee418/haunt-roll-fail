@@ -132,7 +132,7 @@ object Lfg {
         check = (ss, options) =>
             // the player counts each option is offered for (a free-for-all takes one player for each of its Spawn Areas), from the site's catalog
             // (MetaGame.lfgPlayersFor; 2026-11-28), else the skirmishes' two, for a catalog from before
-            mapFor(options).filter(o => o.ns.nonEmpty && !o.ns.contains(ss.size)).map(o => o.label + " is for " + o.ns.toList.sorted.mkString(" or ") + " players.")
+            mapFor(options).filter(o => o.ns.nonEmpty && !o.ns.contains(ss.size)).map(o => o.label.split(" · ").head + " is for " + o.ns.toList.sorted.mkString(" or ") + " players.")
             .orElse(if (ss.size != 2 && options.exists(skirmishes.contains)) Some("That map is a skirmish, for two players.") else None)
             .orElse(if (ss.size > 2 && !options.exists(freeForAll) && (!ss.exists(allies.contains) || !ss.exists(axis.contains))) Some("With three players or more the game is Allies (US, British, Soviet) against Axis (Wehrmacht, OKW, DAK): someone has to play the other side.") else None)
             .orElse(if (ss.size < 3 && ss.exists(seconds.contains)) Some("A second seat of a faction is for games of three players or more.") else None)

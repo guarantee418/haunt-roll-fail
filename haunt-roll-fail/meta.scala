@@ -130,6 +130,8 @@ trait MetaBase {
     def presetsInfo(n : Int, l : $[F]) : $[$[Elem]] = $
     // A ? on a setup section's heading that explains the section as a whole (given any of its options; none when empty)
     def groupInfo(o : O) : $[Elem] = $
+    // A short note after a setup section's heading (Company of Heroes' map sections: the match-up they suit; none when empty)
+    def groupNote(o : O) : |[Elem] = None
     def defaultsFor(n : Int, l : $[F]) : $[O] = $
     def mandatoryFor(n : Int, l : $[F]) : $[O] = $
     def hiddenOptions : $[O] = $
@@ -279,6 +281,8 @@ trait MetaBase {
     // the presets; for each option, its page on the setup screen (-1: not listed), the player counts it's offered for, whether it
     // toggles, whether it's listed only once what it needs is picked (optionShown), whether it's Important, its section and its
     // name; then how options turn each other on and off (BaseOption's required, blocked, forcedOn, alsoOn, forcedOff, clear)
+    // An option's name in the Discord setup's menus, slash command choices and posts (Company of Heroes' maps add the match-up they suit)
+    def lfgLabel(o : O) : Elem = o.valueOn
     def lfgCatalog : $[String] = {
         def w(l : $[BaseOption]) = l./(o => writeOption(o.asInstanceOf[O])).join(" ")
         def alts(l : $[$[BaseOption]]) = l.num + "\t" + l./(w).join("|")
@@ -303,7 +307,7 @@ trait MetaBase {
         all./~{ o =>
             val n = writeOption(o)
             $("option\t" + n + "\t" + page(o) + "\t" + lfgPlayers.%(k => optionsFor(k, seats(k)).contains(o) && lfgPlayersFor(o).contains(k)).mkString(",") + "\t" + o.toggle.?(1).|(0) + "\t" +
-                optionShown(o, $).?(0).|(1) + "\t" + o.is[ImportantOption].?(1).|(0) + "\t" + clean(o.group.text) + "\t" + clean(o.valueOn.text) + "\t" + rankingUnapproved(o).?(1).|(0),
+                optionShown(o, $).?(0).|(1) + "\t" + o.is[ImportantOption].?(1).|(0) + "\t" + clean(o.group.text) + "\t" + clean(lfgLabel(o).text) + "\t" + rankingUnapproved(o).?(1).|(0),
                 "required\t" + n + "\t" + alts(o.required(base)),
                 "blocked\t" + n + "\t" + alts(o.blocked(base)),
                 "on\t" + n + "\t" + w(o.forcedOn(base)),

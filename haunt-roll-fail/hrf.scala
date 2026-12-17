@@ -4106,7 +4106,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                 def folderOpen(d : String) = Folds.isOpen(folderKey(d))
                 def toggleFolder(d : String) = (_ : Any) => { Folds.toggle(folderKey(d)) ; setupQuestions(page) }
                 // a section's heading, smaller inside a folder, so the folder's heading stands over it
-                def heading(o : meta.O) = o.folder.any.?(o.group).|(o.group.styled(xstyles.larger125))
+                def heading(o : meta.O) = o.folder.any.?(o.group).|(o.group.styled(xstyles.larger125)) ~ meta.groupNote(o)./(n => " ".txt ~ n.spn(xstyles.smaller85)).|(Empty)
                 // a folded section with nothing picked: "None", or what is picked in a later section that shares its choice (OneOfGroup.oneOf),
                 // as the Map with a pick from the Fan Maps under it
                 def noneOf(o : meta.O) : Elem = o match {
