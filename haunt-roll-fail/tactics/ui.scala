@@ -1278,7 +1278,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         val modular = game.options.has(OptionalMapFeatures) && mapChoice.exists(_.map.optional.any)
         Div(mapName.hlb, styles.gstatus) ~
         Div((mapNotes ++ rulesNotes).join(" · ").txt, styles.gstatus) ~
-        mapChoice./(c => Div(Image("thumb:" + c.toString.toLowerCase, styles.boardImg)) ~ Div((c.section + ", " + c.panelsText + ", " + c.playersText).txt, styles.gstatus) ~ Div(c.text.txt)).|(Empty) ~
+        mapChoice./(c => Div(Image("thumb:" + c.toString.toLowerCase, styles.boardImg)) ~ Div((c.section + ", " + c.panelsText + ", " + c.playersText + ", " + c.bestText).txt, styles.gstatus) ~ Div(c.text.txt)).|(Empty) ~
         Div("Map modifications".hlb) ~
         (modular.?(Div(OptionalMapFeatures.valueOn ~ ": " ~ OptionalMapFeatures.explain.merge)).|(Empty) ~
             (game.options.has(OptionalMapFeatures) && !modular).?(Div(OptionalMapFeatures.valueOn ~ " was picked, but this map marks no optional bunkers, so it changes nothing".txt)).|(Empty) ~
