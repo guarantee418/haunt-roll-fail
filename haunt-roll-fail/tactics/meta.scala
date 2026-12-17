@@ -213,9 +213,6 @@ object Meta extends MetaGame { mmm =>
         if (factions.%(_.second).exists(f => factions.has(f.base).not))
             ErrorResult(factions.%(_.second).%(f => factions.has(f.base).not)./(f => f.name + " needs " + f.base.name).mkString(", "))
         else
-        if (factions.num < 3 && factions.exists(_.second))
-            ErrorResult("A second seat of a faction is for games of three players or more")
-        else
             InfoResult("Company of Heroes")
 
     // a free-for-all mission takes its number of players (3 or 4); three or more on another map play Allies against Axis
