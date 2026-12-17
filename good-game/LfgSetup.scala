@@ -432,7 +432,8 @@ object LfgSetup {
     // and the central (starting) tile, standard only too, as Adset's seats draft it in the game (asked for on 2026-11-22); last, so the
     // modules picked before it let the Wyvern's Den and the Gate of Helheim in (`translate` adds the Creatures module they need)
     val nortStdCommand = nortCommand.take(3) ++ List(("creatures", "Standard only (Adset always has it): the Creatures module", "@creatures")) ++ nortCommand.drop(3) ++
-        List(("central", "Standard only (Adset drafts it): the central, starting tile", "Central tile"))
+        List(("central", "Standard only (Adset drafts it): the central, starting tile", "Central tile"),
+            ("teams", "Standard only: team play, each player picking a team on Join (3 players or more)", "@teams"))
     // Adset's Wilderness or Wastelands (the seat chooses, or agreed at setup) isn't a command option, as a standard game has none: it
     // is the first menu of Adset's panel, after the command is sent (2026-12-12, asked for: a "lands" option in every /northgard)
     val nortAdsetCommand = nortCommand
@@ -496,7 +497,9 @@ object LfgSetup {
     val parts = Map(
         "@wilderness" -> List(("Environment tiles and creatures", "both"), ("Environment tiles only", "tiles"), ("Creatures only", "creatures")),
         "@wastelands" -> List(("Environment tiles and creatures", "both"), ("Environment tiles only", "tiles"), ("Creatures only", "creatures")),
-        "@creatures" -> List(("Creatures module", "on"), ("Creatures module and More creatures!", "more")))
+        "@creatures" -> List(("Creatures module", "on"), ("Creatures module and More creatures!", "more")),
+        // Northgard's team play (2026-12-17): the hidden TeamPlay, each player picking a team on Join (Lfg.Post.nortTeams)
+        "@teams" -> List(("Teams: each player picks a team on Join", "on"), ("Free-for-all", "off")))
 
     def translate(k : Lfg.Kind, key : String, v : String) : List[String] = (k.meta, key, v) match {
         case ("nort", "wilderness" | "wastelands", _) =>
@@ -508,6 +511,8 @@ object LfgSetup {
             }
         case ("nort", "creatures", "more") => List("ModuleOption(Creatures)", "MoreCreatures")
         case ("nort", "creatures", _) => List("ModuleOption(Creatures)")
+        case ("nort", "teams", "on") => List("TeamPlay")
+        case (_, "teams", _) => Nil
         case ("nort", "central", "DenCentral" | "HelheimCentral") => List("ModuleOption(Creatures)", v)
         case ("nort-adset", "central", _) => Nil
         case ("nort-adset", "wilderness" | "wastelands", _) =>
