@@ -508,6 +508,13 @@ object Tournament {
         "set as Royal Claim (the tournament's and Root's announcements)"
     }
 
+    // the tables' forum webhook set by the bot (make-webhook ... | for forum): only its URL changes; unlike the "forum" change, the tables'
+    // threads are kept, as a webhook of the same channel posts in them (a thread it can't reach gets a new one, post)
+    def setForum(url : String) : String = {
+        Files.write(Paths.get("discord-forum-webhook"), (url + "\n").getBytes(UTF_8))
+        "set as the tournament tables' webhook (their threads kept)"
+    }
+
     // the games of the tournaments still running at the tables of the names a code holds: tournament, table, title, player link
     def mine(key : String) : String = synchronized {
         val kk = ownedKeys(key)
