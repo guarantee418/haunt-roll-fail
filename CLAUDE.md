@@ -528,7 +528,7 @@ cd haunt-roll-fail && sbt fullOptJS
   score (1 per win, shared between winning sides), relative score (per game, beside what a seat would expect) and average score;
   each player's page has them too, and the leaderboard the win rate, peak and last change. Root's Elo starts with the games
   reported from 2026-11-18 (owner's ask); its finished games before then are in the seed with every seat (bots too) as "*", no one,
-  so they count in the stats but in no rating (`Result.rated`; `STATS` lines of `LiveCheck <hrf-games> ranking`). When a game ends,
+  so they count in the stats but in no rating (`Result.rated`; `STATS` lines of `LiveCheck <hrf-games> ranking`). Games created before then count toward no rating either when they end, Root's and Northgard's, as fan content (`good-game/ranking-before.tsv`, `Ranking.beforeRankings`, also marking them Unranked in My Online Games; Garrett, 2026-12-17, after a resign in Command and Fight, created 2026-11-09; the nine finished before then were unrated by a `ranking-changes` file); a `rate` change still rates one. When a game ends,
   the rating changes it made are added as a line at the end of its log (`showRatings` in `hrf.scala`). Games with fan content
   (`Meta.rankingFan`: Northgard's fan clans only, the Lion Kingdom and the Dragon and Bear variants, `rankFan` in `nort/meta.scala`, as its fan modules and options are rated since 2026-11-21 (owner: much modular content, few players); Root's fan, playtest and mirror
   factions, fan maps, decks, hirelings and scenarios, `rankFan` in `root/meta.scala`; asked for on 2026-11-18) are reported with an

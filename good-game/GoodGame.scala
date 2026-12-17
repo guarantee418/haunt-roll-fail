@@ -836,7 +836,7 @@ object GoodGame {
             // A player's own online games (2026-11-20): every seat a name the player code holds was claimed for, newest first, as
             // "meta, title, the seat's secret (its link), name, done, turn, unranked" with done 1 once the game's result is in, turn 1 while
             // the game waits on that seat (Turns.scala; the "user <faction> <user>" lines of the lobby say which seat is whose), and
-            // unranked 1 for a game with a bot in it (its lobby's "bot" line) or with fan content, which counts toward no rating: its result says so ("X:fan"), or, before the end,
+            // unranked 1 for a game with a bot in it (its lobby's "bot" line), created before rankings (Ranking.beforeRankings), or with fan content, which counts toward no rating: its result says so ("X:fan"), or, before the end,
             // the last turn report (2026-11-21); then the overview, the other players, and for a finished game its winners and "1" when
             // the seat won (2026-11-25)
             (post & path("my-games")) {
@@ -911,7 +911,7 @@ object GoodGame {
                                         val seats = m.get("seating").map(_.split(" ").toList).getOrElse(factionOf.get(p.journalId).map(_.values.toList.distinct).getOrElse(Nil))
                                         Backup.row(m("meta"), m.getOrElse("title", ""), p.secret, dd.getOrElse(k, k), if (over) "1" else "0", if (turn) "1" else "0",
                                             icons.mkString(" "), if (icons.isEmpty) seats.mkString(" ") else "", if (icons.isEmpty) m.getOrElse("options", "") else "",
-                                            if (botGames.contains(p.journalId) || (if (done.contains(m("server"))) fanDone.contains(m("server")) else Turns.fan(m("server")))) "1" else "0",
+                                            if (botGames.contains(p.journalId) || Ranking.beforeRankings.contains(m("server")) || (if (done.contains(m("server"))) fanDone.contains(m("server")) else Turns.fan(m("server")))) "1" else "0",
                                             othersOf(p.journalId, p.userId, m.get("seating").map(_.split(" ").toList).getOrElse(Nil)),
                                             if (over) winnersOf(p.journalId, m("server"), m("meta"), p.userId)._1 else "",
                                             if (over && winnersOf(p.journalId, m("server"), m("meta"), p.userId)._2) "1" else "0",
