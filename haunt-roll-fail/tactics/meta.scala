@@ -66,7 +66,7 @@ object Meta extends MetaGame { mmm =>
     override def settingsList = super.settingsList ++ $(ShowOpponentMoves, HideOpponentMoves, ShowAttackLines, HideAttackLines)
     override def settingsDefaults = super.settingsDefaults ++ $(ShowOpponentMoves, ShowAttackLines)
 
-    override def hiddenOptions = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie, ArcFromFront, HeavyArcFromFront, SmokeByTheBook, CommandMarkerEachRound, Flak88BothUpgrades, PickPassengerExit, PassengerExitInSpawn, PickBuildingRetreat, ThroughUnitsInARow, EdgesBlockSight, TwoDefensesPerCP, MoroRiverSpawnAreas, MirroredSpawnAreas, MoroRiverPointErratum, TutorialOption) ++ IronbotosOption.all
+    override def hiddenOptions = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie, ArcFromFront, HeavyArcFromFront, SmokeByTheBook, CommandMarkerEachRound, Flak88BothUpgrades, PickPassengerExit, PassengerExitInSpawn, PickBuildingRetreat, ThroughUnitsInARow, EdgesBlockSight, OverwatchSmokeBlocks, TwoDefensesPerCP, MoroRiverSpawnAreas, MirroredSpawnAreas, MoroRiverPointErratum, TutorialOption) ++ IronbotosOption.all
 
     // The main menu's "Tutorial" (tutorial.scala): lessons on the First Game Rules as the US Forces, then on the Full Game Rules,
     // each part with a practice game against the Wehrmacht's Easy bot with a tip for every choice
@@ -75,7 +75,7 @@ object Meta extends MetaGame { mmm =>
     override def tutorialGames = Tutorial.games
     override def tutorialLessonGroup(i : Int) = Tutorial.groupOf(i)
 
-    override def mandatoryFor(n : Int, l : $[F]) = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie, ArcFromFront, HeavyArcFromFront, SmokeByTheBook, CommandMarkerEachRound, Flak88BothUpgrades, PickPassengerExit, PassengerExitInSpawn, PickBuildingRetreat, ThroughUnitsInARow, EdgesBlockSight, TwoDefensesPerCP, MoroRiverSpawnAreas, MirroredSpawnAreas, MoroRiverPointErratum)
+    override def mandatoryFor(n : Int, l : $[F]) = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie, ArcFromFront, HeavyArcFromFront, SmokeByTheBook, CommandMarkerEachRound, Flak88BothUpgrades, PickPassengerExit, PassengerExitInSpawn, PickBuildingRetreat, ThroughUnitsInARow, EdgesBlockSight, OverwatchSmokeBlocks, TwoDefensesPerCP, MoroRiverSpawnAreas, MirroredSpawnAreas, MoroRiverPointErratum)
 
     // new games play the Full Game Rules (2026-11-24); a game with neither choice (made before) plays the First Game Rules
     // (a map that fits the players: six a 3-panel one, seven or eight a 4-panel one, as the Discord setup panel takes the count's default; 2026-12-04)
@@ -411,7 +411,8 @@ case object HideOpponentMoves extends OpponentMovesSetting {
 }
 
 // Attack Lines (Garrett, 2026-12-17): an arrow from each unit to what it fires at, solid red while the Damage Phase is assigned and
-// rolled, then faint until the next one, with the Overwatch fired since in yellow (drawAttackLines in ui.scala), or not
+// rolled, then faint through the Supply Phase, and the Overwatch fired at a unit in yellow until its player's next turn
+// (drawAttackLines in ui.scala), or not
 trait AttackLinesSetting extends hrf.Setting with hrf.options.OneOfGroup {
     val group = "Attack Lines"
 }
