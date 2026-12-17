@@ -320,6 +320,10 @@ object Ranking {
     def isList(s : String) = listKinds.exists(k => s.startsWith(k + ":"))
     lazy val drafts : Map[String, List[String]] = rows(Paths.get("ranking-drafts.tsv")).collect { case g :: rest if rest.nonEmpty => g -> rest.filter(isList) }.toMap
 
+    // ranking-before.tsv in the working directory (committed in the repository): the games created before rankings existed
+    // (2026-11-18), which count toward no rating when they end, as fan content, unless a "rate" change rates one (Garrett, 2026-12-17)
+    lazy val beforeRankings : Set[String] = rows(Paths.get("ranking-before.tsv")).flatMap(_.headOption).toSet
+
     // every name as claimed, released ones too
     def displays() : Map[String, String] = rows(names).collect { case k :: d :: _ => k -> d }.toMap
 
@@ -358,10 +362,11 @@ object Ranking {
                 }.mkString(",")
             }.filter(_.length > 2)
 
-            // a "rate" or "unrate" change overrides the fan mark the game was reported with
+            // a "rate" or "unrate" change overrides the fan mark the game was reported with; a game created before rankings is fan
             val sides = overrides.get(r(0)) match {
                 case Some("rated") => sides0.filterNot(_.startsWith("X:"))
                 case Some("fan") if !sides0.exists(_.startsWith("X:")) => sides0 :+ "X:fan"
+                case None if beforeRankings.contains(r(0)) && !sides0.exists(_.startsWith("X:")) => sides0 :+ "X:fan"
                 case _ => sides0
             }
 
