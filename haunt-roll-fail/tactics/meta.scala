@@ -60,7 +60,7 @@ object Meta extends MetaGame { mmm =>
 
     val minPlayers = 2
 
-    val options = $[O]() ++ RankingOption.all ++ RulesChoice.all ++ CommandersChoice.all ++ $(ExpansionCommanders) ++ $(LostBrigades) ++ $(BanOneOfFour) ++ $(ThirdPrintingCommanders, ThirdPrintingBrigades, Barricades, BlitzCubes, Planes, TroopTransports) ++ MapChoice.ordered ++ $(OptionalMapFeatures) ++ Length.all ++ hiddenOptions
+    val options = $[O]() ++ RankingOption.all ++ RulesChoice.all ++ CommandersChoice.all ++ $(ExpansionCommanders) ++ $(LostBrigades) ++ $(BanOneOfFour) ++ $(ThirdPrintingCommanders, ThirdPrintingBrigades, Barricades, BlitzCubes, Planes, TroopTransports) ++ MapChoice.ordered ++ $(OptionalMapFeatures) ++ Length.all ++ SideOption.all ++ hiddenOptions
 
     // hidden rules fixes every new game gets, so games made before keep their rules
     override def settingsList = super.settingsList ++ $(ShowOpponentMoves, HideOpponentMoves, ShowAttackLines, HideAttackLines)
@@ -79,13 +79,19 @@ object Meta extends MetaGame { mmm =>
 
     // new games play the Full Game Rules (2026-11-24); a game with neither choice (made before) plays the First Game Rules
     // (a map that fits the players: six a 3-panel one, seven or eight a 4-panel one, as the Discord setup panel takes the count's default; 2026-12-04)
-    override def defaultsFor(n : Int, l : $[F]) = $(FullGameRules, DrawCommanders, (n > 6).?(SixBridgesMap).|((n > 5).?(BetweenTwoRiversWideMap).|(MoroRiverMap)), ShortGame, RankedGame)
+    override def defaultsFor(n : Int, l : $[F]) = $(FullGameRules, DrawCommanders, (n > 6).?(SixBridgesMap).|((n > 5).?(BetweenTwoRiversWideMap).|(MoroRiverMap)), ShortGame, RankedGame) ++ l./(f => SideOption(f, f.axis))
+
+    // each seat's team on its row of the setup screen, in a game of three or more (free teams, 2026-12-17); only the seats' own
+    override def optionsFor(n : Int, l : $[F]) = options.%{ case SideOption(f, _) => l.has(f) ; case _ => true }
+    override def optionPages(n : Int, l : $[F]) = $(optionsFor(n, l).%(_.is[SideOption].not))
+    override def factionRowMore(f : F, l : $[F], selected : $[O]) = (l.num > 2).$($(SideOption(f, false), SideOption(f, true)))
 
     // a setup saved in the browser before the rules choice gets the Full Game Rules
     override def completeSaved(n : Int, l : $[F], options : $[O]) : $[O] = {
         val o = options.of[RulesChoice].any.?(options).|(options :+ FullGameRules)
         val p = o.of[CommandersChoice].any.?(o).|(o :+ DrawCommanders)
-        p.of[MapChoice].any.?(p).|(p :+ MoroRiverMap)
+        val q = p.of[MapChoice].any.?(p).|(p :+ MoroRiverMap)
+        q ++ l.%(f => q.of[SideOption].exists(_.faction == f).not)./(f => SideOption(f, f.axis))
     }
 
     // Discord LFG games (good-game/Lfg.scala, /coh; 2026-11-27): the site's defaults, two to five players, each picking a faction on Join
@@ -216,16 +222,17 @@ object Meta extends MetaGame { mmm =>
     def validateFactionSeatingOptions(factions : $[Faction], options : $[O]) = {
         val ffa = options.of[MapChoice].single.exists(_.map.areas.num > 2)
         val players = options.of[MapChoice].single./~(_.map.players)
+        def axis(f : Faction) = SideOption.axisOf(f, options)
         if (players.exists(_ != factions.num))
             ErrorResult(options.of[MapChoice].single.get.map.name + " takes " + players.get + " players")
         else
         if (ffa)
             InfoResult("Free-for-all: " + factions./(_.short).mkString(", "))
         else
-        if (factions.num > 2 && (factions.exists(_.axis).not || factions.exists(_.axis.not).not))
-            ErrorResult("Team games: Allies (US, British, Soviet) against Axis (Wehrmacht, OKW, DAK), or a free-for-all mission")
+        if (factions.num > 2 && (factions.exists(axis).not || factions.exists(f => axis(f).not).not))
+            ErrorResult("Team games: each team needs a player (pick each seat's team, Allies or Axis, on its row), or a free-for-all mission")
         else
-        if (factions.%(_.axis).num > 4 || factions.%(_.axis.not).num > 4)
+        if (factions.%(axis).num > 4 || factions.%(f => axis(f).not).num > 4)
             ErrorResult("Team games: four players a side at most")
         else
         if (factions.num > 6 && options.of[MapChoice].single.exists(c => c.map.panels * c.map.rows < 4))
@@ -235,7 +242,7 @@ object Meta extends MetaGame { mmm =>
             ErrorResult("3v3 needs a map of three panels or more")
         else
         if (factions.num > 2)
-            InfoResult("Team game: " + factions.%(_.axis.not)./(_.short).mkString(" + ") + " against " + factions.%(_.axis)./(_.short).mkString(" + "))
+            InfoResult("Team game: Allies " + factions.%(f => axis(f).not)./(_.short).mkString(" + ") + " against Axis " + factions.%(axis)./(_.short).mkString(" + "))
         else
             InfoResult("Company of Heroes")
     }
@@ -271,7 +278,7 @@ object Meta extends MetaGame { mmm =>
         case _ => None
     }
     override def lfgLabel(o : O) = o match {
-        case c : MapChoice if c.section != "Free-for-all" => c.valueOn ~ " · best for " + c.bestFor
+        case c : MapChoice if c.section != "Free-for-all" => c.valueOn ~ (" · best for " + c.bestFor).txt
         case _ => o.valueOn
     }
     override def factionTile(f : Faction) = |(Div(Image("menu-" + f.id, ExternalStyle("setup-emblem"), "")) ~ Div(f.name.hlb))
