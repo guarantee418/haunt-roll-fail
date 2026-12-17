@@ -1539,7 +1539,7 @@ server. No session can reach the server, and none needs to.
   pinged for `/coh` games): `self-roles`, `self-role`, `self-role-off` and `role-picker` take `| server <ID or name>` (the list in
   `tournament/self-roles-<server ID>.tsv`), `/roles` is registered there once its list has a role (`Lfg.register`, `SelfRoles.guestServers`),
   and its button and `/roles` act on the server they are used in (`SelfRoles.here`, from `LfgGuests.current`); `roles` and `role` take
-  `| server` too, to make the role there. My Account offers the site's own server's roles only. My Account offers the same roles to each name the device holds whose Discord is known ("Discord Roles", `roleRows` in
+  `| server` too, to make the role there. My Account offers the site's own server's roles only. A guest server's role of the Roast Me role's name (`troll`; `role troll | server <s>`, then `self-role troll | server <s>`) gives its members the heckler's jabs in the separate site's games, as the My Account opt-in does (`Heckler.guestRoasted`, `roastedIn`; 2026-12-17, asked for, Bad Crow Games). My Account offers the same roles to each name the device holds whose Discord is known ("Discord Roles", `roleRows` in
   `myAccount`, `hrf.scala`; `/discord/roles` and `/discord/role`, `SelfRoles.site` and `siteSet`, the player code proving the name;
   2026-11-26, asked for): tapping one gives or takes it, with the same checks; a name whose Discord isn't a server member is told to join.
 - `/mylinks` (2026-11-28, asked for: a tournament player on a new phone couldn't get back into their game): the bot answers, to the one
