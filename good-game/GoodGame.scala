@@ -478,7 +478,9 @@ object GoodGame {
             } ~
             (post & path("report-bug")) {
                 (optionalHeaderValueByName("Referer") & extractClientIP) { (referer, ip) =>
-                    if (!referer.exists(_.startsWith(url)))
+                    // the main site's pages, or a separate site's (Sites.scala; 2026-12-17: Report a Bug on the Company of Heroes
+                    // site answered 403, as only the main site was let through)
+                    if (!referer.exists(r => r.startsWith(url) || Sites.all.exists(s => r.startsWith(Uri(url).scheme + "://" + s.host + "/"))))
                         complete(StatusCodes.Forbidden, "")
                     else
                     if (!bugs.allow(ip.toOption.map(_.getHostAddress).getOrElse("unknown")))
