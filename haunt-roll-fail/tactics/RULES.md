@@ -47,6 +47,13 @@ With the Full Game Rules come the twelve core Commanders (**Commanders**, furthe
 - Each team rolls three Damage Dice; the most green symbols, then black, goes first (a tie rolls again). The team going
   second places its three starting Infantry first: any of its Tier 1 Infantry (US: Riflemen, Mortar Team; Wehrmacht:
   Grenadiers, MG42 Team), each in an empty hex of its Spawn Area.
+- **Online games: the challenger picks first or second** (every game made from a Discord post or an open table since 2026-12-17,
+  hidden `HostOption`, the host's seat, added by `Lfg.create` in `good-game/Lfg.scala`; Bryk of Bad Crow Games on Discord): the host
+  picked the map and their side, so with two teams there is no roll, and the first player of the team without the host picks "Go
+  first" or "Go second" (`TurnOrderPickAction`, `firstPlayer` and `hostTeam` in `game.scala`), after the rulebook's competitive play
+  box (4.0: the roll's winner picks their side and faction, or first or second, and the other team gets the other choice). A
+  free-for-all, a game with no host (local games, the setup screen's "I pick every side") and every game made before roll.
+  `TACTICS_HOST=<faction>` in `tactics.Host`.
 
 ## Team games
 
