@@ -3266,7 +3266,9 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                     $(ExternalStyle("hrf-filter")) ++ on.$(ExternalStyle("hrf-filter-on")) ++ (turns > 0).$(ExternalStyle("hrf-my-turn")) ++ $(xlo.pointer))))
             val chips = chip("", "", "All", myGames.num, 0, filter.none) +: goingTitles./{ t =>
                 val g = myGames.%(r => gameTitleOf(r(0)) == t)
-                chip(t.key, t.emblem, t.label, g.num, g.%(_(4) != "1").%(myTurn).num, filter.has(t.key))
+                // (a tournament game waiting on the player lights up its game's button too, as it is listed under it)
+                val tourTurns = (t == gameTitleOf("root")).??(tour.|($).%(_.lift(6).has("1")).num)
+                chip(t.key, t.emblem, t.label, g.num, g.%(_(4) != "1").%(myTurn).num + tourTurns, filter.has(t.key))
             }
             $(ZOption(Empty, Div(chips.merge, $(ExternalStyle("hrf-filters"))), {
                 case "" => pick(None)
@@ -3280,21 +3282,24 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         val doneShown = done.%(r => shown(r(0)))
         val listHead = ("Your Active Games" + (names.num == 1).??(" · " + names.head) + filter./(k => " · " + goingTitles.find(_.key == k)./(_.label).|(k)).|("") + " (" + list.num + ")").hl
 
+        // highlighted like the active games while it waits on the player (the server's seventh field; 2026-11-21); listed under the
+        // game buttons, shown with All and with Root, above the active games (2026-12-17, asked for: they sat above the buttons)
+        val tourShown = tour.|($).%(_ => shown("root"))
+        val tournamentGames = tourShown./{ r =>
+            val turn = r.lift(6).has("1")
+            val sub = turn.?(Span(Text("Your turn"), $(ExternalStyle("hrf-my-turn-tag"))) ~ " · ".txt).|(Empty) ~ Champion.in("as " + r(4) + " against " + r(5))
+            // (the map and factions, the server's eighth field, once a player's client has reported them: the draft picks the map)
+            ZOption(((tourShown.num > 1).?("Your Tournament Games").|("Your Tournament Game") + " (" + tourShown.num + ")").hl, (Link(HRF.server.get + "/play/" + meta.tournament.get + "/" + r(3), r(2).hh ~ overviewIcons(r.lift(7).|("").split(' ').$.but("")) ~ sub.spn(xstyles.smaller75), $(xstyles.link, xlo.fullwidth, xlo.fullheight)) ~ Image("external-link")(xstyles.explain)(xstyles.clickThrough)).div(ZBasic.choice ++ turn.$(ExternalStyle("hrf-my-turn"))))
+        }
+
         val myGameRows =
             filterRow ++
+            tournamentGames ++
             list./(r => myGame(listHead, r)) ++
             (myGames.any && list.none).$(ZOption(listHead, Div("None right now.".txt, ZBasic.info))) ++
             list.exists(unranked).$(ZOption(" ".spn, Div("🏅 marks a ranked game. Games with bots, content not approved for ranked play, or picked as Unranked count toward no rating.".txt, ZBasic.info))) ++
             doneShown.any.$(folder(doneOpen, "Completed Games (" + doneShown.num + ")", 0, () => onlineGame(tour, mine, |(doneOpen.not), held, false, unrankedOpen))) ++
             doneOpen.??(doneShown./(r => myGame(" ".spn, r)))
-
-        // highlighted like the active games while it waits on the player (the server's seventh field; 2026-11-21)
-        val tournamentGames = tour.|($).%(_ => shown("root"))./{ r =>
-            val turn = r.lift(6).has("1")
-            val sub = turn.?(Span(Text("Your turn"), $(ExternalStyle("hrf-my-turn-tag"))) ~ " · ".txt).|(Empty) ~ Champion.in("as " + r(4) + " against " + r(5))
-            // (the map and factions, the server's eighth field, once a player's client has reported them: the draft picks the map)
-            ZOption("Your Tournament Game".hl, (Link(HRF.server.get + "/play/" + meta.tournament.get + "/" + r(3), r(2).hh ~ overviewIcons(r.lift(7).|("").split(' ').$.but("")) ~ sub.spn(xstyles.smaller75), $(xstyles.link, xlo.fullwidth, xlo.fullheight)) ~ Image("external-link")(xstyles.explain)(xstyles.clickThrough)).div(ZBasic.choice ++ turn.$(ExternalStyle("hrf-my-turn"))))
-        }
 
         // a one-time ask to add a Discord to the names that have none (2026-11-22, asked for): shown until it is added or
         // "Not now" is tapped (remembered in the browser for each name); the same as Rankings' "Discord turn pings"
@@ -3392,7 +3397,6 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             // the account row at the bottom of My Online Games, above Back (2026-12-08, asked for); on a game's own Play Online at the top
             siteWide.not.??(accountRows) ++
             discordRows ++
-            tournamentGames ++
             myGameRows ++
             // (the Recent Games list, every online game this browser opened, was removed on 2026-11-20, asked for: the player's own
             // games are under Your Active Games; a game's links menu is still at /play/<meta>/online/lobby/<lobby>)
