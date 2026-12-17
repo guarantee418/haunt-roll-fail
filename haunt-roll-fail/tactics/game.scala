@@ -31,6 +31,9 @@ trait Faction extends BasePlayer with Named with Styling with Record {
     // the same faction play twice in a team game; the first itself is its own base
     def base : Faction = this
     def second : Boolean = base != this
+    // its Control Point flag, in its own colour, a second seat's too (2026-12-16: the flags were in the colours from before the
+    // factions' colours changed, so the Wehrmacht's showed red; `tactics-art.py flags`)
+    def flag = "flag-" + id + second.??("-2")
 }
 
 case object US extends Faction {

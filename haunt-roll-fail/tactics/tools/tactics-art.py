@@ -53,6 +53,8 @@ FILES = {
 }
 
 COLORS = {'us': (111, 154, 62), 'wehrmacht': (140, 140, 128), 'british': (242, 212, 12), 'soviet': (160, 32, 60), 'okw': (63, 114, 214), 'dak': (236, 122, 16)}
+# the second seats' colours ("Wehrmacht II" and the rest, `SecondFaction` in game.scala), for their Control Point flags (`flag-<id>-2`)
+SECOND_COLORS = {'us': (47, 181, 163), 'wehrmacht': (232, 232, 224), 'british': (155, 77, 202), 'soviet': (255, 79, 176), 'okw': (110, 198, 255), 'dak': (139, 90, 43)}
 
 # the units on each Building Board, top to bottom, with their kind
 BOARDS = {
@@ -179,6 +181,19 @@ def white_to_alpha(img):
     return img
 
 
+# a faction's Control Point flags, in its colour and its second seat's (tactics-art.py flags <out> [factions]: only the flags;
+# 2026-12-16, they had been left in the colours from before the factions' colours changed)
+def make_flags(out, factions):
+    os.makedirs(os.path.join(out, 'status'), exist_ok=True)
+    for f in factions:
+        for c, name in ((COLORS[f], f), (SECOND_COLORS[f], f + '-2')):
+            fl = Image.new('RGBA', (80, 96), (0, 0, 0, 0))
+            dr = ImageDraw.Draw(fl)
+            dr.rectangle((14, 8, 20, 92), fill=(60, 50, 40, 255))
+            dr.polygon([(20, 10), (74, 24), (20, 46)], fill=c + (255,), outline=(20, 20, 20, 255))
+            webp(fl, os.path.join(out, 'status', 'flag-' + name + '.webp'), lossless=True)
+
+
 # a faction's images: its Spawn Area hexes, its control flag, its Building Boards, their units' tokens and its emblem
 # (tactics-art.py factions <dir> <out> british soviet okw: only those factions')
 def make_boards(d, out, factions):
@@ -189,11 +204,7 @@ def make_boards(d, out, factions):
     for f in factions:
         c = COLORS[f]
         webp(hexagon(W - 2, H - 2, c + (150,), c + (55,), 3), os.path.join(out, 'hex-spawn-' + f + '.webp'), lossless=True)
-        fl = Image.new('RGBA', (80, 96), (0, 0, 0, 0))
-        dr = ImageDraw.Draw(fl)
-        dr.rectangle((14, 8, 20, 92), fill=(60, 50, 40, 255))
-        dr.polygon([(20, 10), (74, 24), (20, 46)], fill=c + (255,), outline=(20, 20, 20, 255))
-        webp(fl, os.path.join(out, 'status', 'flag-' + f + '.webp'), lossless=True)
+        make_flags(out, [f])
     # tokens and the boards
     os.makedirs(os.path.join(out, 'token'), exist_ok=True)
     os.makedirs(os.path.join(out, 'board'), exist_ok=True)
@@ -329,6 +340,8 @@ def make(d, out):
 if __name__ == '__main__':
     if sys.argv[1] == 'fetch':
         fetch(sys.argv[2])
+    elif sys.argv[1] == 'flags':
+        make_flags(sys.argv[2], sys.argv[3:] or list(COLORS))
     elif sys.argv[1] == 'factions':
         make_boards(sys.argv[2], sys.argv[3], sys.argv[4:])
     else:
