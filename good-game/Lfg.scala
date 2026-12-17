@@ -773,11 +773,7 @@ object Lfg {
                 (head + "**" + label + ": " + p.title + "**, looking for players 🪑 " + p.players.size + "/" + p.size + "\n" + picks +
                     teamsLine(p) +
                     "👑 Host: " + mention(p.host) + "\n" + invitedLine(p) +
-                    "👥 Players: " + p.players.map(x => (if (isBot(x._1)) botShown(p, x._1) else mention(x._1)) + " " + (p.clan(x._1) match {
-                        case c if !p.kind.picks.exists(_.colors) && c.nonEmpty => clanShown(p.kind, c)
-                        case c if p.kind.picks.exists(_.random(c).nonEmpty) || clanIcon(c).nonEmpty => clanShown(p.kind, c)
-                        case c => "(" + clanLabel(p.kind, c) + ")"
-                    }) + colorEmoji.get(p.color(x._1)).map(" " + _).getOrElse("") + teamTag(p, x._1)).mkString(", ") + "\n" +
+                    playersLines(p) +
                     "👍 Press **" + pickButton(p.kind) + "** to join, or to change your " + pickWhat(p.kind) + ". The game starts by itself when all " + p.size + " seats are taken and everyone has " + aWord(p.kind) + ", or when the host presses **Start** (" + minSeats + " players or more)." + botHint(p),
                     // (one button joins and changes the clan, asked for on 2026-11-21; the Clan button of the first posts still works)
                     buttonRows(List(button(pickButton(p.kind), 1, "join", p.id, "👍"), button("Leave", 2, "leave", p.id, "🚪"), button("Start", 3, "start", p.id, "▶️"), button("Cancel", 4, "cancel", p.id, "✖️")), botButtons(p)))
@@ -1034,15 +1030,11 @@ object Lfg {
     def teamsLine(p : Post) = if (!p.teamsPicked) "" else {
         val half = p.size / 2
         val split = if (p.size % 2 == 0) half + "v" + half else (half + 1) + "v" + half
-        val of = if (p.size % 2 == 0) "/" + half else ""
-        val counts = p.teamList.map(t => t -> p.players.count(x => p.team(x._1) == t))
-        val left = p.size - counts.map(_._2).sum
+        val left = p.players.count(x => p.team(x._1) == "") + p.size - p.players.size
         if (p.nortTeams)
-            "🤝 **Teams**: " + counts.map { case (t, n) => "**" + t + "** " + n }.mkString(" · ") + (if (left > 0) " · " + left + " to pick" else "") +
-                ". Pick your team under your clan; at least two teams need players.\n"
+            "🤝 **Teams**: pick yours under your clan; at least two teams need players" + (if (left > 0) " (" + left + " to pick)" else "") + ".\n"
         else
-        "🤝 **Teams** (" + split + "): " + counts.map { case (t, n) => "**" + t + "** " + n + of }.mkString(" · ") + (if (left > 0) " · " + left + " to pick" else "") +
-            ". Any faction plays on either team: pick yours under your faction.\n"
+            "🤝 **Teams** (" + split + "): any faction plays on either team; pick yours under your faction" + (if (left > 0) " (" + left + " to pick)" else "") + ".\n"
     }
 
     // the team menu of a player (or a bot, `custom` its id) in a game whose teams are picked
@@ -1050,12 +1042,23 @@ object Lfg {
         if (!p.teamsPicked || !p.players.exists(_._1 == u)) Nil
         else List(LfgSetup.select(custom, "Pick your team", 1, 1, p.teamList.zipWithIndex.map { case (t, i) => (if (t.startsWith("Team ")) t else t + " team", t, p.team(u) == t,
             ",\"emoji\":{\"name\":" + json(teamEmoji(i)) + "}", if (!p.nortTeams && historicalTeam(p.clan(u)) == t) "Your faction's own side" else "") }))
-    val teamEmojis = List("🟦", "🟥", "🟩", "🟨", "🟪", "🟧")
+    val teamEmojis = List("🔵", "🔴", "🟢", "🟡", "🟣", "🟠")
     def teamEmoji(i : Int) = teamEmojis.lift(i).getOrElse("⬜")
-    // a player's team in the Players line (2026-12-17, asked for: "say who's on which team"), in a game whose teams are picked
-    def teamTag(p : Post, u : String) = if (!p.teamsPicked) "" else p.team(u) match {
-        case "" => " (no team yet)"
-        case t => " " + teamEmoji(p.teamList.indexOf(t)) + " **" + t + "**"
+    // a seat in the Players line: its player (or bot), its pick and its color
+    def playerShown(p : Post, u : String) = (if (isBot(u)) botShown(p, u) else mention(u)) + " " + (p.clan(u) match {
+        case c if !p.kind.picks.exists(_.colors) && c.nonEmpty => clanShown(p.kind, c)
+        case c if p.kind.picks.exists(_.random(c).nonEmpty) || clanIcon(c).nonEmpty => clanShown(p.kind, c)
+        case c => "(" + clanLabel(p.kind, c) + ")"
+    }) + colorEmoji.get(p.color(u)).map(" " + _).getOrElse("")
+    // the Players line; in a game whose teams are picked, a line for each team with its players, then those with no team yet
+    // (2026-12-17, Garrett: "say 🔵 Allies: players xyz, 🔴 Axis: players xyz", the team after each player read as messy)
+    def playersLines(p : Post) = if (!p.teamsPicked) "👥 Players: " + p.players.map(x => playerShown(p, x._1)).mkString(", ") + "\n" else {
+        val of = if (!p.nortTeams && p.size % 2 == 0) "/" + p.size / 2 else ""
+        val teams = p.teamList.zipWithIndex.map { case (t, i) =>
+            val in = p.players.filter(x => p.team(x._1) == t)
+            teamEmoji(i) + " **" + t + "** " + in.size + of + ": " + (if (in.isEmpty) "nobody yet" else in.map(x => playerShown(p, x._1)).mkString(", ")) + "\n" }
+        val none = p.players.filter(x => p.team(x._1) == "")
+        teams.mkString + (if (none.isEmpty) "" else "⚪ No team yet: " + none.map(x => playerShown(p, x._1)).mkString(", ") + "\n")
     }
 
     // the clan menu (only the player sees it): the clans no other player took, and the random picks; the pick edits the post
