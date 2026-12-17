@@ -179,6 +179,8 @@ trait MetaBase {
     def rankingTitles : $[(String, Int)] = $
     // the ladder and stats can be filtered by mode (1v1, 2v2, free-for-all, teams), as Northgard's ranked play is
     def rankingModes : Boolean = false
+    // each mode is a ladder of its own, with no ladder of every mode together (Company of Heroes: a rating for each game size)
+    def rankingModesApart : Boolean = false
     def factionNote(f : F) : Elem = Empty
     // The faction picker shows the factions as a grid of tiles when this gives one (Northgard: the clan's emblem
     // and name), each with the factionInfo button, instead of rows with factionElem and factionNote

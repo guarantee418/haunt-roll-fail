@@ -256,6 +256,21 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         case Green => "#46c25a"
     }
 
+    // Gold is kept behind a screen (the rulebook; GentleGerry on Discord, 2026-12-17): a player panel shows a clan's GP only to
+    // its own player (the viewers: the player asked, or, while waiting, this browser's only player; none for spectators),
+    // and everyone's once the game is over. Offerings, payments and revenue stay in the log, as they are public at the table.
+    var viewers : $[Faction] = $
+
+    def look(l : $[Faction]) {
+        if (l != viewers) {
+            viewers = l
+            if (game.states.nonEmpty)
+                0.until(arity).foreach(n => factionStatus(game.setup(n)))
+        }
+    }
+
+    def goldShown(f : Faction) = game.isOver || viewers.exists(v => v == f || false)
+
     def factionStatus(f : Faction) {
         val container = statuses(game.setup.indexOf(f))
 
@@ -267,7 +282,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         val p = game.states(f)
 
-        val gold = Div(Span(p.gold.hlb ~ " GP", styles.stat) ~ Span(Image("card:priest", styles.piece) ~ " " ~ p.priests.hlb, styles.stat) ~ Span(Image("card:philosopher", styles.piece) ~ " " ~ p.philosophers.hlb, styles.stat))
+        val gold = Div(Span(goldShown(f).?(p.gold.hlb : Elem).|("?".hlb) ~ " GP", styles.stat) ~ Span(Image("card:priest", styles.piece) ~ " " ~ p.priests.hlb, styles.stat) ~ Span(Image("card:philosopher", styles.piece) ~ " " ~ p.philosophers.hlb, styles.stat))
 
         val pieces = Div(
             Span(Image("piece:fleet-" + f.id, styles.piece) ~ " " ~ game.fleetsOn(f).hlb ~ "/8", styles.stat) ~
@@ -627,6 +642,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     }
 
     override def wait(self : $[F], factions : $[F], message : Elem) {
+        look(self.single.$)
+
         lastActions = $
         lastThen = null
 
@@ -669,6 +686,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         highlightArea = None
         unfolded = false
         unfold = () => ask2(faction, actions, then)
+
+        look(faction.$)
 
         showNotifications(faction.$)
 

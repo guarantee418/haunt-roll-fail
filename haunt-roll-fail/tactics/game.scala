@@ -113,6 +113,9 @@ case class SideOption(faction : Faction, axis : Boolean) extends GameOption {
 object SideOption {
     def all : $[SideOption] = Faction.seats./~(f => $(SideOption(f, false), SideOption(f, true)))
     def axisOf(f : Faction, options : $[BaseOption]) : Boolean = options.of[SideOption].find(_.faction == f)./(_.axis).|(f.axis)
+    def name(axis : Boolean) = axis.?("Axis").|("Allies")
+    // the team markers on the player panels (2026-12-17; tools/team-markers.py)
+    def marker(axis : Boolean) = "team-" + axis.?("axis").|("allies")
 }
 
 object Faction {
@@ -1596,6 +1599,14 @@ case object OverwatchSmokeBlocks extends GameOption with ToggleOption {
     val group = "Maneuver".txt
     def valueOn = "Smoke blocks Overwatch".txt
 }
+// SmokeEdgesSee: every new game (2026-12-17, Bryk, Bad Crow Games' Creative Director, on Discord, answering the update for
+// BuildingEdgesSee: "Smoke behaves like a building"): a line running only along a smoked hex's edge is not blocked either, for fire,
+// sight, Overwatch and indirect fire past Smoke, as for a Building (5.6.1); games made before block it. SmokeEdgesSeeAction(X)
+// switches a running game
+case object SmokeEdgesSee extends GameOption with ToggleOption {
+    val group = "Damage".txt
+    def valueOn = "A line along a smoked hex's edge is not blocked".txt
+}
 case object EdgesBlockSight extends GameOption with ToggleOption {
     val group = "Damage".txt
     def valueOn = "A line along a Building's edge is blocked".txt
@@ -1951,6 +1962,8 @@ case class OverwatchSmokeBlocksAction(then : Action) extends ForcedAction with S
 case class EdgesBlockSightAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to BuildingEdgesSee through an hrf-games fix, from the step it wraps on
 case class BuildingEdgesSeeAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to SmokeEdgesSee through an hrf-games fix, from the step it wraps on
+case class SmokeEdgesSeeAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to TwoDefensesPerCP through an hrf-games fix, from the step it wraps on
 case class TwoDefensesPerCPAction(then : Action) extends ForcedAction with SkipValidate
 // TwoDefensesPerCP: the second Battlefield Defense a unit with two Wrenches may build for the CP it just spent, or not
@@ -2179,6 +2192,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             setup./(f => $(f))
 
     def team(f : Faction) = teams.indexWhere(_.has(f))
+
+    // the side a player's team plays, Allies or Axis (its own pick in team games since 2026-12-17)
+    def axisSide(f : Faction) = SideOption.axisOf(f, options)
 
     def mates(f : Faction) : $[Faction] = teams(team(f))
 
@@ -2503,6 +2519,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // once every player drew: the bans, else the first roll
     def afterDraws : Continue = banning.?(BanOpeningAction(setup, false) : Continue).|(Roll[Face]((3 * teams.num).times(faceDie), FirstRolledAction(_)))
     var drawn = Map[Faction, $[Commander]]()
+    // the Commanders a faction draws from: a second seat ("Wehrmacht II") never gets one its first already drew, so no two players
+    // play the same Commander (2026-12-17, Garrett: "make sure it doesn't allow duplicate commanders"); with too few left it draws fewer
+    def commanderPool(f : Faction) = Commander.pool(f, options).diff(drawn.filter(_._1.base == f.base).values.toList.flatten)
     var brigadesDrawn = Map[Faction, $[Brigade]]()
     var brigadeOf = Map[Faction, Brigade]()
     var commanderOf = Map[Faction, Commander]()
@@ -2923,6 +2942,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     var edgesBlock = options.has(EdgesBlockSight)
     // BuildingEdgesSee: a line along a Building's edge is not blocked again (5.6.1), only one touching Smoke's
     var edgesSee = options.has(BuildingEdgesSee)
+    // SmokeEdgesSee: Smoke behaves like a Building, a line along a smoked hex's edge is not blocked either
+    var smokeEdgesSee = options.has(SmokeEdgesSee)
 
     // TwoDefensesPerCP: a unit with two Wrenches that has just built one Battlefield Defense for 1 CP may build a second for free
     var twoDefenses = options.has(TwoDefensesPerCP)
@@ -2954,10 +2975,12 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     }
 
     // a line not blocked by Buildings, Destroyed Buildings or Smoke (Commanders) between its ends
-    // (with BuildingEdgesSee a Building blocks only a line that crosses it, Smoke one that touches its edge too)
+    // (with BuildingEdgesSee a Building blocks only a line that crosses it, Smoke one that touches its edge too; with SmokeEdgesSee
+    // Smoke too only a line that crosses it)
     def lineClear(a : Hex, b : Hex) = {
         val bld = (h : Hex) => Board.blocks(h) && sameBuilding(h, a).not && sameBuilding(h, b).not
-        if (edgesSee) Board.lineBlocked(a, b, h => bld(h) || smoke.contains(h)).not && (edgesBlock.not || smoke.none || Board.lineTouches(a, b, smoke.contains).not)
+        if (smokeEdgesSee) Board.lineBlocked(a, b, h => bld(h) || smoke.contains(h)).not
+        else if (edgesSee) Board.lineBlocked(a, b, h => bld(h) || smoke.contains(h)).not && (edgesBlock.not || smoke.none || Board.lineTouches(a, b, smoke.contains).not)
         else blocked(a, b, h => bld(h) || smoke.contains(h)).not
     }
 
@@ -2972,7 +2995,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def spots(s : Squad) = smokeByTheBook.not || pos.get(s).forall(h => smoke.contains(h).not)
 
     // indirect fire goes past a smoked hex only in games made before SmokeByTheBook
-    def indirectPast(a : Hex, b : Hex) = smokeByTheBook.not || smoke.none || blocked(a, b, smoke.contains).not
+    def indirectPast(a : Hex, b : Hex) = smokeByTheBook.not || smoke.none || (if (smokeEdgesSee) Board.lineBlocked(a, b, smoke.contains) else blocked(a, b, smoke.contains)).not
 
     def seenBy(u : Squad, t : Squad) = visible(u.faction, t) || (spots(u).not && isPassenger(t).not && sees(u, t))
 
@@ -4428,7 +4451,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 opsDeck = l
                 log("The Operations deck was shuffled")
                 if (commanders)
-                    Shuffle[Commander](Commander.pool(setup(0), options), CommandersShuffledAction(setup(0), _))
+                    Shuffle[Commander](commanderPool(setup(0)), CommandersShuffledAction(setup(0), _))
                 else
                 if (brigades)
                     Shuffle[Brigade](Brigade.of(setup(0), options), BrigadesShuffledAction(setup(0), _))
@@ -4440,7 +4463,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 drawn += f -> l.take(drawCount)
                 log(f, "drew", drawWord, "Commanders")
                 setup.dropWhile(_ != f).drop(1).starting match {
-                    case Some(e) => Shuffle[Commander](Commander.pool(e, options), CommandersShuffledAction(e, _))
+                    case Some(e) => Shuffle[Commander](commanderPool(e), CommandersShuffledAction(e, _))
                     case None if brigades => Shuffle[Brigade](Brigade.of(setup(0), options), BrigadesShuffledAction(setup(0), _))
                     case None => afterDraws
                 }
@@ -5722,6 +5745,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             case BuildingEdgesSeeAction(then) =>
                 edgesSee = true
+                Then(then)
+
+            case SmokeEdgesSeeAction(then) =>
+                smokeEdgesSee = true
                 Then(then)
 
             case TwoDefensesPerCPAction(then) =>

@@ -1244,7 +1244,13 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         val badge = (f == game.current).?("Turn".styled(styles.badge)).|((game.highlightFaction.has(f)).?("Choosing".styled(styles.badge)).|(Empty))
 
-        val title = Div(Image("emblem:" + f.id, styles.token) ~ " " ~ Span(name).styled(f) ~ badge, styles.name, styles.title)
+        // in a team game, the team the player picked (free since 2026-12-17, whatever the faction) as a marker before the emblem: the
+        // Allies' star in a laurel wreath, the Axis' winged iron cross ("Faction symbols (allies & axis)" by jreijonen, OpenGameArt,
+        // CC-BY 3.0; tools/team-markers.py); tapping it lists both teams (Garrett, 2026-12-17: a 3v3 player couldn't tell their team)
+        val teamMark : Elem = game.teamGame.?(OnClick("teams", Span(Hint(SideOption.name(game.axisSide(f)) + " team: " + game.mates(f)./(_.name).mkString(", ") + " (tap for both teams)",
+            Image("status:" + SideOption.marker(game.axisSide(f)), styles.teamMarker, SideOption.name(game.axisSide(f)))), xlo.pointer)) ~ " " : Elem).|(Empty)
+
+        val title = Div(teamMark ~ Image("emblem:" + f.id, styles.token) ~ " " ~ Span(name).styled(f) ~ badge, styles.name, styles.title)
 
         val p = game.states(f)
 
@@ -1584,6 +1590,117 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         }
     }
 
+    // Where the game info and log stand in a column left of the player panels (16:10 and 16:9 desktops), a round
+    // handle on the edge between them drags it left and right: left widens the panels, right the info and log.
+    // The offset is a fraction of the window's width, remembered per screen shape; a double click puts it back.
+    def splitShape(width : Int, height : Int) = "%.1f".format(width * 1.0 / height)
+    def splitKey(width : Int, height : Int) = Meta.settingsKey + ".panels-split-" + splitShape(width, height)
+    var splitShapeNow = ""
+    var panelsShift = 0.0
+
+    def panelsSplit(width : Int, height : Int, l : $[PanePlacement]) : $[PanePlacement] = {
+        if (splitShape(width, height) != splitShapeNow) {
+            splitShapeNow = splitShape(width, height)
+            panelsShift = try { hrf.web.Local.get(splitKey(width, height), "").toDoubleOption.|(0.0) } catch { case _ : Throwable => 0.0 }
+        }
+
+        val panels = l.%(_.name.startsWith("status-")).%(_.name != "status-game")
+        val left = l.%(p => p.name == "status-game" || p.name == "log")
+
+        if (panels.none || left.none) {
+            panelsHandle.style.display = "none"
+            return l
+        }
+
+        val bx = panels./(_.rect.x).min
+        val right = panels./(p => p.rect.x + p.rect.width).max
+        val lx = left./(_.rect.x).min
+        val top = panels./(_.rect.y).min
+        val bottom = panels./(p => p.rect.y + p.rect.height).max
+
+        // only when the info and log end where the panels start, beside them
+        if (left.exists(p => (p.rect.x + p.rect.width - bx).abs > 3) || left.exists(p => p.rect.y >= bottom || p.rect.y + p.rect.height <= top)) {
+            panelsHandle.style.display = "none"
+            return l
+        }
+
+        val least = (width * 0.1).round.toInt
+        val nx = (bx + (panelsShift * width).round.toInt).max(lx + least).min(right - least)
+        val kP = (right - nx) * 1.0 / (right - bx)
+        val kL = (nx - lx) * 1.0 / (bx - lx)
+
+        panelsHandle.style.left = nx + "px"
+        panelsHandle.style.top = ((top + bottom) / 2) + "px"
+        panelsHandle.style.display = "block"
+
+        l./{
+            case p if panels.has(p) =>
+                val x0 = nx + ((p.rect.x - bx) * kP).round.toInt
+                val x1 = nx + ((p.rect.x + p.rect.width - bx) * kP).round.toInt
+                p.copy(rect = Rect(x0, p.rect.y, x1 - x0, p.rect.height), fontSize = p.fontSize./(_ * math.sqrt(kP.min(1.0))))
+            case p if left.has(p) =>
+                p.copy(rect = Rect(p.rect.x, p.rect.y, nx - p.rect.x, p.rect.height), fontSize = p.fontSize./(_ * math.sqrt(kL.min(1.0))))
+            case p => p
+        }
+    }
+
+    lazy val panelsHandle = {
+        val e = dom.document.createElement("div").asInstanceOf[dom.html.Element]
+        e.className = "tactics-panels-handle"
+        e.title = "Drag to widen the player panels or the log"
+        e.innerHTML = "<svg viewBox='0 0 24 24' width='22' height='22' style='display:block;margin:4px'>" +
+            "<path d='M1 12 L7 6 L7 10 L17 10 L17 6 L23 12 L17 18 L17 14 L7 14 L7 18 Z' fill='#f0f0f0'/></svg>"
+        val st = e.style
+        st.position = "absolute"
+        st.width = "30px"
+        st.height = "30px"
+        st.marginLeft = "-16px"
+        st.marginTop = "-16px"
+        st.borderRadius = "16px"
+        st.background = "#2a2a2af0"
+        st.border = "1px solid #c0c0c0"
+        st.boxShadow = "0 0 4px #000"
+        st.cursor = "col-resize"
+        st.zIndex = "200"
+        st.setProperty("touch-action", "none")
+        st.setProperty("user-select", "none")
+        st.display = "none"
+
+        var start : Option[(Double, Double)] = None
+        var frame = false
+
+        e.addEventListener("pointerdown", (ev : dom.MouseEvent) => {
+            ev.preventDefault()
+            start = Some((ev.clientX, panelsShift))
+            try { e.asInstanceOf[scalajs.js.Dynamic].setPointerCapture(ev.asInstanceOf[scalajs.js.Dynamic].pointerId) } catch { case _ : Throwable => }
+        })
+        dom.window.addEventListener("pointermove", (ev : dom.MouseEvent) => start.foreach { case (from, was) =>
+            panelsShift = was + (ev.clientX - from) / dom.window.innerWidth
+            if (frame.not) {
+                frame = true
+                dom.window.requestAnimationFrame((_ : Double) => { frame = false; resize() })
+            }
+        }, true)
+        def save() = try { hrf.web.Local.set(Meta.settingsKey + ".panels-split-" + splitShapeNow, panelsShift.toString) } catch { case _ : Throwable => }
+        def end(ev : dom.MouseEvent) {
+            if (start.any) {
+                start = None
+                save()
+                resize()
+            }
+        }
+        dom.window.addEventListener("pointerup", end _, true)
+        dom.window.addEventListener("pointercancel", end _, true)
+        e.addEventListener("dblclick", (ev : dom.MouseEvent) => {
+            panelsShift = 0
+            save()
+            resize()
+        })
+
+        panesParent.appendChild(e)
+        e
+    }
+
     // the panels back where they live, out of the phone's strip
     def unstrip() {
         statuses.foreach(c => if (c.node.parentElement != panesParent) panesParent.appendChild(c.node))
@@ -1595,8 +1712,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             unstrip()
             placeToggle(infoToggle, None, false, "")
             placeToggle(logToggle, None, false, "")
-            return super.layout(width, height)(onLayout)
+            return super.layout(width, height)(l => onLayout(panelsSplit(width, height, l)))
         }
+
+        panelsHandle.style.display = "none"
 
         val font = min(width / 32.5, height / 55.0)
         // a pane's font is a percentage, font * 3612 / height, of the page's 16 px
@@ -1964,6 +2083,14 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 Div(("Each Supply Phase: 1 for each Victory Point Control Point held (" + game.income(f, VP) + " for " + f.name + " next).").txt) ~
                 Div(game.freeForAll.?("Each enemy unit destroyed: 1 to every player who damaged it that Damage Phase.").|("Each enemy unit destroyed: 1 to " + game.teamGame.?("the other team").|("the other player") + ".").txt) ~
                 Div(("At the end: 3 more to the " + game.teamGame.?("team").|("player") + " holding the most Victory Point Control Points (none on a tie).").txt), styles.legend)), onClick)
+
+        // the two teams of a team game, each under its marker, with the marker art's credit (2026-12-17)
+        case "teams" =>
+            showOverlay(overlayScrollX(Div(Div("Teams".hlb, styles.title) ~
+                game.teams./(t => Div(Image("status:" + SideOption.marker(game.axisSide(t.head)), styles.teamMarkerLarge, SideOption.name(game.axisSide(t.head))) ~
+                    Div(SideOption.name(game.axisSide(t.head)).hlb ~ (" (" + game.teamVP(game.team(t.head)) + " VP)").txt) ~
+                    t./(f => Div(Image("emblem:" + f.id, styles.token) ~ " " ~ Span(resources.getName(f)./(n => n + " (" + f.name + ")").|(f.name)).styled(f))).merge, styles.teamBlock)).merge ~
+                Div(("Team markers: \"Faction symbols (allies & axis)\" by jreijonen, OpenGameArt.org, CC-BY 3.0.").txt, styles.small), styles.legend)), onClick)
 
         case u : Squad =>
             showOverlay(overlayScrollX(squadInfo(u)), onClick)
