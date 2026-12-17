@@ -146,6 +146,10 @@ def hexagon(w, h, outline, fill, width):
         d.line(pts + [pts[0]], fill=outline, width=width, joint='curve')
     return img
 
+def hex_overlays(out, W=184.6, H=200.4):
+    webp(hexagon(W - 6, H - 6, (255, 244, 200, 255), None, 6), os.path.join(out, 'hex-select-line.webp'), lossless=True)
+    webp(hexagon(W - 6, H - 6, (255, 60, 40, 255), None, 6), os.path.join(out, 'hex-target-line.webp'), lossless=True)
+
 def token(portrait, kind, color):
     size = 240
     p = portrait.convert('RGB').resize((size, size), Image.LANCZOS)
@@ -255,8 +259,9 @@ def make(d, out):
 
     # hex overlays, the size of the map's hexes (184.6 x 200.4)
     W, H = 184.6, 200.4
-    webp(hexagon(W - 6, H - 6, (255, 244, 200, 255), (255, 244, 200, 60), 6), os.path.join(out, 'hex-select.webp'), lossless=True)
-    webp(hexagon(W - 6, H - 6, (255, 60, 40, 255), (255, 60, 40, 50), 6), os.path.join(out, 'hex-target.webp'), lossless=True)
+    # outlines only, no fill, so the terrain and cover printed under a unit stay visible (BadCrow Bryk on Discord, 2026-12-17:
+    # "Hex highlighting of units is too strong, I cannot see if there is cover or not"); hex-select and hex-target had a fill
+    hex_overlays(out, W, H)
 
     make_boards(d, out, COLORS)
 
@@ -342,6 +347,8 @@ if __name__ == '__main__':
         fetch(sys.argv[2])
     elif sys.argv[1] == 'flags':
         make_flags(sys.argv[2], sys.argv[3:] or list(COLORS))
+    elif sys.argv[1] == 'hexes':
+        hex_overlays(sys.argv[2])
     elif sys.argv[1] == 'factions':
         make_boards(sys.argv[2], sys.argv[3], sys.argv[4:])
     else:
