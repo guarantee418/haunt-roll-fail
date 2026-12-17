@@ -382,7 +382,10 @@ players, is in `haunt-roll-fail/cyclades/` (meta `cyclades`, URL `/play/cyclades
 art of the Tabletop Simulator mods (`cyclades/tools/cyclades-art.py`, images in `webp2/cyclades/images/`): the 2-3 side, the 4-5 side
 and the 4-player board of the two halves (`Layouts` in `cyclades/board.scala`, isles named after the Cyclades, sea spaces by row and
 column), offerings with outbidding, the five gods, battles and retreats, the 17 Creatures and their figures, Metropolises. GP are
-public. `cyclades/RULES.md` has the rules as played and the readings, `cyclades/HANDOFF.md` the state, files and testing
+hidden behind screens in both editions (GentleGerry on Discord, 2026-12-17): a player panel shows only the player's own GP (and
+teammates' in the Legendary Edition), everyone's once the game is over, none to spectators (`viewers`, `look`, `goldShown` in
+`cyclades/ui.scala` and `cycladesle/ui.scala`); the log keeps offerings, payments and revenue, as at the table. Display only, so
+running games get it too. `cyclades/RULES.md` has the rules as played and the readings, `cyclades/HANDOFF.md` the state, files and testing
 (`cyclades.Host`, `cyclades.Check`, `cyclades.LogDump`; `CYCLADES_RANDOM=0.4` mixes in random choices to reach every rule).
 "Tutorial" on its menu (2026-11-27, asked for; the core `tutorialMenu`, URL `/play/cyclades/tutorial`) teaches the rules in nine lessons
 (`Tutorial.lessons` in `cyclades/tutorial.scala`), then a practice game as Blue against the Red and Green Easy bots (hidden `TutorialOption`)
