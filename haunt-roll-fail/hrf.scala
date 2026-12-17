@@ -2603,6 +2603,12 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             def name(n : String) : Elem = isGolden(n).?(golden(n)).|(n.hh)
             def names(l : $[String]) : Elem = l./(name).join(", ")
 
+            // the tournament being played (its tables made, no champion yet), the names at its tables, and a name this device holds that is like one of them
+            val running = tables./(_(1)).distinct.%(n => champions.exists(_(1) == n).not && cancelled.has(n).not).sortBy(-_.toIntOption.|(0)).headOption
+            val seated = running./~(n => tables.%(_(1) == n)./~(_.drop(5))).distinct
+            def plain(x : String) = x.toLowerCase.filter(_.isLetter)
+            val near = owned./~(o => seated.find(s => plain(s).nonEmpty && plain(o) == plain(s))./(o -> _)).headOption
+
             val signGroup : Elem = open./(o => ("Tournament " + o(1) + " · sign-ups " + o(2) + " of " + size).hl).|("Sign-ups".hl)
             val signed = owned.%(n => signups.exists(_.toLowerCase == n.toLowerCase))
 
@@ -2610,6 +2616,10 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                 $(ZOption(title, Empty)) ++
                 champion./(c => note("Champion".hl, golden(c) ~ " won the last tournament.")).$ ++
                 mine./(r => ZOption((mine.num > 1).?("Your Tournament Games").|("Your Tournament Game").hl, linked(url(r(3)), r(2).hh ~ Break ~ ("as " + r(4) + " against " + r(5)).spn(xstyles.smaller75)))) ++
+                // a player at a table whose game this device doesn't hold (signed up on another device or browser; Killerstorm, 2026-12-17)
+                (open.none && running.any && mine.none).$(note("Playing in it?".hl,
+                    near./(x => x._2.hlb ~ " is at a table, but this device holds " ~ x._1.hlb ~ ". ").|(Empty) ~
+                    (owned.any.?("This device holds no name that is at a table of the tournament, ").|("This device holds no name yet, ").txt ~ "so your games aren't shown here. Open this page on the device and browser you signed up with, or there copy your player code under " ~ "Rankings".hl ~ " and enter it here under " ~ "Rankings".hl ~ ", " ~ "Use a code from another device".hh ~ ". With your Discord linked to your name, " ~ "/mylinks".hh ~ " in Discord sends you your links. The tables are listed below."))) ++
                 finalists.groupBy(_(1)).toList.sortBy(-_._1.toIntOption.|(0)).take(1)./~{ case (n, l) =>
                     val group = ("Tournament " + n + " · final seats").hl
                     val taken = l./~(_.lift(4)./~(_.toIntOption))
@@ -2625,7 +2635,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                 open.any.??(owned.diff(signed)./(n => ZBasic(signGroup, "Sign up as " ~ n.hh, () => signUp(n)))) ++
                 open.any.$(ZBasic(signGroup, owned.any.?("Sign up with another name").|("Sign up"), () => askName())) ++
                 open.any.??(signed./(n => ZBasic(signGroup, "Withdraw " ~ n.hh, () => withdraw(n)))) ++
-                open.none.$(note("Sign-ups".hl, "Sign-ups for the next tournament open when the final of this one starts.".txt)) ++
+                open.none.$(note("Sign-ups".hl, running./(n => ("Tournament " + n + " is being played. ").txt).|(Empty) ~ "Sign-ups for the next tournament open when the final of this one starts.".txt)) ++
                 tables.groupBy(_(1)).toList.sortBy(-_._1.toIntOption.|(0))./~{ case (n, l) =>
                     def group(t : $[String]) : Elem = ("Tournament " + n + roundOf(t(2))./(r => " · round " + r).|("") + champions.find(_(1) == n)./(c => " · champion " + c(2)).|("") + cancelled.has(n).??(" · cancelled")).hl
                     // the final series' wins so far, once it has more than one game
