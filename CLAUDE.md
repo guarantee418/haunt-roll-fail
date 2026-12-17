@@ -528,7 +528,7 @@ cd haunt-roll-fail && sbt fullOptJS
   score (1 per win, shared between winning sides), relative score (per game, beside what a seat would expect) and average score;
   each player's page has them too, and the leaderboard the win rate, peak and last change. Root's Elo starts with the games
   reported from 2026-11-18 (owner's ask); its finished games before then are in the seed with every seat (bots too) as "*", no one,
-  so they count in the stats but in no rating (`Result.rated`; `STATS` lines of `LiveCheck <hrf-games> ranking`). When a game ends,
+  so they count in the stats but in no rating (`Result.rated`; `STATS` lines of `LiveCheck <hrf-games> ranking`). Games created before then count toward no rating either when they end, Root's and Northgard's, as fan content (`good-game/ranking-before.tsv`, `Ranking.beforeRankings`, also marking them Unranked in My Online Games; Garrett, 2026-12-17, after a resign in Command and Fight, created 2026-11-09; the nine finished before then were unrated by a `ranking-changes` file); a `rate` change still rates one. When a game ends,
   the rating changes it made are added as a line at the end of its log (`showRatings` in `hrf.scala`). Games with fan content
   (`Meta.rankingFan`: Northgard's fan clans only, the Lion Kingdom and the Dragon and Bear variants, `rankFan` in `nort/meta.scala`, as its fan modules and options are rated since 2026-11-21 (owner: much modular content, few players); Root's fan, playtest and mirror
   factions, fan maps, decks, hirelings and scenarios, `rankFan` in `root/meta.scala`; asked for on 2026-11-18) are reported with an
@@ -644,6 +644,16 @@ server. No session can reach the server, and none needs to.
   game (keys `<settings key>.<kind>.game.<time>` and `.moves.<time>`, any game, never the one being written) and tries again; storage
   refused altogether reads as empty. Every game. Test: fill localStorage with `nort.quick.moves.<time>` keys in Chromium and open
   `/play/nort`: the menu should show, with "storage full, deleted saved local game" in the console.
+- Timers and a page that never starts (2026-12-17, addidinu on Discord: Northgard still blank in Discord's in-app browser on iPhone and iPad
+  after the localStorage fix): `index.html`'s `fix-timer` runs every timer in a worker (HackTimer), and a worker that never answers stops
+  every timer and so the page, blank. It now checks the worker: with no answer in 2 seconds it puts back the page's own timers and moves
+  what was waiting to them (`window.hrfTimers` says which). Its `startup-check` script shows a box when nothing (no choice, no canvas, no
+  action pane text) is on the page 20 seconds after it began loading: the game, the timers, local storage, Cache Storage, the log and the
+  last console lines (never the address; the seat's user and secret are cut out), with Reload and "Send to the site" (a `/report-bug`
+  issue titled "Page didn't start"). `window.onerror` in `hrf.scala` logs an error with no error object by its message (it threw before).
+  Test both with WebKit: `PLAYWRIGHT_BROWSERS_PATH=<dir> node <playwright>/cli.js install webkit` (installs into its own folder; its
+  host check fails but the browser runs once the apt packages it names are installed), a `Worker` replaced by one that never answers,
+  and `hrf-opt.js` blocked.
 - A picture that fails to load (the server is down for a few minutes at each deploy; a 404; a dropped request) no longer stays
   broken for the page's life (2026-12-16: a Northgard game opened during a deploy showed a broken Market Place card and black map
   tiles; Arcs did the same): `CachedBlobImageLoader.direct` in `loader.scala` treats an error answer like a failed request, gives the
@@ -1566,6 +1576,23 @@ server. No session can reach the server, and none needs to.
   games still going, their turn first: the seats under a ranking name whose stored Discord ID is theirs (`Tournament.storedId`,
   `Ranking.seatsOf`: Play Online and tournament games) and the LFG seats they joined (`Lfg.Started`). `good-game/MyLinks.scala`, a `BotCommand`.
 - Every turn ping (and the first-turn line) carries a small 🔗 button, an icon with no text (2026-12-16, asked for: "a button on every turn ping for players to tap it and receive their in-game link", as small as possible): a tap gets the tapper, privately, their own seat's link in that game, found by their Discord as `/mylinks` finds them, or a word that they have no seat there (`TurnPings.linkButton`, custom_id `seatlink:<game>`, `MyLinks.forGame`, through `Lfg.interaction`). Discord takes such buttons only from a webhook the bot made (application-owned, `?with_components=true`), so `Tournament.post` adds them only then (`botOwned`, asked of Discord once per webhook) or when the bot posts itself; a hand-made webhook's pings go without. To swap a hand-made turns webhook for a bot-made one without moving running games, `make-webhook <name> | in <channel> | like <old webhook> | for turns | new games` (or the change `turns <url> | new games`): `like` copies the old one's picture (`avatarOf`), a hand-made webhook of the same name is left alone (only the bot's own are renamed), and `new games` moves the running games' threads, with the old webhook's URL, to `<threads>-old.tsv` (`TurnPings.oldThreads`, `oldThread`), so they keep pinging through the old webhook in their threads and only new games use the new one; keep the old webhook until those games end. `make-webhook ... | for royal-claim` sets the bot-made webhook as Royal Claim (`Tournament.setRoyalClaim`, only the URL, no announcement), and `signup-button` in Royal Claim's channel then posts through it, buttons and all, where the bot itself can't post (`hookChannel`).
+- The Major's emoji library (2026-12-17, Garrett: "go crazy with his emoji library ... especially from Company of Heroes"): about 420
+  more of the bot's own emojis, every piece of Company of Heroes art that reads at emoji size: the team markers, the resources, every
+  unit's token, every Commander's icon, the Control Point flags, the CP cubes, the Damage Die's faces, the damage types, the Operations
+  cards and the Building Boards' symbols (`tools/lfg-emoji.py`, keyed `lib:tactics:<kind>:<name>` in `webp2/lfg/emoji/icons.tsv`, a
+  Commander also as `<faction short>:<Its_Name>`; `Lfg.cohEmoji`), uploaded at the server's start or with `lfg-commands`. `/coh` posts show
+  each team by its marker (Players lines and the team menu, `teamShown`, `teamEmojiField`), and Company of Heroes turn pings, first-turn
+  lines and final scores show the faction's emblem, the Commander's icon and the reason's symbol from the art (`mark`, `sym` in
+  `TurnPings.reasonOf`, `factionIcon`): a post holding the bot's emojis goes out from the bot itself (Cobbler at home, The Major in Bad
+  Crow Games' server), the webhook posting it with Unicode when the bot can't post in the thread (`Tournament.post`).
+- The Propaganda War with emojis (2026-12-17, Garrett: "use emojis as much as possible", and the Control Points taken): its bulletins
+  show each faction's emblem, each unit's token, the damage and HE symbols, and a "front line" part for Control Points neutralized (in
+  the Damage Phase or the Supply Phase) and captured, each with its flag, its resources and the capturer's team marker (`pointLine` in
+  `good-game/Casualties.scala`; the clients' jests `neutralized` and `took` and the tokens added to `hit` and `destroyed`, `Jests` in
+  `tactics/online.scala`). A bulletin holding the bot's emojis is posted by the bot itself (`Tournament.post`'s `asBot`, its GIF in
+  `extra`), under the bot's name, else by the webhook as the Propaganda War without them. Company of Heroes turn pings add the seat's three
+  CP cubes to a turn of its own and the three resources to the Supply Phase.
+- The Company of Heroes ping library (2026-12-17, Garrett: "Build out the ping library for coh ... The trolls, regular pings, and propaganda updates"): The Major's turn pings say each reason in one of several lines with the bot's emojis (`good-game/MajorLines.scala`, filled by `TurnPings.reasonOf`; its reminders open with one of `MajorLines.reminders`), the Assault Specialist has more lines for every reason, faction and slow turn, more jests for units destroyed and points neutralized, and a "took" jest for a troll member capturing a Control Point (`sergeantJests` in `Heckler.scala`; the heckler's three jests a report are now picked among the events its book has lines for, so a Damage Phase's hits no longer use them up), and the Propaganda War has more openers, lines for each kind of loss, Control Point lines, quiet lines and ruined-Building lines (`ruinLines` in `Casualties.scala`).
 - `/newcode [name]` (2026-12-01, asked for after a player wanting a second device had to wait for a `key` change): the bot gives the one who
   asked, privately, a new 24-letter player code for the ranking name whose stored Discord ID is theirs (`Tournament.storedId`, as `/mylinks`),
   and adds its SHA-256 to the name's keys in `names.tsv`, like the `key` change; the name's other devices keep working. One a user every

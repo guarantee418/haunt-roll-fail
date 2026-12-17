@@ -382,19 +382,19 @@ object TurnPings {
 
     // (now: post on the calling thread, for a post already on the poster's, like the hecklers'; persona: Tournament.post's)
     // (components: buttons, Tournament.post's, like linkButton)
-    def post(game : String, lobby : Lobby, text : String, ids : List[String], persona : String = "", now : Boolean = false, components : String = "") {
+    def post(game : String, lobby : Lobby, text : String, ids : List[String], persona : String = "", now : Boolean = false, components : String = "", extra : String = "", asBot : Boolean = false) {
         def go(f : () => Unit) = if (now) f() else Tournament.poster.execute(() => f())
         table(game) match {
             case Some((n, id)) =>
                 Tournament.forumWebhook.orElse(Tournament.webhook).foreach { url =>
-                    go(() => Tournament.post(url, text, Tournament.threadKey(n, id), Tournament.threadName(n, id), ids, persona = persona, components = components))
+                    go(() => Tournament.post(url, text, Tournament.threadKey(n, id), Tournament.threadName(n, id), ids, persona = persona, components = components, extra = extra, asBot = asBot))
                 }
             case None =>
                 val name = (if (lobby.title.nonEmpty) lobby.title else "Game " + game.take(6)) + " · " + metas.getOrElse(lobby.meta, lobby.meta)
                 oldThread(lobby.meta, game) match {
                     // a game running when its turns webhook was set for new games only (setHook)
-                    case Some(url) => go(() => Tournament.post(url, text, game, name, ids, oldThreads(slotOf(lobby.meta, game)), persona, components))
-                    case None => webhookFor(lobby.meta, game).foreach { url => go(() => Tournament.post(url, text, game, name, ids, threadsFor(lobby.meta, game), persona, components)) }
+                    case Some(url) => go(() => Tournament.post(url, text, game, name, ids, oldThreads(slotOf(lobby.meta, game)), persona, components, extra, asBot))
+                    case None => webhookFor(lobby.meta, game).foreach { url => go(() => Tournament.post(url, text, game, name, ids, threadsFor(lobby.meta, game), persona, components, extra, asBot)) }
                 }
         }
     }
@@ -418,7 +418,8 @@ object TurnPings {
                 .map(o => LfgSetup.emojiText(o.name)).getOrElse("")
         }
         // Pincer's colors and Company of Heroes' factions by the emoji their LFG picks show (2026-11-27)
-        else Lfg.sideOf(meta, faction).map(_.emoji).filter(_.nonEmpty).map(_ + " ").getOrElse("")
+        // (a Company of Heroes faction by its emblem, the bot's own emoji, 2026-12-17)
+        else Lfg.sideOf(meta, faction).map(x => (if (meta == "tactics") Lfg.sideEmoji(Lfg.coh, x.value) else None).getOrElse(x.emoji)).filter(_.nonEmpty).map(_ + " ").getOrElse("")
     } catch { case _ : Exception => "" }
 
     // FINAL SCORES (owner, 2026-11-25: "when a game ends, always have Command Warren post the final scores with a congratulation
@@ -667,9 +668,25 @@ object TurnPings {
             def split(f : String) = f.split(":", 2).toList match { case c :: n :: _ if n.replace('_', ' ').trim.nonEmpty => (c, Some(n.replace('_', ' ').trim)) ; case c :: _ => (c, None) ; case _ => (f, None) }
             def side(f : String) = Lfg.sideOf(lobby.meta, split(f)._1)
             def named(f : String) = split(f)._2.map("**" + _ + "** ").getOrElse("")
-            val mine = faction.orElse(seat).flatMap(side).map(_.emoji).filter(_.nonEmpty).map(_ + " ").getOrElse("") + faction.map(named).getOrElse("")
-            val vs = other.map(o => side(o).map(x => (if (x.emoji.nonEmpty) x.emoji + " " else "") + "**" + split(o)._2.getOrElse(x.label) + "**").getOrElse("**" + split(o)._2.getOrElse(split(o)._1) + "**"))
+            // (Company of Heroes, 2026-12-17, Garrett: The Major's emoji library: the faction's emblem and the Commander's icon, the bot's own
+            // emojis, so the ping goes out from the bot, The Major in Bad Crow Games' server; the webhook posts it with Unicode when the bot can't)
+            val coh = lobby.meta == "tactics"
+            def mark(f : String) : String = side(f).map { x =>
+                val emblem = if (coh) Lfg.sideEmoji(Lfg.coh, x.value) else None
+                val commander = if (!coh) None else split(f)._2.flatMap(n => Lfg.cohEmoji("commander", x.value.stripSuffix("2") + ":" + n.split(' ').filter(_.nonEmpty).mkString("_")))
+                emblem.getOrElse(x.emoji) + commander.map(c => " " + Lfg.emojiText(c)).getOrElse("")
+            }.getOrElse("")
+            def sp(t : String) = if (t.isEmpty) "" else t + " "
+            val mine = sp(faction.orElse(seat).map(mark).getOrElse("")) + faction.map(named).getOrElse("")
+            val vs = other.map(o => side(o).map(x => sp(mark(o)) + "**" + split(o)._2.getOrElse(x.label) + "**").getOrElse("**" + split(o)._2.getOrElse(split(o)._1) + "**"))
+            // the reason's symbol from the game's own art where it has one, else Unicode
+            def sym(kind : String, name : String, unicode : String) = if (coh) Lfg.cohEmoji(kind, name).map(Lfg.emojiText).getOrElse(unicode) else unicode
             def by(word : String) = vs.map(" " + word + " " + _).getOrElse("")
+            // the seat's CP cubes, three of them, in its faction's color (cube-<faction id>[2], tools/lfg-emoji.py)
+            lazy val cubes : String = if (!coh) "" else faction.orElse(seat).map(f => split(f)._1).flatMap { f =>
+                val ids = Map("US" -> "us", "BR" -> "british", "SU" -> "soviet", "WM" -> "wehrmacht", "OKW" -> "okw", "DAK" -> "dak")
+                ids.get(f.stripSuffix("2")).flatMap(id => Lfg.cohEmoji("cube", id + (if (f.endsWith("2")) "2" else "")))
+            }.map(c => List.fill(3)(Lfg.emojiText(c)).mkString).getOrElse("")
             val words = (lobby.meta, tag) match {
                 case ("pincer", "setup") => "place your first colony"
                 case ("pincer", "defend") => "you're under attack ⚔️" + by("by") + ": retreat, fortify or take the hit"
@@ -680,14 +697,21 @@ object TurnPings {
                 case ("pincer", "revive") => "revive your frigate ⛵?"
                 case ("pincer", "founders") => "Founder's Oath 📜: pick the harvest" + by("for")
                 case ("pincer", "harvest") => "pick your harvest 🌾"
-                case ("tactics", "setup") => "time to set up"
-                case ("tactics", "ops") => "pick the Operation card 📋"
-                case ("tactics", "fire") => "Damage Phase: assign your fire 🎯"
-                case ("tactics", "brace") => "your targeted units can brace 🛡️"
-                case ("tactics", "smoke") => "smoke your vehicles 💨?"
-                case ("tactics", "retreat") => "Final Retreats 🏃"
-                case ("tactics", "demolish") => "demolitions 💥"
-                case ("tactics", "supply") => "Supply Phase: purchase and spawn 🏭"
+                // THE MAJOR'S PING LIBRARY (2026-12-17, Garrett: "Build out the ping library for coh"): several lines a reason, in
+                // MajorLines.scala, each with the bot's emojis from the art (the seat's CP cubes on its own turn, the resources in the
+                // Supply Phase; Garrett, the same day: emojis "as much as possible")
+                case ("tactics", t) if MajorLines.lines.contains(t) => MajorLines.line(t, {
+                    case "setup" => sym("status", "setup", "")
+                    case "ops" => sym("ops", "back", "📋")
+                    case "range" => sym("symbol", "range", "🎯")
+                    case "defense" => sym("symbol", "defense", "🛡️")
+                    case "smoke" => "💨"
+                    case "retreat" => sym("status", "retreat", "🏃")
+                    case "he" => sym("damage", "he", "💥")
+                    case "res" => if (coh && Lfg.cohEmoji("res", "manpower").nonEmpty) List("manpower", "munitions", "fuel").map(r => sym("res", r, "")).mkString(" ") else "🏭"
+                    case "cubes" => cubes
+                    case _ => ""
+                })
                 // ARCS (2026-12-05): the Quartermaster's plain words (arcs/online.scala gives the tags)
                 case ("arcs" | "arcs-br", "setup") => "time to set up: your leader, lore or Fate 🧭"
                 case ("arcs" | "arcs-br", "lead") => "your turn: lead a card or pass the initiative"
@@ -774,7 +798,7 @@ object TurnPings {
         Ranking.append(pinged, row(Ranking.now(), game, user))
 
         val (icon, words) = reasonOf(game, lobby, user)
-        val text = icon + "<@" + id + ">, " + (if (reminder) "a reminder: " + (if (words == "it's your turn") "it's still your turn" else words) else words) + " in **" + lobby.title + "**" + " (" + nameOf(lobby, user) + ")."
+        val text = icon + "<@" + id + ">, " + (if (reminder) (if (lobby.meta == "tactics") MajorLines.pick(MajorLines.reminders) else "a reminder: ") + (if (words == "it's your turn") "it's still your turn" else words) else words) + " in **" + lobby.title + "**" + " (" + nameOf(lobby, user) + ")."
 
         // a player with the troll role (Heckler.scala; 2026-11-25) gets one message from the game's heckler, the ping with its jab under
         // it, in place of the turns webhook's own ping and a second message (asked for: "don't have them get double pinged, the Court Crow

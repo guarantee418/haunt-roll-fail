@@ -1351,11 +1351,14 @@ object Tournament {
 
     // persona: more JSON fields for a webhook post, its own username and avatar_url (the Roast Me hecklers, Heckler.scala); components:
     // its buttons (a JSON array), on the post only when the bot posts it or made the webhook (botOwned)
-    def post(url : String, text0 : String, key : String, name : String, ids : List[String], file : Path = threads, persona : String = "", components : String = "") {
-        val byBot = persona.isEmpty && appEmojis(text0) && DiscordBot.token.exists(t => threadOf(key, file).exists { thread =>
+    // (extra: more JSON fields for the post whoever sends it, its embeds; asBot: a post with a persona that the bot may still send
+    // itself when it holds the bot's emojis, under the bot's own name, the webhook sending it under the persona without them: the
+    // Propaganda War's bulletins, 2026-12-17, Garrett: "use emojis as much as possible")
+    def post(url : String, text0 : String, key : String, name : String, ids : List[String], file : Path = threads, persona : String = "", components : String = "", extra : String = "", asBot : Boolean = false) {
+        val byBot = (persona.isEmpty || asBot) && appEmojis(text0) && DiscordBot.token.exists(t => threadOf(key, file).exists { thread =>
             DiscordBot.send("POST", "https://discord.com/api/v10/channels/" + thread + "/messages",
                 "{\"content\":" + json(text0.take(1900)) + ",\"allowed_mentions\":{\"parse\":[],\"users\":[" + ids.map(json).mkString(",") + "]}" +
-                    (if (components.nonEmpty) ",\"components\":" + components else "") + "}", Some(t)).nonEmpty
+                    (if (components.nonEmpty) ",\"components\":" + components else "") + extra + "}", Some(t)).nonEmpty
         })
         if (byBot)
             return
@@ -1369,7 +1372,7 @@ object Tournament {
 
         def send(fields : String, query : String) = {
             val body = "{\"content\":" + json(text.take(1900)) + ",\"allowed_mentions\":{\"parse\":[],\"users\":[" + ids.map(json).mkString(",") + "]}" + named +
-                (if (buttons) ",\"components\":" + components else "") + fields + "}"
+                (if (buttons) ",\"components\":" + components else "") + extra + fields + "}"
             val request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(url + "?wait=true" + (if (buttons) "&with_components=true" else "") + query))
                 .header("Content-Type", "application/json")
                 .POST(java.net.http.HttpRequest.BodyPublishers.ofString(body, UTF_8))

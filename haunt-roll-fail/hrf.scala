@@ -783,8 +783,16 @@ class HRFUI(implicit val resources : Resources) {
 
     val logger = new NewLogger(new ElementAttachmentPoint(getElem("log")), true)
 
-    dom.window.onerror = (_, _, _, _, error) => {
-        logger.alog(error.toString.spn.div(xstyles.error))
+    // (an error with no error object, as some webviews give, is logged by its message: error.toString threw on it, so nothing showed)
+    dom.window.onerror = (message, source, line, _, error) => {
+        val text = try {
+            if (error != null && !scalajs.js.isUndefined(error))
+                error.toString
+            else
+                "" + (message : Any) + " (" + Option(source).|("").split('/').lastOption.|("").takeWhile(_ != '?') + ":" + line + ")"
+        }
+        catch { case e : Throwable => "" + (message : Any) }
+        logger.alog(text.spn.div(xstyles.error))
     }
 
     object action {

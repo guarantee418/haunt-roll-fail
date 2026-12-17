@@ -84,12 +84,17 @@ object TurnReasons {
 // numbered in order, so every client numbers them alike; the clients send the last few with their turn reports (Meta.jests), the
 // server takes each number once. "<tag>/<victim>/<other>/<what>":
 //   destroyed     the victim's unit was destroyed (the other its killer, the what the unit, then its kind: Infantry,
-//                 Light_Vehicle, Heavy_Vehicle, Emplacement or Plane, for the Propaganda War's casualty GIFs, good-game/Casualties.scala)
-//   neutralized   the other neutralized a Control Point of the victim's (the what the hex)
+//                 Light_Vehicle, Heavy_Vehicle, Emplacement or Plane, for the Propaganda War's casualty GIFs, good-game/Casualties.scala;
+//                 then, since 2026-12-17, its token)
+//   neutralized   the other neutralized a Control Point of the victim's (the what the hex; since 2026-12-17 then its resources, the
+//                 unit's token, the victim's flag and team, and in the Damage Phase too)
+//   took          the victim captured a Control Point in the Supply Phase (the other "-", the what the hex, then its resources, the
+//                 unit's token, the capturer's flag and team; 2026-12-17)
 //   hit           the Damage Phase fired at the victim's unit (the other the first foe that damaged it, the what the unit, then the
 //                 damage it took and up to three of the units that fired at it, "#" between them (the server keeps only letters, digits and :/_-#); 2026-12-07, the Propaganda War's
 //                 Damage Phase bulletin, good-game/Casualties.scala)
-//                 then "HE" when HE dice were rolled at it, else "-"
+//                 then "HE" when HE dice were rolled at it, else "-", then (2026-12-17) its token and the firing units' tokens
+//                 ("#" between them), for the bot's emojis of them
 //   ruined        the Damage Phase destroyed the Building in the what (the victim the first player, the other "-")
 //   phase         a Damage Phase was resolved (the victim the first player, the other "-"): its hits and units destroyed are the events
 //                 since the last one, all noted in the one ApplyDamageAction, so they reach the server in one report
@@ -103,11 +108,32 @@ object Jests {
         }
     }
 
+    // a unit's token, as its picture is named ("at-gun-us"), for the bot's emoji of it (2026-12-17, the Propaganda War's emojis)
+    def token(u : Squad) = u.utype.id + "-" + u.faction.id
+
+    // a faction's flag and team, "flag-us-2/allies" (2026-12-17)
+    def colors(game : Game, f : Faction) = f.flag + "/" + game.axisSide(f).?("axis").|("allies")
+
     // a unit the Damage Phase fired at, and the damage it took
     def hit(game : Game, t : Squad, damage : Int, he : Boolean) {
         val by = game.damagers(t).%(e => game.foe(e, t.faction))
-        val shooters = game.assignments.%(_.target == t)./(_.attacker.utype.name).distinct.take(3)
-        note(game, "hit", t.faction, by.headOption.|(game.other(t.faction)), t.utype.name, damage.toString, shooters.any.?(shooters.mkString("#")).|("-"), he.?("HE").|("-"))
+        val firing = game.assignments.%(_.target == t)./(_.attacker).distinctBy(_.utype).take(3)
+        val shooters = firing./(_.utype.name)
+        note(game, "hit", t.faction, by.headOption.|(game.other(t.faction)), t.utype.name, damage.toString, shooters.any.?(shooters.mkString("#")).|("-"), he.?("HE").|("-"),
+            token(t), firing.any.?(firing./(token).mkString("#")).|("-"))
+    }
+
+    // a Control Point neutralized (2026-12-17, Garrett: the Propaganda War reports the Control Points): the victim its holder, the other
+    // the unit's faction, then the hex, its resources ("vp+manpower"), the unit's token, the holder's flag and team
+    def neutralized(game : Game, holder : Faction, u : Squad, h : Hex) {
+        note(game, "neutralized", holder, u.faction, h.name, Board.points(h)./(_.id).mkString("+"), token(u), holder.flag, game.axisSide(holder).?("axis").|("allies"))
+    }
+
+    // a Control Point captured in the Supply Phase: the victim the capturer (no other), then the hex, its resources, the unit's token,
+    // the capturer's flag and team
+    def took(game : Game, u : Squad, h : Hex) {
+        game.jests :+= ("took" :: u.faction.short :: "-" :: h.name :: Board.points(h)./(_.id).mkString("+") :: token(u) :: colors(game, u.faction).split('/').toList)
+            ./(_.replace('/', ' ').replace(' ', '_')).mkString("/")
     }
 
     // a Building the Damage Phase destroyed
