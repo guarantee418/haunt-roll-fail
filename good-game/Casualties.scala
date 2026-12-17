@@ -23,6 +23,15 @@ package hrf.gg
 // destroyed, damage dealt or HE fired, or nothing got through), picked at random from that kind's pool.
 // The GIFs are archival footage hosted by GIPHY (most from the U.S. National Archives' channel, the rest public newsreel clips; no
 // film or video game clips), each looked at frame by frame and fetched (HTTP 200, image/gif) when added. Discord embeds them by URL.
+//
+// ONE LINE AND A BUTTON (2026-12-17, Garrett: "I'm worried about the round updates clogging up the thread ... The Major posted a
+// general message ... click this button to get the full action report ... a hidden message"; and "use a tone that fits the Major ...
+// every round the Propaganda Bureau can just give a single snarky remark for the whole table"): each report is now The Major's one
+// line (teaser: what was hit, lost and taken) with a "Full action report" button; a tap shows whoever pressed it, privately (Discord's
+// ephemeral flag), the whole report in The Major's dry voice (summary, majorLines), with its GIF. The reports are kept in
+// turns/reports.tsv by id (custom_id "cohreport:<id>", Lfg.interaction, show), so the button works after a restart. Then the Propaganda
+// War says one snarky line about the whole round (remark), under its own name through the same webhook, with no GIF. Buttons need the
+// bot to post or a webhook it made (Tournament.post's fallback): where neither can, the full report is posted as before.
 object Casualties {
     val name = "Propaganda War"
     val avatar = "lfg/webhooks/propaganda-war.png"
@@ -170,6 +179,38 @@ object Casualties {
         case k => lines.getOrElse(k, lines("Infantry"))
     }
 
+    // THE MAJOR'S REPORT (2026-12-17, Garrett: the reports in a tone that fits The Major; the newsreel's lines above are the Propaganda
+    // War's, its remark quoting one): an officer's after-action report, dry and short, {victim}, {killer} and {unit}
+    val majorLines = Map(
+        "Infantry" -> List(
+            "{killer} wiped out {victim}'s {unit}. Strike it from the roster.",
+            "{victim}'s {unit} is gone, destroyed by {killer}. Somebody write the letters home.",
+            "Confirmed: {victim}'s {unit} eliminated by {killer}.",
+            "{victim}'s {unit} did not make it. {killer} hold that ground now.",
+            "{killer} caught {victim}'s {unit} in the open. Squad lost.",
+            "{victim}'s {unit} is out of the fight for good. Credit {killer}."),
+        "Vehicle" -> List(
+            "{killer} knocked out {victim}'s {unit}. One less engine on the road.",
+            "{victim}'s {unit} is burning, courtesy of {killer}. No recovery possible.",
+            "Confirmed vehicle kill: {victim}'s {unit}, by {killer}.",
+            "{killer} found the thin armor. {victim}'s {unit} is scrap.",
+            "{victim}'s {unit} brewed up. {killer} get the credit, the crew got out or didn't."),
+        "Emplacement" -> List(
+            "{killer} silenced {victim}'s {unit}. The position is clear.",
+            "{victim}'s {unit} is rubble. {killer} did the engineering.",
+            "Confirmed: {victim}'s {unit} destroyed by {killer}. Mark it off the map."),
+        "Plane" -> List(
+            "{victim}'s {unit} shot down by {killer}.",
+            "{killer} brought down {victim}'s {unit}. Air cover lost.",
+            "Scratch one aircraft: {victim}'s {unit}, by {killer}."))
+
+    def majorFor(kind : String) = kind match {
+        case "Heavy Vehicle" | "Light Vehicle" => majorLines("Vehicle")
+        case k => majorLines.getOrElse(k, majorLines("Infantry"))
+    }
+
+    def majorLine(l : Loss) = pick(majorFor(l.kind)).replace("{victim}", faction(l.victim)).replace("{killer}", faction(l.killer)).replace("{unit}", unitIcon(l.token) + (if (l.unit.nonEmpty) l.unit else "unit"))
+
     case class Loss(victim : String, killer : String, unit : String, kind : String, token : String = "")
     case class Hit(victim : String, attacker : String, unit : String, damage : Int, shooters : List[String], he : Boolean, token : String = "", shooterTokens : List[String] = Nil)
     // a Control Point neutralized (taken = false; who the unit's side, from the holder) or captured (taken; who the capturer)
@@ -192,11 +233,28 @@ object Casualties {
             "{holder}'s flag at {where} hits the mud. {who} {unit}are not apologising.",
             "A blow to {holder}! {where} stands neutral after {who} {unit}moved in.")
 
+    val majorTook = List(
+        "{who} {unit}captured {where}. Move the pin.",
+        "{where} taken by {who} {unit}. Now hold it.",
+        "{who} {unit}secured {where}.",
+        "{who} {unit}have the flag up at {where}. Expect a counterattack.")
+    val majorLost = List(
+        "{who} {unit}knocked {holder} off {where}. It stands neutral.",
+        "{holder} lost {where} to {who} {unit}. Neutral for now.",
+        "{where} neutralized by {who} {unit}. {holder}'s flag is down.")
+
+    // the newsreel's line on a Control Point, the Propaganda War's remark now and then
+    def newsreelPoint(p : Point) : String = {
+        val where = flagIcon(p.flag) + "the " + resIcons(p.res) + "**" + (if (p.res.nonEmpty) resNames(p.res) + " " else "") + "Control Point in " + p.hex + "**"
+        val unit = if (p.token.nonEmpty && p.token != "-") unitIcon(p.token) else ""
+        pick(if (p.taken) tookLines else lostLines).replace("{who}", faction(p.who)).replace("{holder}", faction(p.holder)).replace("{unit}", unit).replace("{where}", where).replace(" .", ".")
+    }
+
     def pointLine(p : Point) : String = {
         val where = flagIcon(p.flag) + "the " + resIcons(p.res) + "**" + (if (p.res.nonEmpty) resNames(p.res) + " " else "") + "Control Point in " + p.hex + "**"
         val unit = if (p.token.nonEmpty && p.token != "-") unitIcon(p.token) else ""
-        if (p.taken) "🚩 " + teamIcon(p.team) + pick(tookLines).replace("{who}", faction(p.who)).replace("{unit}", unit).replace("{where}", where).replace(" .", ".")
-        else "🏳️ " + pick(lostLines).replace("{who}", faction(p.who)).replace("{holder}", faction(p.holder)).replace("{unit}", unit).replace("{where}", where).replace(" .", ".")
+        if (p.taken) "🚩 " + teamIcon(p.team) + pick(majorTook).replace("{who}", faction(p.who)).replace("{unit}", unit).replace("{where}", where).replace(" .", ".")
+        else "🏳️ " + pick(majorLost).replace("{who}", faction(p.who)).replace("{holder}", faction(p.holder)).replace("{unit}", unit).replace("{where}", where).replace(" .", ".")
     }
 
     def pick[T](l : List[T]) : T = l(scala.util.Random.nextInt(l.size))
@@ -205,31 +263,26 @@ object Casualties {
 
     def line(l : Loss) = pick(linesFor(l.kind)).replace("{victim}", faction(l.victim)).replace("{killer}", faction(l.killer)).replace("{unit}", unitIcon(l.token) + (if (l.unit.nonEmpty) l.unit else "unit"))
 
-    // a Building the Damage Phase destroyed
+    // a Building the Damage Phase destroyed, as The Major reports it
     val ruinLines = List(
-        "The Building in {where} is rubble. The architects will be informed.",
-        "{where}: four walls this morning, none this evening.",
-        "The Building in {where} comes down in a cloud of brick dust. The cameras love it.",
-        "Another landmark lost: {where} is now a pile of stones and regret.",
-        "The roof is gone in {where}. So are the walls. So is the Building.")
+        "The Building in {where} is down. Update the maps.",
+        "{where}: Building destroyed. No more cover there.",
+        "The structure in {where} has collapsed. Nothing left standing.",
+        "Scratch the Building in {where}. Anyone inside had better be moving.")
 
-    // the Damage Phase's opening line, in the newsreel's voice
+    // the report's opening line, in The Major's voice
     val openers = List(
-        "📽️ **NEWSREEL: THE DAMAGE PHASE, ROUND {round}.** The guns have spoken. The Ministry reports:",
-        "📽️ **FRONT-LINE BULLETIN, ROUND {round}.** Our cameramen were there when the shooting started:",
-        "📽️ **PROPAGANDA WAR, ROUND {round}.** Superior firepower, superior reporting. Tonight's footage:",
-        "📽️ **THE WEEK IN REVIEW, ROUND {round}.** Smoke over the front, and the Ministry has the figures:",
-        "📽️ **SPECIAL REPORT, ROUND {round}.** Shells, sandbags and splendid footage. The Ministry reports:",
-        "📽️ **THE FRONT TONIGHT, ROUND {round}.** Brought to you by the Ministry, which has checked every figure twice:",
-        "📽️ **NEWS FROM THE LINE, ROUND {round}.** The fighting was fierce. The editing, fiercer:",
-        "📽️ **YOUR WAR, ROUND {round}.** Stay tuned, citizens. Tonight's footage from the Damage Phase:",
-        "📽️ **DISPATCHES, ROUND {round}.** Hot off the front, cooled down by the censors:")
-    val quiet = List("Not a scratch. The enemy calls it luck; we call it censorship.", "Shrugged it off! A triumph of morale.", "Untouched, and the cameras rolled anyway.",
-        "Every shot a miss. The Ministry blames the weather.", "Bounced off! The footage has been slowed down for effect.", "Nothing. Absolutely nothing. A moral victory.", "The dust settles: still standing.")
+        "📋 **AFTER-ACTION REPORT, ROUND {round}.** Damage Phase complete. Findings follow:",
+        "📋 **SITREP, ROUND {round}.** Every gun has fired. Here is the tally:",
+        "📋 **ROUND {round}, DAMAGE PHASE.** Reports from the line, as received at HQ:",
+        "📋 **HQ SUMMARY, ROUND {round}.** Confirmed by the forward observers:",
+        "📋 **ROUND {round}, AFTER ACTION.** Read it and plan accordingly:")
+    val quiet = List("No damage. Tell them to aim lower.", "Missed. Ammunition is not free, gentlemen.", "Untouched. The cover did its job.",
+        "Nothing got through.", "All saved. Somebody dug a good foxhole.", "Not a scratch. Check those sights.")
 
-    // ONE MESSAGE A DAMAGE PHASE (2026-12-07, owner: exactly one, never split): who fired at whom and the damage each unit took, then the
-    // units destroyed, in one post with at most one GIF; a phase too big for Discord's 2000 characters (Tournament.post keeps 1900) is
-    // condensed: the lines past what fits become "...and N more" rather than a second post
+    // ONE REPORT A DAMAGE PHASE (2026-12-07, owner: exactly one, never split): who fired at whom and the damage each unit took, then the
+    // units destroyed, with at most one GIF; a phase too big for Discord's 2000 characters (Tournament.post keeps 1900) is
+    // condensed: the lines past what fits become "...and N more" rather than a second message
     def summary(round : String, hits : List[Hit], losses : List[Loss], ruins : List[String], points : List[Point] = Nil) : String = {
         val max = 1800
         val head = pick(openers).replace("{round}", round)
@@ -238,8 +291,8 @@ object Casualties {
             "• " + faction(h.attacker) + "'s " + by + " → " + faction(h.victim) + "'s " + unitIcon(h.token) + h.unit + ": " +
                 (if (h.damage > 0) emoji("symbol", "heart-cracked") + "**" + h.damage + "** damage" + (if (h.he) " " + emoji("damage", "he").trim else "") else pick(quiet))
         }
-        val lossLines = losses.map(l => "💀 " + line(l)) ++ ruins.map(x => "🏚️ " + pick(ruinLines).replace("{where}", x)) ++ points.map(pointLine)
-        val tail = if (lossLines.isEmpty) "" else if (losses.isEmpty && ruins.isEmpty) "\n**The front line:**" else "\n**Losses:**"
+        val lossLines = losses.map(l => "💀 " + majorLine(l)) ++ ruins.map(x => "🏚️ " + pick(ruinLines).replace("{where}", x)) ++ points.map(pointLine)
+        val tail = if (lossLines.isEmpty) "" else if (losses.isEmpty && ruins.isEmpty) "\n**Control Points:**" else "\n**Losses:**"
         // the losses first in what is kept, as they are the news; then as many hit lines as fit
         def fit(lines : List[String], room : Int) : (List[String], Int) = {
             var used = 0
@@ -250,20 +303,143 @@ object Casualties {
         val (keptLosses, moreLosses) = fit(lossLines, (max - head.length - tail.length - 120) / (if (hitLines.nonEmpty) 2 else 1))
         val lossText = if (lossLines.isEmpty) "" else tail + "\n" + keptLosses.mkString("\n") + (if (moreLosses > 0) "\n...and " + moreLosses + " more lost" else "")
         val (keptHits, moreHits) = fit(hitLines, max - head.length - lossText.length - 60)
-        val body = if (hitLines.isEmpty && lossLines.isEmpty) "All quiet on the front. Nobody fired a shot. The Ministry will invent something." else keptHits.mkString("\n")
+        val body = if (hitLines.isEmpty && lossLines.isEmpty) "Quiet round. Nobody fired a shot. Enjoy it while it lasts." else keptHits.mkString("\n")
         head + "\n" + body + (if (moreHits > 0) "\n...and " + moreHits + " more units under fire" else "") + lossText
     }
 
+    // THE MAJOR'S ONE LINE (teaser): what the report holds, counted, over the button
+    def count(n : Int, one : String, many : String) = n + " " + (if (n == 1) one else many)
+
+    def tally(hits : List[Hit], losses : List[Loss], ruins : Int, points : List[Point]) : String = {
+        val damaged = hits.count(_.damage > 0)
+        val parts = List(
+            if (hits.nonEmpty) Some(count(hits.size, "unit", "units") + " under fire" + (if (damaged < hits.size) ", " + damaged + " hurt" else "")) else None,
+            if (losses.nonEmpty) Some(count(losses.size, "unit", "units") + " lost") else None,
+            if (ruins > 0) Some(count(ruins, "Building", "Buildings") + " down") else None,
+            if (points.exists(_.taken)) Some(count(points.count(_.taken), "Control Point", "Control Points") + " taken") else None,
+            if (points.exists(!_.taken)) Some(count(points.count(!_.taken), "Control Point", "Control Points") + " neutralized") else None).flatten
+        if (parts.isEmpty) "nothing hit, nothing lost" else parts.mkString(", ")
+    }
+
+    val teasers = List(
+        "🎖️ **Round {round} is in the books:** {tally}. Full action report below, for those who read their briefings.",
+        "🎖️ **Round {round} report on my desk:** {tally}. Tap for the details.",
+        "🎖️ **Round {round}, Damage Phase done:** {tally}. The full report is one tap away.",
+        "🎖️ **HQ has round {round}:** {tally}. Details below, eyes only.")
+    val fieldTeasers = List(
+        "🎖️ **Field report:** {tally}. Tap for the details.",
+        "🎖️ **Word from the line:** {tally}. The full report is below.")
+
+    def teaser(round : String, hits : List[Hit], losses : List[Loss], ruins : Int, points : List[Point]) : String =
+        pick(if (round.nonEmpty) teasers else fieldTeasers).replace("{round}", round).replace("{tally}", tally(hits, losses, ruins, points))
+
+    // THE PROPAGANDA WAR'S REMARK (2026-12-17, Garrett: "every round the Propaganda Bureau can just give a single snarky remark for the
+    // whole table"): one line a report, on the whole round, picked by what happened most: a massacre, losses, damage, flags, nothing
+    val remarks = Map(
+        "quiet" -> List(
+            "A great deal of noise and not a scratch on anyone. The Ministry will print it as a victory regardless.",
+            "All that ammunition, no results. The Ministry suspects the gunners are on the enemy's payroll.",
+            "Nothing but smoke this round. Perfect conditions for propaganda.",
+            "Not one casualty. The Ministry's cameramen have been sent home without pay."),
+        "damage" -> List(
+            "Plenty of holes, no funerals. The Ministry calls it attrition, which sounds better than missing.",
+            "{worst} took the worst of it and will call it a flesh wound. The Ministry has the photographs.",
+            "Everybody bleeds, nobody dies. A dress rehearsal, the Ministry assures you.",
+            "{best} hit hard this round. Not hard enough to make the papers, but close."),
+        "losses" -> List(
+            "{worst} lost {lost} this round. The Ministry recommends trying the other end of the rifle.",
+            "{best} had a splendid round. {worst} had a round.",
+            "{worst} is {lost} lighter. Their newsreel will be shorter tonight.",
+            "Footage shows {worst} withdrawing in a manner the Ministry calls enthusiastic.",
+            "The Ministry congratulates {best}, and has already drafted {worst}'s excuses for them."),
+        "massacre" -> List(
+            "{n} units lost in one round. The Ministry has run out of black armbands.",
+            "A massacre. The Ministry thanks {best} for the footage and {worst} for standing still.",
+            "{worst} lost {lost} in a single round. Even the censors couldn't cut that down to size.",
+            "The front looks like a scrapyard. The Ministry is selling tickets."),
+        "flags" -> List(
+            "Flags changed hands. The Ministry has reprinted the map, again.",
+            "Another Control Point flips. The Ministry's map room is out of pins.",
+            "{best} is planting flags like it's a garden party. The Ministry approves."))
+
+    // who came off worst (most units lost, else most damage taken) and best (most kills, else most damage dealt)
+    def remark(hits : List[Hit], losses : List[Loss], points : List[Point]) : String = {
+        def most(l : List[(String, Int)]) = l.filter(_._1.nonEmpty).groupMapReduce(_._1)(_._2)(_ + _).toList.sortBy(-_._2).headOption
+        val worst = most(losses.map(l => (l.victim, 1))).orElse(most(hits.map(h => (h.victim, h.damage)).filter(_._2 > 0)))
+        val best = most(losses.map(l => (l.killer, 1))).orElse(most(hits.map(h => (h.attacker, h.damage)).filter(_._2 > 0))).orElse(points.headOption.map(p => (p.who, 1)))
+        val kind =
+            if (losses.size >= 3) "massacre"
+            else if (losses.nonEmpty) "losses"
+            else if (points.nonEmpty) "flags"
+            else if (hits.exists(_.damage > 0)) "damage"
+            else "quiet"
+        val pool = remarks(kind).filter(r => (!r.contains("{worst}") || worst.nonEmpty) && (!r.contains("{best}") || best.nonEmpty))
+        val lost = worst.filter(_ => losses.nonEmpty).map(w => count(w._2, "unit", "units")).getOrElse("")
+        // a single loss or a flag now and then gets the newsreel's own line about it instead
+        val text =
+            if (losses.size == 1 && scala.util.Random.nextInt(3) == 0) line(losses.head)
+            else if (kind == "flags" && scala.util.Random.nextBoolean()) newsreelPoint(points(scala.util.Random.nextInt(points.size)))
+            else pick(if (pool.nonEmpty) pool else remarks("quiet"))
+        "📽️ " + text.replace("{worst}", worst.map(w => faction(w._1)).getOrElse("")).replace("{best}", best.map(b => faction(b._1)).getOrElse(""))
+            .replace("{lost}", lost).replace("{n}", losses.size.toString)
+    }
+
+    // THE KEPT REPORTS (turns/reports.tsv: id, game, the GIF's URL, the report with its line breaks written \n), for the button
+    val kept = TurnPings.dir.resolve("reports.tsv")
+    val reports = new java.util.concurrent.ConcurrentHashMap[String, (String, String)]()
+    lazy val loaded = {
+        try {
+            if (java.nio.file.Files.exists(kept))
+                java.nio.file.Files.readAllLines(kept, java.nio.charset.StandardCharsets.UTF_8).forEach { r =>
+                    r.split("\t", -1).toList match {
+                        case id :: _ :: gif :: body :: _ => reports.put(id, (unescape(body), gif))
+                        case _ =>
+                    }
+                }
+        } catch { case e : Exception => println("Casualties: reports not read: " + e) }
+        true
+    }
+    def escape(s : String) = s.replace("\\", "\\\\").replace("\n", "\\n").replace("\t", " ")
+    def unescape(s : String) = "\\\\(.)".r.replaceAllIn(s, m => scala.util.matching.Regex.quoteReplacement(if (m.group(1) == "n") "\n" else m.group(1)))
+
+    def keep(game : String, body : String, gif : String) : String = synchronized {
+        loaded
+        var id = ""
+        while (id.isEmpty || reports.containsKey(id))
+            id = java.lang.Long.toString(System.currentTimeMillis, 36) + scala.util.Random.alphanumeric.take(4).mkString.toLowerCase
+        reports.put(id, (body, gif))
+        Ranking.append(kept, List(id, game, gif, escape(body)).mkString("\t"))
+        id
+    }
+
+    // the "Full action report" button (custom_id "cohreport:<id>", Lfg.interaction): the report, only to whoever tapped it
+    def button(id : String) = "[{\"type\":1,\"components\":[{\"type\":2,\"style\":2,\"label\":\"Full action report\",\"emoji\":{\"name\":\"📋\"},\"custom_id\":" + Tournament.json("cohreport:" + id) + "}]}]"
+
+    def show(id : String) : String = {
+        loaded
+        Option(reports.get(id)) match {
+            case Some((body, gif)) => Lfg.reply(4, "{\"content\":" + Lfg.json(body.take(1990)) + ",\"flags\":64,\"allowed_mentions\":{\"parse\":[]}" + (if (gif.nonEmpty) Heckler.embed(gif) else "") + "}")
+            case None => Lfg.privately("That report has been filed away and I can't find it any more.")
+        }
+    }
+
     // the new events of one turn report ("<tag>" :: "<seat>" :: rest, as Heckler.jests parses them), in order: each Damage Phase's
-    // hits and losses up to its "phase" event are one summary post (all noted in one action, so they come in one report); losses
-    // outside a Damage Phase (Overwatch, a failed Assault's fall back...) are one bulletin a report
+    // hits and losses up to its "phase" event are one report (all noted in one action, so they come in one turn report); losses
+    // outside a Damage Phase (Overwatch, a failed Assault's fall back...) are one report a turn report; then the Propaganda War's remark
     def report(game : String, lobby : TurnPings.Lobby, events : List[List[String]]) : Unit = try {
         if (lobby.meta == "tactics" && TurnPings.webhookFor(lobby.meta, game).nonEmpty) {
             var hits = List[Hit]()
             var losses = List[Loss]()
             var ruins = List[String]()
             var points = List[Point]()
-            var posts = List[(String, String)]()
+            // all of the report's, for the remark
+            var allHits = List[Hit]()
+            var allLosses = List[Loss]()
+            var allPoints = List[Point]()
+            // each post: the full report, its GIF, The Major's line
+            var posts = List[(String, String, String)]()
+            // the last Damage Phase's, for its line when the Supply Phase's Control Points join its report
+            var last = ("", List[Hit](), List[Loss](), 0, List[Point]())
             def field(l : List[String], i : Int) = l.lift(i).filter(_ != "-").getOrElse("")
             events.foreach {
                 case "hit" :: victim :: attacker :: unit :: damage :: rest =>
@@ -273,15 +449,19 @@ object Casualties {
                     losses :+= Loss(victim, killer, text(unit), text(rest.headOption.getOrElse("")), field(rest, 1))
                 case "ruined" :: _ :: _ :: hex :: _ =>
                     ruins :+= text(hex)
-                // Control Points (2026-12-17, Garrett): neutralized in the Damage Phase come before its "phase", so they are in its post;
-                // the Supply Phase's after it (captures and neutralizations) join the last post of the report, or are one of their own
+                // Control Points (2026-12-17, Garrett): neutralized in the Damage Phase come before its "phase", so they are in its report;
+                // the Supply Phase's after it (captures and neutralizations) join the last report of the turn report, or are one of their own
                 case "neutralized" :: holder :: who :: hex :: rest =>
                     points :+= Point(false, holder, who, text(hex), field(rest, 0), field(rest, 1), field(rest, 2), field(rest, 3))
                 case "took" :: who :: _ :: hex :: rest =>
                     points :+= Point(true, who, who, text(hex), field(rest, 0), field(rest, 1), field(rest, 2), field(rest, 3))
                 case "phase" :: _ :: _ :: round :: _ =>
-                    // every Damage Phase gets its post, a quiet one too (owner: one message per Damage Phase)
-                    posts :+= (summary(round, hits, losses, ruins, points), gifFor(hits, losses, ruins.size))
+                    // every Damage Phase gets its report, a quiet one too (owner: one message per Damage Phase)
+                    posts :+= (summary(round, hits, losses, ruins, points), gifFor(hits, losses, ruins.size), teaser(round, hits, losses, ruins.size, points))
+                    allHits ++= hits
+                    allLosses ++= losses
+                    allPoints ++= points
+                    last = (round, hits, losses, ruins.size, points)
                     hits = Nil
                     losses = Nil
                     ruins = Nil
@@ -290,21 +470,30 @@ object Casualties {
             }
             if (points.nonEmpty) {
                 val lines = points.map(pointLine).mkString("\n")
+                allPoints ++= points
                 posts.lastOption match {
-                    case Some((body, gif)) if body.length + lines.length + 30 < 1900 =>
-                        posts = posts.init :+ (body + "\n**The front line:**\n" + lines, gif)
+                    case Some((body, gif, _)) if body.length + lines.length + 30 < 1900 =>
+                        posts = posts.init :+ (body + "\n**Control Points:**\n" + lines, gif, teaser(last._1, last._2, last._3, last._4, last._5 ++ points))
                     case _ =>
-                        posts :+= ("📽️ **NEWSREEL: THE FRONT LINE MOVES.** The Ministry's map room reports:\n" + lines.take(1700), "")
+                        posts :+= ("📋 **FIELD REPORT: CONTROL POINTS.** The map room reports:\n" + lines.take(1700), "", teaser("", Nil, Nil, 0, points))
                 }
             }
             // losses with no Damage Phase closing them in this report
             if (losses.nonEmpty) {
                 val body =
-                    if (losses.size == 1) "📽️ " + line(losses.head)
-                    else "📽️ **NEWSREEL BULLETIN: " + losses.size + " losses at the front! The Ministry reports:**\n" + losses.map(l => "• " + faction(l.victim) + "'s " + unitIcon(l.token) + l.unit + ", by " + faction(l.killer)).mkString("\n")
-                posts :+= (body.take(1800), gifFor(Nil, losses, 0))
+                    if (losses.size == 1) "📋 " + majorLine(losses.head)
+                    else "📋 **FIELD REPORT: " + losses.size + " units lost outside the Damage Phase.**\n" + losses.map(l => "• " + faction(l.victim) + "'s " + unitIcon(l.token) + l.unit + ", by " + faction(l.killer)).mkString("\n")
+                allLosses ++= losses
+                posts :+= (body.take(1800), gifFor(Nil, losses, 0), teaser("", Nil, losses, 0, Nil))
             }
-            posts.foreach { case (body, gif) => TurnPings.post(game, lobby, body, Nil, Heckler.persona(voice), extra = gif, asBot = true) }
+            // The Major's line with the button, the full report kept for it; where no button can go, the full report itself
+            posts.foreach { case (body, gif, line) =>
+                val id = keep(game, body, gif)
+                TurnPings.post(game, lobby, line, Nil, components = button(id), fallback = Some((body, gif)))
+            }
+            // the Propaganda War's one remark on the round
+            if (posts.nonEmpty)
+                TurnPings.post(game, lobby, remark(allHits, allLosses, allPoints), Nil, Heckler.persona(voice))
         }
     }
     catch {

@@ -1354,8 +1354,12 @@ object Tournament {
     // (extra: more JSON fields for the post whoever sends it, its embeds; asBot: a post with a persona that the bot may still send
     // itself when it holds the bot's emojis, under the bot's own name, the webhook sending it under the persona without them: the
     // Propaganda War's bulletins, 2026-12-17, Garrett: "use emojis as much as possible")
-    def post(url : String, text0 : String, key : String, name : String, ids : List[String], file : Path = threads, persona : String = "", components : String = "", extra : String = "", asBot : Boolean = false) {
-        val byBot = (persona.isEmpty || asBot) && appEmojis(text0) && DiscordBot.token.exists(t => threadOf(key, file).exists { thread =>
+    // (fallback: a post whose buttons are the point, the Company of Heroes action report's, Casualties.scala: when neither the bot
+    // nor a webhook it made can put them on, the post goes as this text and extra instead; such a post goes from the bot itself when
+    // the webhook isn't the bot's, as the bot can always put buttons on its own posts)
+    def post(url : String, text0 : String, key : String, name : String, ids : List[String], file : Path = threads, persona : String = "", components : String = "", extra : String = "", asBot : Boolean = false, fallback : Option[(String, String)] = None) {
+        val needs = fallback.nonEmpty && components.nonEmpty
+        val byBot = (persona.isEmpty || asBot) && (appEmojis(text0) || (needs && !botOwned(url))) && DiscordBot.token.exists(t => threadOf(key, file).exists { thread =>
             DiscordBot.send("POST", "https://discord.com/api/v10/channels/" + thread + "/messages",
                 "{\"content\":" + json(text0.take(1900)) + ",\"allowed_mentions\":{\"parse\":[],\"users\":[" + ids.map(json).mkString(",") + "]}" +
                     (if (components.nonEmpty) ",\"components\":" + components else "") + extra + "}", Some(t)).nonEmpty
@@ -1363,16 +1367,16 @@ object Tournament {
         if (byBot)
             return
 
-        val text = withoutAppEmojis(text0)
-
         val buttons = components.nonEmpty && botOwned(url)
+
+        val (text, extraSent) = fallback.filter(_ => needs && !buttons).map { case (t, e) => (withoutAppEmojis(t), e) }.getOrElse((withoutAppEmojis(text0), extra))
 
         // (a separate site's turns webhook, made by hand in another server, under its game's turns persona: TurnPings.sitePersona)
         val named = if (persona.nonEmpty) persona else TurnPings.sitePersona(url)
 
         def send(fields : String, query : String) = {
             val body = "{\"content\":" + json(text.take(1900)) + ",\"allowed_mentions\":{\"parse\":[],\"users\":[" + ids.map(json).mkString(",") + "]}" + named +
-                (if (buttons) ",\"components\":" + components else "") + extra + fields + "}"
+                (if (buttons) ",\"components\":" + components else "") + extraSent + fields + "}"
             val request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(url + "?wait=true" + (if (buttons) "&with_components=true" else "") + query))
                 .header("Content-Type", "application/json")
                 .POST(java.net.http.HttpRequest.BodyPublishers.ofString(body, UTF_8))

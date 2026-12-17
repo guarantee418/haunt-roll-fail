@@ -1644,7 +1644,7 @@ server. No session can reach the server, and none needs to.
   of Heroes wiki (`propaganda-war.png`, by `tools/webhook-avatars.py propaganda` from `tools/sources/propaganda-war.webp`), as the
   hecklers post. The events are the clients' jests (`tactics/online.scala`: `hit`, `destroyed` with the unit's kind, `ruined` and
   `phase`, all noted in `ApplyDamageAction`, spaces written "_"; the last 40 sent, the server keeping 48 a report), which `Heckler.jests`
-  takes once each by number, so only the server posts, once, and a reload, replay or undo posts nothing old.
+  takes once each by number, so only the server posts, once, and a reload, replay or undo posts nothing old. Since 2026-12-17 (Garrett: the round updates clogged the thread) each report is The Major's one line, what was hit, lost and taken, with a "Full action report" button that shows the whole report, in The Major's dry voice and with its GIF, only to whoever taps it (custom_id `cohreport:<id>`, `Casualties.show` through `Lfg.interaction`, the reports kept in `turns/reports.tsv`), then the Propaganda War's one snarky remark on the round (`remark`, its newsreel lines); a button needs the bot to post or a webhook it made, else the full report is posted as before (`Tournament.post`'s `fallback`).
 - The Herald's war reports (2026-12-09, asked for: "space reports of successful raids, powerful intercepts, and unlucky skirmishes", Arcs'
   counterpart of the Propaganda War): each notable battle of an online Arcs game (base game or campaign) gets a news report in its thread,
   posted through the arcs-turns webhook as "The Herald" (the campaign Fate, the owner's pick; `arcs-herald.png`, `webhook-avatars.py herald`):
