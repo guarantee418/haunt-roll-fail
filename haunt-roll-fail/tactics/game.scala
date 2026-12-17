@@ -2250,7 +2250,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     // a destroyed unit's VP: to the other team, or in a free-for-all to every player who assigned it Damage (11.0)
     def killed(x : Squad, by : $[Faction]) {
-        Jests.note(this, "destroyed", x.faction, by.%(e => foe(e, x.faction)).headOption.|(other(x.faction)), x.utype.name, x.utype.kind.name)
+        Jests.note(this, "destroyed", x.faction, by.%(e => foe(e, x.faction)).headOption.|(other(x.faction)), x.utype.name, x.utype.kind.name, Jests.token(x))
         x.faction.lost += 1
         by.distinct.%(e => foe(e, x.faction)).foreach(e => e.destroyed += 1)
         if (has(x, HeroicSacrifice).not && (pos.contains(x) && valourAt(where(x))).not) {
@@ -5420,6 +5420,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     occupant(h).%(u => foe(u.faction, f) && u.kind != Plane && pinned.contains(u).not && (full && (retreating.contains(u) || assaultAt(h))).not).foreach { u =>
                         control -= h
                         log(u, "neutralized", f, "Control Point in", h)
+                        Jests.neutralized(this, f, u, h)
                     }
                 }
 
@@ -5938,7 +5939,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     occupant(h).%(u => foe(u.faction, e) && pinned.contains(u).not && (full && retreating.contains(u)).not).foreach { u =>
                         control -= h
                         log(u, "neutralized", e, "Control Point in", h)
-                        Jests.note(this, "neutralized", e, u.faction, h.name)
+                        Jests.neutralized(this, e, u, h)
                     }
                 }
 
@@ -5949,6 +5950,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                         control.get(h).%(e => foe(u.faction, e)).foreach { e =>
                             control -= h
                             log(u, "neutralized", e, "Control Point in", h)
+                            Jests.neutralized(this, e, u, h)
                         }
                     }
                 }
@@ -5959,6 +5961,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                             control += h -> u.faction
                             capturedIn += h -> round
                             log(u, "captured the", Board.points(h)./(_.elem).comma, "Control Point in", h)
+                            Jests.took(this, u, h)
                         }
                 }
 

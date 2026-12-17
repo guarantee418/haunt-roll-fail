@@ -326,6 +326,70 @@ icon('arcs_updated', art(A + 'fate/fate-co.webp', 0.06, 0.05, 0.94, 0.56), 'Upda
 icon('arcs_original', art(A + 'fate/fate03.webp', 0.06, 0.05, 0.94, 0.56), 'OriginalCampaignCards')
 icon('arcs_acttwo', art(A + 'fate/fate09.webp', 0.06, 0.05, 0.94, 0.56), 'SetupActTwo')
 
+# THE MAJOR'S LIBRARY (2026-12-17, Garrett: "go crazy with his emoji library. Every single emoji possible, especially from Company of
+# Heroes"): every piece of Company of Heroes art that reads at emoji size, as the bot's own emojis, keyed "lib:tactics:<kind>:<name>"
+# (Lfg.cohEmoji): the teams' markers, the resources, every unit's token, every Commander's icon, the Control Point flags, the CP cubes,
+# the Damage Die's faces, the damage types, the Operations cards and the Building Boards' symbols. Bad Crow Games allowed sharing the
+# game's art (2026-12-15); the team markers are jreijonen's "Faction symbols (allies & axis)", OpenGameArt.org, CC-BY 3.0.
+import re
+FAC = {'us': 'us', 'british': 'br', 'soviet': 'su', 'wehrmacht': 'wm', 'okw': 'ok', 'dak': 'dk'}
+def compact(n, room):
+    return re.sub('[^a-z0-9]', '', n.lower())[:room]
+def lib(kind, name, slug, im):
+    assert len('hrf_' + slug) <= 32 and re.fullmatch('[a-z0-9_]+', slug), slug
+    assert slug not in icons, slug
+    icon(slug, im, 'lib:tactics:' + kind + ':' + name)
+def disc(im):
+    m = Image.new('L', (SIZE * 4, SIZE * 4), 0)
+    ImageDraw.Draw(m).ellipse((4, 4, SIZE * 4 - 5, SIZE * 4 - 5), fill=255)
+    im = im.copy()
+    im.putalpha(ImageChops.multiply(im.getchannel('A'), m.resize((SIZE, SIZE), Image.LANCZOS)))
+    return im
+for t in ['allies', 'axis']:
+    lib('team', t, 'coh_' + t, fit(T + 'status/team-' + t + '.webp'))
+for r in ['manpower', 'munitions', 'fuel', 'vp', 'xp']:
+    lib('res', r, 'coh_r_' + r, fit(T + 'res/' + r + '.webp'))
+for f in sorted(os.listdir(T + 'token')):
+    n = f[:-5]
+    base, fac = n.rsplit('-', 1)
+    lib('unit', n, 'coh_u_' + compact(base, 19) + '_' + FAC[fac], fit(T + 'token/' + f))
+# (each Commander also keyed as the turn pings name it, "<faction short>:<its name, spaces as _>", tactics/online.scala's side)
+SHORT = {'US': 'US', 'British': 'BR', 'Soviet': 'SU', 'Wehrmacht': 'WM', 'OKW': 'OKW', 'DAK': 'DAK'}
+named = {}
+for src in sorted(os.listdir('tactics')):
+    if src.endswith('.scala'):
+        for m in re.finditer(r'extends Commander\("([^"]+)", "([^"]+)", (\w+)', open('tactics/' + src).read()):
+            named.setdefault(m.group(1), []).append(SHORT[m.group(3)] + ':' + '_'.join(re.sub('[^A-Za-z0-9 ]', '', m.group(2)).split()))
+# (the shared doctrines, "intel-disruption-" + f.id ..., one Commander for each of the three German factions)
+for fid, short in [('wehrmacht', 'WM'), ('okw', 'OKW'), ('dak', 'DAK')]:
+    named.setdefault('intel-disruption-' + fid, []).append(short + ':Intel_Disruption_Doctrine')
+    named.setdefault('tank-buster-' + fid, []).append(short + ':Tank_Buster_Doctrine')
+for f in sorted(os.listdir(T + 'overview')):
+    n = f[len('overview-'):-5]
+    lib('commander', n, 'coh_c_' + compact(n, 22), disc(square(load(T + 'overview/' + f))))
+    for k in named.get(n, []):
+        keys.append(('lib:tactics:commander:' + k, 'coh_c_' + compact(n, 22)))
+for f in sorted(os.listdir(T + 'status')):
+    n = f[:-5]
+    if n.startswith('flag-'):
+        lib('flag', n[5:], 'coh_flag_' + compact(n[5:], 18), fit(T + 'status/' + f))
+    elif n in ['pinned', 'retreat', 'setup', 'slow', 'splash', 'nofire']:
+        lib('status', n, 'coh_s_' + n, fit(T + 'status/' + f))
+for f in sorted(os.listdir(T + 'face')):
+    lib('face', f[4:-5], 'coh_die_' + f[4:-5], fit(T + 'face/' + f))
+for f in sorted(os.listdir(T + 'dmg')):
+    lib('damage', f[:-5], 'coh_dmg_' + f[:-5], fit(T + 'dmg/' + f))
+for f in sorted(os.listdir(T + 'ops')):
+    lib('ops', f[4:-5], 'coh_ops_' + f[4:-5], fit(T + 'ops/' + f))
+for f in sorted(os.listdir(T + 'icon')):
+    n = f[:-5]
+    if n.startswith('cube-'):
+        lib('cube', n[5:], 'coh_cp_' + compact(n[5:], 21), fit(T + 'icon/' + f))
+    elif n.startswith('overwatch-') or n.startswith('range-') and n not in ['range-up', 'range-bare']:
+        continue
+    else:
+        lib('symbol', n, 'coh_i_' + compact(n, 22), fit(T + 'icon/' + f))
+
 os.makedirs(OUT, exist_ok=True)
 for s, im in icons.items():
     assert len('hrf_' + s) <= 32, s
