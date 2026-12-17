@@ -136,6 +136,9 @@ object Lfg {
             // (MetaGame.lfgPlayersFor; 2026-11-28), else the skirmishes' two, for a catalog from before
             mapFor(options).filter(o => o.ns.nonEmpty && !o.ns.contains(ss.size)).map(o => o.label.split(" · ").head + " is for " + o.ns.toList.sorted.mkString(" or ") + " players.")
             .orElse(if (ss.size != 2 && options.exists(skirmishes.contains)) Some("That map is a skirmish, for two players.") else None)
+            // (a faction twice and Draw four, ban one: eight of its Commanders, more than the core ones; 2026-12-17, Garrett)
+            .orElse(if (ss.exists(seconds.contains) && options.contains("BanOneOfFour") && !options.contains("ExpansionCommanders"))
+                Some("Draw four, ban one with a faction picked twice needs Expansion Commanders: turn them on in the setup panel, or turn off Draw four, ban one.") else None)
             .orElse(
             if (ss.size > 6 && !options.exists(bigMap)) Some("A 4v4 needs a map of four panels or more: pick one of the 4-panel or square maps in /coh's big_map.")
             else if (ss.size > 5 && !options.exists(wideMap)) Some("A 3v3 needs a map of three panels or more: pick one of the 3-panel maps in /coh's map.")

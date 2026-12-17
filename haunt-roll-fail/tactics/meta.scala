@@ -223,6 +223,10 @@ object Meta extends MetaGame { mmm =>
         if (players.exists(_ != factions.num))
             ErrorResult(options.of[MapChoice].single.get.map.name + " takes " + players.get + " players")
         else
+        // a faction twice draws eight of its Commanders with Draw four, ban one, more than the core ones (2026-12-17, Garrett)
+        if (options.has(BanOneOfFour) && factions.%(_.second).exists(f => Commander.pool(f, options).num < 8))
+            ErrorResult("Draw four, ban one with a faction picked twice needs Expansion Commanders")
+        else
         if (ffa)
             InfoResult("Free-for-all: " + factions./(_.short).mkString(", "))
         else
