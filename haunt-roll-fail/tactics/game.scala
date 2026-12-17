@@ -1561,6 +1561,23 @@ case object TwoDefensesPerCP extends GameOption with ToggleOption {
     val group = "Battlefield Defenses".txt
     def valueOn = "Two Wrenches build two Battlefield Defenses for 1 CP".txt
 }
+// BuildingEdgesSee: every new game (2026-12-17, ironhide on Discord, Bridge under Chapel: his Mortar Emplacement in J4 wasn't offered the
+// Building in J8, his Infantry Section in H7 seeing it along the edge of the Building in I7; the rulebook's 5.6.1, "Building (Including
+// Blocking Attacks and Sight)": "the attack line must fully intersect the two hex lines to be blocked, not just run along the edge of
+// them"): a line along a Building's or Destroyed Building's edge is not blocked, as in games made before EdgesBlockSight, while a line
+// touching a smoked hex's edge still is (the Smoke box, p. 16). BuildingEdgesSeeAction(X) switches a running game
+case object BuildingEdgesSee extends GameOption with ToggleOption {
+    val group = "Damage".txt
+    def valueOn = "A line along a Building's edge is not blocked".txt
+}
+// every new game (2026-12-17, Garrett: the Range and Overwatch views reviewed against the rulebook): Overwatch needs a line of sight
+// that Smoke doesn't block either (4.1.4: "blocked by Buildings, Destroyed Buildings, or Smoke"), and a machine gun in a smoked hex,
+// or a hex in Smoke, is covered only next to it, as for firing (5.1, Smoke); games made before let Smoke through.
+// OverwatchSmokeBlocksAction(X) switches a running game
+case object OverwatchSmokeBlocks extends GameOption with ToggleOption {
+    val group = "Maneuver".txt
+    def valueOn = "Smoke blocks Overwatch".txt
+}
 case object EdgesBlockSight extends GameOption with ToggleOption {
     val group = "Damage".txt
     def valueOn = "A line along a Building's edge is blocked".txt
@@ -1882,8 +1899,12 @@ case class BuildingRetreatAction(self : Faction, squad : Squad, hex : Hex, then 
 case class PickBuildingRetreatAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to ThroughUnitsInARow through an hrf-games fix, from the step it wraps on
 case class ThroughUnitsInARowAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to OverwatchSmokeBlocks through an hrf-games fix, from the step it wraps on
+case class OverwatchSmokeBlocksAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to EdgesBlockSight through an hrf-games fix, from the step it wraps on
 case class EdgesBlockSightAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to BuildingEdgesSee through an hrf-games fix, from the step it wraps on
+case class BuildingEdgesSeeAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to TwoDefensesPerCP through an hrf-games fix, from the step it wraps on
 case class TwoDefensesPerCPAction(then : Action) extends ForcedAction with SkipValidate
 // TwoDefensesPerCP: the second Battlefield Defense a unit with two Wrenches may build for the CP it just spent, or not
@@ -2835,8 +2856,13 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         d <= sightOf(s) && lineClear(where(s), where(t)) && (camouflaged(t).not || d <= 1 || spotsCamo(s)) && ((smoke.contains(where(s)) || smoke.contains(where(t))).not || d <= 1)
     }
 
+    // OverwatchSmokeBlocks: Smoke blocks an Overwatch line as it blocks fire (covers)
+    var watchSmoke = options.has(OverwatchSmokeBlocks)
+
     // EdgesBlockSight: a line along the edge of a Building, Destroyed Building or Smoke is blocked too
     var edgesBlock = options.has(EdgesBlockSight)
+    // BuildingEdgesSee: a line along a Building's edge is not blocked again (5.6.1), only one touching Smoke's
+    var edgesSee = options.has(BuildingEdgesSee)
 
     // TwoDefensesPerCP: a unit with two Wrenches that has just built one Battlefield Defense for 1 CP may build a second for free
     var twoDefenses = options.has(TwoDefensesPerCP)
@@ -2862,10 +2888,18 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def blocked(a : Hex, b : Hex, block : Hex => Boolean) = if (edgesBlock) Board.lineTouches(a, b, block) else Board.lineBlocked(a, b, block)
 
     // a line between two hexes not blocked by Buildings or Destroyed Buildings (the map's, as Board.clear), whatever the Smoke
-    def buildingsClear(a : Hex, b : Hex) = blocked(a, b, h => Board.blocks(h) && Board.sameBuilding(h, a).not && Board.sameBuilding(h, b).not).not
+    def buildingsClear(a : Hex, b : Hex) = {
+        val bld = (h : Hex) => Board.blocks(h) && Board.sameBuilding(h, a).not && Board.sameBuilding(h, b).not
+        if (edgesSee) Board.lineBlocked(a, b, bld).not else blocked(a, b, bld).not
+    }
 
     // a line not blocked by Buildings, Destroyed Buildings or Smoke (Commanders) between its ends
-    def lineClear(a : Hex, b : Hex) = blocked(a, b, h => (Board.blocks(h) && sameBuilding(h, a).not && sameBuilding(h, b).not) || smoke.contains(h)).not
+    // (with BuildingEdgesSee a Building blocks only a line that crosses it, Smoke one that touches its edge too)
+    def lineClear(a : Hex, b : Hex) = {
+        val bld = (h : Hex) => Board.blocks(h) && sameBuilding(h, a).not && sameBuilding(h, b).not
+        if (edgesSee) Board.lineBlocked(a, b, h => bld(h) || smoke.contains(h)).not && (edgesBlock.not || smoke.none || Board.lineTouches(a, b, smoke.contains).not)
+        else blocked(a, b, h => bld(h) || smoke.contains(h)).not
+    }
 
     // a Recon Sweep shows its hex and the hexes around it to the team, Camouflage too
     def eyed(f : Faction, h : Hex) = eyes.getOrElse(f, Set()).exists(e => e == h || Board.adjacent(e, h))
@@ -3450,7 +3484,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // Building, only from the machine gun it assaults there); a Camouflaged one only if spotted. Returns whether it survived
     def covers(m : Squad, h : Hex) = {
         val d = Board.distance(where(m), h)
-        d <= rangeOf(m) && inArc(m, h) && (d == 0 || buildingsClear(where(m), h))
+        d <= rangeOf(m) && inArc(m, h) && (d == 0 || (watchSmoke.not && buildingsClear(where(m), h)) ||
+            (watchSmoke && lineClear(where(m), h) && ((smoke.contains(where(m)) || smoke.contains(h)).not || d <= 1)))
     }
 
     def spottedIn(f : Faction, u : Squad, h : Hex) = camouflaged(u).not || mates(f)./~(units).exists(s => retreating.contains(s).not && (Board.distance(where(s), h) <= 1 || (spotsCamo(s) && Board.distance(where(s), h) <= sightOf(s) && buildingsClear(where(s), h))))
@@ -5605,8 +5640,16 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 throughRow = true
                 Then(then)
 
+            case OverwatchSmokeBlocksAction(then) =>
+                watchSmoke = true
+                Then(then)
+
             case EdgesBlockSightAction(then) =>
                 edgesBlock = true
+                Then(then)
+
+            case BuildingEdgesSeeAction(then) =>
+                edgesSee = true
                 Then(then)
 
             case TwoDefensesPerCPAction(then) =>

@@ -64,8 +64,29 @@ object Heckler {
     def siteRoasted(uid : String) : Boolean =
         Backup.rows(siteRoasts).groupBy(_.head).collect { case (k, rr) if rr.last.lift(1).contains("on") => k }.exists(k => Tournament.storedId(k).contains(uid))
 
-    // a player in a game: the site's opt-in in a separate site's game, else the role
-    def roastedIn(game : String, uid : String) : Boolean = if (Sites.local(game)) siteRoasted(uid) else roasted(uid)
+    // THE ROLE IN OTHER SERVERS (2026-12-17, asked for: Bad Crow Games' members pick it in that server's role picker): a server the
+    // LFG bot is a guest in (LfgGuests) may have a role of the same name (made with "role troll | server <s>" and listed with
+    // "self-role troll | server <s>"); a member holding it there gets the jabs in the separate site's games, as the opt-in under My
+    // Account gives them. Each server's role ID is looked up again every 10 minutes.
+    val guestCached = new java.util.concurrent.ConcurrentHashMap[String, (Long, Option[String])]()
+
+    def guestRoleId(g : String) : Option[String] = {
+        val now = System.currentTimeMillis
+        val c = Option(guestCached.get(g)).filter(now - _._1 <= 10 * 60 * 1000L).getOrElse {
+            val v = (now, for { n <- roleName ; rr <- DiscordServer.roles(g).toOption ; r <- DiscordServer.findRole(rr, n).toOption } yield r.id)
+            guestCached.put(g, v)
+            v
+        }
+        c._2
+    }
+
+    def guestRoasted(uid : String) : Boolean = LfgGuests.all().keys.exists(g => (for {
+        role <- guestRoleId(g)
+        have <- SelfRoles.memberRoles(g, uid).toOption
+    } yield have.contains(role)).getOrElse(false))
+
+    // a player in a game: in a separate site's game the site's opt-in or the role in a guest server, else the home server's role
+    def roastedIn(game : String, uid : String) : Boolean = if (Sites.local(game)) siteRoasted(uid) || guestRoasted(uid) else roasted(uid)
 
     // the names a player code holds: name, on or off, and "discord" when the name has a Discord user ID the jabs can mention
     def siteMine(key : String) : String =
