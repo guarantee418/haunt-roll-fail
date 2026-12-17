@@ -265,7 +265,8 @@ object Meta extends MetaGame { mmm =>
     override def menuImages = Faction.all./(f => ("menu-" + f.id) -> ("/hrf/webp2/tactics/images/emblem/" + f.id + ".webp")).toMap ++
         MapChoice.all./(c => ("thumb-" + c.toString.toLowerCase) -> ("/hrf/webp2/tactics/images/thumb/" + c + ".webp")).toMap ++
         // the resource icons in the Tutorial's lessons, under their game asset names, as the lessons show in the menu and in the game
-        $(Manpower, Munitions, Fuel, VP, XP)./(r => ("res:" + r.id) -> ("/hrf/webp2/tactics/images/res/" + r.id + ".webp")).toMap ++
+        // (XP is the boards' medal, "icon:xp", Res.image; it was missing, so lessons 5, 6 and 14 failed with "asset icon:xp not found")
+        $(Manpower, Munitions, Fuel, VP, XP)./(r => r.image -> ("/hrf/webp2/tactics/images/" + r.image.replace(":", "/") + ".webp")).toMap ++
         Map("status:transport" -> "/hrf/webp2/tactics/images/status/transport.webp")
 
     // the Map choices as tiles: the map's picture with its Spawn Areas and Control Points (tools/map-thumbs.py), its name, panels and
