@@ -3309,7 +3309,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // HEAVY VEHICLE MOVEMENT: one CP moves it one hex forward or backward, turning one hex side before or after, or turns it in place;
     // through an occupied hex it goes straight on to the next for two CP. Each choice: the path (only its own hex for a turn in place),
     // the side it then faces, and whether it is an Assault
-    def heavyStep(u : Squad, h : Hex, d : Int) : |[Hex] = Board.toward(h, d).%(n => Board.joined(h, n) && barred(h, n).not && canAssault(u, n))
+    // the next hex straight ahead (or behind): one the Heavy Vehicle may move or Assault into, or, with AssaultDefenses, one of the map's
+    // permanent tank traps it may Assault (canAssault leaves those out, so a Heavy Vehicle was never offered them; 2026-12-17, ironhide on
+    // Discord: his M10 Wolverine beside Moro River's tank trap. Only adds a choice, so no option)
+    def heavyStep(u : Squad, h : Hex, d : Int) : |[Hex] = Board.toward(h, d).%(n => Board.joined(h, n) && barred(h, n).not && (canAssault(u, n) || defenseAssaultable(u, n)))
 
     def heavyOptions(u : Squad) : $[($[Hex], Int, Boolean)] = {
         val h = where(u)

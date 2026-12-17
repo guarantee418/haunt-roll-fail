@@ -190,7 +190,9 @@ What the rulebook's grey boxes add (`full` in `game.scala`), and Moro River's ow
   in range (the hex's defenses or anything else; 6.0: "not forced to attack the Assaulted hex"), and in the Damage Phase's last step holds the hex if the defenses were destroyed (two damage on the hex, its
   own dice too), else falls back to the hex it came from (`DefenseAssaultAction`, `defenseAssaultable`). Infantry assaulting into
   Barbed Wire can be hit by Overwatch as when moving. The map's tank traps (Moro River's, Across the Don's...) are permanent: a Vehicle may
-  assault one, firing from its hex that round, but it is never destroyed, so the Vehicle always falls back (ironhide, 2026-12-09).
+  assault one, firing from its hex that round, but it is never destroyed, so the Vehicle always falls back (ironhide, 2026-12-09). A Heavy Vehicle
+  is offered it too, straight ahead or behind as it moves (`heavyStep`; 2026-12-17, ironhide: his M10 Wolverine beside Moro River's tank
+  trap wasn't, as the step ahead left out every hex it can't enter; it only adds a choice, so no option).
 - **Overwatch** (4.1.4): enemy Infantry moving onto a hex in a set-up machine gun's range, line of sight and Firing Arc
   takes 1 Damage at once, nothing saved (2 from two machine guns, ...); each hex moved onto counts, also a hex passed
   through and the hex an Infantry leaves a transport to. Not for Retreats, boarding a transport, or entering a Building
