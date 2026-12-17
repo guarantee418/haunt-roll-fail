@@ -423,29 +423,32 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         new CanvasImage(canvas)
     }
 
-    // the side a Heavy Vehicle or set-up Weapon Team faces: a triangle on the token's edge, in its faction's color
+    // the side a Heavy Vehicle or set-up Weapon Team faces: an arrow, a shaft and a head, from the token's edge toward the hex side it
+    // faces, in its faction's color (BadCrow Bryk on Discord, 2026-12-17: the small triangle on the token's edge read as pointing three
+    // ways, and triangles already mark the flags, targets and firing arcs)
     var arrowImages = Map[(Int, String), CanvasImage]()
 
     def arrowImage(e : Int, color : String) = arrowImages.getOrElse((e, color), {
         val canvas = dom.document.createElement("canvas").asInstanceOf[dom.html.Canvas]
-        canvas.width = 160
-        canvas.height = 160
+        canvas.width = 200
+        canvas.height = 200
         val g = canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
         val a = math.toRadians(Board.normals(e))
-        def at(r : Double, d : Double) = (80 + r * math.cos(a + math.toRadians(d)), 80 + r * math.sin(a + math.toRadians(d)))
-        val (x0, y0) = at(78, 0)
-        val (x1, y1) = at(58, -14)
-        val (x2, y2) = at(58, 14)
-        g.fillStyle = color
-        g.strokeStyle = "#14181f"
-        g.lineWidth = 4
+        val (ux, uy) = (math.cos(a), math.sin(a))
+        def at(r : Double, side : Double) = (100 + r * ux - side * uy, 100 + r * uy + side * ux)
+        val shaft = $(at(46, -5), at(62, -5), at(62, -15), at(80, 0), at(62, 15), at(62, 5), at(46, 5))
         g.beginPath()
-        g.moveTo(x0, y0)
-        g.lineTo(x1, y1)
-        g.lineTo(x2, y2)
+        shaft.zipWithIndex.foreach { case ((x, y), i) => if (i == 0) g.moveTo(x, y) else g.lineTo(x, y) }
         g.closePath()
-        g.fill()
+        g.lineJoin = "round"
+        g.strokeStyle = "#14181f"
+        g.lineWidth = 7
         g.stroke()
+        g.strokeStyle = "#ffffff"
+        g.lineWidth = 3
+        g.stroke()
+        g.fillStyle = color
+        g.fill()
         val i = new CanvasImage(canvas)
         arrowImages += (e, color) -> i
         i
@@ -499,18 +502,20 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         g.beginPath()
         corners.zipWithIndex.foreach { case ((x, y), i) => if (i == 0) g.moveTo(100 + x * 0.88, 105 + y * 0.88) else g.lineTo(100 + x * 0.88, 105 + y * 0.88) }
         g.closePath()
+        // a faint tint and a thin line, so the terrain and cover under the unit that moved stay visible (BadCrow Bryk on Discord,
+        // 2026-12-17: "Hex highlighting of units is too strong, I cannot see if there is cover or not"; it was 0.22, 11 and 6)
         if (start.not) {
-            g.fillStyle = rgba(color, 0.22)
+            g.fillStyle = rgba(color, 0.06)
             g.fill()
         }
         g.lineJoin = "round"
         if (start)
             g.asInstanceOf[scalajs.js.Dynamic].setLineDash(scalajs.js.Array(14, 10))
         g.strokeStyle = "#14181f"
-        g.lineWidth = 11
+        g.lineWidth = 7
         g.stroke()
         g.strokeStyle = color
-        g.lineWidth = 6
+        g.lineWidth = 4
         g.stroke()
         val i = new CanvasImage(canvas)
         moveHexImages += (color, start) -> i
@@ -1072,20 +1077,20 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         val many = hexes.num > 8
         hexes.foreach { h =>
             val strong = highlightHex.has(h) || listedHexes.has(h)
-            val select = ImageRect(new RawImage(img("hex-select")), Rectangle(-90, -98, 180, 196), (strong || many.not).?(1.0).|(0.75))
+            val select = ImageRect(new RawImage(img("hex-select-line")), Rectangle(-90, -98, 180, 196), (strong || many.not).?(1.0).|(0.75))
             highlighted.add(Sprite(strong.?($(select, select)).|($(select)), $))(Board.x(h), Board.y(h))
         }
 
         // the targets on offer, and the damage already assigned (an HE Splash hits the hexes around its own too)
         val splashed = game.splashes./~(s => game.area(s.hex)) ++ game.shots./(_.hex)
         splashed.distinct.foreach { h =>
-            highlighted.add(Sprite($(ImageRect(new RawImage(img("hex-target")), Rectangle(-90, -98, 180, 196), 0.55)), $))(Board.x(h), Board.y(h))
+            highlighted.add(Sprite($(ImageRect(new RawImage(img("hex-target-line")), Rectangle(-90, -98, 180, 196), 0.55)), $))(Board.x(h), Board.y(h))
         }
 
         val targeted = (lastActions.collect { case a : TargetAction => a.target } ++ game.assignments./(_.target)).distinct
         targeted.foreach { u =>
             game.pos.get(u).foreach { h =>
-                highlighted.add(Sprite($(ImageRect(new RawImage(img("hex-target")), Rectangle(-90, -98, 180, 196), 0.85)), $))(Board.x(h), Board.y(h))
+                highlighted.add(Sprite($(ImageRect(new RawImage(img("hex-target-line")), Rectangle(-90, -98, 180, 196), 0.85)), $))(Board.x(h), Board.y(h))
             }
         }
 
@@ -1109,11 +1114,11 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         }).distinct./~(game.pos.get).diff(firing)
         aimed.distinct.foreach { h =>
             val strong = highlightHex.has(h) || listedHexes.has(h)
-            val select = ImageRect(new RawImage(img("hex-select")), Rectangle(-90, -98, 180, 196), 1.0)
+            val select = ImageRect(new RawImage(img("hex-select-line")), Rectangle(-90, -98, 180, 196), 1.0)
             highlighted.add(Sprite(strong.?($(select, select)).|($(select)), $))(Board.x(h), Board.y(h))
         }
         firing.distinct.foreach { h =>
-            val select = ImageRect(new RawImage(img("hex-select")), Rectangle(-90, -98, 180, 196), 1.0)
+            val select = ImageRect(new RawImage(img("hex-select-line")), Rectangle(-90, -98, 180, 196), 1.0)
             highlighted.add(Sprite($(select, select), $))(Board.x(h), Board.y(h))
         }
 
@@ -1213,7 +1218,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 game.retreating.contains(u).$(ImageRect(new RawImage(img("status:retreat")), Rectangle(size * 0.18, size * 0.18, size * 0.32, size * 0.32), 1.0)) ++
                 // a vehicle carrying a passenger: the Transport icon of the Building Boards
                 game.passenger(u).any.$(ImageRect(new RawImage(img("status:transport")), Rectangle(-size / 2 - size * 0.06, -size * 0.17, size * 0.34, size * 0.34), 1.0)) ++
-                game.facing.get(u).toList.map(e => ImageRect(arrowImage(e, u.faction.color), Rectangle(-size * 0.8, -size * 0.8, size * 1.6, size * 1.6), 1.0)) ++
+                game.facing.get(u).toList.map(e => ImageRect(arrowImage(e, u.faction.color), Rectangle(-size, -size, size * 2, size * 2), 1.0)) ++
                 // a second seat's units ("Wehrmacht II") are marked II above the token, as their art is their first's
                 u.faction.second.$(ImageRect(textImage("II", inkOn(u.faction.color), u.faction.color), Rectangle(-size * 0.2, -size * 0.66, size * 0.4, size * 0.225), 0.95))
             units.add(Sprite($(token, hp) ++ upr ++ st, $(box), $((h, u))), 1.0, passenger.?(2).|(assaulting.?(3).|(1)))(x, y)
@@ -1226,7 +1231,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         }
 
         loggedHex.foreach { h =>
-            val select = ImageRect(new RawImage(img("hex-select")), Rectangle(-90, -98, 180, 196), 1.0)
+            val select = ImageRect(new RawImage(img("hex-select-line")), Rectangle(-90, -98, 180, 196), 1.0)
             highlighted.add(Sprite($(select, select), $))(Board.x(h), Board.y(h))
         }
 
@@ -2169,7 +2174,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 line(Image("icon:range", styles.icon), "Attack Ranges (the crosshair heading the units table, then tap a unit): a strong tint with a solid line where all of the unit's attack dice reach, a pale tint with a dashed line where only some do (outside a fixed gun's arc, beyond the close-range dice's hex, over a Building or Smoke for its indirect dice); the crossed-out eye on a hex nobody on its team sees, or with a Camouflaged enemy not yet spotted, so it needs a spotter there first; only a dashed outline, no tint, while it can't fire (pinned, packed up, ...), all round a packed-up unit") ~
                 game.full.?(
                     line(Image("status:retreat", styles.icon), "Retreating: moves up to six hexes toward a Retreat Point (a Spawn Area hex, or next to the Major), and can't attack, spot, capture or spend CP until the round ends there") ~
-                    line("▲".txt, "Facing: the side a Heavy Vehicle or set-up Weapon Team faces; " + (if (game.heavyArcFromFront) "a Weapon Team, Emplacement or fixed gun fires only into the cone that starts at the hex in front of it (only that hex at distance 1, widening 60° either side beyond), which is also a Heavy Vehicle's Frontal Armor" else if (game.arcFromFront) "a Weapon Team, Emplacement or fixed gun fires only into the cone that starts at the hex in front of it (only that hex at distance 1, widening 60° either side beyond); a Heavy Vehicle's fixed guns and Frontal Armor use the 120° in front of its own hex" else "a Weapon Team, and a fixed gun, fires only into the 120° in front, which is also a Heavy Vehicle's Frontal Armor") + " (2 Defense Dice against AP from there)") ~
+                    line("➤".txt, "Facing: the arrow out of the token; the side a Heavy Vehicle or set-up Weapon Team faces; " + (if (game.heavyArcFromFront) "a Weapon Team, Emplacement or fixed gun fires only into the cone that starts at the hex in front of it (only that hex at distance 1, widening 60° either side beyond), which is also a Heavy Vehicle's Frontal Armor" else if (game.arcFromFront) "a Weapon Team, Emplacement or fixed gun fires only into the cone that starts at the hex in front of it (only that hex at distance 1, widening 60° either side beyond); a Heavy Vehicle's fixed guns and Frontal Armor use the 120° in front of its own hex" else "a Weapon Team, and a fixed gun, fires only into the 120° in front, which is also a Heavy Vehicle's Frontal Armor") + " (2 Defense Dice against AP from there)") ~
                     line(Image("status:setup", styles.icon), "Overwatch: a set-up machine gun deals 1 damage at once, with no save, to each enemy Infantry unit moving onto a hex in its range, line of sight (Buildings and Smoke block it) and Firing Arc, every hex of a move counting (a Camouflaged unit only once spotted); the eye under the Attack Ranges crosshair on the units table hatches those hexes for every set-up machine gun at once, and with Planes the anti-air symbol, in its faction's color, on each hex an anti-air unit's Overwatch reaches (a Plane entering it takes 1 damage)") ~
                     line(Image("icon:splash", styles.icon), "HE Splash: the HE dice hit every unit the attacker's team sees in the target hex and around it, allies too")
                 ).|(Empty) ~
@@ -2195,8 +2200,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 line(XP.icon, "The gold medal: an upgrade bought with Experience; the red Munitions circle: one bought with Munitions") ~
                 Div("Hex colors".hlb) ~
                 game.setup./(f => line(Image("hex-spawn-" + f.id, styles.icon), "Spawn Area of the " + f.name + " (tinted in its color): where its units come onto the map" + game.full.??(", and its Retreat Points"))).merge ~
-                line(Image("hex-select", styles.icon), "Outlined pale yellow: a hex you can pick for the choice on offer (doubled for the one you point at or the one the log line names)") ~
-                line(Image("hex-target", styles.icon), "Outlined red: a unit you can attack, or the damage already assigned (fainter for the hexes an HE Splash also hits)") ~
+                line(Image("hex-select-line", styles.icon), "Outlined pale yellow: a hex you can pick for the choice on offer (doubled for the one you point at or the one the log line names)") ~
+                line(Image("hex-target-line", styles.icon), "Outlined red: a unit you can attack, or the damage already assigned (fainter for the hexes an HE Splash also hits)") ~
                 line("⬛".txt, "Ringed black (printed on the map): a Building") ~
                 line("🟪".txt, "Ringed purple (printed on the map, or drawn darkened once destroyed): a Destroyed Building") ~
                 game.full.?(

@@ -66,7 +66,7 @@ object Meta extends MetaGame { mmm =>
     override def settingsList = super.settingsList ++ $(ShowOpponentMoves, HideOpponentMoves, ShowAttackLines, HideAttackLines)
     override def settingsDefaults = super.settingsDefaults ++ $(ShowOpponentMoves, ShowAttackLines)
 
-    override def hiddenOptions = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie, ArcFromFront, HeavyArcFromFront, SmokeByTheBook, CommandMarkerEachRound, Flak88BothUpgrades, PickPassengerExit, PassengerExitInSpawn, PickBuildingRetreat, ThroughUnitsInARow, EdgesBlockSight, OverwatchSmokeBlocks, BuildingEdgesSee, SmokeEdgesSee, TwoDefensesPerCP, MoroRiverSpawnAreas, MirroredSpawnAreas, MoroRiverPointErratum, TutorialOption) ++ IronbotosOption.all
+    override def hiddenOptions = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie, ArcFromFront, HeavyArcFromFront, SmokeByTheBook, CommandMarkerEachRound, Flak88BothUpgrades, PickPassengerExit, PassengerExitInSpawn, PickBuildingRetreat, ThroughUnitsInARow, EdgesBlockSight, OverwatchSmokeBlocks, BuildingEdgesSee, SmokeEdgesSee, TwoDefensesPerCP, MoroRiverSpawnAreas, MirroredSpawnAreas, MoroRiverPointErratum, TutorialOption) ++ IronbotosOption.all ++ HostOption.all
 
     // The main menu's "Tutorial" (tutorial.scala): lessons on the First Game Rules as the US Forces, then on the Full Game Rules,
     // each part with a practice game against the Wehrmacht's Easy bot with a tip for every choice
@@ -336,8 +336,8 @@ object Meta extends MetaGame { mmm =>
 
     val assets =
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "", "", "webp")(
-        ImageAsset("hex-select") ::
-        ImageAsset("hex-target") ::
+        ImageAsset("hex-select-line") ::
+        ImageAsset("hex-target-line") ::
     $) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "", "", "webp")(
         Faction.all./(f => ImageAsset("hex-spawn-" + f.id))

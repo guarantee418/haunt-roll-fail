@@ -61,7 +61,7 @@ object TurnReasons {
         def has(prefixes : String*) = names.exists(n => prefixes.exists(n.startsWith))
 
         val tag =
-            if (has("StartPick", "StartPlace", "BrigadeStart")) "setup"
+            if (has("StartPick", "StartPlace", "BrigadeStart", "TurnOrderPick")) "setup"
             else if (has("OpPick")) "ops"
             else if (has("BraceAction", "OberBrace", "BraceDone")) "brace"
             else if (has("TargetAction", "HoldFire", "Strafe", "NoStrafe", "SplashAction", "ShotAction")) "fire"
