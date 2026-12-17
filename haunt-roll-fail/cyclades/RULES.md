@@ -94,4 +94,4 @@ Called for their price, used at once, then discarded; a figure stays on the boar
 ## Not done
 
 - The expansions (Hades, Titans, Monuments, Utopia...).
-- GP are shown to everyone (the rulebook keeps them behind screens).
+- GP are hidden behind screens: a player panel shows only your own (and, in the Legendary Edition, your teammates'), everyone's once the game is over; spectators see none. Offerings, payments and revenue are in the log, as they are public at the table (2026-12-17).
