@@ -1441,7 +1441,7 @@ case class Trail(squad : Squad, hexes : $[Hex])
 
 // a unit firing from one hex at another (an attack, a strafe, HE Splash, a shot at a Building, a ram, or Overwatch), for the
 // map's Attack Lines (display only, ui.scala)
-case class Fire(attacker : Squad, from : Hex, to : Hex, watch : Boolean)
+case class Fire(attacker : Squad, from : Hex, to : Hex, watch : Boolean, victim : |[Faction] = None)
 
 case class Squad(faction : Faction, utype : UnitType, n : Int) extends Record with Elementary {
     def elem = (Image("token:" + utype.id + "-" + faction.id, styles.icon, "") ~ utype.name.styled(faction) ~ (n > 1).?((" " + n).styled(faction) : Elem).|(Empty)).spn(xlo.nowrap)
@@ -2304,15 +2304,16 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // f's enemies' moves since each began its last turn: what each did then, and any move after it (a retreat, a fall back),
     // shown until it starts its next turn
     // Attack Lines (Garrett, 2026-12-17: red lines for units attacking each other): every unit's fire in this Damage Phase, as
-    // it is assigned, and once it is resolved, until the next Damage Phase, as a recap of what happened, with the Overwatch fired
-    // since; display only, rebuilt with the game
+    // it is assigned, and once it is resolved, through the Supply Phase, as a recap of what happened, cleared when the next
+    // round's Maneuver Phase starts, as the units then move (Garrett, the same day); the Overwatch fired at a unit during the
+    // Maneuver Phase stays until that unit's player starts its next turn, as its move's trail does; display only, rebuilt with the game
     var fires : $[Fire] = $
     var firesResolved = true
 
-    def noteFire(u : Squad, to : Hex, watch : Boolean = false) {
+    def noteFire(u : Squad, to : Hex, watch : Boolean = false, victim : |[Faction] = None) {
         pos.get(u).foreach { h =>
             if (h != to && fires.exists(f => f.attacker == u && f.to == to && f.watch == watch).not)
-                fires :+= Fire(u, h, to, watch)
+                fires :+= Fire(u, h, to, watch, victim)
         }
     }
 
@@ -3479,7 +3480,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             val by = enemies(u.faction)./~(units).%(m => m.utype.antiAir && isPassenger(m).not && retreating.contains(m).not && pinned.contains(m).not && aaCovers(m, h))
             if (by.none)
                 return true
-            by.foreach(m => noteFire(m, h, true))
+            by.foreach(m => noteFire(m, h, true, Some(u.faction)))
             health += u -> (health(u) - 1)
             log(u, "took", 1.hl, "anti-air Overwatch damage in", h, "from", by./(_.elem).comma)
             if (health(u) > 0)
@@ -3501,7 +3502,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         if (by.none)
             return true
 
-        by.foreach(m => noteFire(m, h, true))
+        by.foreach(m => noteFire(m, h, true, Some(u.faction)))
         health += u -> (health(u) - by.num)
         log(u, "took", by.num.hl, "Overwatch damage in", h, "from", by./(_.elem).comma)
         conscripted(u, by.num)
@@ -4489,6 +4490,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 round += 1
                 first = f
                 phase = "Maneuver"
+                fires = $
                 cp = Map()
                 sped = Map()
                 log(DoubleLine)
@@ -4552,6 +4554,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 else {
                     current = f
                     turnStarts += f -> trails.num
+                    fires = fires.%(x => x.victim.has(f).not)
                     cpLeft = 3
                     bonus = Map()
                     // the Operation's side gives only the most turns it may have (4 on top, 5 at the bottom), so the log says "max"
