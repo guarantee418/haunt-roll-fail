@@ -1356,12 +1356,24 @@ object Tournament {
         java.lang.Boolean.valueOf(r.statusCode / 100 == 2 && app.nonEmpty && DiscordServer.me.toOption.exists(app.contains))
     } catch { case e : Exception => println("webhook owner not found: " + e) ; null }) == java.lang.Boolean.TRUE
 
+    // the channel each webhook posts in, asked of Discord once (hookChannel)
+    val hookChannels = new java.util.concurrent.ConcurrentHashMap[String, String]()
+
+    def channelOf(url : String) : Option[String] =
+        Option(hookChannels.get(url)).orElse(hookChannel(url).map { c => hookChannels.put(url, c) ; c }).filter(_.nonEmpty)
+
+    // a webhook the bot made in the same channel as a hand-made one, among those the server is set with (the turns slots, Royal Claim,
+    // the tables' forum)
+    def standIn(url : String) : Option[String] = channelOf(url).flatMap { c =>
+        (TurnPings.slots.flatMap(TurnPings.hookOf) ++ webhook ++ forumWebhook).distinct.filter(_ != url).find(u => botOwned(u) && channelOf(u).contains(c))
+    }
+
     // persona: more JSON fields for a webhook post, its own username and avatar_url (the Roast Me hecklers, Heckler.scala); components:
     // its buttons (a JSON array), on the post only when the bot posts it or made the webhook (botOwned)
     // (extra: more JSON fields for the post whoever sends it, its embeds; asBot: a post with a persona that the bot may still send
     // itself when it holds the bot's emojis, under the bot's own name, the webhook sending it under the persona without them: the
     // Propaganda War's bulletins, 2026-12-17, Garrett: "use emojis as much as possible")
-    def post(url : String, text0 : String, key : String, name : String, ids : List[String], file : Path = threads, persona : String = "", components : String = "", extra : String = "", asBot : Boolean = false) {
+    def post(url0 : String, text0 : String, key : String, name : String, ids : List[String], file : Path = threads, persona : String = "", components : String = "", extra : String = "", asBot : Boolean = false) {
         val byBot = (persona.isEmpty || asBot) && appEmojis(text0) && DiscordBot.token.exists(t => threadOf(key, file).exists { thread =>
             DiscordBot.send("POST", "https://discord.com/api/v10/channels/" + thread + "/messages",
                 "{\"content\":" + json(text0.take(1900)) + ",\"allowed_mentions\":{\"parse\":[],\"users\":[" + ids.map(json).mkString(",") + "]}" +
@@ -1371,6 +1383,11 @@ object Tournament {
             return
 
         val text = withoutAppEmojis(text0)
+
+        // a post with buttons through a webhook made by hand (a running game kept on its old turns webhook, the tournament tables' forum
+        // webhook) goes through a webhook the bot made in the same channel instead, which can post in the same threads and carry them
+        // (2026-12-17, Garrett: the tables' pings and the Roast Me pings came with no "My link" button)
+        val url = if (components.isEmpty || botOwned(url0)) url0 else standIn(url0).getOrElse(url0)
 
         val buttons = components.nonEmpty && botOwned(url)
 
