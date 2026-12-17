@@ -154,6 +154,7 @@ object Meta extends MetaGame { mmm =>
     override val about = $[Elem](
         "Company of Heroes: The Board Game".hlb ~ ", 2nd Edition, by Bad Crow Games, licensed from SEGA and Relic Entertainment: a work in progress played here by a team helping to test it.",
         "The rules are the core rulebook's Full Game Rules with its thirty core Commanders, the five factions' 44 expansion Commanders and their Lost Brigade Building Extensions as setup options (or its First Game Rules, a setup choice), the six factions' Building Boards (US Forces, Wehrmacht, British Forces, Soviet Forces, Oberkommando West, and the Desert Warfare expansion's Deutsches Afrikakorps, from Bad Crow's 3rd printing change sheet) and the Mission Booklet's ten core missions (six on 2 panels, two skirmishes on 1, two team maps on 3) and every one of its Large Map Pack missions (on 2, 3 and 4 panels, in a row or square, four of them free-for-alls), two players, teams of up to eight (3v3 or 4v4, a faction taking a second seat) or a free-for-all of three to five; the art is from the Tabletop Simulator mod \"Company of Heroes - 2nd Edition\".",
+        "The team markers are \"Faction symbols (allies & axis)\" by jreijonen, from OpenGameArt.org, under CC-BY 3.0.",
         "© SEGA. Developed by Relic Entertainment Inc. SEGA, the SEGA logo, Relic Entertainment and Company of Heroes are either registered trademarks or trademarks of SEGA Corporation or its affiliates.",
     )
 
@@ -359,7 +360,7 @@ object Meta extends MetaGame { mmm =>
         (Face.all :+ FaceRunner)./(f => ImageAsset(f.toString.toLowerCase))
     ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "status", "status:", "webp")(
-        ($("pinned", "setup", "nofire", "slow", "retreat", "splash", "transport") ++ Faction.seats./(_.flag))./(ImageAsset(_))
+        ($("pinned", "setup", "nofire", "slow", "retreat", "splash", "transport", "team-allies", "team-axis") ++ Faction.seats./(_.flag))./(ImageAsset(_))
     ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "ops", "ops:", "webp")(
         (0.until(Operations.designs.num).$./("ops-" + _) :+ "ops-back")./(ImageAsset(_))

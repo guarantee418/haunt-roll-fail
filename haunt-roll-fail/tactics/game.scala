@@ -113,6 +113,9 @@ case class SideOption(faction : Faction, axis : Boolean) extends GameOption {
 object SideOption {
     def all : $[SideOption] = Faction.seats./~(f => $(SideOption(f, false), SideOption(f, true)))
     def axisOf(f : Faction, options : $[BaseOption]) : Boolean = options.of[SideOption].find(_.faction == f)./(_.axis).|(f.axis)
+    def name(axis : Boolean) = axis.?("Axis").|("Allies")
+    // the team markers on the player panels (2026-12-17; tools/team-markers.py)
+    def marker(axis : Boolean) = "team-" + axis.?("axis").|("allies")
 }
 
 object Faction {
@@ -2179,6 +2182,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             setup./(f => $(f))
 
     def team(f : Faction) = teams.indexWhere(_.has(f))
+
+    // the side a player's team plays, Allies or Axis (its own pick in team games since 2026-12-17)
+    def axisSide(f : Faction) = SideOption.axisOf(f, options)
 
     def mates(f : Faction) : $[Faction] = teams(team(f))
 
