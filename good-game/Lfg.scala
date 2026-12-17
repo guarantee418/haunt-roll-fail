@@ -630,7 +630,11 @@ object Lfg {
         }
         val clanOptions = if (!colorsPicked) Nil else
             order.zipWithIndex.flatMap { case (c, i) => List("ColorOption(" + c + "," + colorOf(c) + ")", "TeamOption(" + c + "," + nortTeamOf.getOrElse(c, i % 2) + ")") }
-        val gameOptions = (if (colorsPicked) options.filterNot(o => o.startsWith("ColorOption(") || o.startsWith("TeamOption(")) ++ clanOptions else options).filterNot(_.startsWith("SideOption(")) ++ sideOptions
+        // Company of Heroes (2026-12-17, Bryk of Bad Crow Games): the host's seat, as the host picked the map and their side, so the
+        // other team picks first or second (HostOption in tactics/game.scala); none when the host has no seat
+        val hostOptions = if (meta != "tactics" || clanOf.size != p.players.size) Nil else
+            p.players.indexWhere(_._1 == p.host) match { case i if i >= 0 => List("HostOption(" + sideObject(clanOf(i)) + ")") ; case _ => Nil }
+        val gameOptions = (if (colorsPicked) options.filterNot(o => o.startsWith("ColorOption(") || o.startsWith("TeamOption(")) ++ clanOptions else options).filterNot(_.startsWith("SideOption(")).filterNot(_.startsWith("HostOption(")) ++ sideOptions ++ hostOptions
         val ranked = p.people.map(x => rankingNameOf(x._1))
         val dd = Ranking.displays()
 

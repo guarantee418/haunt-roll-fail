@@ -110,6 +110,20 @@ case class SideOption(faction : Faction, axis : Boolean) extends GameOption {
     override def forcedOff(all : $[BaseOption]) = all.of[SideOption].%(o => o != this && o.faction == faction)
 }
 
+// ONLINE HOST (2026-12-17, Bryk of Bad Crow Games on Discord: the host picks the map and their side, so the challenger should pick
+// first or second): the game made from a Discord post or an open table (Lfg.create) gets the host's seat; with two teams, the team
+// without the host picks whether it goes first or second (TurnOrderPickAction), as the rulebook's competitive play box (4.0) gives the
+// roll's loser the choice the winner leaves. A free-for-all, a game without a host (local games, the setup screen's "I pick every side")
+// and every game made before roll for first
+case class HostOption(faction : Faction) extends GameOption {
+    val group = "Host".txt
+    def valueOn = faction.name.txt
+}
+
+object HostOption {
+    def all : $[HostOption] = Faction.seats./(HostOption(_))
+}
+
 object SideOption {
     def all : $[SideOption] = Faction.seats./~(f => $(SideOption(f, false), SideOption(f, true)))
     def axisOf(f : Faction, options : $[BaseOption]) : Boolean = options.of[SideOption].find(_.faction == f)./(_.axis).|(f.axis)
@@ -1927,6 +1941,8 @@ trait SquadKey { self : UserAction =>
 
 case class StartAction(version : String) extends StartGameAction with GameVersion
 case class FirstRolledAction(rolled : $[Face]) extends RolledAction[Face]
+// HostOption: the team without the host picks whether it goes first or second, with no roll
+case class TurnOrderPickAction(self : Faction, goFirst : Boolean) extends BaseAction("Turn order", "(the host picked the map and their side, so your team picks this)".spn(styles.small))(goFirst.?("Go first").|("Go second"), goFirst.?("(the other team places its starting Infantry first)").|("(your team places its starting Infantry first)").spn(styles.small))
 
 case class StartUnitsAction(f : Faction, n : Int) extends ForcedAction
 case class StartPickAction(self : Faction, t : UnitType, n : Int) extends BaseAction("Starting Infantry", (n + 1).hlb, "of", (g : Game) => g.startInfantry.hlb)(Images.token(Squad(self, t, 0)) ~ t.elem) with Soft
@@ -2517,7 +2533,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // who bans a player's cards: the first opponent after them in turn order
     def banner(t : Faction) : Faction = (setup.dropWhile(_ != t).drop(1) ++ setup).find(e => foe(e, t)).get
     // once every player drew: the bans, else the first roll
-    def afterDraws : Continue = banning.?(BanOpeningAction(setup, false) : Continue).|(Roll[Face]((3 * teams.num).times(faceDie), FirstRolledAction(_)))
+    def afterDraws : Continue = banning.?(BanOpeningAction(setup, false) : Continue).|(firstPlayer)
     var drawn = Map[Faction, $[Commander]]()
     // the Commanders a faction draws from: a second seat ("Wehrmacht II") never gets one its first already drew, so no two players
     // play the same Commander (2026-12-17, Garrett: "make sure it doesn't allow duplicate commanders"); with too few left it draws fewer
@@ -4429,6 +4445,31 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             usedIn += (f, ATPartisansSpawnFree) -> round
     }
 
+    // the opening: the host's opponents pick first or second (HostOption), else each team rolls
+    def firstPlayer : Continue = hostTeam match {
+        case Some(h) => Ask(other(teams(h).head)).add(TurnOrderPickAction(other(teams(h).head), true)).add(TurnOrderPickAction(other(teams(h).head), false))
+        case None => Roll[Face]((3 * teams.num).times(faceDie), FirstRolledAction(_))
+    }
+
+    // the host's team, when the game knows the host and has two teams
+    def hostTeam : Option[Int] = options.of[HostOption].headOption./(_.faction).%(setup.has).%(_ => teams.num == 2 && freeForAll.not)./(team)
+
+    def firstDecided(f : Faction) : Continue = {
+        first = f
+        gameFirst = first
+        if (teamGame)
+            log(mates(first)./(_.elem).comma, "go first;", enemies(first)./(_.elem).comma, "place their starting Infantry first")
+        else
+        if (freeForAll)
+            log(first, "goes first, then", rotation(team(first)).drop(1)./(_.head.elem).comma, "(they place their starting Infantry in the reverse order)")
+        else
+            log(first, "goes first;", other(first), "places its starting Infantry first")
+        if (brigades)
+            BrigadeOpeningAction(turnOrder)
+        else
+            StartUnitsAction(rotation(team(first)).last.head, 0)
+    }
+
     def performInternal(a : Action, soft : Void) : Continue = {
         implicit val action = a
 
@@ -4448,7 +4489,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     Shuffle[OpCard](Operations.deck, OpsShuffledAction(_))
                 else
                     // each team rolls three Damage Dice; the most green, then black, symbols goes first
-                    Roll[Face]((3 * teams.num).times(faceDie), FirstRolledAction(_))
+                    firstPlayer
 
             case OpsShuffledAction(l) =>
                 opsDeck = l
@@ -4459,7 +4500,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 if (brigades)
                     Shuffle[Brigade](Brigade.of(setup(0), options), BrigadesShuffledAction(setup(0), _))
                 else
-                    Roll[Face]((3 * teams.num).times(faceDie), FirstRolledAction(_))
+                    firstPlayer
 
             // each player draws three Commanders of their faction's six
             case CommandersShuffledAction(f, l) =>
@@ -4489,7 +4530,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                         Ask(banner(t)).each(brigadesDrawn(t))(b => BrigadeBanAction(banner(t), t, b, rest))
                     case _ :: rest => BanOpeningAction(rest, brigade)
                     case Nil if brigade.not && brigades => BanOpeningAction(setup, true)
-                    case Nil => Roll[Face]((3 * teams.num).times(faceDie), FirstRolledAction(_))
+                    case Nil => firstPlayer
                 }
 
             case CommanderBanAction(f, t, c, rest) =>
@@ -4552,21 +4593,12 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     log("A tie, rolling again")
                     Roll[Face]((3 * teams.num).times(faceDie), FirstRolledAction(_))
                 }
-                else {
-                    first = rolled.filter(x => score(x._2) == best).head._1
-                    gameFirst = first
-                    if (teamGame)
-                        log(mates(first)./(_.elem).comma, "go first;", enemies(first)./(_.elem).comma, "place their starting Infantry first")
-                    else
-                    if (freeForAll)
-                        log(first, "goes first, then", rotation(team(first)).drop(1)./(_.head.elem).comma, "(they place their starting Infantry in the reverse order)")
-                    else
-                        log(first, "goes first;", other(first), "places its starting Infantry first")
-                    if (brigades)
-                        BrigadeOpeningAction(turnOrder)
-                    else
-                        StartUnitsAction(rotation(team(first)).last.head, 0)
-                }
+                else
+                    firstDecided(rolled.filter(x => score(x._2) == best).head._1)
+
+            case TurnOrderPickAction(f, goFirst) =>
+                log(f, goFirst.?("chose to go first").|("chose to go second"))
+                firstDecided(goFirst.?(f).|(other(f)))
 
             // three starting Infantry each, two in team games, as the missions are 2-panel ones (p. 7); the team going second places first
             case StartUnitsAction(f, n) if n >= startInfantryOf(f) =>
