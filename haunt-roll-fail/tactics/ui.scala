@@ -29,7 +29,14 @@ import hrf.ui.sprites._
 object UI extends BaseUI {
     val mmeta = Meta
 
-    def create(uir : ElementAttachmentPoint, arity : Int, options : $[mmeta.O], resources : Resources, title : String, callbacks : hrf.Callbacks) = new UI(uir, arity, resources, callbacks)
+    // the UI is made before the game, and sizes its map pane and scene from Board: so Board takes the game's map first (Game sets
+    // it again, with the hidden options' changes, none of which change its size). It was the Moro River's 2400 by 1800 until the
+    // game was made, so from 2026-12-16 Lorraine's two rows of panels (and every map not of two panels in a row) were squeezed
+    // into it, the hexes past it cut off (2026-12-17, a 3v3 on Lorraine)
+    def create(uir : ElementAttachmentPoint, arity : Int, options : $[mmeta.O], resources : Resources, title : String, callbacks : hrf.Callbacks) = {
+        Board.current = options.of[MapChoice].single./(_.map).|(MoroRiverFirst)
+        new UI(uir, arity, resources, callbacks)
+    }
 }
 
 class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resources, callbacks : hrf.Callbacks) extends MapGUI {
@@ -1404,6 +1411,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     val layoutZoom = 0.49
 
+    val grid = arity >= 5
+    val gridColumns = (arity + 1) / 2
+
     def mapK = {
         val ratio = Board.width * 1.0 / Board.height
         (math.sqrt(4800 * ratio), math.sqrt(4800 / ratio))
@@ -1429,6 +1439,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         l.copy(name = l.name + "-normal")
     )./~(l =>
         l.copy(name = l.name + "-horizontal", boost = l.boost * 1.02, panes = l.panes./{
+            // five players or more: two rows of panels, each as wide as with three or four players, as six in a row cut off their
+            // numbers (2026-12-17, a 3v3 on Lorraine)
+            case p : BasicPane if p.name == "status" && grid => p.copy(name = "status-grid", kX = p.kX * gridColumns, kY = p.kY * 2)
             case p : BasicPane if p.name == "status" => p.copy(name = "status-horizontal", kX = p.kX * arity)
             case p => p
         }) ::
@@ -1454,13 +1467,20 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         case f if f.name == "action" => $(f, f.copy(name = "undo"), f.copy(name = "settings"))
         case f if f.name == "map-small" => $(f, f.copy(name = "map-small-overlay"))
         case f if f.name == "status-horizontal" => 1.to(arity)./(n => f.copy(name = "status-" + n, x = f.x + ((n - 1) * f.width  /~/ arity), width  = (n * f.width  /~/ arity) - ((n - 1) * f.width  /~/ arity)))
+        case f if f.name == "status-grid" => 1.to(arity)./{ n =>
+            val c = (n - 1) % gridColumns
+            val r = (n - 1) / gridColumns
+            f.copy(name = "status-" + n,
+                x = f.x + (c * f.width /~/ gridColumns), width = ((c + 1) * f.width /~/ gridColumns) - (c * f.width /~/ gridColumns),
+                y = f.y + (r * f.height /~/ 2), height = ((r + 1) * f.height /~/ 2) - (r * f.height /~/ 2))
+        }
         case f if f.name == "status-vertical"   => 1.to(arity)./(n => f.copy(name = "status-" + n, y = f.y + ((n - 1) * f.height /~/ arity), height = (n * f.height /~/ arity) - ((n - 1) * f.height /~/ arity)))
         case f => $(f)
     })
 
     val settingsKey = Meta.settingsKey
 
-    val layoutKey = "v" + 2 + "." + "arity-" + arity + narrow.??(".narrow") + (Board.width != 2400 || Board.height != 1800).??(".map-" + Board.width + "x" + Board.height)
+    val layoutKey = "v" + 3 + "." + "arity-" + arity + narrow.??(".narrow") + (Board.width != 2400 || Board.height != 1800).??(".map-" + Board.width + "x" + Board.height)
 
     def overlayScrollX(e : Elem) = overlayScroll(e)(styles.seeThroughInner).onClick
     def overlayFitX(e : Elem) = overlayFit(e)(styles.seeThroughInner).onClick
