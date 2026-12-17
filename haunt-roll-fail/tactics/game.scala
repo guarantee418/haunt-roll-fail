@@ -101,6 +101,20 @@ case object Soviet2 extends SecondFaction(Soviet, "#ff4fb0")
 case object OKW2 extends SecondFaction(OKW, "#6ec6ff")
 case object DAK2 extends SecondFaction(DAK, "#8b5a2b")
 
+// FREE TEAMS (2026-12-17, Garrett: players "will play any faction versus any faction and any team versus any team"): in a team game each
+// seat picks its team on its row of the setup screen, Allies or Axis, whatever its faction; a seat without one plays its faction's side,
+// as every game made before did
+case class SideOption(faction : Faction, axis : Boolean) extends GameOption {
+    val group = (faction.name + " team").txt
+    def valueOn = axis.?("Axis").|("Allies").hl
+    override def forcedOff(all : $[BaseOption]) = all.of[SideOption].%(o => o != this && o.faction == faction)
+}
+
+object SideOption {
+    def all : $[SideOption] = Faction.seats./~(f => $(SideOption(f, false), SideOption(f, true)))
+    def axisOf(f : Faction, options : $[BaseOption]) : Boolean = options.of[SideOption].find(_.faction == f)./(_.axis).|(f.axis)
+}
+
 object Faction {
     val all = $[Faction](US, Wehrmacht, British, Soviet, OKW, DAK)
     val seconds = $[Faction](US2, Wehrmacht2, British2, Soviet2, OKW2, DAK2)
@@ -2158,7 +2172,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     lazy val teams : $[$[Faction]] =
         if (teamGame) {
-            val (a, b) = setup.partition(_.axis == setup(0).axis)
+            val (a, b) = setup.partition(f => SideOption.axisOf(f, options) == SideOption.axisOf(setup(0), options))
             $(a, b)
         }
         else
