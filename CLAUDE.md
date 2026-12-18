@@ -673,6 +673,12 @@ server. No session can reach the server, and none needs to.
   Test both with WebKit: `PLAYWRIGHT_BROWSERS_PATH=<dir> node <playwright>/cli.js install webkit` (installs into its own folder; its
   host check fails but the browser runs once the apt packages it names are installed), a `Worker` replaced by one that never answers,
   and `hrf-opt.js` blocked.
+- Full screen isn't in every browser (2026-12-18, addidinu on Discord: Northgard still blank in Discord's browser on iPad and iPhone
+  after the timer fix; a Company of Heroes player on iPhone Edge sent the page's own report): iPhones and the in-app browsers (WKWebView)
+  on iPads have no `requestFullscreen`, and the "Full Screen: Always" setting called it while the settings were applied (`applySettings`
+  in `hrf.scala`), so for a player who had picked it the page threw before the menu and stayed on "John 3:16" and the game's name. It goes
+  through `requestFullScreen` now, which does nothing where the API is missing and ignores a refusal. Test: WebKit with an iPhone profile
+  and localStorage `<settings key>.settings` = `AlwaysFullScreen`.
 - A picture that fails to load (the server is down for a few minutes at each deploy; a 404; a dropped request) no longer stays
   broken for the page's life (2026-12-16: a Northgard game opened during a deploy showed a broken Market Place card and black map
   tiles; Arcs did the same): `CachedBlobImageLoader.direct` in `loader.scala` treats an error answer like a failed request, gives the
