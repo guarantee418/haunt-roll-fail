@@ -51,7 +51,10 @@ import java.nio.charset.StandardCharsets.UTF_8
 //                                             the bot made there (one made by hand is left alone and a new one made beside it, so it
 //                                             can carry buttons; 2026-12-16); like copies another webhook's picture; new games (with a
 //                                             turns channel) keeps the running games on the webhook before (TurnPings.setHook); for
-//                                             royal-claim sets it as the tournament's announcements webhook (Tournament.webhook); avatar is a picture in webp2/lfg/webhooks/ (made by tools/webhook-avatars.py:
+//                                             royal-claim sets it as the tournament's announcements webhook (Tournament.webhook); for
+//                                             forum as the tables' threads webhook (Tournament.forumWebhook), keeping their threads, and
+//                                             with no in and no like it goes in the channel of the forum webhook set now (2026-12-17: the
+//                                             tables' turn pings had no link button, as that webhook was made by hand); avatar is a picture in webp2/lfg/webhooks/ (made by tools/webhook-avatars.py:
 //                                             drummer-boy.png, field-wireless.png, the-major.png, herald-of-olympus.png); for sets it as turns, nort-turns,
 //                                             pincer-turns, tactics-turns, cyclades-turns or arcs-turns, as that change would (only a webhook Discord gives the bot the token of), or
 //                                             general, the General Announcements webhook, or nort-announcements, pincer-announcements,
@@ -658,9 +661,10 @@ object DiscordServer {
                 case None => Right(None)
                 case Some(l) => webhooks(g).flatMap(findWebhook(_, l)).map(Some(_))
             }
-            in <- opt("in").orElse(likeHook.map(_.channel)).toRight("which channel? make-webhook <name> | in <channel>")
+            forum = opt("for").exists(f => forumFor(f))
+            in <- opt("in").orElse(likeHook.map(_.channel)).orElse(if (forum) Tournament.forumWebhook.flatMap(Tournament.hookChannel) else None).toRight("which channel? make-webhook <name> | in <channel>")
             desk = opt("for").flatMap(Announce.desk)
-            target <- opt("for").filter(f => desk.isEmpty && !royalClaim(f)) match {
+            target <- opt("for").filter(f => desk.isEmpty && !royalClaim(f) && !forumFor(f)) match {
                 case None => Right(None)
                 case Some(s) => TurnPings.slot(s.trim).map(Some(_)).toRight("for takes " + (Announce.desks.map(_.name) ++ TurnPings.slots.map(_.name)).mkString(", "))
             }
@@ -688,12 +692,17 @@ object DiscordServer {
                 if (w.token.isEmpty) "; not set as " + s.name + ": Discord didn't give the bot its URL (make one with another name)"
                 else "; " + s.name + ": " + TurnPings.setHook(s, w.url + (if (opt("new").exists(_.toLowerCase == "games")) " | new games" else ""))
             }.getOrElse("") + desk.map { k => if (w.token.isEmpty) "; not set as " + k.name + ": Discord didn't give the bot its URL" else "; " + Announce.setHook(k, w.url) }.getOrElse("") +
-            (if (!royal) "" else if (w.token.isEmpty) "; not set as Royal Claim: Discord didn't give the bot its URL" else "; " + Tournament.setRoyalClaim(w.url))
+            (if (!royal) "" else if (w.token.isEmpty) "; not set as Royal Claim: Discord didn't give the bot its URL" else "; " + Tournament.setRoyalClaim(w.url)) +
+            (if (!forum) "" else if (w.token.isEmpty) "; not set as the tables' forum webhook: Discord didn't give the bot its URL" else "; " + Tournament.setForum(w.url))
         }
     }
 
     // make-webhook's "for royal-claim" (or root-announcements): the tournament's announcements webhook (Tournament.webhook), which also
     // posts Root's game updates as Informants; remade by the bot (2026-12-16, asked for) so the Sign up buttons can go out through it
+    // make-webhook's "for forum": the tournament tables' threads webhook (Tournament.forumWebhook), whose posts carry the turn pings'
+    // link button only when the bot made it (2026-12-17)
+    def forumFor(f : String) = Set("forum", "tables", "tournament-tables").contains(f.trim.toLowerCase)
+
     def royalClaim(f : String) = Set("royal-claim", "royalclaim", "root-announcements", "root").contains(f.trim.toLowerCase)
 
     // a webhook's own picture, for make-webhook's "like": the remade webhook looks the same as the one it stands in for
