@@ -503,6 +503,11 @@ object TurnPings {
 
     def introduced(game : String) = rows(created).exists(_.headOption.contains(game))
 
+    // a game's spectator link (its lobby's "Spectator" seat, as every online, LFG and tournament game has), on the site that shows it
+    def watchLink(game : String, l : Lobby) : Option[String] =
+        run((for { p <- plays.filter(_.journalId === l.lobby) ; u <- users.filter(_.id === p.userId).filter(_.name === "Spectator") } yield p.secret).result.headOption)
+            .map(s => Sites.siteOf(game) + "/play/" + l.meta + "/" + s)
+
     // a game's post, with its players and spectator link, which opens its thread: when its lobby is written ("New"), or before the
     // first ping of a game made before turn pings or before the turns webhook was set (2026-11-21), so its thread starts with it
     def introduce(game : String, l : Lobby, what : String) {
@@ -510,12 +515,12 @@ object TurnPings {
         val lines = l.lines
         val seats = lines.filter(_.startsWith("user ")).map(_.split(' ').toList).collect { case _ :: f :: u :: _ => (f, u) }
         val bots = lines.count(_.startsWith("bot "))
-        val spectator = run((for { p <- plays.filter(_.journalId === l.lobby) ; u <- users.filter(_.id === p.userId).filter(_.name === "Spectator") } yield p.secret).result.headOption)
+        val spectator = watchLink(game, l)
         val ids = seats.flatMap(s => mentionOf(s._2))
         val who = seats.map { case (_, u) => nameOf(l, u) + mentionOf(u).map(i => " (<@" + i + ">)").getOrElse("") }
         val text = what + " " + metas(l.meta) + " game: **" + l.title + "**\n" +
             "Players: " + (if (who.isEmpty) "none" else who.mkString(", ")) + (if (bots > 0) ", and " + bots + " bot" + (if (bots > 1) "s" else "") else "") + "\n" +
-            spectator.map(s => "Watch: <" + Sites.hostOf(game).map("https://" + _).getOrElse(Tournament.site) + "/play/" + l.meta + "/" + s + ">\n").getOrElse("") +
+            spectator.map(s => "Watch: <" + s + ">\n").getOrElse("") +
             "Each player is mentioned here when it's their turn, unless they turned turn pings off under Rankings."
         post(game, l, text, ids)
     }
