@@ -1615,7 +1615,7 @@ server. No session can reach the server, and none needs to.
   the same seat's; a seat still waited for keeps its ping. When the game ends (final scores, a resignation) the ones left go too. The
   game's post, the hecklers' jests, the bulletins and the final scores stay (`tidy`, `clearPings`, `Posted` in `good-game/TurnPings.scala`;
   `Tournament.post` returns the message it posted). A webhook deletes its own messages and the bot its own, so no permission is needed;
-  pings sent before the deploy aren't known, so they stay.
+  pings sent before the deploy aren't known, so they stay, until the tournament change `old-pings` (it lists them per running game's thread) and `old-pings delete` (deletes them, a waited seat's newest one staying; `OldPings.scala`; Garrett, the same day). The `bot-profile` and `bot-account` pictures may also be `like <webhook>`, that webhook's own picture (the bot at home, nicknamed Command Warren, kept its own picture).
 - The bot posts in the game threads, and the voices speak behind a button (2026-12-18, Garrett: "moving all turn pings over to the bot to
   help keep all threads tidy and promote table talk", every game and every system): once a game's thread is there, every post in it
   (turn pings, reminders, first-turn lines, final scores, the Major's reports) goes out from the bot itself (`Tournament.botPost`, from
