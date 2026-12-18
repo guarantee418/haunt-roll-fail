@@ -677,6 +677,10 @@ server. No session can reach the server, and none needs to.
   Test both with WebKit: `PLAYWRIGHT_BROWSERS_PATH=<dir> node <playwright>/cli.js install webkit` (installs into its own folder; its
   host check fails but the browser runs once the apt packages it names are installed), a `Worker` replaced by one that never answers,
   and `hrf-opt.js` blocked.
+  Timeouts waiting when it falls back keep the time they had left (they all went off at once before, the cache's 6 and 20 second
+  checks too; 2026-12-18, addidinu: loading very slow since the day before, not reproduced). A full Cache Storage (`cache.add`
+  rejecting with QuotaExceededError) is given up for the page's life (`CacheGuard.full` in `loader.scala`), as each picture was
+  downloaded twice, once for the refused add and once directly.
 - Full screen isn't in every browser (2026-12-18, addidinu on Discord: Northgard still blank in Discord's browser on iPad and iPhone
   after the timer fix; a Company of Heroes player on iPhone Edge sent the page's own report): iPhones and the in-app browsers (WKWebView)
   on iPads have no `requestFullscreen`, and the "Full Screen: Always" setting called it while the settings were applied (`applySettings`

@@ -1493,12 +1493,13 @@
                     console.warn("timer worker never answered, using the page's timers");
                     Object.keys(f).forEach(k => {
                         const n = f[k];
-                        n.h = n.once ? native.setTimeout(() => { delete f[k]; call(n.c, n.p) }, 0) : native.setInterval(() => call(n.c, n.p), n.t);
+                        // a timeout keeps the time it had left (the cache's 6 and 20 second checks must not go off at once)
+                        n.h = n.once ? native.setTimeout(() => { delete f[k]; call(n.c, n.p) }, Math.max(0, n.at + (+n.t || 0) - Date.now())) : native.setInterval(() => call(n.c, n.p), n.t);
                     });
                 };
                 o.setTimeout = function (c, t) {
                     const i = next();
-                    const n = f[i] = { c: c, p: [].slice.call(arguments, 2), once: true, t: t };
+                    const n = f[i] = { c: c, p: [].slice.call(arguments, 2), once: true, t: t, at: Date.now() };
                     if (fallen)
                         n.h = native.setTimeout(() => { delete f[i]; call(n.c, n.p) }, t);
                     else
