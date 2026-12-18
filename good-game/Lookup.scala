@@ -285,9 +285,9 @@ object Lookup {
         case m => m
     }
 
-    // what isn't published, so /card and /rule show it only in the site's own server: Pincer (the designer's draft) and Northgard's
-    // prototype Eagle Clan (the designers' unpublished content, 2026-12-12)
-    def unpublished(game : String, name : String, group : String) = game == "pincer" || (game == "nort" && (group == "Eagle Clan" || name == "Eagle Clan"))
+    // what isn't published, so /card and /rule show it only in the site's own server: Pincer (the designer's draft). Northgard's
+    // prototype Eagle Clan was hidden too until 2026-12-18, when Garrett had it shown everywhere
+    def unpublished(game : String, name : String, group : String) = game == "pincer"
 
     // the games the list has: its game field -> the name shown
     // (Pincer, Company of Heroes and Cyclades since 2026-11-28, asked for: /card for every game; /rule stays Root's and Northgard's)

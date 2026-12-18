@@ -63,7 +63,9 @@ import scala.concurrent.duration.Duration
 //   tactics-leaderboard <url>         the channel (a forum) of the Company of Heroes leaderboard in this server, and
 //   tactics-site-leaderboard <url>    in the Company of Heroes site's (Bad Crow's); unset, the leaderboard is a thread of the turns
 //                                     forum (tactics-turns, tactics-site-turns); "... off" removes it (Leaderboard.scala)
-//   leaderboard                       posts or edits the Company of Heroes leaderboards now
+//   nort-leaderboard <url>            Northgard's leaderboard in this server, and in the Northgard site's server (the official Northgard
+//   nort-site-leaderboard <url>       Discord's); unset, Northgard has none (never a thread of a turns forum)
+//   leaderboard                       posts or edits the Company of Heroes and Northgard leaderboards now
 //   bot <token>                       the Discord bot's token, so a username given on the Tournament page pings (DiscordBot.scala;
 //                                     the file discord-bot-token, "bot off" removes it); delete the change file once its .result is read
 //   guild <id>                        the Discord server the bot looks usernames up in, if not the webhook's (the file discord-guild)
@@ -1071,8 +1073,8 @@ object Tournament {
                 // (2026-11-21), Pincer's and Company of Heroes' (2026-11-24)
                 case w if TurnPings.slot(w).nonEmpty =>
                     val r = TurnPings.setHook(TurnPings.slot(w).get, rest)
-                    // a Company of Heroes channel set: its leaderboard thread is posted (Leaderboard.scala)
-                    if (w.startsWith("tactics-"))
+                    // a Company of Heroes channel or a Northgard leaderboard set: its leaderboard thread is posted (Leaderboard.scala)
+                    if (w.startsWith("tactics-") || w.endsWith("-leaderboard"))
                         Leaderboard.later(5)
                     r
                 // the Company of Heroes leaderboard in Discord posted or edited now (Leaderboard.scala; 2026-12-16)

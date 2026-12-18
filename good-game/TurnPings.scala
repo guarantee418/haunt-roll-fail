@@ -97,7 +97,10 @@ object TurnPings {
         // the Company of Heroes leaderboard's own channels (Leaderboard.scala), the main site's server's and the site's; unset, the
         // leaderboard is a thread of the turns forum (tactics-turns, tactics-site-turns). Their "threads" file is the board's message
         Slot("tactics-leaderboard", "HRF_DISCORD_TACTICS_LEADERBOARD_WEBHOOK", "discord-tactics-leaderboard-webhook", dir.resolve("leaderboard-main.tsv")),
-        Slot("tactics-site-leaderboard", "HRF_DISCORD_TACTICS_SITE_LEADERBOARD_WEBHOOK", "discord-tactics-site-leaderboard-webhook", dir.resolve("leaderboard-site.tsv")))
+        Slot("tactics-site-leaderboard", "HRF_DISCORD_TACTICS_SITE_LEADERBOARD_WEBHOOK", "discord-tactics-site-leaderboard-webhook", dir.resolve("leaderboard-site.tsv")),
+        // Northgard's (2026-12-18, for the official Northgard Discord): kept only with these set, never in a turns forum
+        Slot("nort-leaderboard", "HRF_DISCORD_NORT_LEADERBOARD_WEBHOOK", "discord-nort-leaderboard-webhook", dir.resolve("leaderboard-nort-main.tsv")),
+        Slot("nort-site-leaderboard", "HRF_DISCORD_NORT_SITE_LEADERBOARD_WEBHOOK", "discord-nort-site-leaderboard-webhook", dir.resolve("leaderboard-nort-site.tsv")))
 
     def slot(name : String) : Option[Slot] = slots.find(_.name == name)
 
