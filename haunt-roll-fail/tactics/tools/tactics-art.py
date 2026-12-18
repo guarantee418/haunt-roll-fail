@@ -5,7 +5,7 @@
 #   tactics-art.py fetch <dir>          downloads the mod's save (BSON) and the images used here into <dir>, named by
 #                                       the hash part of their Steam URL
 #   tactics-art.py make <dir> <out>     writes the images into <out> (webp2/tactics/images)
-#   tactics-art.py factions <dir> <out> british ...   only those factions' boards, tokens, emblems, flags and Spawn hexes
+#   tactics-art.py factions <dir> <out> british ...   only those factions' boards, tokens, flags and Spawn hexes
 #                                       (dak: from the change sheet's board pictures, see FILES)
 #
 # The map is the two Moro River panels (MR1 and MR2, 6000x9000 each) side by side at a fifth of their size. The unit
@@ -214,7 +214,7 @@ def make_flags(out, factions):
             webp(fl, os.path.join(out, 'status', 'flag-insignia-' + name + '.webp'), lossless=True)
 
 
-# a faction's images: its Spawn Area hexes, its control flag, its Building Boards, their units' tokens and its emblem
+# a faction's images: its Spawn Area hexes, its control flag, its Building Boards, their units' tokens
 # (tactics-art.py factions <dir> <out> british soviet okw: only those factions')
 def make_boards(d, out, factions):
     def src(name):
