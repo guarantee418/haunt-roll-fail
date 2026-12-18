@@ -1664,6 +1664,14 @@ case object NoSandbagsWhenAssaulted extends GameOption with ToggleOption {
     val group = "Battlefield Defenses".txt
     def valueOn = "No Sandbags while assaulted".txt
 }
+// every new game (2026-12-18, Bryk of Bad Crow Games on Discord: "My Sturms I chose to retreat mid round, so they already retreated this
+// round, they do not get to retreat again"): a unit that Retreated on its team's turn makes no more Retreat in that round's final Retreats
+// (4.2: "each round, all Retreating units may choose their Retreat Point, moving up to six hexes toward it"); a Retreat started in an
+// earlier round still goes on in the final Retreats. Games made before moved it again there. OneRetreatPerRoundAction(X) switches a running game
+case object OneRetreatPerRound extends GameOption with ToggleOption {
+    val group = "Retreats".txt
+    def valueOn = "A unit that Retreated during the turns makes no final Retreat that round".txt
+}
 case object FreeMoveOnLastCP extends GameOption with ToggleOption {
     val group = "Maneuver".txt
     def valueOn = "Free moves after the turn's last CP".txt
@@ -2017,6 +2025,8 @@ case class PickBuildingRetreatAction(then : Action) extends ForcedAction with Sk
 case class ThroughUnitsInARowAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to NoSandbagsWhenAssaulted through an hrf-games fix, from the step it wraps on
 case class NoSandbagsWhenAssaultedAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to OneRetreatPerRound through an hrf-games fix, from the step it wraps on
+case class OneRetreatPerRoundAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to FreeMoveOnLastCP through an hrf-games fix, from the step it wraps on
 case class FreeMoveOnLastCPAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to OverwatchSmokeBlocks through an hrf-games fix, from the step it wraps on
@@ -2902,6 +2912,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     var freeOnLastCP = options.has(FreeMoveOnLastCP)
     // NoSandbagsWhenAssaulted: no Sandbags where an Assault is going on (the unit assaulted, or one assaulting a Battlefield Defense)
     var assaultedNoSandbags = options.has(NoSandbagsWhenAssaulted)
+    // OneRetreatPerRound: a unit that Retreated on its team's turn sits out that round's final Retreats
+    var oneRetreat = options.has(OneRetreatPerRound)
     def sandbagsBarred(u : Squad) = assaultedNoSandbags && (assaultAt(where(u)) || assaulting(u))
 
     def freeMove(a : UserAction) = a match {
@@ -5316,6 +5328,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             case RetreatAction(f, u, p, e, k) =>
                 val from = where(u)
                 retreatTo(u, e)
+                if (oneRetreat)
+                    finalMoved += u
                 log(u, "retreated from", from, "toward", p, "to", e)
                 ManeuverAction(f, k)
 
@@ -5913,6 +5927,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             case NoSandbagsWhenAssaultedAction(then) =>
                 assaultedNoSandbags = true
+                Then(then)
+
+            case OneRetreatPerRoundAction(then) =>
+                oneRetreat = true
                 Then(then)
 
             case FreeMoveOnLastCPAction(then) =>
