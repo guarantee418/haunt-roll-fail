@@ -1024,7 +1024,9 @@ case object StuG extends UnitType("StuG III G", Wehrmacht, 2, HeavyVehicle, 3, 1
     override def commander = true
     override def fixed = $(AI, AP)
 }
-case object KingTiger extends UnitType("King Tiger", Wehrmacht, 3, HeavyVehicle, 8, 1, 3, $(ai, ai, ap, ap), Cost(4, 0, 5), $) {
+// 3 turret AP as its cards print (the Lost Brigades card and Terror Doctrine's King Tiger Call-In); games made before KingTigerThreeAP
+// roll 2 (`attacksOf0`)
+case object KingTiger extends UnitType("King Tiger", Wehrmacht, 3, HeavyVehicle, 8, 1, 3, $(ai, ai, ap, ap, ap), Cost(4, 0, 5), $) {
     override def id = "king-tiger"
     override def commander = true
     override def slow = 1
@@ -1551,6 +1553,12 @@ case object CommandMarkerEachRound extends GameOption with ToggleOption {
 case object Flak88BothUpgrades extends GameOption with ToggleOption {
     val group = "Upgrades".txt
     def valueOn = "88mm FLAK 36: +1 Health and Remove Slow together".txt
+}
+// every new game (2026-12-18, Phayd415 on Bad Crow's Discord: the King Tiger rolled 2 turret AP, its card prints 3): the King Tiger
+// rolls 3 AP from its turret; games made before roll 2
+case object KingTigerThreeAP extends GameOption with ToggleOption {
+    val group = "Units".txt
+    def valueOn = "King Tiger: 3 AP from its turret".txt
 }
 case object SmokeByTheBook extends GameOption with ToggleOption {
     val group = "Smoke".txt
@@ -2159,6 +2167,8 @@ case class CommandMarkerEachRoundAction(then : Action) extends ForcedAction with
 case class SmokeByTheBookAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to Flak88BothUpgrades through an hrf-games fix, from the step it wraps on
 case class Flak88BothUpgradesAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to KingTigerThreeAP through an hrf-games fix, from the step it wraps on
+case class KingTigerThreeAPAction(then : Action) extends ForcedAction with SkipValidate
 case class GameOverWonAction(self : Faction, f : Faction) extends BaseInfo("Game Over")(f, "won")
 case class GameOverReportAction(self : Faction, message : Elem) extends BaseInfo("Game Over")(message)
 
@@ -2614,7 +2624,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def attacksOf0(u : Squad) : $[Attack] = {
         // a Bunker (Full Game Rules 10.1): its Infantry has an AP die (only against units outside it, `diceOnFull`)
         val bunker = (full && u.kind == Infantry && pos.get(u).exists(h => Board.bunkers.has(h) && ruined.contains(h).not) && isPassenger(u).not).$(UnitType.ap)
-        val l = bunker ++ u.utype.attacks ++ effects(u)./~{ case AddAttack(a) => $(a) ; case AddAttacks(a) => $(a, a) ; case FlameRefit => $(UnitType.flame) ; case DetachmentKit => $(UnitType.flame) ; case GurkhaRecon => $(UnitType.ai) ; case GurkhaShock => $(UnitType.ai) ; case CloseFire => $(UnitType.ai, UnitType.ai) ; case CloseUp => $(UnitType.ai) ; case MortarRefit => $(UnitType.heIndirect, UnitType.heIndirect) ; case _ => $ }
+        val printed = (u.utype == KingTiger && kingTiger3AP.not).?(u.utype.attacks.diff($(UnitType.ap))).|(u.utype.attacks)
+        val l = bunker ++ printed ++ effects(u)./~{ case AddAttack(a) => $(a) ; case AddAttacks(a) => $(a, a) ; case FlameRefit => $(UnitType.flame) ; case DetachmentKit => $(UnitType.flame) ; case GurkhaRecon => $(UnitType.ai) ; case GurkhaShock => $(UnitType.ai) ; case CloseFire => $(UnitType.ai, UnitType.ai) ; case CloseUp => $(UnitType.ai) ; case MortarRefit => $(UnitType.heIndirect, UnitType.heIndirect) ; case _ => $ }
         // Operation Crocodile: the Churchill's AI becomes 2 forward Flame
         if (u.utype == Churchill && unlocked(u.faction, OperationCrocodile)) l.%(_.dmg != AI) ++ $(UnitType.flame, UnitType.flame) else l
     }
@@ -3348,6 +3359,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // Flak88BothUpgradesAction(X) turns it on in a running game
     var flak88Both = options.has(Flak88BothUpgrades)
     def bothSlot(t : UnitType, s : Slot) = flak88Both && t == Flak88 && s.options == $(HealthUp, RemoveSlow)
+    // KingTigerThreeAP: the King Tiger's 3 turret AP as printed; older games drop one (KingTigerThreeAPAction(X) turns it on)
+    var kingTiger3AP = options.has(KingTigerThreeAP)
+
     def slotOptions(u : Squad, s : Slot) : $[Effect] = bothSlot(u.utype, s).?($[Effect](HealthNoSlow)).|(s.options)
 
     def facingNote(u : Squad) : Elem = facing.get(u)./(e => Facing.elem(e)).|(Empty)
@@ -6437,6 +6451,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             case Flak88BothUpgradesAction(then) =>
                 flak88Both = true
+                Then(then)
+
+            case KingTigerThreeAPAction(then) =>
+                kingTiger3AP = true
                 Then(then)
 
             case GameOverAction(w) =>
