@@ -560,7 +560,6 @@ object LfgSetup {
     // the setup screen does. Left out: the options the command sets (`covered`), the hirelings' and Turnlings' drafts with no hirelings,
     // and Northgard's Card edition, always the site's default (the owner, 2026-11-21)
     val panelSkip = Set("Card edition")
-    // the sections not offered in another server's panel (Northgard's Dark Vaettir, the designers' unpublished content)
     val hirelingSections = hirelingDraft ++ List("Hirelings Clash", "Turnlings", "Demoted Turnlings", "Staunch Turnlings")
 
     // the options the command sets, by name

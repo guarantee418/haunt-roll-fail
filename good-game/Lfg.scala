@@ -371,7 +371,6 @@ object Lfg {
     case class Post(id : String, host : String, size : Int, title : String, players : List[(String, String)], cancelled : Boolean, game : Option[Started], options : List[String] = Nil, meta : String = root.meta, clans : Map[String, String] = Map(), chosen : List[String] = Nil, hues : Map[String, String] = Map(), start : Option[Long] = None, where : Option[(String, String)] = None, reminded : Boolean = false, invited : List[String] = Nil, command : String = "", inviteRole : String = "", gather : Boolean = false, gathered : Option[String] = None, guild : String = "", sides : Map[String, String] = Map()) {
         // the separate site its game is made on, for a post in another Discord server (LfgGuests.scala)
         def site = LfgGuests.siteOf(guild, meta)
-        // (Lookup.unpublished keeps it out of /card there too; 2026-12-18, the official Northgard Discord in view)
         // an invite-only game: only the host and the players invited may join
         def invites = invited.nonEmpty
         // invited players or a role (/root-live's invite_role): only they (and the host) may join
