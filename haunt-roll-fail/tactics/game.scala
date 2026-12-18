@@ -1560,6 +1560,14 @@ case object KingTigerThreeAP extends GameOption with ToggleOption {
     val group = "Units".txt
     def valueOn = "King Tiger: 3 AP from its turret".txt
 }
+// every new game (2026-12-18, Bryk of Bad Crow Games on Discord: "my King Tiger should have double slow, 1 for having Slow, 1 for
+// forward spawning next to the tier 3"): a unit spawned outside the Spawn Area (next to a Tier Building, the Major...) is Slow its first
+// round, so a unit already Slow is Double Slow (1 CP), a free one from a card or ability too; games made before took 2 more CP from a
+// bought unit already Slow (none left) and none from a free one
+case object ForwardSpawnSlow extends GameOption with ToggleOption {
+    val group = "Units".txt
+    def valueOn = "Spawned forward: one more Slow, free units too".txt
+}
 case object SmokeByTheBook extends GameOption with ToggleOption {
     val group = "Smoke".txt
     def valueOn = "Smoke blocks spotting and indirect fire".txt
@@ -2206,6 +2214,8 @@ case class SmokeByTheBookAction(then : Action) extends ForcedAction with SkipVal
 case class Flak88BothUpgradesAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to KingTigerThreeAP through an hrf-games fix, from the step it wraps on
 case class KingTigerThreeAPAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to ForwardSpawnSlow through an hrf-games fix, from the step it wraps on
+case class ForwardSpawnSlowAction(then : Action) extends ForcedAction with SkipValidate
 case class GameOverWonAction(self : Faction, f : Faction) extends BaseInfo("Game Over")(f, "won")
 case class GameOverReportAction(self : Faction, message : Elem) extends BaseInfo("Game Over")(message)
 
@@ -3403,6 +3413,19 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def bothSlot(t : UnitType, s : Slot) = flak88Both && t == Flak88 && s.options == $(HealthUp, RemoveSlow)
     // KingTigerThreeAP: the King Tiger's 3 turret AP as printed; older games drop one (KingTigerThreeAPAction(X) turns it on)
     var kingTiger3AP = options.has(KingTigerThreeAP)
+    // ForwardSpawnSlow: a unit spawned outside the Spawn Area gets one more Slow, free ones too (ForwardSpawnSlowAction(X) turns it on)
+    var forwardSpawnSlow = options.has(ForwardSpawnSlow)
+
+    // a unit spawned outside its team's Spawn Area (next to a Tier Building, the Major...) is Slow its first round, Double Slow if already Slow;
+    // a passenger spawned into a vehicle isn't, unless the vehicle is the SdKfz 250; a free unit only with ForwardSpawnSlow, and before it a
+    // unit already Slow lost 2 more CP
+    def forwardSlow(f : Faction, u : Squad, h : Hex, free : Boolean) {
+        if ((free.not || forwardSpawnSlow) && Board.spawn(team(f)).has(h).not && (isPassenger(u).not || carrier(u).exists(_.utype == SdKfz250))) {
+            slowed += u -> (round + 1)
+            if (u.utype.slow > 0 && forwardSpawnSlow.not)
+                doubleSlow += u
+        }
+    }
 
     def slotOptions(u : Squad, s : Slot) : $[Effect] = bothSlot(u.utype, s).?($[Effect](HealthNoSlow)).|(s.options)
 
@@ -6138,6 +6161,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             case IronFreeSpawnAction(e, t, h, rest) =>
                 val u = createSquad(e, t, h)
+                forwardSlow(e, u, h, true)
                 log(e, "(Ironbotos) spawned", u, "for free in", h)
                 IronFreeAction(rest)
 
@@ -6167,12 +6191,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 val c = spawnCost(f, t, h)
                 pay(f, c)
                 val u = createSquad(f, t, h)
-                if (Board.spawn(team(f)).has(h).not && (isPassenger(u).not || carrier(u).exists(_.utype == SdKfz250))) {
-                    slowed += u -> (round + 1)
-                    // OKW: Double Slow for a unit already Slow
-                    if (t.slow > 0)
-                        doubleSlow += u
-                }
+                forwardSlow(f, u, h, false)
                 if (t == Stormtroopers)
                     usedIn += (f, StormtrooperSpawn) -> round
                 // PPSh-41 SMG Airborne Guards and FG42 Fallschirmjäger: Double Slow the first round, one a round
@@ -6388,6 +6407,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     slowed += u -> (round + 1)
                     doubleSlow += u
                 }
+                else
+                    forwardSlow(f, u, h, true)
                 if (mode == "drop")
                     lastDrop = |(h)
                 extra.foreach { e =>
@@ -6560,6 +6581,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             case KingTigerThreeAPAction(then) =>
                 kingTiger3AP = true
+                Then(then)
+
+            case ForwardSpawnSlowAction(then) =>
+                forwardSpawnSlow = true
                 Then(then)
 
             case GameOverAction(w) =>
