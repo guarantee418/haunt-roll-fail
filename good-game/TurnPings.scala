@@ -382,19 +382,19 @@ object TurnPings {
 
     // (now: post on the calling thread, for a post already on the poster's, like the hecklers'; persona: Tournament.post's)
     // (components: buttons, Tournament.post's, like linkButton)
-    def post(game : String, lobby : Lobby, text : String, ids : List[String], persona : String = "", now : Boolean = false, components : String = "", extra : String = "", asBot : Boolean = false) {
+    def post(game : String, lobby : Lobby, text : String, ids : List[String], persona : String = "", now : Boolean = false, components : String = "", extra : String = "", asBot : Boolean = false, fallback : Option[(String, String)] = None) {
         def go(f : () => Unit) = if (now) f() else Tournament.poster.execute(() => f())
         table(game) match {
             case Some((n, id)) =>
                 Tournament.forumWebhook.orElse(Tournament.webhook).foreach { url =>
-                    go(() => Tournament.post(url, text, Tournament.threadKey(n, id), Tournament.threadName(n, id), ids, persona = persona, components = components, extra = extra, asBot = asBot))
+                    go(() => Tournament.post(url, text, Tournament.threadKey(n, id), Tournament.threadName(n, id), ids, persona = persona, components = components, extra = extra, asBot = asBot, fallback = fallback))
                 }
             case None =>
                 val name = (if (lobby.title.nonEmpty) lobby.title else "Game " + game.take(6)) + " · " + metas.getOrElse(lobby.meta, lobby.meta)
                 oldThread(lobby.meta, game) match {
                     // a game running when its turns webhook was set for new games only (setHook)
-                    case Some(url) => go(() => Tournament.post(url, text, game, name, ids, oldThreads(slotOf(lobby.meta, game)), persona, components, extra, asBot))
-                    case None => webhookFor(lobby.meta, game).foreach { url => go(() => Tournament.post(url, text, game, name, ids, threadsFor(lobby.meta, game), persona, components, extra, asBot)) }
+                    case Some(url) => go(() => Tournament.post(url, text, game, name, ids, oldThreads(slotOf(lobby.meta, game)), persona, components, extra, asBot, fallback))
+                    case None => webhookFor(lobby.meta, game).foreach { url => go(() => Tournament.post(url, text, game, name, ids, threadsFor(lobby.meta, game), persona, components, extra, asBot, fallback)) }
                 }
         }
     }
