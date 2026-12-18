@@ -97,7 +97,10 @@ object TurnPings {
         // the Company of Heroes leaderboard's own channels (Leaderboard.scala), the main site's server's and the site's; unset, the
         // leaderboard is a thread of the turns forum (tactics-turns, tactics-site-turns). Their "threads" file is the board's message
         Slot("tactics-leaderboard", "HRF_DISCORD_TACTICS_LEADERBOARD_WEBHOOK", "discord-tactics-leaderboard-webhook", dir.resolve("leaderboard-main.tsv")),
-        Slot("tactics-site-leaderboard", "HRF_DISCORD_TACTICS_SITE_LEADERBOARD_WEBHOOK", "discord-tactics-site-leaderboard-webhook", dir.resolve("leaderboard-site.tsv")))
+        Slot("tactics-site-leaderboard", "HRF_DISCORD_TACTICS_SITE_LEADERBOARD_WEBHOOK", "discord-tactics-site-leaderboard-webhook", dir.resolve("leaderboard-site.tsv")),
+        // Northgard's (2026-12-18, for the official Northgard Discord): kept only with these set, never in a turns forum
+        Slot("nort-leaderboard", "HRF_DISCORD_NORT_LEADERBOARD_WEBHOOK", "discord-nort-leaderboard-webhook", dir.resolve("leaderboard-nort-main.tsv")),
+        Slot("nort-site-leaderboard", "HRF_DISCORD_NORT_SITE_LEADERBOARD_WEBHOOK", "discord-nort-site-leaderboard-webhook", dir.resolve("leaderboard-nort-site.tsv")))
 
     def slot(name : String) : Option[Slot] = slots.find(_.name == name)
 
@@ -382,22 +385,146 @@ object TurnPings {
 
     // (now: post on the calling thread, for a post already on the poster's, like the hecklers'; persona: Tournament.post's)
     // (components: buttons, Tournament.post's, like linkButton)
-    def post(game : String, lobby : Lobby, text : String, ids : List[String], persona : String = "", now : Boolean = false, components : String = "", extra : String = "", asBot : Boolean = false, fallback : Option[(String, String)] = None) {
-        def go(f : () => Unit) = if (now) f() else Tournament.poster.execute(() => f())
-        table(game) match {
+    // (pinged: the seat a turn ping or first-turn line is for, so it is deleted once a later ping makes it stale: tidy)
+    // (said: a Roast Me turn ping's jab, apart from the ping in text, so only the jab goes behind the button: Voices)
+    // Every post goes out from the bot once the game's thread is there (Tournament.botPost), else through the webhook as before. A post
+    // with a persona (a voice speaking: the hecklers, the Herald, the Propaganda War) is, from the bot, one line, "A message from ...",
+    // with a button that shows the message only to whoever taps it (Voices.scala); through the webhook it goes whole, as before.
+    def post(game : String, lobby : Lobby, text : String, ids : List[String], persona : String = "", now : Boolean = false, components : String = "", extra : String = "", asBot : Boolean = false, fallback : Option[(String, String)] = None, pinged : String = "", said : String = null) {
+        def go(f : () => Option[Posted]) = { val g = () => { val p = f() ; if (pinged.nonEmpty) p.foreach(x => tidy(game, pinged, x)) } ; if (now) g() else Tournament.poster.execute(() => g()) }
+        // the webhook, the thread's key, its name for a new thread, and the file its id is kept in
+        val target : Option[(String, String, String, java.nio.file.Path)] = table(game) match {
             case Some((n, id)) =>
-                Tournament.forumWebhook.orElse(Tournament.webhook).foreach { url =>
-                    go(() => Tournament.post(url, text, Tournament.threadKey(n, id), Tournament.threadName(n, id), ids, persona = persona, components = components, extra = extra, asBot = asBot, fallback = fallback))
-                }
+                Tournament.forumWebhook.orElse(Tournament.webhook).map(url => (url, Tournament.threadKey(n, id), Tournament.threadName(n, id), Tournament.threads))
             case None =>
                 val name = (if (lobby.title.nonEmpty) lobby.title else "Game " + game.take(6)) + " · " + metas.getOrElse(lobby.meta, lobby.meta)
                 oldThread(lobby.meta, game) match {
                     // a game running when its turns webhook was set for new games only (setHook)
-                    case Some(url) => go(() => Tournament.post(url, text, game, name, ids, oldThreads(slotOf(lobby.meta, game)), persona, components, extra, asBot, fallback))
-                    case None => webhookFor(lobby.meta, game).foreach { url => go(() => Tournament.post(url, text, game, name, ids, threadsFor(lobby.meta, game), persona, components, extra, asBot, fallback)) }
+                    case Some(url) => Some((url, game, name, oldThreads(slotOf(lobby.meta, game))))
+                    case None => webhookFor(lobby.meta, game).map(url => (url, game, name, threadsFor(lobby.meta, game)))
                 }
         }
+        target.foreach { case (url, key, name, file) =>
+            val whole = if (said == null) text else text + "\n" + said
+            go { () =>
+                val byBot =
+                    if (persona.nonEmpty && Tournament.threadOf(key, file).nonEmpty && DiscordBot.token.nonEmpty) {
+                        val s = Voices.Said(Voices.field(persona, "username"), Voices.field(persona, "avatar_url"), Voices.gifOf(persona + extra), if (said == null) text else said)
+                        val id = Voices.keep(game, s)
+                        Tournament.botPost(key, file, (if (said == null) "" else text + "\n") + Voices.teaser(s), ids, Voices.button(id, s, components))
+                    }
+                    else
+                        Tournament.botPost(key, file, text, ids, components, extra)
+                byBot.orElse(Tournament.post(url, whole, key, name, ids, file, persona, components, extra, asBot, fallback))
+            }
+        }
     }
+
+    // DELETING OLD TURN PINGS (2026-12-18, Garrett: "I get a ping that it's my turn, I take my turn, and then the next person gets their
+    // ping. Can the bot go and delete the previous message, so that way you don't scroll through for 30 seconds and see nothing but turn
+    // pings before you get to a conversation": the game threads are for table talk). Every turn ping, reminder and first-turn line is
+    // kept (ping-posts.tsv: game, user, thread, message, the webhook that posted it or "" for the bot), and when a new one goes out in
+    // the game the earlier ones are deleted: those of seats the game no longer waits for, and the same seat's (a reminder takes its
+    // first ping's place). A seat still waited for keeps its ping (one player answering a battle while another takes their turn). When
+    // the game ends (its final scores, a resignation) every one left goes. Nothing else is deleted: the game's post, the hecklers' jests,
+    // the bulletins, the final scores. A webhook deletes its own messages and the bot its own, with no permission needed.
+    case class Posted(channel : String, message : String, hook : String)
+
+    object Posted {
+        // the message's own id and channel_id: the top-level keys of Discord's answer (its mentions and author carry ids too)
+        def of(body : String, hook : String) : Option[Posted] = {
+            val top = topLevel(body)
+            for (m <- top.get("id"); c <- top.get("channel_id")) yield Posted(c, m, hook)
+        }
+
+        def topLevel(json : String) : Map[String, String] = {
+            var out = Map[String, String]()
+            var depth = 0
+            var i = 0
+            var key : Option[String] = None
+            def str() : String = { val b = new StringBuilder ; i += 1 ; while (i < json.length && json(i) != '"') { if (json(i) == '\\') i += 1 ; if (i < json.length) b += json(i) ; i += 1 } ; i += 1 ; b.toString }
+            while (i < json.length) json(i) match {
+                case '"' =>
+                    val v = str()
+                    if (depth == 1) key match {
+                        case None if json.drop(i).dropWhile(_.isWhitespace).startsWith(":") => key = Some(v)
+                        case Some(k) => out += k -> v ; key = None
+                        case None =>
+                    }
+                case '{' | '[' => depth += 1 ; i += 1
+                case '}' | ']' => depth -= 1 ; i += 1 ; if (depth == 1) key = None
+                case ',' => if (depth == 1) key = None ; i += 1
+                case _ => i += 1
+            }
+            out
+        }
+    }
+
+    val pingPosts = dir.resolve("ping-posts.tsv")
+
+    // each game's turn pings still in its thread: game -> (user, post), oldest first (rows with "-" as the user are deletions)
+    var keptPosts : Map[String, List[(String, Posted)]] = null
+
+    def keptOf(game : String) : List[(String, Posted)] = pingLock.synchronized {
+        if (keptPosts == null) {
+            var m = Map[String, List[(String, Posted)]]()
+            rows(pingPosts).foreach {
+                case g :: "-" :: _ :: msg :: _ => m += g -> m.getOrElse(g, Nil).filter(_._2.message != msg)
+                case g :: u :: c :: msg :: h => m += g -> (m.getOrElse(g, Nil) :+ (u, Posted(c, msg, h.headOption.getOrElse(""))))
+                case _ =>
+            }
+            keptPosts = m
+        }
+        keptPosts.getOrElse(game, Nil)
+    }
+
+    val pingLock = new Object
+
+    // a new turn ping posted (on the poster's thread): kept, and the game's stale ones deleted
+    def tidy(game : String, user : String, posted : Posted) {
+        val waited = synchronized { latest.get(game).map(_.users).getOrElse(Set()) }
+        val stale = keptOf(game).filter { case (u, p) => p.message != posted.message && (u == user || !waited.contains(u)) }
+        pingLock.synchronized {
+            keptPosts += game -> (keptOf(game) :+ (user, posted))
+            Files.createDirectories(dir)
+            Ranking.append(pingPosts, row(game, user, posted.channel, posted.message, posted.hook))
+        }
+        stale.foreach(s => delete(game, s._2))
+    }
+
+    // the game is over: every ping left in its thread deleted, after what the poster has queued (its final scores)
+    def clearPings(game : String) : Unit = Tournament.poster.execute { () => keptOf(game).foreach(p => delete(game, p._2)) }
+
+    def delete(game : String, p : Posted) : Unit = try {
+        def call(url : String, auth : Option[String]) = {
+            val b = java.net.http.HttpRequest.newBuilder(java.net.URI.create(url)).timeout(java.time.Duration.ofSeconds(10)).DELETE()
+            auth.foreach(t => b.header("Authorization", "Bot " + t))
+            var r = Tournament.client.send(b.build(), java.net.http.HttpResponse.BodyHandlers.ofString(UTF_8))
+            if (r.statusCode == 429) {
+                val wait = "\"retry_after\"\\s*:\\s*([0-9.]+)".r.findFirstMatchIn(r.body).flatMap(_.group(1).toDoubleOption).getOrElse(2.0)
+                Thread.sleep((wait.min(10.0) * 1000).toLong + 250)
+                r = Tournament.client.send(b.build(), java.net.http.HttpResponse.BodyHandlers.ofString(UTF_8))
+            }
+            r.statusCode
+        }
+        // (a thread's first message is the thread itself in a forum: never deleted, as it would leave "original message was deleted")
+        val code =
+            if (p.message == p.channel) 204
+            else if (p.hook.isEmpty) DiscordBot.token.map(t => call("https://discord.com/api/v10/channels/" + p.channel + "/messages/" + p.message, Some(t))).getOrElse(0)
+            else {
+                val base = p.hook.takeWhile(_ != '?') + "/messages/" + p.message
+                val c = call(base + "?thread_id=" + p.channel, None)
+                // (a post in the webhook's channel itself, a text channel, takes no thread_id)
+                if (c / 100 == 4 && c != 404 && c != 429) call(base, None) else c
+            }
+        // done, or already gone (deleted by hand): forgotten
+        if (code / 100 == 2 || code == 404) pingLock.synchronized {
+            keptPosts += game -> keptOf(game).filter(_._2.message != p.message)
+            Ranking.append(pingPosts, row(game, "-", p.channel, p.message))
+        }
+        else
+            println("Turn pings: old ping not deleted: " + code)
+    } catch { case e : Exception => println("Turn pings: old ping not deleted: " + e) }
 
     // the "My link" button under every turn ping (2026-12-16, asked for): a tap gets the tapper, privately, their own seat's link in the
     // game (MyLinks.forGame, through Lfg.interaction); only on posts the bot can put buttons on (Tournament.botOwned)
@@ -467,6 +594,8 @@ object TurnPings {
                 post(game, lobby, head + "\n**Final scores**\n" + lines.mkString("\n"), ids)
             }
         }
+        // the pings left in the thread, after the final scores (a tournament table's too)
+        clearPings(game)
     }
     catch { case e : Exception => println("Turn pings: final scores not posted: " + e) }
 
@@ -482,6 +611,7 @@ object TurnPings {
             post(game, lobby, "🏳️ **" + name + "**" + (if (f.nonEmpty) " (" + factionIcon(lobby.meta, f) + f + ")" else "") + " resigned " + title + ". The game is over." +
                 (if (ids.nonEmpty) " " + ids.map(i => "<@" + i + ">").mkString(" ") else ""), ids)
         }
+        clearPings(game)
     }
     catch { case e : Exception => println("Turn pings: resignation not posted: " + e) }
 
@@ -594,7 +724,7 @@ object TurnPings {
         lobbyOf(game).filter(l => metas.contains(l.meta)).foreach { l =>
             if (introduced(game) || table(game).nonEmpty) {
                 val id = mentionOf(user, table(game).nonEmpty)
-                post(game, l, reasonOf(game, l, user)._1 + "**" + nameOf(l, user) + "** takes the first turn in **" + l.title + "**" + id.map(i => " (<@" + i + ">)").getOrElse("") + ".", id.toList, components = linkButton(game))
+                post(game, l, reasonOf(game, l, user)._1 + "**" + nameOf(l, user) + "** takes the first turn in **" + l.title + "**" + id.map(i => " (<@" + i + ">)").getOrElse("") + ".", id.toList, components = linkButton(game), pinged = id.map(_ => user).getOrElse(""))
                 // the seat is told now: its first ping waits for its next turn
                 id.foreach { _ =>
                     sent = pings + ((game, user) -> (System.currentTimeMillis :: pings.getOrElse((game, user), Nil)))
@@ -809,7 +939,7 @@ object TurnPings {
         // it, in place of the turns webhook's own ping and a second message (asked for: "don't have them get double pinged, the Court Crow
         // should replace Command Warren"); everyone else gets the plain ping
         val why = lobby.lines.map(_.split(" ").toList).collectFirst { case "user" :: s :: u :: _ if u == user => s }.flatMap(s => Turns.reason(game, s)).getOrElse("")
-        Heckler.ping(lobby.meta, why.split("/").head, why.split("/").lift(1).getOrElse(""), id, text, reminder, (t, persona) => post(game, lobby, t, List(id), persona, now = true, components = linkButton(game)), game)
+        Heckler.ping(lobby.meta, why.split("/").head, why.split("/").lift(1).getOrElse(""), id, text, reminder, (t, persona, jab) => post(game, lobby, t, List(id), persona, now = true, components = linkButton(game), pinged = user, said = jab), game)
         "pinged"
     }
 }

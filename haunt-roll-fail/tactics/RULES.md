@@ -172,7 +172,14 @@ What the rulebook's grey boxes add (`full` in `game.scala`), and Moro River's ow
   Assault is; both stand in the hex. The assaulting unit spends no more CP (its passenger may still leave). The Assault
   ends when the assaulted unit leaves the hex (the assaulting unit holds it) or in the Damage Phase's last step: if the
   assaulted unit was destroyed and the assaulting one survived, it holds the hex; if both survived, the assaulting unit
-  falls back to the nearest empty hex toward a Retreat Point (Infantry Retreating until the round ends). In the hex the two
+  falls back to the nearest empty hex toward a Retreat Point (Infantry Retreating until the round ends). In games with the hidden
+  `ForcedRetreatTowardPoint` every new game gets (2026-12-18, Bryk of Bad Crow Games: in Crossing past Ford an SdKfz 222's failed
+  Tank Trap Assault sent it back across the river, away from its Retreat Points, and a Scout Car that failed its Assault, a Sniper
+  aboard, captured a Control Point), a forced Retreat (a failed Assault, a destroyed Building) ends in the nearest empty hex closer to
+  a Retreat Point than where it starts (else the nearest empty hex, as before), its player picking among several (`fallBacks`,
+  `FallBackStepAction`, `FallBackAction`), and a unit falling back from an Assault, Vehicles and its passenger too, is Retreating until
+  the round ends (6.0: "This Retreat occurs even for units that do not normally Retreat, such as Vehicles"), so it neither captures nor
+  neutralizes in the Supply Phase (`fallBackTo`); `ForcedRetreatTowardPointAction(X)` switches a running game. In the hex the two
   may attack each other (only units that fire at range 1), with no Cover and no Frontal Armor; the assaulting Infantry
   gets none of the hex's Cover; other attacks on the assaulted unit trigger Cover as usual. No neutralization happens in
   the Damage Phase on a hex with an Assault. A Heavy Vehicle assaulting a hex with Sandbags destroys them only when it
@@ -184,7 +191,11 @@ What the rulebook's grey boxes add (`full` in `game.scala`), and Moro River's ow
   two Battlefield Defenses for 1 CP, as 4.1.1 says ("Sturmpioneers with 2 Wrenches can build 2 Battlefield Defenses for 1 CP"):
   after Sandbags, Barbed Wire, a Tank Trap or a Barricade it is offered a second one for free, or "Build nothing more"
   (`freeDefense`, `buildDefense`, `oneDefenseChoices`, `SecondDefenseDoneAction`; First Game Rules too, two Sandbags); older games
-  build only Barbed Wire and a Tank Trap together, and `TwoDefensesPerCPAction(X)` switches a running game. Barbed Wire keeps every Infantry out of its hex and Emplacements off it, whoever built it;
+  build only Barbed Wire and a Tank Trap together, and `TwoDefensesPerCPAction(X)` switches a running game. No Sandbags either in a hex where an Assault is going on, the assaulted unit's or one
+  assaulting a Battlefield Defense, in games with the hidden `NoSandbagsWhenAssaulted` every new game gets (2026-12-18, Bryk of Bad Crow
+  Games on Discord: "Assaulted units cannot build battlefield defenses"; assaulted Grenadiers in E7 were offered Sandbags, as only Barbed
+  Wire, Tank Traps and Barricades were kept from them; `sandbagsBarred` in `game.scala`); older games still offer them, and
+  `NoSandbagsWhenAssaultedAction(X)` switches a running game. Barbed Wire keeps every Infantry out of its hex and Emplacements off it, whoever built it;
   a Heavy Vehicle moving in crushes it, and Light Vehicles ignore it. A Tank Trap keeps every Vehicle out. Units already there may
   leave but not come back. An Assault may still go into an enemy-held hex behind them (`canAssault`). Like Sandbags they have 2 flat
   health: two damage assigned to the hex destroys every Battlefield Defense there (`destroyDefenses`), and a unit in range may fire
@@ -195,7 +206,7 @@ What the rulebook's grey boxes add (`full` in `game.scala`), and Moro River's ow
   Assault (1 CP) an adjacent empty hex whose Barbed Wire (Infantry) or Tank Trap (Vehicles) keeps it out, as an Assault on a unit:
   it stands at the hex's edge (`defAssaults`, drawn small and toward the hex it came from), spends no more CP, fires from there at any target
   in range (the hex's defenses or anything else; 6.0: "not forced to attack the Assaulted hex"), and in the Damage Phase's last step holds the hex if the defenses were destroyed (two damage on the hex, its
-  own dice too), else falls back to the hex it came from (`DefenseAssaultAction`, `defenseAssaultable`). Infantry assaulting into
+  own dice too), else falls back as from an Assault on a unit (`DefenseAssaultAction`, `defenseAssaultable`). Infantry assaulting into
   Barbed Wire can be hit by Overwatch as when moving. The map's tank traps (Moro River's, Across the Don's...) are permanent: a Vehicle may
   assault one, firing from its hex that round, but it is never destroyed, so the Vehicle always falls back (ironhide, 2026-12-09). A Heavy Vehicle
   is offered it too, straight ahead or behind as it moves (`heavyStep`; 2026-12-17, ironhide: his M10 Wolverine beside Moro River's tank
