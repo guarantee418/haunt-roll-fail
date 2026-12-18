@@ -134,8 +134,18 @@ object Casualties {
     // "only use the Axes and Allies team icons in team games", as The Major showed them in 1v1 reports)
     def teamGame(lobby : TurnPings.Lobby) = lobby.lines.count(l => l.startsWith("user ") || l.startsWith("bot ")) > 2 &&
         !lobby.lines.exists(l => l.startsWith("options ") && l.split(' ').exists(o => try { Lfg.freeForAll(o) } catch { case _ : Exception => false }))
-    def resIcons(res : String) = res.split('+').toList.filter(_.nonEmpty).map(r => emoji("res", r)).mkString
-    def resNames(res : String) = res.split('+').toList.filter(_.nonEmpty).map {
+    // a point's resources: written "vp+manpower" by the client, but the server keeps only letters, digits and :/_-# of a jest, so
+    // they come "vpmanpower" (2026-12-18: "the vpmunitions Control Point"); read off by name either way
+    val resKinds = List("vp", "manpower", "munitions", "fuel")
+    def resList(res : String) : List[String] = {
+        val s = res.toLowerCase.filter(_.isLetter)
+        if (s.isEmpty) Nil else resKinds.find(s.startsWith) match {
+            case Some(k) => k :: resList(s.drop(k.length))
+            case None => List(s)
+        }
+    }
+    def resIcons(res : String) = resList(res).map(r => emoji("res", r)).mkString
+    def resNames(res : String) = resList(res).map {
         case "vp" => "VP" case "manpower" => "Manpower" case "munitions" => "Munitions" case "fuel" => "Fuel" case r => r }.mkString(" and ")
 
     // the newsreel's lines, {victim}, {killer} and {unit}
@@ -419,12 +429,47 @@ object Casualties {
     // the "Full action report" button (custom_id "cohreport:<id>", Lfg.interaction): the report, only to whoever tapped it
     def button(id : String) = "[{\"type\":1,\"components\":[{\"type\":2,\"style\":2,\"label\":\"Full action report\",\"emoji\":{\"name\":\"📋\"},\"custom_id\":" + Tournament.json("cohreport:" + id) + "}]}]"
 
-    def show(id : String) : String = {
-        loaded
-        Option(reports.get(id)) match {
-            case Some((body, gif)) => Lfg.reply(4, "{\"content\":" + Lfg.json(body.take(1990)) + ",\"flags\":64,\"allowed_mentions\":{\"parse\":[]}" + (if (gif.nonEmpty) Heckler.embed(gif) else "") + "}")
-            case None => Lfg.privately("That report has been filed away and I can't find it any more.")
+    // Discord waits only 3 seconds for an answer, and a whole Damage Phase's report (its emojis written out run past 2000
+    // characters) didn't fit one message: "didn't respond in time" (2026-12-18, Bridge under Chapel). So the answer is deferred,
+    // then the report is sent in pieces cut at line breaks, the first in place of "thinking", the rest as follow-ups, all private
+    def show(id : String, app : String, token : String) : String = {
+        if (app.isEmpty || token.isEmpty) return Lfg.privately("I couldn't open that report. Try again in a minute.")
+        MyLinks.worker.execute { () =>
+            val (body, gif) = try { loaded ; Option(reports.get(id)).getOrElse(("That report has been filed away and I can't find it any more.", "")) }
+                catch { case e : Throwable => println("Casualties: report " + id + " failed: " + e) ; ("Something went wrong finding that report. Try again in a minute.", "") }
+            val parts = pieces(body, 1900)
+            val hook = "https://discord.com/api/v10/webhooks/" + app + "/" + token
+            parts.zipWithIndex.foreach { case (part, i) =>
+                val last = i == parts.size - 1
+                val json = "{\"content\":" + Lfg.json(part) + ",\"flags\":64,\"allowed_mentions\":{\"parse\":[]}" + (if (last && gif.nonEmpty) Heckler.embed(gif) else "") + "}"
+                try {
+                    if (i == 0) DiscordBot.send("PATCH", hook + "/messages/@original", json, None)
+                    else DiscordBot.send("POST", hook, json, None)
+                } catch { case e : Exception => println("Casualties: report " + id + " not sent: " + e) }
+            }
         }
+        "{\"type\":5,\"data\":{\"flags\":64}}"
+    }
+
+    // a text cut into pieces of at most max characters at line breaks (a line too long alone cut at its last space), never
+    // inside an emoji's <:name:id>
+    def pieces(text : String, max : Int) : List[String] = {
+        def cut(line : String) : List[String] = if (line.length <= max) List(line) else {
+            var at = line.lastIndexOf(' ', max)
+            if (at < max / 2) at = max
+            val open = line.lastIndexOf('<', at)
+            if (open > line.lastIndexOf('>', at) && open > 0) at = open
+            line.take(at) :: cut(line.drop(at).trim)
+        }
+        val out = scala.collection.mutable.ListBuffer[String]()
+        var cur = ""
+        text.split("\n", -1).toList.flatMap(cut).foreach { l =>
+            if (cur.isEmpty) cur = l
+            else if (cur.length + 1 + l.length <= max) cur = cur + "\n" + l
+            else { out += cur ; cur = l }
+        }
+        if (cur.trim.nonEmpty || out.isEmpty) out += cur
+        out.toList
     }
 
     // the new events of one turn report ("<tag>" :: "<seat>" :: rest, as Heckler.jests parses them), in order: each Damage Phase's

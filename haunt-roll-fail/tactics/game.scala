@@ -1024,7 +1024,9 @@ case object StuG extends UnitType("StuG III G", Wehrmacht, 2, HeavyVehicle, 3, 1
     override def commander = true
     override def fixed = $(AI, AP)
 }
-case object KingTiger extends UnitType("King Tiger", Wehrmacht, 3, HeavyVehicle, 8, 1, 3, $(ai, ai, ap, ap), Cost(4, 0, 5), $) {
+// 3 turret AP as its cards print (the Lost Brigades card and Terror Doctrine's King Tiger Call-In); games made before KingTigerThreeAP
+// roll 2 (`attacksOf0`)
+case object KingTiger extends UnitType("King Tiger", Wehrmacht, 3, HeavyVehicle, 8, 1, 3, $(ai, ai, ap, ap, ap), Cost(4, 0, 5), $) {
     override def id = "king-tiger"
     override def commander = true
     override def slow = 1
@@ -1552,6 +1554,12 @@ case object Flak88BothUpgrades extends GameOption with ToggleOption {
     val group = "Upgrades".txt
     def valueOn = "88mm FLAK 36: +1 Health and Remove Slow together".txt
 }
+// every new game (2026-12-18, Phayd415 on Bad Crow's Discord: the King Tiger rolled 2 turret AP, its card prints 3): the King Tiger
+// rolls 3 AP from its turret; games made before roll 2
+case object KingTigerThreeAP extends GameOption with ToggleOption {
+    val group = "Units".txt
+    def valueOn = "King Tiger: 3 AP from its turret".txt
+}
 case object SmokeByTheBook extends GameOption with ToggleOption {
     val group = "Smoke".txt
     def valueOn = "Smoke blocks spotting and indirect fire".txt
@@ -1816,7 +1824,7 @@ case object Barricades extends GameOption with ToggleOption {
 case object BlitzCubes extends GameOption with ToggleOption {
     val group = "3rd printing".txt
     def valueOn = "Blitz Cubes".hl
-    override val explain = $[Elem]("In its first turn of each round a player may spend up to 3 orange Blitz Cubes in place of its CP, each moving a unit up to 2 hexes. Orange cubes stay on the unit: each takes a CP off what it may spend in the later rounds (3 cubes: none) until one is removed at the start of the Damage Phase, the unit then not attacking.".txt)
+    override val explain = $[Elem]("In its first turn of each round a player may spend up to 3 orange Blitz Cubes in place of its CP, each moving a unit up to 2 hexes. Orange cubes stay on the unit: each takes a CP off what it may spend in the later rounds (3 cubes: none) until one is taken off at the start of a Damage Phase, and then the unit doesn't attack in that Damage Phase.".txt)
 }
 
 // Planes (Full Game Rules): each player's three plane cards lie by its Commander; once a game one may be unlocked for its XP in the
@@ -2036,7 +2044,7 @@ case class WithdrawAction(self : Faction, squad : Squad) extends BaseAction("Com
 case class MineLayAction(self : Faction, squad : Squad, dmg : Dmg, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Leave", ("an " + dmg.short).hl, "mine here for", 2.hlb, Munitions.icon)
 case class MergeAction(self : Faction, squad : Squad, jeep : Squad, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Merge into", jeep, "in", (g : Game) => g.where(jeep).elem, "as an M3 Carriage", (g : Game) => g.costNote(squad, 1))
 case class BlitzRestStepAction(order : $[Faction]) extends ForcedAction
-case class BlitzRestAction(self : Faction, squad : Squad, order : $[Faction]) extends BaseAction("Blitz Cubes: remove one, the unit not attacking")(squad, "in", (g : Game) => g.where(squad).elem, (g : Game) => ("(" + g.blitz.getOrElse(squad, 0) + " orange)").spn(styles.small)) with SquadKey
+case class BlitzRestAction(self : Faction, squad : Squad, order : $[Faction]) extends BaseAction("Blitz Cubes: take one orange cube off a unit; that unit won't attack this Damage Phase")(squad, "in", (g : Game) => g.where(squad).elem, (g : Game) => ("(" + g.blitz.getOrElse(squad, 0) + " orange)").spn(styles.small)) with SquadKey
 case class BlitzRestDoneAction(self : Faction, order : $[Faction]) extends BaseAction(None)("Keep the orange cubes")
 case class SandbagsAction(self : Faction, squad : Squad, edge : Int, k : Int) extends BaseAction(squad, "builds Sandbags in", (g : Game) => g.where(squad).elem, (g : Game) => g.costNote(squad, 1))("Facing", Sandbags.facing(edge).hl)
 case class EndTurnAction(self : Faction, k : Int) extends BaseAction(None)("End turn", (g : Game) => (g.cpLeft > 0).?(("(forfeit " + g.cpLeft + " CP)").spn(styles.small) : Elem).|(Empty))
@@ -2168,6 +2176,8 @@ case class CommandMarkerEachRoundAction(then : Action) extends ForcedAction with
 case class SmokeByTheBookAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to Flak88BothUpgrades through an hrf-games fix, from the step it wraps on
 case class Flak88BothUpgradesAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to KingTigerThreeAP through an hrf-games fix, from the step it wraps on
+case class KingTigerThreeAPAction(then : Action) extends ForcedAction with SkipValidate
 case class GameOverWonAction(self : Faction, f : Faction) extends BaseInfo("Game Over")(f, "won")
 case class GameOverReportAction(self : Faction, message : Elem) extends BaseInfo("Game Over")(message)
 
@@ -2632,7 +2642,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def attacksOf0(u : Squad) : $[Attack] = {
         // a Bunker (Full Game Rules 10.1): its Infantry has an AP die (only against units outside it, `diceOnFull`)
         val bunker = (full && u.kind == Infantry && pos.get(u).exists(h => Board.bunkers.has(h) && ruined.contains(h).not) && isPassenger(u).not).$(UnitType.ap)
-        val l = bunker ++ u.utype.attacks ++ effects(u)./~{ case AddAttack(a) => $(a) ; case AddAttacks(a) => $(a, a) ; case FlameRefit => $(UnitType.flame) ; case DetachmentKit => $(UnitType.flame) ; case GurkhaRecon => $(UnitType.ai) ; case GurkhaShock => $(UnitType.ai) ; case CloseFire => $(UnitType.ai, UnitType.ai) ; case CloseUp => $(UnitType.ai) ; case MortarRefit => $(UnitType.heIndirect, UnitType.heIndirect) ; case _ => $ }
+        val printed = (u.utype == KingTiger && kingTiger3AP.not).?(u.utype.attacks.diff($(UnitType.ap))).|(u.utype.attacks)
+        val l = bunker ++ printed ++ effects(u)./~{ case AddAttack(a) => $(a) ; case AddAttacks(a) => $(a, a) ; case FlameRefit => $(UnitType.flame) ; case DetachmentKit => $(UnitType.flame) ; case GurkhaRecon => $(UnitType.ai) ; case GurkhaShock => $(UnitType.ai) ; case CloseFire => $(UnitType.ai, UnitType.ai) ; case CloseUp => $(UnitType.ai) ; case MortarRefit => $(UnitType.heIndirect, UnitType.heIndirect) ; case _ => $ }
         // Operation Crocodile: the Churchill's AI becomes 2 forward Flame
         if (u.utype == Churchill && unlocked(u.faction, OperationCrocodile)) l.%(_.dmg != AI) ++ $(UnitType.flame, UnitType.flame) else l
     }
@@ -3366,6 +3377,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // Flak88BothUpgradesAction(X) turns it on in a running game
     var flak88Both = options.has(Flak88BothUpgrades)
     def bothSlot(t : UnitType, s : Slot) = flak88Both && t == Flak88 && s.options == $(HealthUp, RemoveSlow)
+    // KingTigerThreeAP: the King Tiger's 3 turret AP as printed; older games drop one (KingTigerThreeAPAction(X) turns it on)
+    var kingTiger3AP = options.has(KingTigerThreeAP)
+
     def slotOptions(u : Squad, s : Slot) : $[Effect] = bothSlot(u.utype, s).?($[Effect](HealthNoSlow)).|(s.options)
 
     def facingNote(u : Squad) : Elem = facing.get(u)./(e => Facing.elem(e)).|(Empty)
@@ -3630,6 +3644,13 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     def spottedIn(f : Faction, u : Squad, h : Hex) = camouflaged(u).not || mates(f)./~(units).exists(s => retreating.contains(s).not && (Board.distance(where(s), h) <= 1 || (spotsCamo(s) && Board.distance(where(s), h) <= sightOf(s) && buildingsClear(where(s), h))))
 
+    // the log's Overwatch damage lines start with the Overwatch eye in the firing faction's color and end with the health left
+    // (ironhide on Discord, 2026-12-18, asked for a log line when Overwatch damage is taken: the line was there, but read like the
+    // moves around it); display only, as the log is rebuilt by replaying
+    def watchMark(by : $[Squad]) : Elem = by.headOption./(m => Hint("Overwatch", Image("icon:overwatch-" + m.faction.short.toLowerCase, styles.icon, "Overwatch"))).|(Empty)
+
+    def healthLeft(u : Squad) : Elem = (health(u) > 0).?("(".txt ~ health(u).hl ~ " of " ~ maxHealth(u).hl ~ " health left)").|(Empty)
+
     def overwatch(u : Squad, h : Hex, assaulted : |[Squad]) : Boolean = {
         if (u.kind == Plane) {
             if (pos.contains(u).not)
@@ -3639,7 +3660,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 return true
             by.foreach(m => noteFire(m, h, true, Some(u.faction)))
             health += u -> (health(u) - 1)
-            log(u, "took", 1.hl, "anti-air Overwatch damage in", h, "from", by./(_.elem).comma)
+            log(watchMark(by), u, "took", 1.hl, "anti-air Overwatch damage in", h, "from", by./(_.elem).comma, healthLeft(u))
             if (health(u) > 0)
                 return true
             log(u, "was shot down")
@@ -3661,7 +3682,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
         by.foreach(m => noteFire(m, h, true, Some(u.faction)))
         health += u -> (health(u) - by.num)
-        log(u, "took", by.num.hl, "Overwatch damage in", h, "from", by./(_.elem).comma)
+        log(watchMark(by), u, "took", by.num.hl, "Overwatch damage in", h, "from", by./(_.elem).comma, healthLeft(u))
         conscripted(u, by.num)
 
         if (health(u) > 0)
@@ -4799,7 +4820,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     settleAssaults()
                 }
                 if (rest.any && pos.contains(u))
-                    log(u, "stopped in", where(u))
+                    log(u, "stopped in", where(u), (health(u) < hp).??("by Overwatch fire"))
                 ManeuverAction(f, k)
 
             case MatildaPointAction(f, u, h, k) =>
@@ -6455,6 +6476,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             case Flak88BothUpgradesAction(then) =>
                 flak88Both = true
+                Then(then)
+
+            case KingTigerThreeAPAction(then) =>
+                kingTiger3AP = true
                 Then(then)
 
             case GameOverAction(w) =>

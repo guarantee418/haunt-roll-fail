@@ -1050,6 +1050,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 "Cancel".txt.div(xstyles.choice)(xstyles.xx)(xstyles.chm)(xstyles.chp)(xstyles.thu)(xlo.fullwidth).pointer.onClick.param(Nil)), onClick)
     }
 
+    // a Control Point flag in the shape this player picked under Interface (FlagSetting in meta.scala)
+    def flagOf(f : Faction) = callbacks.settings.of[FlagSetting].single.|(RectangleFlags).of(f)
+
     def scaled(name : String, size : Double, alpha : Double = 1.0) : ImageRect = {
         val i = img(name)
         val k = size / max(i.width, i.height)
@@ -1134,7 +1137,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 structures.add(Sprite($(scaled("res:" + r.id, 50)), $))(Board.x(h) - 36 + (l.num == 1).?(36).|(i * 36 * 2 / (l.num - 1)) - (l.num == 1).?(0).|(0), Board.y(h) - 70)
             }
             game.control.get(h).foreach { f =>
-                structures.add(Sprite($(scaled("status:" + f.flag, 92)), $))(Board.x(h) + 70, Board.y(h) - 30)
+                // the insignia flag drawn larger, so the emblem reads
+                val big = callbacks.settings.has(InsigniaFlags)
+                structures.add(Sprite($(scaled("status:" + flagOf(f), big.?(124).|(92))), $))(Board.x(h) + 70 + big.?(6).|(0), Board.y(h) - 30 - big.?(10).|(0))
             }
         }
 
@@ -1287,7 +1292,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         val ledger = (
             Res.spent./(r => cell(r.icon)).merge ~ cell(Hint("Experience", XP.icon)) ~
                 cell(tap(("board", f), Hint(tierTip, Image("boardicon:" + Tiers.board(f, p.tier), styles.boardIcon, "Tier")))) ~
-                cell(Hint(cpTip, Image("status:" + f.flag, styles.iconOnly, "Control Points"))) ~ cell(tap(("vp", f), Hint(vpTip, VP.icon))) ~
+                cell(Hint(cpTip, Image("status:" + flagOf(f), styles.iconOnly, "Control Points"))) ~ cell(tap(("vp", f), Hint(vpTip, VP.icon))) ~
             Res.spent./(r => cell(Hint(r.name, p.stock(r).hlb))).merge ~
                 cell(Hint("Experience", p.stock(XP).hlb)) ~ cell(tap(("board", f), Hint(tierTip, p.tier.hlb))) ~ cell(Hint(cpTip, points.num.hlb)) ~
                 cell(tap(("vp", f), Hint(vpTip, p.stock(VP).hlb ~ game.teamGame.?((" (" + game.teamVP(game.team(f)) + ")").spn(styles.small) : Elem).|(Empty)))) ~
@@ -2038,7 +2043,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         val n = game.blitzing.??(game.blitz.getOrElse(u, 0))
         (n > 0).?(Div(Image("icon:cube-blitz", styles.icon, "") ~ blitzLink((n + " orange Blitz Cube" + (n > 1).??("s")).hl) ~
             (": at most " + math.max(0, (game.rangers(u)).?(4).|(3) - game.slowOf(u) - n) + " CP a round from next round while " + (n > 1).?("they stay").|("it stays") +
-                "; at the start of a Damage Phase one may be taken off, the unit then not attacking (tap for the rules)").txt)).|(Empty)
+                ". At the start of a Damage Phase you may take one off, but then this unit doesn't attack in that Damage Phase (tap for the rules).").txt)).|(Empty)
     }
 
     // the Blitz Cubes rules, as Bad Crow's 3rd printing sheet gives them, and the units carrying orange cubes now
@@ -2054,7 +2059,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             Div("Afterwards".hlb) ~
             Div("Orange cubes stay on the unit after the Maneuver Phase: they aren't cleaned up like the regular CP cubes.".txt) ~
             Div("Each one takes 1 CP off what the unit may spend in later rounds: with 1 it may spend 2, with 3 none at all.".txt) ~
-            Div("At the start of each Damage Phase, before pins, each player may take one orange cube off each of its units that carry any; a unit that does doesn't attack in that Damage Phase.".txt) ~
+            Div("At the start of each Damage Phase, before pins, each player may take one orange cube off each of its units that carry any. A unit that has a cube taken off doesn't attack in that Damage Phase.".txt) ~
             carrying.any.?(Div("On the map now".hlb) ~ carrying./{ case (u, n) => Div(Image("icon:cube-blitz", styles.icon, "") ~ (n + " ").txt ~ OnClick(u, Span(u.elem, xlo.pointer)) ~ (" in " + game.pos(u).name).txt) }.merge).|(Div("No unit carries an orange cube now.".txt)),
             styles.legend)
     }
@@ -2178,7 +2183,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                     line(Image("status:setup", styles.icon), "Overwatch: a set-up machine gun deals 1 damage at once, with no save, to each enemy Infantry unit moving onto a hex in its range, line of sight (Buildings and Smoke block it) and Firing Arc, every hex of a move counting (a Camouflaged unit only once spotted); the eye under the Attack Ranges crosshair on the units table hatches those hexes for every set-up machine gun at once, and with Planes the anti-air symbol, in its faction's color, on each hex an anti-air unit's Overwatch reaches (a Plane entering it takes 1 damage)") ~
                     line(Image("icon:splash", styles.icon), "HE Splash: the HE dice hit every unit the attacker's team sees in the target hex and around it, allies too")
                 ).|(Empty) ~
-                line(Image("status:flag-us", styles.icon), "Control Point held") ~
+                line(Image("status:" + flagOf(US), styles.icon), "Control Point held") ~
                 // the Building Boards' other symbols, used in the log, menus and unit info (2026-12-03)
                 Div("Building Board symbols".hlb) ~
                 line(Image("icon:he-indirect", styles.icon), "Indirect High Explosive: fired over Buildings") ~
