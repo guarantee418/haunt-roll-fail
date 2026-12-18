@@ -2949,7 +2949,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         }
         else
         if (isPassenger(u))
-            stepsFrom(u, where(u)).%(occupant(_).none)./(h => DisembarkAction(f, u, h, k))
+            // a passenger leaves to an empty hex next to its vehicle, or boards another transport next to it (Bad Crow's Bryk, 2026-12-18:
+            // Panzer Grenadiers couldn't hop from one Kubelwagen to the next; moving into a transport is a move like any, 4.1.5)
+            stepsFrom(u, where(u)).%(occupant(_).none)./(h => DisembarkAction(f, u, h, k)) ++ mayMove(u).??(transports(u)./(v => EmbarkAction(f, u, v, where(v), k)))
         else {
             val m = mayMove(u).??(moves(u)./(p => MoveAction(f, u, p, k)) ++ longMoves(u)./(p => LongMoveAction(f, u, p, k)) ++ transports(u)./(v => EmbarkAction(f, u, v, where(v), k)) ++
                 (u.utype == Kradschutzen && health(u) == 2 && passenger(u).none).??(moves(u)./(p => KradDropAction(f, u, p, k))))
@@ -5367,11 +5369,18 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 RetreatStepAction(rest)
 
             case EmbarkAction(f, u, v, h, k) =>
+                // a passenger hopping from its transport to another leaves its vehicle (Bersaglieri's dash counts where it started)
+                val from = carrier(u)
+                if (from.any)
+                    noteLeave(u)
                 spend(u, 1)
                 carried += u -> v
                 noteTrail(u, $(h))
                 pos += u -> h
-                log(u, "boarded", v, "in", h)
+                if (from.any)
+                    log(u, "left", from.get, "and boarded", v, "in", h)
+                else
+                    log(u, "boarded", v, "in", h)
                 ManeuverAction(f, k)
 
             case DisembarkAction(f, u, h, k) =>
