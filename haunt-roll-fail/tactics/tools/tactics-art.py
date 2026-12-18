@@ -196,6 +196,20 @@ def make_flags(out, factions):
             dr.rectangle((14, 8, 20, 92), fill=(60, 50, 40, 255))
             dr.polygon([(20, 10), (74, 24), (20, 46)], fill=c + (255,), outline=(20, 20, 20, 255))
             webp(fl, os.path.join(out, 'status', 'flag-' + name + '.webp'), lossless=True)
+            # the same flag as a rectangle, like Bad Crow's first test print, and the faction's insignia in a frame of the
+            # player's colour (the "Control Point Flags" Interface setting, `FlagSetting` in meta.scala; Bryk, Bad Crow Games, 2026-12-18)
+            fl = Image.new('RGBA', (80, 96), (0, 0, 0, 0))
+            dr = ImageDraw.Draw(fl)
+            dr.rectangle((14, 8, 20, 92), fill=(60, 50, 40, 255))
+            dr.rectangle((20, 10, 74, 46), fill=c + (255,), outline=(20, 20, 20, 255))
+            webp(fl, os.path.join(out, 'status', 'flag-rect-' + name + '.webp'), lossless=True)
+            fl = Image.new('RGBA', (80, 96), (0, 0, 0, 0))
+            dr = ImageDraw.Draw(fl)
+            dr.rectangle((14, 8, 20, 92), fill=(60, 50, 40, 255))
+            dr.rectangle((20, 6, 79, 61), fill=c + (255,), outline=(20, 20, 20, 255))
+            em = Image.open(os.path.join(out, 'emblem', f + '.webp')).convert('RGBA').crop((14, 6, 146, 154)).resize((46, 47), Image.LANCZOS)
+            fl.alpha_composite(em, (27, 11))
+            webp(fl, os.path.join(out, 'status', 'flag-insignia-' + name + '.webp'), lossless=True)
 
 
 # a faction's images: its Spawn Area hexes, its control flag, its Building Boards, their units' tokens and its emblem
@@ -208,7 +222,6 @@ def make_boards(d, out, factions):
     for f in factions:
         c = COLORS[f]
         webp(hexagon(W - 2, H - 2, c + (150,), c + (55,), 3), os.path.join(out, 'hex-spawn-' + f + '.webp'), lossless=True)
-        make_flags(out, [f])
     # tokens and the boards
     os.makedirs(os.path.join(out, 'token'), exist_ok=True)
     os.makedirs(os.path.join(out, 'board'), exist_ok=True)
@@ -242,6 +255,8 @@ def make_boards(d, out, factions):
             font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 34)
             dr.text((80, 112), label, font=font, fill=(255, 255, 255, 255), anchor='mm', stroke_width=4, stroke_fill=(20, 20, 20, 255))
         webp(t, os.path.join(out, 'token', unit + '-' + f + '.webp'), lossless=False, q=90)
+    # the flags last, as the insignia flags take the emblems
+    make_flags(out, factions)
 
 
 def make(d, out):
