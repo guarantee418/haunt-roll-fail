@@ -1056,13 +1056,13 @@ object GoodGame {
                                 execute(hasRight(userId, userSecret, journalId, "append") {
                                     entries ++= 0.until(ss.size).map(n => Entry(journalId, from + n, userId, ss(n)))
                                 })
-                                // a new game's lobby: its Discord post (TurnPings.scala), unless it was made on a separate site, which has
-                                // no Discord (Sites.scala)
-                                if (from == 0 && ss.exists(_.startsWith("server ")))
-                                    Sites.of(host) match {
-                                        case Some(site) => ss.find(_.startsWith("server ")).map(_.drop(7).trim).filter(_.nonEmpty).foreach(g => Sites.mark(g, site))
-                                        case None => TurnPings.lobbyWritten(journalId, ss)
-                                    }
+                                // a new game's lobby: its Discord post (TurnPings.scala); a game made on a separate site is marked first,
+                                // so the post goes to its site's turns webhook, and none goes out when that isn't set (Sites.scala)
+                                // (2026-12-18: site games got no post, so their threads opened with whatever came first, a round report)
+                                if (from == 0 && ss.exists(_.startsWith("server "))) {
+                                    Sites.of(host).foreach(site => ss.find(_.startsWith("server ")).map(_.drop(7).trim).filter(_.nonEmpty).foreach(g => Sites.mark(g, site)))
+                                    TurnPings.lobbyWritten(journalId, ss)
+                                }
                                 complete(StatusCodes.Accepted)
                             }
                         }

@@ -241,6 +241,15 @@ object Lfg {
     // "<faction short>:<Name_With_Underscores>"), flag, cube, face, damage, ops, status and symbol. Only the bot can post them
     // (Tournament.post sends a post holding one from the bot, else from the webhook without it).
     def cohEmoji(kind : String, name : String) : Option[(String, String, Boolean)] = iconEmoji("lib:tactics:" + kind + ":" + name)
+    // COMMAND WARREN'S LIBRARY (2026-12-18, Garrett: "build out its emoji library for every single game, the same way you did for Company
+    // of Heroes"): Root's, Arcs', Northgard's and Pincer's art the same way, keyed "lib:<meta>:<kind>:<name>" (tools/lfg-emoji.py): Root's
+    // faction (by short, "MC"), warrior (by short), piece (by file, "mc-sawmill"), item, suit, card, craft, icon, feature, vp, die, monster
+    // and character; Arcs' figure ("r-flagship"), icon ("assault-die", "fuel"), ambition and portrait (a leader's or Fate's name as the
+    // pings give it, "Fuel-Drinker", "Gate_Wraith", or its id); Northgard's unit ("chief-bear-red", "unit-blue"), creature (by title,
+    // "Brown_Bear", or file), building, token and icon ("harvest", "winter"); Pincer's piece ("colony-red"), icon, seal, die, leader and lore
+    def libEmoji(game : String, kind : String, name : String) : Option[(String, String, Boolean)] = iconEmoji("lib:" + game + ":" + kind + ":" + name)
+    // in a message, "" when there is none
+    def lib(game : String, kind : String, name : String) : String = try { libEmoji(game, kind, name).map(emojiText).getOrElse("") } catch { case _ : Exception => "" }
     def emojiText(e : (String, String, Boolean)) = "<" + (if (e._3) "a" else "") + ":" + e._1 + ":" + e._2 + ">"
 
     def syncClanEmojis() : String = (DiscordBot.token match {
@@ -270,6 +279,19 @@ object Lfg {
                         val dir = Paths.get(assets, "webp2", "lfg", "emoji")
                         val tsv = dir.resolve("icons.tsv")
                         iconOf = if (Files.exists(tsv)) scala.io.Source.fromFile(tsv.toFile, "UTF-8").getLines().toList.map(_.split('\t')).collect { case Array(o, s) => o -> s }.toMap else Map()
+                        // (Discord gives an application 2,000 emojis: when the new icons don't fit, the bot's hrf_ emojis no icon names any more,
+                        // left by pictures that changed their slug, are deleted to make room; 2026-12-18, Command Warren's library)
+                        val wanted = iconOf.values.toSet
+                        val missing = wanted.count(s => !found.contains("hrf_" + s) && Files.exists(dir.resolve(s + ".png")))
+                        val stale = found.toList.filter { case (n, _) => n.startsWith("hrf_") && !wanted.contains(n.drop(4)) }.sortBy(_._1)
+                        val over = found.size + missing - 1990
+                        var pruned = 0
+                        if (over > 0) stale.take(over).foreach { case (n, id) =>
+                            DiscordBot.send("DELETE", url + "/" + id, "", Some(t))
+                            found -= n
+                            pruned += 1
+                        }
+                        if (pruned > 0) println("LFG: deleted " + pruned + " unused emojis to make room")
                         var failed = 0
                         iconOf.values.toList.distinct.sorted.foreach { s =>
                             val f = dir.resolve(s + ".png")
@@ -308,7 +330,8 @@ object Lfg {
                         }
                         serverCopies = home.flatMap { case (n, (_, animated)) => found.get(copyName(n)).map(i => n -> (i, animated)) }
                         nortClans.count(c => serverEmoji(c).nonEmpty) + " clan icons on the server, " + clanEmojis.size + " of the bot's, " +
-                            iconEmojis.size + " of " + iconOf.values.toSet.size + " option icons, " + serverCopies.size + " of the server's " + home.size + " emojis copied"
+                            iconEmojis.size + " of " + iconOf.values.toSet.size + " option icons, " + serverCopies.size + " of the server's " + home.size + " emojis copied, " +
+                            found.size + " of the 2,000 the bot may have" + (if (pruned > 0) ", " + pruned + " unused deleted" else "")
                 }
             }
             catch { case e : Exception => "failed: " + e.getClass.getSimpleName }

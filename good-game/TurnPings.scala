@@ -178,7 +178,13 @@ object TurnPings {
     }
 
     // the emoji a game with no faction emojis leads its pings with
-    val gameIcon = Map("pincer" -> "🥁 ", "tactics" -> "🎖️ ", "cyclades" -> "🏛️ ", "cycladesle" -> "🏛️ ", "arcs" -> "🚀 ", "arcs-br" -> "🚀 ")
+    val gameIcons = Map("pincer" -> "🥁 ", "tactics" -> "🎖️ ", "cyclades" -> "🏛️ ", "cycladesle" -> "🏛️ ", "arcs" -> "🚀 ", "arcs-br" -> "🚀 ")
+    // (now that the bot posts the pings, 2026-12-18, Garrett: "like the Quartermaster issuing you an Arcs ping": the game's own turns
+    // voice, its picture as the bot's emoji, Lfg.iconEmoji("voice:..."), in place of the Unicode one)
+    val gameVoice = Map("pincer" -> "drummer-boy", "tactics" -> "the-major", "cyclades" -> "herald-of-olympus", "cycladesle" -> "herald-of-olympus",
+        "arcs" -> "arcs-quartermaster", "arcs-br" -> "arcs-quartermaster")
+    def gameIcon(meta : String) : Option[String] = gameIcons.get(meta).map(u => (try gameVoice.get(meta).flatMap(v => Lfg.iconEmoji("voice:" + v)) catch { case _ : Exception => None })
+        .map(e => Lfg.emojiText(e) + " ").getOrElse(u))
     // the games whose clients give reasons (pincer/online.scala, tactics/online.scala; 2026-11-27)
     val sideReasons = Set("pincer", "tactics", "arcs", "arcs-br")
 
@@ -407,6 +413,11 @@ object TurnPings {
                 }
         }
         target.foreach { case (url, key, name, file) =>
+            // a game with no thread yet gets its post first, so its thread starts with its players and spectator link, never with a
+            // round report or a jest (2026-12-18: The Mill by the Hedgerow, made on the Company of Heroes site, had its thread opened by
+            // the Major's Round 1 report, as a site game's lobby got no post and its players, with no Discord linked, no ping)
+            if (table(game).isEmpty && Tournament.threadOf(key, file).isEmpty && !introduced(game))
+                introduce(game, lobby, "Ongoing", now)
             val whole = if (said == null) text else text + "\n" + said
             go { () =>
                 val byBot =
@@ -547,11 +558,13 @@ object TurnPings {
         else if (rootMetas.contains(meta)) {
             val name = faction.takeWhile(_ != '(').trim
             LfgSetup.catalog(Lfg.root.meta).flatMap(_.options.find(o => o.name.startsWith("IncludeFaction(") && o.label.trim.equalsIgnoreCase(name)))
-                .map(o => LfgSetup.emojiText(o.name)).getOrElse("")
+                .map(o => LfgSetup.emojiText(o.name) + Some(Lfg.lib("root", "warrior", o.name.stripPrefix("IncludeFaction(").stripSuffix(")"))).filter(_.nonEmpty).map(_ + " ").getOrElse("")).getOrElse("")
         }
         // Pincer's colors and Company of Heroes' factions by the emoji their LFG picks show (2026-11-27)
         // (a Company of Heroes faction by its emblem, the bot's own emoji, 2026-12-17)
-        else Lfg.sideOf(meta, faction).map(x => (if (meta == "tactics") Lfg.sideEmoji(Lfg.coh, x.value) else None).getOrElse(x.emoji)).filter(_.nonEmpty).map(_ + " ").getOrElse("")
+        // (Arcs' colors by their glyphs and Pincer's by their colonies, the bot's own emojis, 2026-12-18)
+        else Lfg.sideOf(meta, faction).map(x => (if (meta == "tactics") Lfg.sideEmoji(Lfg.coh, x.value) else if (meta.startsWith("arcs")) Lfg.sideEmoji(Lfg.arcs, x.value)
+            else if (meta == "pincer") Some(Lfg.lib("pincer", "piece", "colony-" + x.label.toLowerCase)).filter(_.nonEmpty) else None).getOrElse(x.emoji)).filter(_.nonEmpty).map(_ + " ").getOrElse("")
     } catch { case _ : Exception => "" }
 
     // FINAL SCORES (owner, 2026-11-25: "when a game ends, always have Command Warren post the final scores with a congratulation
@@ -645,20 +658,31 @@ object TurnPings {
 
     // a game's post, with its players and spectator link, which opens its thread: when its lobby is written ("New"), or before the
     // first ping of a game made before turn pings or before the turns webhook was set (2026-11-21), so its thread starts with it
-    def introduce(game : String, l : Lobby, what : String) {
+    def introduce(game : String, l : Lobby, what : String, now : Boolean = false) {
         Ranking.append(created, row(game))
         val lines = l.lines
         val seats = lines.filter(_.startsWith("user ")).map(_.split(' ').toList).collect { case _ :: f :: u :: _ => (f, u) }
-        val bots = lines.count(_.startsWith("bot "))
         val spectator = watchLink(game, l)
         val ids = seats.flatMap(s => mentionOf(s._2))
-        val who = seats.map { case (_, u) => nameOf(l, u) + mentionOf(u).map(i => " (<@" + i + ">)").getOrElse("") }
+        // every seat in seating order, a person by name and a bot by its level, each with what it plays (2026-12-18, asked for: the
+        // first post names everyone in the game, bots too, so a game against bots alone has its players listed)
+        val who = lines.map(_.split(' ').toList).collect {
+            case "user" :: f :: u :: _ => nameOf(l, u) + mentionOf(u).map(i => " (<@" + i + ">)").getOrElse("") + ", " + sideLabel(l.meta, f)
+            case "bot" :: f :: level :: _ => level + " bot, " + sideLabel(l.meta, f)
+        }
         val text = what + " " + metas(l.meta) + " game: **" + l.title + "**\n" +
-            "Players: " + (if (who.isEmpty) "none" else who.mkString(", ")) + (if (bots > 0) ", and " + bots + " bot" + (if (bots > 1) "s" else "") else "") + "\n" +
-            spectator.map(s => "Watch: <" + s + ">\n").getOrElse("") +
+            "Players:\n" + (if (who.isEmpty) "none\n" else who.map("• " + _ + "\n").mkString) +
+            "Watch: " + spectator.map(s => "<" + s + ">").getOrElse("no spectator link") + "\n" +
             "Each player is mentioned here when it's their turn, unless they turned turn pings off under Rankings."
-        post(game, l, text, ids)
+        post(game, l, text, ids, now = now)
     }
+
+    // what a seat plays, by name: a Company of Heroes faction or a Pincer color as its LFG pick names it, a Northgard clan, a Root faction
+    def sideLabel(meta : String, f : String) : String = try {
+        if (nortMetas.contains(meta)) Heckler.clanName(f).replace("*", "").stripPrefix("the ")
+        else if (rootMetas.contains(meta)) Heckler.factionName(f).replace("*", "")
+        else Lfg.sideOf(meta, f).map(_.label).filter(_.nonEmpty).getOrElse(f)
+    } catch { case _ : Exception => f }
 
     // a client's report (Turns.report): the game asks these factions after the log's first index entries
     // (a game made on a separate site has no Discord, Sites.scala, unless its site's turns webhook is set)
@@ -784,7 +808,21 @@ object TurnPings {
         // the faction's (or clan's) emoji: the one the reason names, else the seat's own when the seat is a faction (Root's and
         // Northgard's standard games; an Advanced Setup or Adset seat drafts its faction in the game, so only a reason names it)
         def iconOf(f : String) = if (nort) Lfg.clanIcon(f) else LfgSetup.emojiText("IncludeFaction(" + f + ")")
-        val head = gameIcon.get(lobby.meta).getOrElse(faction.map(iconOf).filter(_.nonEmpty).orElse(seat.map(iconOf).filter(_.nonEmpty)).getOrElse(""))
+        // COMMAND WARREN'S LIBRARY (2026-12-18, Garrett: "use those emojis as much as possible"): after a Root faction's head its warrior,
+        // and after a Northgard clan's emblem its warchief in the player's color (the lobby's ColorOption, else the color of its seat)
+        def l(game : String, kind : String, name : String) = Lfg.lib(game, kind, name)
+        def sp(t : String) = if (t.isEmpty) "" else t + " "
+        // (none in an Adset game, whose seats draft their clans: its lobby names no clan's color)
+        def colorOf(clan : String) : Option[String] = {
+            val opts = lobby.lines.find(_.startsWith("options ")).getOrElse("")
+            ("ColorOption\\(" + java.util.regex.Pattern.quote(clan) + ",(\\w+)\\)").r.findFirstMatchIn(opts).map(_.group(1).toLowerCase).orElse {
+                val seating = lobby.lines.find(_.startsWith("seating ")).map(_.split(" ").toList.drop(1)).getOrElse(Nil)
+                List("blue", "red", "yellow", "purple", "green", "orange").lift(seating.indexOf(clan))
+            }
+        }
+        def figureOf(f : String) = if (nort) colorOf(f).map(c => l("nort", "unit", "chief-" + f.toLowerCase + "-" + c)).getOrElse("") else l("root", "warrior", f)
+        def full(f : String) = iconOf(f) + sp(figureOf(f))
+        val head = gameIcon(lobby.meta).getOrElse(faction.map(full).filter(_.nonEmpty).orElse(seat.map(full).filter(_.nonEmpty)).getOrElse(""))
         // (the server's are :sword-root: and :axe-ng:, seen on 2026-11-21)
         def sword = LfgSetup.serverNamed(List("swordroot", "sword", "swords", "battle", "attack")).getOrElse("⚔️ ")
         def axe = LfgSetup.serverNamed(List("axeng", "axe", "battleaxe", "fight")).getOrElse("🪓 ")
@@ -795,11 +833,13 @@ object TurnPings {
         def nortIcon(key : String, unicode : String) = Some(e(key)).filter(i => i.nonEmpty && !Tournament.appEmojis(i)).getOrElse(unicode + " ")
         // the other faction as its emoji and name ("by <emoji>**Marquise de Cat**"), its name from the LFG catalog when it has one
         // (a Northgard creature comes as "~<its name>": the Discord server's emoji of that name, if any, and the name)
-        def creature(n : String) = LfgSetup.serverNamed(List(LfgSetup.norm(n))).getOrElse("") + "the **" + n + "**"
+        // (the creature's token from the bot's library, else the server's emoji of its name; 2026-12-18)
+        def creature(n : String) = Some(l("nort", "creature", n.split(' ').filter(_.nonEmpty).mkString("_"))).filter(_.nonEmpty).map(_ + " ")
+            .orElse(LfgSetup.serverNamed(List(LfgSetup.norm(n)))).getOrElse("") + "the **" + n + "**"
         val them = other.map { o => if (o.startsWith("~")) creature(o.drop(1)) else {
             val key = "IncludeFaction(" + o + ")"
             val name = if (nort) o else LfgSetup.catalog(Lfg.root.meta).map(_.label(key)).filter(_ != key).getOrElse(o)
-            iconOf(o) + "**" + name + "**"
+            iconOf(o) + sp(figureOf(o)) + "**" + name + "**"
         } }
         // PINCER AND COMPANY OF HEROES (2026-11-27, asked for): the game's icon, then the seat's color or faction emoji, and why
         if (sideReasons.contains(lobby.meta)) {
@@ -811,16 +851,29 @@ object TurnPings {
             // (Company of Heroes, 2026-12-17, Garrett: The Major's emoji library: the faction's emblem and the Commander's icon, the bot's own
             // emojis, so the ping goes out from the bot, The Major in Bad Crow Games' server; the webhook posts it with Unicode when the bot can't)
             val coh = lobby.meta == "tactics"
+            val arcs = lobby.meta.startsWith("arcs")
+            val pincer = lobby.meta == "pincer"
+            // (Arcs and Pincer, 2026-12-18, Garrett: "every single ping in Arcs is now your color and your leader or Fate": the color's
+            // glyph and the leader's or Fate's portrait; Pincer's color as its colony)
+            def colorName(f : String) = side(f).map(_.label.toLowerCase).getOrElse("")
             def mark(f : String) : String = side(f).map { x =>
-                val emblem = if (coh) Lfg.sideEmoji(Lfg.coh, x.value) else None
-                val commander = if (!coh) None else split(f)._2.flatMap(n => Lfg.cohEmoji("commander", x.value.stripSuffix("2") + ":" + n.split(' ').filter(_.nonEmpty).mkString("_")))
-                emblem.getOrElse(x.emoji) + commander.map(c => " " + Lfg.emojiText(c)).getOrElse("")
+                val emblem = if (coh) Lfg.sideEmoji(Lfg.coh, x.value) else if (arcs) Lfg.sideEmoji(Lfg.arcs, x.value) else if (pincer) Some(l("pincer", "piece", "colony-" + x.label.toLowerCase)).filter(_.nonEmpty) else None
+                val leader = if (coh) split(f)._2.flatMap(n => Lfg.cohEmoji("commander", x.value.stripSuffix("2") + ":" + n.split(' ').filter(_.nonEmpty).mkString("_"))).map(Lfg.emojiText)
+                    else if (arcs) split(f)._2.map(n => l("arcs", "portrait", n.split(' ').filter(_.nonEmpty).mkString("_"))).filter(_.nonEmpty)
+                    else None
+                emblem.getOrElse(x.emoji) + leader.map(c => " " + c).getOrElse("")
             }.getOrElse("")
-            def sp(t : String) = if (t.isEmpty) "" else t + " "
             val mine = sp(faction.orElse(seat).map(mark).getOrElse("")) + faction.map(named).getOrElse("")
             val vs = other.map(o => side(o).map(x => sp(mark(o)) + "**" + split(o)._2.getOrElse(x.label) + "**").getOrElse("**" + split(o)._2.getOrElse(split(o)._1) + "**"))
             // the reason's symbol from the game's own art where it has one, else Unicode
             def sym(kind : String, name : String, unicode : String) = if (coh) Lfg.cohEmoji(kind, name).map(Lfg.emojiText).getOrElse(unicode) else unicode
+            // Arcs' and Pincer's symbols from their own art (2026-12-18), else the Unicode
+            def art(game : String, kind : String, name : String, unicode : String) = Some(l(game, kind, name)).filter(_.nonEmpty).getOrElse(unicode)
+            def arts(game : String, kind : String, names : List[String], unicode : String) = Some(names.map(n => l(game, kind, n)).filter(_.nonEmpty)).filter(_.nonEmpty).map(_.mkString(" ")).getOrElse(unicode)
+            // the seat's own color, for its figures (Arcs' first letter, r-flagship; Pincer's name, frigate-red)
+            lazy val myColor = faction.orElse(seat).map(f => split(f)._1).getOrElse("")
+            def own(game : String, kind : String, piece : String, unicode : String) =
+                if (game == "arcs") art("arcs", "figure", myColor.toLowerCase + "-" + piece, unicode) else art("pincer", "piece", piece + "-" + colorName(myColor), unicode)
             def by(word : String) = vs.map(" " + word + " " + _).getOrElse("")
             // the seat's CP cubes, three of them, in its faction's color (cube-<faction id>[2], tools/lfg-emoji.py)
             lazy val cubes : String = if (!coh) "" else faction.orElse(seat).map(f => split(f)._1).flatMap { f =>
@@ -828,15 +881,15 @@ object TurnPings {
                 ids.get(f.stripSuffix("2")).flatMap(id => Lfg.cohEmoji("cube", id + (if (f.endsWith("2")) "2" else "")))
             }.map(c => List.fill(3)(Lfg.emojiText(c)).mkString).getOrElse("")
             val words = (lobby.meta, tag) match {
-                case ("pincer", "setup") => "place your first colony"
-                case ("pincer", "defend") => "you're under attack ⚔️" + by("by") + ": retreat, fortify or take the hit"
-                case ("pincer", "counter") => "counter-action ⚔️" + by("against") + "?"
-                case ("pincer", "peace") => vs.map(_ + " offers peace 🕊️").getOrElse("a peace offer 🕊️")
-                case ("pincer", "surrender") => "pick a colony to keep 🏚️" + by("from")
-                case ("pincer", "prisoner") => "place a returned prisoner ⛓️"
-                case ("pincer", "revive") => "revive your frigate ⛵?"
-                case ("pincer", "founders") => "Founder's Oath 📜: pick the harvest" + by("for")
-                case ("pincer", "harvest") => "pick your harvest 🌾"
+                case ("pincer", "setup") => "place your first colony " + own("pincer", "piece", "colony", "")
+                case ("pincer", "defend") => "you're under attack " + art("pincer", "icon", "war", "⚔️") + by("by") + ": retreat " + art("pincer", "icon", "move", "") + ", fortify " + own("pincer", "piece", "fort", "") + " or take the hit"
+                case ("pincer", "counter") => "counter-action " + art("pincer", "icon", "war", "⚔️") + by("against") + "?"
+                case ("pincer", "peace") => vs.map(_ + " offers peace " + art("pincer", "icon", "peace", "🕊️")).getOrElse("a peace offer " + art("pincer", "icon", "peace", "🕊️"))
+                case ("pincer", "surrender") => "pick a colony to keep " + own("pincer", "piece", "colony", "🏚️") + by("from")
+                case ("pincer", "prisoner") => "place a returned prisoner " + own("pincer", "piece", "musketeer", "⛓️")
+                case ("pincer", "revive") => "revive your frigate " + own("pincer", "piece", "frigate", "⛵") + "?"
+                case ("pincer", "founders") => "Founder's Oath " + art("pincer", "seal", "founders-oath", "📜") + ": pick the harvest" + by("for")
+                case ("pincer", "harvest") => "pick your harvest " + arts("pincer", "die", List("wheat", "fish", "lumber", "iron", "stone", "mustang"), "🌾")
                 // THE MAJOR'S PING LIBRARY (2026-12-17, Garrett: "Build out the ping library for coh"): several lines a reason, in
                 // MajorLines.scala, each with the bot's emojis from the art (the seat's CP cubes on its own turn, the resources in the
                 // Supply Phase; Garrett, the same day: emojis "as much as possible")
@@ -853,20 +906,22 @@ object TurnPings {
                     case _ => ""
                 })
                 // ARCS (2026-12-05): the Quartermaster's plain words (arcs/online.scala gives the tags)
-                case ("arcs" | "arcs-br", "setup") => "time to set up: your leader, lore or Fate 🧭"
-                case ("arcs" | "arcs-br", "lead") => "your turn: lead a card or pass the initiative"
-                case ("arcs" | "arcs-br", "follow") => "follow 🃏: surpass, copy or pivot"
-                case ("arcs" | "arcs-br", "defend") => "your battle ⚔️" + by("against") + " needs you"
+                // (from Arcs' own art, 2026-12-18, Garrett: "we can get the Arcs dice on there for if you're being attacked"; the seat's
+                // flagship in its color on its own turn and setup)
+                case ("arcs" | "arcs-br", "setup") => "time to set up: your leader, lore or Fate " + own("arcs", "figure", "flagship", "🧭")
+                case ("arcs" | "arcs-br", "lead") => "your turn " + own("arcs", "figure", "ship", "") + ": lead a card " + art("arcs", "icon", "card-back", "") + " or pass the initiative"
+                case ("arcs" | "arcs-br", "follow") => "follow " + art("arcs", "icon", "card-back", "🃏") + ": surpass, copy or pivot"
+                case ("arcs" | "arcs-br", "defend") => "your battle " + arts("arcs", "icon", List("skirmish-die", "assault-die", "raid-die"), "⚔️") + by("against") + " needs you"
                 case ("arcs" | "arcs-br", "summit") => "the Summit 🤝"
                 case ("arcs" | "arcs-br", "consent") => "the Regent asks your consent 👑"
                 case ("arcs" | "arcs-br", "council") => "the Imperial Council awaits your choice 🏛️"
-                case ("arcs" | "arcs-br", "discard") => "discard down to your limit 📦"
+                case ("arcs" | "arcs-br", "discard") => "discard down to your limit " + arts("arcs", "icon", List("material", "fuel", "weapon", "relic", "psionic"), "📦")
                 case (_, "asked") => "you're needed"
                 case _ => "it's your turn"
             }
             return (head + mine, words)
         }
-        val (icon, words) = if (gameIcon.contains(lobby.meta)) (head, if (tag == "asked") "you're needed" else "it's your turn") else (nort, tag) match {
+        val (icon, words) = if (gameIcons.contains(lobby.meta)) (head, if (tag == "asked") "you're needed" else "it's your turn") else (nort, tag) match {
             // (the sword or axe right after "attack", "battle" or "fight", 2026-11-22, asked for; the Partisans card right after "Partisans", 2026-11-23; a plain Unicode 🏥 after "Field Hospitals", 2026-11-23, asked for; trading and Winter with plain Unicode ⚖️ and ❄️ after
             // the words, not the bot's badges, so the Northgard webhook can post them itself, 2026-11-23)
             case (false, "defend") => (head, "you're under attack " + w(sword) + them.map(" by " + _).getOrElse(""))
@@ -875,34 +930,35 @@ object TurnPings {
             // Bats drive the warriors out rather than kill them
             case (false, "banished") => (head, "you're being banished 💨" + them.map(" by " + _).getOrElse(""))
             case (false, "banish") => (head, "your banish 💨" + them.map(" of " + _).getOrElse("") + " needs you")
-            case (false, "keep") => (e("StandardDeck"), "pick the cards you keep")
-            case (false, "handlimit") => (e("StandardDeck"), "discard down to your hand limit")
+            case (false, "keep") => (e("StandardDeck"), "pick the cards you keep " + l("root", "card", "card-back"))
+            case (false, "handlimit") => (e("StandardDeck"), "discard down to your hand limit " + l("root", "card", "card-back"))
             case (false, "draft") => (e("title"), "your pick in the faction draft")
             case (false, "pickdeck") => (e("StandardDeck"), "pick the deck")
             case (false, "pickmap") => (e("RandomOfficialMap"), "pick the map")
             case (false, "picklandmark") => (e("TowerLandmark"), "pick the landmark for the Tower's clearing")
             case (false, "partisans") => (head, ("Partisans " + w(e("ExilesDeck"))).trim + " can join your battle")
-            case (false, "prisoners") => (e("IncludeFaction(KD)"), "prisoners to deal with")
+            case (false, "prisoners") => (e("IncludeFaction(KD)") + sp(l("root", "warrior", "KD")), "prisoners to deal with")
             // (a "negotiate" reason, from a page on the client before 2026-11-23, is just the seat's turn: negotiations are never owed,
             // and the ping reminded the enemy of them)
             case (false, "negotiate") => (head, "it's your turn")
-            case (false, "entreat") => (e("IncludeFaction(TC)"), them.map(_ + " entreated you").getOrElse("you were entreated"))
-            case (false, "hospitals") => (e("IncludeFaction(MC)"), "Field Hospitals 🏥: save your cats?")
+            case (false, "entreat") => (e("IncludeFaction(TC)") + sp(l("root", "piece", "tc-assembly")), them.map(_ + " entreated you").getOrElse("you were entreated"))
+            case (false, "hospitals") => (e("IncludeFaction(MC)"), "Field Hospitals 🏥: save your cats " + l("root", "warrior", "MC") + "?")
             // a draw from the deck or the Lilypad Diaspora's Pond (2026-11-24, asked for): the deck's card emoji and a lilypad (the
             // Discord server's emoji of that name, else the Unicode lotus)
-            case (false, "pond") => (head, "draw from the deck " + w(e("StandardDeck")) + " or the Pond " + w(LfgSetup.serverNamed(List("lilypad", "lilypads", "lilypond", "pond")).getOrElse("🪷")))
-            case (false, "setup") => (head, "time to set up")
-            case (true, "defend") => (head, "you're under attack " + w(axe) + them.map(" by " + _).getOrElse(""))
+            case (false, "pond") => (head, "draw from the deck " + w(e("StandardDeck")) + " or the Pond " + w(LfgSetup.serverNamed(List("lilypad", "lilypads", "lilypond", "pond")).getOrElse(Some(l("root", "card", "deck-frog-hl")).filter(_.nonEmpty).getOrElse("🪷"))))
+            case (false, "setup") => (head, "time to set up " + l("root", "feature", "ruins"))
+            case (true, "defend") => (head, "you're under attack " + w(axe) + Some(l("nort", "icon", "skull")).filter(_.nonEmpty).map(" " + _).getOrElse("") + them.map(" by " + _).getOrElse(""))
             case (true, "fight") => (head, "your fight " + w(axe) + them.map(" against " + _).getOrElse("") + " needs you")
-            case (true, "trade") => (head, "harvest trading ⚖️")
-            case (true, "winter") => (head, "Winter ❄️ is here")
-            case (true, "kobold") => (head, "the Kobolds offer an exchange ⚖️")
+            // (2026-12-18: the bot posts the pings, so the Northgard icons are the bot's own, from the game's art, where it has one)
+            case (true, "trade") => (head, "harvest trading " + Some(l("nort", "icon", "harvest")).filter(_.nonEmpty).getOrElse("⚖️") + " " + List("food", "wood", "lore").map(r => l("nort", "icon", r)).mkString(" ").trim)
+            case (true, "winter") => (head, "Winter " + Some(l("nort", "icon", "winter")).filter(_.nonEmpty).getOrElse("❄️") + " is here")
+            case (true, "kobold") => (head, "the Kobolds " + l("nort", "creature", "Kobold") + " offer an exchange ⚖️")
             // the Discord server's Northgard card emoji (:ng_card:; 2026-11-27, asked for: the ping showed the bot's cards badge, which only
             // the bot can post, so the ping came from the bot, not the Northgard webhook, and the heckler's lost it), else a Unicode card
-            case (true, "cards") => (head, "pick a card " + w(LfgSetup.serverNamed(List("ngcard", "card", "cards", "cardback", "cardbacks")).getOrElse("🃏")))
+            case (true, "cards") => (head, "pick a card " + w(LfgSetup.serverNamed(List("ngcard", "card", "cards", "cardback", "cardbacks")).getOrElse(Some(l("nort", "icon", "card-hand")).filter(_.nonEmpty).getOrElse("🃏"))))
             case (true, "draft") => (nortIcon("title", "📜"), "your pick in the clan draft")
-            case (true, "setup") => (head, "time to place your clan")
-            case (true, "raid") => (nortIcon("ModuleOption(Sea)", "⛵"), "your raid")
+            case (true, "setup") => (head, "time to place your clan " + faction.flatMap(colorOf).map(c => l("nort", "unit", "unit-" + c)).getOrElse(""))
+            case (true, "raid") => (nortIcon("ModuleOption(Sea)", "⛵"), "your raid " + l("nort", "icon", "ship"))
             case (true, "event") => (nortIcon("ModuleOption(EventsModule)", "🎲"), "an event needs you")
             case (_, "asked") => (head, "you're needed")
             case _ => (head, "it's your turn")
