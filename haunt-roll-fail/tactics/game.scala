@@ -1807,7 +1807,7 @@ case object Barricades extends GameOption with ToggleOption {
 case object BlitzCubes extends GameOption with ToggleOption {
     val group = "3rd printing".txt
     def valueOn = "Blitz Cubes".hl
-    override val explain = $[Elem]("In its first turn of each round a player may spend up to 3 orange Blitz Cubes in place of its CP, each moving a unit up to 2 hexes. Orange cubes stay on the unit: each takes a CP off what it may spend in the later rounds (3 cubes: none) until one is removed at the start of the Damage Phase, the unit then not attacking.".txt)
+    override val explain = $[Elem]("In its first turn of each round a player may spend up to 3 orange Blitz Cubes in place of its CP, each moving a unit up to 2 hexes. Orange cubes stay on the unit: each takes a CP off what it may spend in the later rounds (3 cubes: none) until one is taken off at the start of a Damage Phase, and then the unit doesn't attack in that Damage Phase.".txt)
 }
 
 // Planes (Full Game Rules): each player's three plane cards lie by its Commander; once a game one may be unlocked for its XP in the
@@ -2027,7 +2027,7 @@ case class WithdrawAction(self : Faction, squad : Squad) extends BaseAction("Com
 case class MineLayAction(self : Faction, squad : Squad, dmg : Dmg, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Leave", ("an " + dmg.short).hl, "mine here for", 2.hlb, Munitions.icon)
 case class MergeAction(self : Faction, squad : Squad, jeep : Squad, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Merge into", jeep, "in", (g : Game) => g.where(jeep).elem, "as an M3 Carriage", (g : Game) => g.costNote(squad, 1))
 case class BlitzRestStepAction(order : $[Faction]) extends ForcedAction
-case class BlitzRestAction(self : Faction, squad : Squad, order : $[Faction]) extends BaseAction("Blitz Cubes: remove one, the unit not attacking")(squad, "in", (g : Game) => g.where(squad).elem, (g : Game) => ("(" + g.blitz.getOrElse(squad, 0) + " orange)").spn(styles.small)) with SquadKey
+case class BlitzRestAction(self : Faction, squad : Squad, order : $[Faction]) extends BaseAction("Blitz Cubes: take one orange cube off a unit; that unit won't attack this Damage Phase")(squad, "in", (g : Game) => g.where(squad).elem, (g : Game) => ("(" + g.blitz.getOrElse(squad, 0) + " orange)").spn(styles.small)) with SquadKey
 case class BlitzRestDoneAction(self : Faction, order : $[Faction]) extends BaseAction(None)("Keep the orange cubes")
 case class SandbagsAction(self : Faction, squad : Squad, edge : Int, k : Int) extends BaseAction(squad, "builds Sandbags in", (g : Game) => g.where(squad).elem, (g : Game) => g.costNote(squad, 1))("Facing", Sandbags.facing(edge).hl)
 case class EndTurnAction(self : Faction, k : Int) extends BaseAction(None)("End turn", (g : Game) => (g.cpLeft > 0).?(("(forfeit " + g.cpLeft + " CP)").spn(styles.small) : Elem).|(Empty))
