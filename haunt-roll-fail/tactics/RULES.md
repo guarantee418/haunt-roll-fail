@@ -191,7 +191,11 @@ What the rulebook's grey boxes add (`full` in `game.scala`), and Moro River's ow
   two Battlefield Defenses for 1 CP, as 4.1.1 says ("Sturmpioneers with 2 Wrenches can build 2 Battlefield Defenses for 1 CP"):
   after Sandbags, Barbed Wire, a Tank Trap or a Barricade it is offered a second one for free, or "Build nothing more"
   (`freeDefense`, `buildDefense`, `oneDefenseChoices`, `SecondDefenseDoneAction`; First Game Rules too, two Sandbags); older games
-  build only Barbed Wire and a Tank Trap together, and `TwoDefensesPerCPAction(X)` switches a running game. Barbed Wire keeps every Infantry out of its hex and Emplacements off it, whoever built it;
+  build only Barbed Wire and a Tank Trap together, and `TwoDefensesPerCPAction(X)` switches a running game. No Sandbags either in a hex where an Assault is going on, the assaulted unit's or one
+  assaulting a Battlefield Defense, in games with the hidden `NoSandbagsWhenAssaulted` every new game gets (2026-12-18, Bryk of Bad Crow
+  Games on Discord: "Assaulted units cannot build battlefield defenses"; assaulted Grenadiers in E7 were offered Sandbags, as only Barbed
+  Wire, Tank Traps and Barricades were kept from them; `sandbagsBarred` in `game.scala`); older games still offer them, and
+  `NoSandbagsWhenAssaultedAction(X)` switches a running game. Barbed Wire keeps every Infantry out of its hex and Emplacements off it, whoever built it;
   a Heavy Vehicle moving in crushes it, and Light Vehicles ignore it. A Tank Trap keeps every Vehicle out. Units already there may
   leave but not come back. An Assault may still go into an enemy-held hex behind them (`canAssault`). Like Sandbags they have 2 flat
   health: two damage assigned to the hex destroys every Battlefield Defense there (`destroyDefenses`), and a unit in range may fire
