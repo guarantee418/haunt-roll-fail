@@ -72,6 +72,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     // Attack Lines: over the units, as each arrow runs between two tokens
     lazy val fireLines = new OrderedLayer
     lazy val labels = new OrderedLayer
+    // the Attack Lines again over everything, glowing white, while the player holds the button or the L key (fireGlow)
+    lazy val fireGlowLayer = new OrderedLayer
 
     val width = Board.width
     val height = Board.height
@@ -95,7 +97,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         val areas = new HitLayer(regions)
 
-        new Scene($(background, spawns, rangesLayer, highlighted, moves, structures, areas, units, fireLines, labels), width, height, margins)
+        new Scene($(background, spawns, rangesLayer, highlighted, moves, structures, areas, units, fireLines, labels, fireGlowLayer), width, height, margins)
     }
 
     override def adjustCenterZoomX() {
@@ -598,19 +600,46 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     // dot of the firing faction's color at its foot; solid red while the Damage Phase is assigned and rolled, then faint and dashed
     // until the next Damage Phase, as a recap for players who weren't there, with the Overwatch fired since (machine guns and
     // anti-air) in yellow. Every team's fire, as the Damage Phase is simultaneous; this page's view only
-    var fireArrows = Map[(Int, String, Boolean), dom.html.Canvas]()
+    var fireArrows = Map[(Int, String, Boolean, Boolean), dom.html.Canvas]()
 
-    // a horizontal arrow of length d from its left end, drawn turned to its angle on the map (CanvasImageAngled)
-    def fireArrow(d : Int, color : String, live : Boolean) = fireArrows.getOrElse((d, color, live), {
+    // a horizontal arrow of length d from its left end, drawn turned to its angle on the map (CanvasImageAngled); glowing, it is
+    // drawn over a white outer glow, on a canvas taller by 2 * glowPad (and longer by glowPad at each end) to hold it
+    val glowPad = 34
+
+    def fireArrow(d : Int, color : String, live : Boolean, glow : Boolean = false) = fireArrows.getOrElse((d, color, live, glow), {
         val canvas = dom.document.createElement("canvas").asInstanceOf[dom.html.Canvas]
-        canvas.width = d + 8
-        canvas.height = 80
+        val pad = glow.?(glowPad).|(0)
+        canvas.width = d + 8 + 2 * pad
+        canvas.height = 80 + 2 * pad
         val g = canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
+        g.translate(pad, pad)
         val y = 40.0
         val head = live.?(50).|(40)
         val half = live.?(28).|(22)
         g.lineCap = "round"
         g.lineJoin = "round"
+        if (glow) {
+            // the white outer glow (Bryk of Bad Crow Games on Discord, 2026-12-18): a solid white outline under the whole arrow, blurred
+            g.save()
+            g.strokeStyle = "#ffffff"
+            g.fillStyle = "#ffffff"
+            g.shadowColor = "#ffffff"
+            g.shadowBlur = 24
+            g.lineWidth = live.?(50.0).|(42.0)
+            g.beginPath()
+            g.moveTo(10, y)
+            g.lineTo(d - head + 4, y)
+            g.stroke()
+            g.lineWidth = 20
+            g.beginPath()
+            g.moveTo(d, y)
+            g.lineTo(d - head, y - half)
+            g.lineTo(d - head, y + half)
+            g.closePath()
+            g.fill()
+            g.stroke()
+            g.restore()
+        }
         if (live.not)
             g.asInstanceOf[scalajs.js.Dynamic].setLineDash(scalajs.js.Array(22, 14))
         $(("#14181f", live.?(26.0).|(18.0)), (color, live.?(15.0).|(10.0))).foreach { case (c, lw) =>
@@ -632,17 +661,27 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         g.lineWidth = 4
         g.fill()
         g.stroke()
-        fireArrows += (d, color, live) -> canvas
+        fireArrows += (d, color, live, glow) -> canvas
         canvas
     })
 
-    var fireDots = Map[String, CanvasImage]()
+    var fireDots = Map[(String, Boolean), CanvasImage]()
 
-    def fireDot(color : String) = fireDots.getOrElse(color, {
+    def fireDot(color : String, glow : Boolean = false) = fireDots.getOrElse((color, glow), {
         val canvas = dom.document.createElement("canvas").asInstanceOf[dom.html.Canvas]
         canvas.width = 64
         canvas.height = 64
         val g = canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
+        if (glow) {
+            g.save()
+            g.beginPath()
+            g.arc(32, 32, 29, 0, 2 * math.Pi)
+            g.fillStyle = "#ffffff"
+            g.shadowColor = "#ffffff"
+            g.shadowBlur = 6
+            g.fill()
+            g.restore()
+        }
         g.beginPath()
         g.arc(32, 32, 24, 0, 2 * math.Pi)
         g.fillStyle = color
@@ -651,15 +690,104 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         g.fill()
         g.stroke()
         val i = new CanvasImage(canvas)
-        fireDots += color -> i
+        fireDots += (color, glow) -> i
         i
     })
+
+    // Hold to highlight the Attack Lines (Bryk of Bad Crow Games on Discord, 2026-12-18: they are under the labels and hard to
+    // follow on a crowded map; "a button that makes them frontmost while you hold it and highlights them in a white outer glow"):
+    // while the button over the map's bottom right corner, or the L key, is held, the arrows are drawn on the top layer at full
+    // strength over a white glow. Display only, this page's view
+    var fireGlow = false
+
+    def setFireGlow(on : Boolean) {
+        if (on != fireGlow) {
+            fireGlow = on
+            glowButton.style.background = on.?("#f0f0f0f0").|("#2a2a2af0")
+            drawMap()
+        }
+    }
+
+    def glowOffered = callbacks.settings.has(HideAttackLines).not && game.phase != "Setup" && game.fires.any
+
+    lazy val glowButton = {
+        val e = dom.document.createElement("div").asInstanceOf[dom.html.Element]
+        e.className = "tactics-glow-button"
+        e.title = "Hold to bring the attack lines to the front, glowing (or hold the L key)"
+        e.innerHTML = "<svg viewBox='0 0 40 40' width='34' height='34' style='display:block;margin:4px'>" +
+            "<path d='M7 31 L27 13' stroke='#ffffff' stroke-width='11' stroke-linecap='round' opacity='0.55'/>" +
+            "<path d='M7 31 L25 15' stroke='#14181f' stroke-width='8' stroke-linecap='round'/>" +
+            "<path d='M7 31 L25 15' stroke='#ff2a2a' stroke-width='4.5' stroke-linecap='round'/>" +
+            "<path d='M34 6 L21 11 L29 19 Z' fill='#ff2a2a' stroke='#14181f' stroke-width='2' stroke-linejoin='round'/></svg>"
+        val st = e.style
+        st.position = "absolute"
+        st.right = "10px"
+        st.bottom = "10px"
+        st.width = "42px"
+        st.height = "42px"
+        st.borderRadius = "10px"
+        st.background = "#2a2a2af0"
+        st.border = "1px solid #c0c0c0"
+        st.boxShadow = "0 0 4px #000"
+        st.cursor = "pointer"
+        st.zIndex = "150"
+        st.setProperty("touch-action", "none")
+        st.setProperty("user-select", "none")
+        st.setProperty("-webkit-user-select", "none")
+        st.setProperty("-webkit-touch-callout", "none")
+        st.display = "none"
+
+        // the map's own pan and zoom listen on the pane under it, so the presses stop here
+        def stop(ev : dom.Event) { ev.stopPropagation() }
+        e.addEventListener("pointerdown", (ev : dom.PointerEvent) => {
+            ev.preventDefault()
+            ev.stopPropagation()
+            try { e.asInstanceOf[scalajs.js.Dynamic].setPointerCapture(ev.pointerId) } catch { case _ : Throwable => }
+            setFireGlow(true)
+        })
+        $("pointerup", "pointercancel", "lostpointercapture").foreach { k =>
+            e.addEventListener(k, (ev : dom.Event) => { ev.stopPropagation(); setFireGlow(false) })
+        }
+        $("pointermove", "click", "dblclick", "wheel", "touchstart", "touchmove", "touchend", "mousedown", "mouseup").foreach { k => e.addEventListener(k, stop _) }
+        e.addEventListener("contextmenu", (ev : dom.Event) => { ev.preventDefault(); ev.stopPropagation() })
+        e
+    }
+
+    def placeGlowButton() {
+        val parent = mapSmall.attach.parent
+        if (glowButton.parentNode != parent) {
+            if (dom.window.getComputedStyle(parent).position == "static")
+                parent.style.position = "relative"
+            parent.appendChild(glowButton)
+        }
+        glowButton.style.display = glowOffered.?("block").|("none")
+        if (glowOffered.not && fireGlow)
+            fireGlow = false
+    }
+
+    // the L key, held anywhere on the page but in a text field (the Notes)
+    dom.document.addEventListener("keydown", (e : dom.KeyboardEvent) => {
+        val typing = e.target @@ {
+            case t : dom.html.Element => t.tagName == "INPUT" || t.tagName == "TEXTAREA" || t.isContentEditable
+            case _ => false
+        }
+        if (typing.not && e.ctrlKey.not && e.metaKey.not && e.altKey.not && (e.key == "l" || e.key == "L") && glowOffered)
+            setFireGlow(true)
+    })
+    dom.document.addEventListener("keyup", (e : dom.KeyboardEvent) => {
+        if (e.key == "l" || e.key == "L")
+            setFireGlow(false)
+    })
+    dom.window.addEventListener("blur", (e : dom.Event) => setFireGlow(false))
 
     def drawAttackLines() {
         if (callbacks.settings.has(HideAttackLines) || game.phase == "Setup")
             return
 
         val live = game.firesResolved.not
+        // held (fireGlow), the arrows go on the top layer, over the labels and units, at full strength and glowing white
+        val glow = fireGlow
+        val layer = glow.?(fireGlowLayer).|(fireLines)
         // the recap first, so the live arrows are on top
         val l = game.fires.%(f => f.watch || live.not) ++ game.fires.%(f => f.watch.not && live)
         l.foreach { f =>
@@ -679,9 +807,10 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 val (ux, uy) = ((x1 - x0) / dist, (y1 - y0) / dist)
                 val (ox, oy) = (-uy * side, ux * side)
                 val mid = start + d / 2.0
-                val arrow = ImageRect(new CanvasImageAngled(fireArrow(d, color, solid), a), Rectangle(-(d + 8) / 2.0, -40, d + 8, 80), solid.?(0.95).|(0.6))
-                fireLines.add(Sprite($(arrow), $))(x0 + ux * mid + ox, y0 + uy * mid + oy)
-                fireLines.add(Sprite($(ImageRect(fireDot(f.attacker.faction.color), Rectangle(-32, -32, 64, 64), solid.?(1.0).|(0.75))), $))(x0 + ux * (start + 12) + ox, y0 + uy * (start + 12) + oy)
+                val pad = glow.?(glowPad).|(0)
+                val arrow = ImageRect(new CanvasImageAngled(fireArrow(d, color, solid, glow), a), Rectangle(-(d + 8) / 2.0 - pad, -40 - pad, d + 8 + 2 * pad, 80 + 2 * pad), glow.?(1.0).|(solid.?(0.95).|(0.6)))
+                layer.add(Sprite($(arrow), $))(x0 + ux * mid + ox, y0 + uy * mid + oy)
+                layer.add(Sprite($(ImageRect(fireDot(f.attacker.faction.color, glow), Rectangle(-32, -32, 64, 64), glow.?(1.0).|(solid.?(1.0).|(0.75)))), $))(x0 + ux * (start + 12) + ox, y0 + uy * (start + 12) + oy)
             }
         }
     }
@@ -1071,6 +1200,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         moves.clear()
         fireLines.clear()
         labels.clear()
+        fireGlowLayer.clear()
+        placeGlowButton()
 
         val hexes = lastActions./~(_.unwrap @@ {
             case a : HexKey => $(a.hex)
