@@ -1608,6 +1608,18 @@ server. No session can reach the server, and none needs to.
   game's post, the hecklers' jests, the bulletins and the final scores stay (`tidy`, `clearPings`, `Posted` in `good-game/TurnPings.scala`;
   `Tournament.post` returns the message it posted). A webhook deletes its own messages and the bot its own, so no permission is needed;
   pings sent before the deploy aren't known, so they stay.
+- The bot posts in the game threads, and the voices speak behind a button (2026-12-18, Garrett: "moving all turn pings over to the bot to
+  help keep all threads tidy and promote table talk", every game and every system): once a game's thread is there, every post in it
+  (turn pings, reminders, first-turn lines, final scores, the Major's reports) goes out from the bot itself (`Tournament.botPost`, from
+  `TurnPings.post`; the webhook only makes the thread and posts when the bot can't: no token, or a thread that refused the bot, which is
+  left alone for ten minutes, `botRefused`). A post with a persona, a voice speaking (the hecklers' jabs and jests, the Herald's war
+  reports, the Propaganda War's remark), is from the bot one line, "<the voice's picture> A message from **The Court Crow**", with a
+  "Tap to see" button: a tap shows whoever tapped, and only them, the voice's picture and name as the embed's author, the words and the
+  GIF (`good-game/Voices.scala`, custom_id `said:<id>`, kept in `turns/said.tsv`; a private answer always shows the bot's own name above
+  it, as Discord gives no other). A Roast Me turn ping keeps its ping line visible, with the teaser and the button under it, the 🔗
+  beside it (`said` in `TurnPings.post`, the jab apart in `Heckler.ping`). Through the webhook (the bot can't post) everything goes whole,
+  as before. The voices' pictures are the bot's emojis `hrf_v_<name>` (`voice:<file>` in `icons.tsv`, by `tools/lfg-emoji.py` from
+  `webp2/lfg/webhooks/`).
 - The Major's emoji library (2026-12-17, Garrett: "go crazy with his emoji library ... especially from Company of Heroes"): about 420
   more of the bot's own emojis, every piece of Company of Heroes art that reads at emoji size: the team markers, the resources, every
   unit's token, every Commander's icon, the Control Point flags, the CP cubes, the Damage Die's faces, the damage types, the Operations

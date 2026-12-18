@@ -383,20 +383,37 @@ object TurnPings {
     // (now: post on the calling thread, for a post already on the poster's, like the hecklers'; persona: Tournament.post's)
     // (components: buttons, Tournament.post's, like linkButton)
     // (pinged: the seat a turn ping or first-turn line is for, so it is deleted once a later ping makes it stale: tidy)
-    def post(game : String, lobby : Lobby, text : String, ids : List[String], persona : String = "", now : Boolean = false, components : String = "", extra : String = "", asBot : Boolean = false, fallback : Option[(String, String)] = None, pinged : String = "") {
+    // (said: a Roast Me turn ping's jab, apart from the ping in text, so only the jab goes behind the button: Voices)
+    // Every post goes out from the bot once the game's thread is there (Tournament.botPost), else through the webhook as before. A post
+    // with a persona (a voice speaking: the hecklers, the Herald, the Propaganda War) is, from the bot, one line, "A message from ...",
+    // with a button that shows the message only to whoever taps it (Voices.scala); through the webhook it goes whole, as before.
+    def post(game : String, lobby : Lobby, text : String, ids : List[String], persona : String = "", now : Boolean = false, components : String = "", extra : String = "", asBot : Boolean = false, fallback : Option[(String, String)] = None, pinged : String = "", said : String = null) {
         def go(f : () => Option[Posted]) = { val g = () => { val p = f() ; if (pinged.nonEmpty) p.foreach(x => tidy(game, pinged, x)) } ; if (now) g() else Tournament.poster.execute(() => g()) }
-        table(game) match {
+        // the webhook, the thread's key, its name for a new thread, and the file its id is kept in
+        val target : Option[(String, String, String, java.nio.file.Path)] = table(game) match {
             case Some((n, id)) =>
-                Tournament.forumWebhook.orElse(Tournament.webhook).foreach { url =>
-                    go(() => Tournament.post(url, text, Tournament.threadKey(n, id), Tournament.threadName(n, id), ids, persona = persona, components = components, extra = extra, asBot = asBot, fallback = fallback))
-                }
+                Tournament.forumWebhook.orElse(Tournament.webhook).map(url => (url, Tournament.threadKey(n, id), Tournament.threadName(n, id), Tournament.threads))
             case None =>
                 val name = (if (lobby.title.nonEmpty) lobby.title else "Game " + game.take(6)) + " · " + metas.getOrElse(lobby.meta, lobby.meta)
                 oldThread(lobby.meta, game) match {
                     // a game running when its turns webhook was set for new games only (setHook)
-                    case Some(url) => go(() => Tournament.post(url, text, game, name, ids, oldThreads(slotOf(lobby.meta, game)), persona, components, extra, asBot, fallback))
-                    case None => webhookFor(lobby.meta, game).foreach { url => go(() => Tournament.post(url, text, game, name, ids, threadsFor(lobby.meta, game), persona, components, extra, asBot, fallback)) }
+                    case Some(url) => Some((url, game, name, oldThreads(slotOf(lobby.meta, game))))
+                    case None => webhookFor(lobby.meta, game).map(url => (url, game, name, threadsFor(lobby.meta, game)))
                 }
+        }
+        target.foreach { case (url, key, name, file) =>
+            val whole = if (said == null) text else text + "\n" + said
+            go { () =>
+                val byBot =
+                    if (persona.nonEmpty && Tournament.threadOf(key, file).nonEmpty && DiscordBot.token.nonEmpty) {
+                        val s = Voices.Said(Voices.field(persona, "username"), Voices.field(persona, "avatar_url"), Voices.gifOf(persona + extra), if (said == null) text else said)
+                        val id = Voices.keep(game, s)
+                        Tournament.botPost(key, file, (if (said == null) "" else text + "\n") + Voices.teaser(s), ids, Voices.button(id, s, components))
+                    }
+                    else
+                        Tournament.botPost(key, file, text, ids, components, extra)
+                byBot.orElse(Tournament.post(url, whole, key, name, ids, file, persona, components, extra, asBot, fallback))
+            }
         }
     }
 
@@ -919,7 +936,7 @@ object TurnPings {
         // it, in place of the turns webhook's own ping and a second message (asked for: "don't have them get double pinged, the Court Crow
         // should replace Command Warren"); everyone else gets the plain ping
         val why = lobby.lines.map(_.split(" ").toList).collectFirst { case "user" :: s :: u :: _ if u == user => s }.flatMap(s => Turns.reason(game, s)).getOrElse("")
-        Heckler.ping(lobby.meta, why.split("/").head, why.split("/").lift(1).getOrElse(""), id, text, reminder, (t, persona) => post(game, lobby, t, List(id), persona, now = true, components = linkButton(game), pinged = user), game)
+        Heckler.ping(lobby.meta, why.split("/").head, why.split("/").lift(1).getOrElse(""), id, text, reminder, (t, persona, jab) => post(game, lobby, t, List(id), persona, now = true, components = linkButton(game), pinged = user, said = jab), game)
         "pinged"
     }
 }
