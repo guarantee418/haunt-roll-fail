@@ -63,8 +63,8 @@ object Meta extends MetaGame { mmm =>
     val options = $[O]() ++ RankingOption.all ++ RulesChoice.all ++ CommandersChoice.all ++ $(ExpansionCommanders) ++ $(LostBrigades) ++ $(BanOneOfFour) ++ $(ThirdPrintingCommanders, ThirdPrintingBrigades, Barricades, BlitzCubes, Planes, TroopTransports) ++ MapChoice.ordered ++ $(OptionalMapFeatures) ++ Length.all ++ SideOption.all ++ hiddenOptions
 
     // hidden rules fixes every new game gets, so games made before keep their rules
-    override def settingsList = super.settingsList ++ $(ShowOpponentMoves, HideOpponentMoves, ShowAttackLines, HideAttackLines)
-    override def settingsDefaults = super.settingsDefaults ++ $(ShowOpponentMoves, ShowAttackLines)
+    override def settingsList = super.settingsList ++ $(ShowOpponentMoves, HideOpponentMoves, ShowAttackLines, HideAttackLines, RectangleFlags, TriangleFlags, InsigniaFlags)
+    override def settingsDefaults = super.settingsDefaults ++ $(ShowOpponentMoves, ShowAttackLines, RectangleFlags)
 
     override def hiddenOptions = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie, ArcFromFront, HeavyArcFromFront, SmokeByTheBook, CommandMarkerEachRound, Flak88BothUpgrades, PickPassengerExit, PassengerExitInSpawn, PickBuildingRetreat, ThroughUnitsInARow, FreeMoveOnLastCP, EdgesBlockSight, OverwatchSmokeBlocks, BuildingEdgesSee, SmokeEdgesSee, TwoDefensesPerCP, MoroRiverSpawnAreas, MirroredSpawnAreas, MoroRiverPointErratum, TutorialOption) ++ IronbotosOption.all ++ HostOption.all
 
@@ -364,7 +364,7 @@ object Meta extends MetaGame { mmm =>
         (Face.all :+ FaceRunner)./(f => ImageAsset(f.toString.toLowerCase))
     ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "status", "status:", "webp")(
-        ($("pinned", "setup", "nofire", "slow", "retreat", "splash", "transport", "team-allies", "team-axis") ++ Faction.seats./(_.flag))./(ImageAsset(_))
+        ($("pinned", "setup", "nofire", "slow", "retreat", "splash", "transport", "team-allies", "team-axis") ++ Faction.seats./~(f => FlagSetting.all./(_.of(f))))./(ImageAsset(_))
     ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "ops", "ops:", "webp")(
         (0.until(Operations.designs.num).$./("ops-" + _) :+ "ops-back")./(ImageAsset(_))
@@ -436,6 +436,35 @@ case object HideOpponentMoves extends OpponentMovesSetting {
 // (drawAttackLines in ui.scala), or not
 trait AttackLinesSetting extends hrf.Setting with hrf.options.OneOfGroup {
     val group = "Attack Lines"
+}
+
+// The Control Point flags' shape (Bryk, Bad Crow Games' Creative Director, on Discord, 2026-12-18: "Can we get rectangle flags?",
+// like their first test print): a rectangle, the default (Garrett, the same day: "matches the TP one"), the pennant it was before,
+// or the faction's insignia in a frame of the player's color (`flag-rect-`, `flag-`, `flag-insignia-` by `tactics-art.py flags`);
+// display only
+trait FlagSetting extends hrf.Setting with hrf.options.OneOfGroup {
+    val group = "Control Point Flags"
+    def prefix : String
+    def of(f : Faction) = "flag-" + prefix + f.flag.drop(5)
+}
+
+object FlagSetting {
+    def all = $[FlagSetting](RectangleFlags, TriangleFlags, InsigniaFlags)
+}
+
+case object TriangleFlags extends FlagSetting {
+    val prefix = ""
+    val valueOn = "Triangle".hlb ~ " (Pennants)".hl
+}
+
+case object RectangleFlags extends FlagSetting {
+    val prefix = "rect-"
+    val valueOn = "Rectangle".hlb ~ " (as on Bad Crow's Test Print)".hl
+}
+
+case object InsigniaFlags extends FlagSetting {
+    val prefix = "insignia-"
+    val valueOn = "Faction Insignia".hlb ~ " (in the Player's Color)".hl
 }
 
 case object ShowAttackLines extends AttackLinesSetting {
