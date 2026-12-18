@@ -976,10 +976,27 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         }
 
         dom.window.asInstanceOf[Dynamic].clicksToSwitchFullScreen = settings.of[FullScreenSetting].lastOption @@? {
-            case Some(AlwaysFullScreen) => dom.document.documentElement.requestFullscreen(); 0
+            case Some(AlwaysFullScreen) => requestFullScreen(); 0
             case Some(TripleClickFullScreen) | None => 3
             case Some(NeverFullScreen) => try { if (dom.document.fullscreenElement != null) dom.document.exitFullscreen(); } catch { case e : Throwable => }; 999999
         }
+    }
+
+    // Full screen where the browser allows it: iPhones and the in-app browsers on iPads (Discord's, Edge's) have no
+    // requestFullscreen, and calling it threw while the settings were applied, so a player who had picked "Always" full screen
+    // got a black page with only the log's first lines, the menu never shown (2026-12-18, addidinu on Discord, Northgard in
+    // Discord's browser on iPad and iPhone; a Company of Heroes player on iPhone Edge). A refusal (no tap yet) is ignored too.
+    def requestFullScreen() {
+        try {
+            val e = dom.document.documentElement.asInstanceOf[Dynamic]
+            val p : Any =
+                if (scalajs.js.typeOf(e.requestFullscreen) == "function") e.requestFullscreen()
+                else if (scalajs.js.typeOf(e.webkitRequestFullscreen) == "function") e.webkitRequestFullscreen()
+                else null
+            if (p != null && scalajs.js.typeOf(p.asInstanceOf[Dynamic].`catch`) == "function")
+                p.asInstanceOf[Dynamic].`catch`((_ : Any) => ())
+        }
+        catch { case e : Throwable => }
     }
 
     def saveSettings(l : $[Setting]) {

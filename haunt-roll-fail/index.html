@@ -1793,7 +1793,8 @@
                     }
                     else {
                         document.getElementById("force-allow-scroll").style.display = "none";
-                        document.documentElement.requestFullscreen();
+                        const p = (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen || (() => null)).call(document.documentElement);
+                        p && p.catch && p.catch(() => { document.getElementById("force-allow-scroll").style.display = ""; });
                     }
                 } catch (error) {
                     console.log("switch fullscreen error");
