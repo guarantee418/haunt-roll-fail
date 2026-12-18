@@ -5,7 +5,7 @@
 #   tactics-art.py fetch <dir>          downloads the mod's save (BSON) and the images used here into <dir>, named by
 #                                       the hash part of their Steam URL
 #   tactics-art.py make <dir> <out>     writes the images into <out> (webp2/tactics/images)
-#   tactics-art.py factions <dir> <out> british ...   only those factions' boards, tokens, emblems, flags and Spawn hexes
+#   tactics-art.py factions <dir> <out> british ...   only those factions' boards, tokens, flags and Spawn hexes
 #                                       (dak: from the change sheet's board pictures, see FILES)
 #
 # The map is the two Moro River panels (MR1 and MR2, 6000x9000 each) side by side at a fifth of their size. The unit
@@ -198,7 +198,7 @@ def make_flags(out, factions):
             webp(fl, os.path.join(out, 'status', 'flag-' + name + '.webp'), lossless=True)
 
 
-# a faction's images: its Spawn Area hexes, its control flag, its Building Boards, their units' tokens and its emblem
+# a faction's images: its Spawn Area hexes, its control flag, its Building Boards, their units' tokens
 # (tactics-art.py factions <dir> <out> british soviet okw: only those factions')
 def make_boards(d, out, factions):
     def src(name):
@@ -212,7 +212,6 @@ def make_boards(d, out, factions):
     # tokens and the boards
     os.makedirs(os.path.join(out, 'token'), exist_ok=True)
     os.makedirs(os.path.join(out, 'board'), exist_ok=True)
-    os.makedirs(os.path.join(out, 'emblem'), exist_ok=True)
     for board, units in BOARDS.items():
         if board.rsplit('-', 1)[0] not in factions:
             continue
@@ -223,9 +222,7 @@ def make_boards(d, out, factions):
         for (unit, kind), top in zip(units, BOARD_ROWS.get(board, ROWS)):
             p = img.crop((int(122 * k), int((top + 12) * k), int(316 * k), int((top + 206) * k)))
             webp(token(p, kind, COLORS[f]), os.path.join(out, 'token', unit + '-' + f + '.webp'), lossless=False, q=90)
-        if board.endswith('-1'):
-            e = src(board).convert('RGBA').crop((int(62 * k), int(62 * k), int(340 * k), int(300 * k)))
-            webp(e.resize((160, 160), Image.LANCZOS), os.path.join(out, 'emblem', f + '.webp'), q=90)
+        # (the emblems were cut from the first board's top left corner until 2026-12-17; tactics/tools/faction-emblems.py makes them now)
     for board, (x0, y0, x1, y1), unit, kind, label in EXTRA:
         if board.rsplit('-', 1)[0] not in factions:
             continue

@@ -271,7 +271,8 @@ for o, t, label in [('DenCentral', 'start-den', 'DEN'), ('GreatLakeCentral', 'st
 # own symbols, as cut by tactics/tools/unit-rows.py (icon/) and the board's Transport icon (status/transport)
 T = W + '/tactics/images/'
 for f, e in [('US', 'us'), ('BR', 'british'), ('SU', 'soviet'), ('WM', 'wehrmacht'), ('OKW', 'okw'), ('DAK', 'dak')]:
-    icon('coh_' + e[:4], rounded(load(T + 'emblem/' + e + '.webp').resize((SIZE, SIZE), Image.LANCZOS), 22), 'pick:tactics:' + f)
+    # (new slugs since the clean emblems of 2026-12-17, tactics/tools/faction-emblems.py, as the bot keeps an uploaded picture)
+    icon('coh_e_' + e[:4], fit(T + 'emblem/' + e + '.webp'), 'pick:tactics:' + f)
 icon('coh_antiair', fit(T + 'icon/antiair.webp'), 'Planes')
 icon('coh_transport', fit(T + 'status/transport.webp'), 'TroopTransports')
 icon('coh_speed', fit(T + 'icon/speed.webp'), 'BlitzCubes')
