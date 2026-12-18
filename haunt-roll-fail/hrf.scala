@@ -3107,6 +3107,12 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
     val onlineFilterKey = "hrf.online-filter"
     var onlineFilter : |[|[String]] = None
 
+    // everyone's game counts (good-game's game-counts, 2026-12-18, asked for: "show my tournament games and my root count and my
+    // overall count, not just mine but for everybody"): a row a ranking name, its tournament games still going, then "<meta>:<n>,...";
+    // shown on My Online Games in the Everyone's Games folder, open when everyoneOpen
+    var everyone : |[$[$[String]]] = None
+    var everyoneOpen = false
+
     // each game title's games together, its modes too (Root's Advanced Setup and Mirror, Northgard's Adset,
     // Cyclades' Legendary Edition), with a short name and one of its home page emblems; Arcs' campaign (arcs-br) is a title of its own,
     // with a Blight piece (2026-12-13, asked for), the longest key matching a meta's name winning
@@ -3147,6 +3153,11 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             } { }
 
             heldNames { n => h = |(n) ; again() }
+
+            getF(HRF.server.get + "/game-counts") { r =>
+                val l = r.split('\n').$.%(_.nonEmpty)./(_.split('\t').$).%(_.num >= 2)
+                if (everyone.has(l).not) { everyone = |(l) ; again() }
+            } { }
 
             // the names with no Discord to ping (TurnPings.mine: the fourth field is "ping" when there is a user ID)
             if (HRF.discordMissing.none && Site.discord)
@@ -3305,6 +3316,41 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             ZOption(((tourShown.num > 1).?("Your Tournament Games").|("Your Tournament Game") + " (" + tourShown.num + ")").hl, (Link(HRF.server.get + "/play/" + meta.tournament.get + "/" + r(3), r(2).hh ~ overviewIcons(r.lift(7).|("").split(' ').$.but("")) ~ sub.spn(xstyles.smaller75), $(xstyles.link, xlo.fullwidth, xlo.fullheight)) ~ Image("external-link")(xstyles.explain)(xstyles.clickThrough)).div(ZBasic.choice ++ turn.$(ExternalStyle("hrf-my-turn"))))
         }
 
+        // EVERYONE'S GAMES (2026-12-18, asked for): each player's counts, as the buttons above count the player's own, a row a player
+        // with the most games first: the tournament games still going (a trophy), each game title's games, finished ones too, and all;
+        // a game title picked above shows only the players with games of it, the most first
+        val everyoneRows : $[ZOption] = {
+            def countsOf(r : $[String]) : $[(GameTitle, Int)] = r.lift(2).|("").split(',').$.but("")./~(x => x.split(':') match {
+                case Array(m, n) if SingleGame.shows(m) => n.toIntOption./(c => gameTitleOf(m) -> c).$
+                case _ => $
+            })
+            def tourOf(r : $[String]) = r.lift(1).|("").toIntOption.|(0)
+            def titleOf(r : $[String], t : GameTitle) = countsOf(r).filter(_._1 == t).map(_._2).sum
+            def allOf(r : $[String]) = countsOf(r).map(_._2).sum + tourOf(r)
+            val rows0 = everyone.|($).%(r => allOf(r) > 0)
+            val titles = gameTitles.%(t => rows0.exists(r => titleOf(r, t) > 0)) ++ rows0.flatMap(countsOf).map(_._1).distinct.%(t => gameTitles.has(t).not)
+            val withTour = rows0.exists(r => tourOf(r) > 0) && filter.forall(_ == gameTitleOf("root").key)
+            val rows = filter./(k => rows0.map(r => r -> (titles.find(_.key == k)./(t => titleOf(r, t)).|(0) + (k == gameTitleOf("root").key).??(tourOf(r)))).filter(_._2 > 0).sortBy(-_._2).map(_._1)).|(rows0)
+            val heldSet = held.|($)./(_.toLowerCase).toSet
+            def css(names : String*) : $[Style] = names.$./(n => ExternalStyle(n))
+            def cell(e : Elem, more : String*) = Span(e, css(("hrf-everyone-n" +: more) : _*))
+            def n(c : Int) = cell(Text(c.toString), (c == 0).$("hrf-everyone-zero") : _*)
+            val head = Div(Span(Text("Player"), css("hrf-everyone-name")) ~
+                withTour.?(cell(Text("🏆")) : Elem).|(Empty) ~
+                titles./(t => cell(t.emblem.any.?(Image(t.emblem, css("hrf-everyone-emblem"), |(t.label)) : Elem).|(Text(t.label)))).merge ~
+                cell(Text("All")), css("hrf-everyone-row", "hrf-everyone-head"))
+            val lines = rows./{ r =>
+                Div(Span(Champion.mark(r(0)), css("hrf-everyone-name")) ~
+                    withTour.?(n(tourOf(r)) : Elem).|(Empty) ~
+                    titles./(t => n(titleOf(r, t))).merge ~
+                    cell(Text(allOf(r).toString), "hrf-everyone-all"), css(("hrf-everyone-row" +: heldSet.contains(r(0).toLowerCase).$("hrf-everyone-you")) : _*))
+            }
+            rows.any.??(
+                $(folder(everyoneOpen, "Everyone's Games (" + rows.num + " players)", 0, () => { everyoneOpen = everyoneOpen.not ; onlineGame(tour, mine, doneOpen0, held, false, unrankedOpen) })) ++
+                everyoneOpen.??($(ZOption(" ".spn, Div(Div((head +: lines).merge, css("hrf-everyone")) ~
+                    Div(Text(withTour.?("🏆 counts the tournament games still going. ").|("") + "Each game's count is every game played online under that name, finished ones too; All adds them up."), $(xstyles.smaller75)), ZBasic.info)))))
+        }
+
         val myGameRows =
             filterRow ++
             tournamentGames ++
@@ -3312,7 +3358,8 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             (myGames.any && list.none).$(ZOption(listHead, Div("None right now.".txt, ZBasic.info))) ++
             list.exists(unranked).$(ZOption(" ".spn, Div("🏅 marks a ranked game. Games with bots, content not approved for ranked play, or picked as Unranked count toward no rating.".txt, ZBasic.info))) ++
             doneShown.any.$(folder(doneOpen, "Completed Games (" + doneShown.num + ")", 0, () => onlineGame(tour, mine, |(doneOpen.not), held, false, unrankedOpen))) ++
-            doneOpen.??(doneShown./(r => myGame(" ".spn, r)))
+            doneOpen.??(doneShown./(r => myGame(" ".spn, r))) ++
+            everyoneRows
 
         // a one-time ask to add a Discord to the names that have none (2026-11-22, asked for): shown until it is added or
         // "Not now" is tapped (remembered in the browser for each name); the same as Rankings' "Discord turn pings"
