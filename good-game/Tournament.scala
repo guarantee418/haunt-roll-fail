@@ -76,6 +76,8 @@ import scala.concurrent.duration.Duration
 //                                     lobbies), saying for each who was pinged and why anyone wasn't (TurnPings.pingWaitingIn)
 //   pings <game> ...                  what the server knows of those games' turn pings: each turn report's row (log index, seats
 //                                     waited for, time) and each ping sent, last 40 lines (TurnPings.history), to check a missed ping
+//   old-pings [delete]                the turn pings in the running games' threads from before pings were deleted, listed per game, or
+//                                     deleted (OldPings.scala); a waited seat's newest one stays
 //   lfg-key <public key>              the Discord application's public key, for /root, /northgard and the LFG posts' buttons (Lfg.scala;
 //                                     the file discord-public-key, "lfg-key off" removes it); registers the commands in the Discord server
 //   lfg-commands                      registers /root and /northgard again
@@ -1172,6 +1174,8 @@ object Tournament {
                             case None => g + ": no result reported"
                         }
                     }.mkString("; ")
+                // the turn pings sent before they were deleted, listed per running game's thread, or with "delete" deleted (OldPings.scala)
+                case "old-pings" => OldPings.change(rest)
                 case "pings" => TurnPings.history(rest.split("[ ,]+").toList.filter(_.nonEmpty)).mkString("\n")
                 case "ping" if rest.startsWith("waiting ") => TurnPings.pingWaitingIn(rest.drop(8).split("[ ,]+").toList.filter(_.nonEmpty)).mkString("; ")
                 // the Discord server's roles and channels, through the bot (DiscordServer.scala; 2026-11-24)
