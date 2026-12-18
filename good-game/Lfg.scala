@@ -975,6 +975,8 @@ object Lfg {
                 case "2" if uid.nonEmpty && kinds.exists(_.command == str(data.get("name"))) && LfgGuests.of(str(i.get("guild_id"))).exists(g => !g.has(str(data.get("name")))) =>
                     privately("/" + str(data.get("name")) + " isn't offered in this server.")
                 case "2" if uid.nonEmpty && kinds.exists(_.command == str(data.get("name"))) => command(str(data.get("name")), uid, name, data)
+                // /mylinks answers later (MyLinks.later), as finding the games can take longer than Discord waits
+                case "2" if uid.nonEmpty && str(data.get("name")) == MyLinks.name && str(i.get("token")).nonEmpty => MyLinks.later(str(i.get("application_id")), str(i.get("token")))(MyLinks.text(uid))
                 // the other commands (Lookup.scala: /card), and the suggestions while their options are typed
                 case "2" if uid.nonEmpty && BotCommands.of(str(data.get("name"))).nonEmpty => BotCommands.of(str(data.get("name"))).get.run(uid, name, data)
                 // /root-live's start time and time zone (StartTime.scala)
@@ -986,6 +988,8 @@ object Lfg {
                         data.get("values").collect { case l : List[_] => l.collect { case v : String => v } }.getOrElse(Nil))
                 // the tournament's Sign up button (Tournament.discordPress)
                 // a turn ping's "My link" button (MyLinks.forGame)
+                case "3" if uid.nonEmpty && str(data.get("custom_id")).startsWith("seatlink:") && str(i.get("token")).nonEmpty =>
+                    MyLinks.later(str(i.get("application_id")), str(i.get("token")))(MyLinks.forGameText(uid, str(data.get("custom_id")).stripPrefix("seatlink:")))
                 case "3" if uid.nonEmpty && str(data.get("custom_id")).startsWith("seatlink:") => MyLinks.forGame(uid, str(data.get("custom_id")).stripPrefix("seatlink:"))
                 // a Company of Heroes round's "Full action report" button (Casualties.show)
                 case "3" if str(data.get("custom_id")).startsWith("cohreport:") => Casualties.show(str(data.get("custom_id")).stripPrefix("cohreport:"))
