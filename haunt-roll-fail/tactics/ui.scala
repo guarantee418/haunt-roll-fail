@@ -35,11 +35,11 @@ object UI extends BaseUI {
     // into it, the hexes past it cut off (2026-12-17, a 3v3 on Lorraine)
     def create(uir : ElementAttachmentPoint, arity : Int, options : $[mmeta.O], resources : Resources, title : String, callbacks : hrf.Callbacks) = {
         Board.current = options.of[MapChoice].single./(_.map).|(MoroRiverFirst)
-        new UI(uir, arity, resources, callbacks)
+        new UI(uir, arity, resources, callbacks, title)
     }
 }
 
-class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resources, callbacks : hrf.Callbacks) extends MapGUI {
+class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resources, callbacks : hrf.Callbacks, title : String = "") extends MapGUI {
     // A Ranked game's undo stops at another person's move (2026-12-10; undoOwnMovesOnly in grey.scala)
     override def undoOwnMovesOnly = currentGame.options.has(RankedGame)
     // a card drawn from a face-down deck (Garrett, 2026-12-10)
@@ -1333,26 +1333,32 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     }
 
     def gameStatus() {
-        // the last dice rolled, tapping them explains the die and why each roll is made (2026-12-06, asked for); the Building Boards
-        // link that stood under them is gone (the player panels' tier opens the boards)
-        // a line for each roller of the last roll (2026-12-06, asked for: who rolled what), else the dice as one row
+        // laid out on 2026-12-18 (ironhide on Discord, Garrett's go): the online game's title, the map, the round and phase, then the
+        // last roll under a heading of its own, each die framed as a die (its faces, a soldier and a tank, were read as unit icons), and
+        // two labeled buttons, Map info and Last roll info, the only things that open a window, so a tap on the dice opens nothing
+        def die(x : Face) : Elem = Hint(x.name, Image("face:" + x.toString.toLowerCase, $[Style](styles.die, styles.boxDie), Some(x.name)))
         val dice : Elem =
             if (game.lastRollGroups.any)
-                game.lastRollGroups./{ case (who, x, _) => Div(who ~ x.any.?(": ".txt ~ x./(_.elem).merge).|(Empty)) }.merge
+                game.lastRollGroups./{ case (who, x, _) => Div(who ~ x.any.?(": ".txt ~ x./(die).merge).|(Empty)) }.merge
+            else if (game.lastRolls.any)
+                Div(game.lastRolls.takeRight(12)./(die).merge)
             else
-                game.lastRolls.takeRight(12)./(_.elem).merge
-        val diceLine = Div(game.lastRolls.any.?(dice).|("Dice".hh : Elem), xlo.pointer).onClick.param("dice-info")
+                Div("No dice rolled yet".txt, styles.boxCaption)
+        val diceBlock = Div(Div("Last dice rolled".txt, styles.boxCaption) ~ dice, styles.boxRolls)
 
-        // the phase; the Maneuver turn's CP, turn count and Operation are under the current player's name in its panel (2026-12-06)
-        val phase = game.phase.hl
+        // the online game's title, above the map (Garrett, 2026-12-18); local games have none
+        val titleLine = (hrf.HRF.lobby.any && title.trim.nonEmpty && title.contains("%").not).?(Div(title.trim.txt, styles.boxTitle)).|(Empty)
+        val mapLine = Div(mapName.hlb)
+        val roundLine = Div("Round " ~ game.round.hl ~ " · ".txt ~ (game.phase + (game.phase != "Setup").??(" Phase")).hl)
 
-        // the map's name, and what changes it, on top (2026-12-02: a player couldn't tell which map a game was on); tapping opens it, with
-        // the optional bunkers, the rules and the game length, which were under the name too (2026-12-06, asked for: kept behind the map name)
-        // underlined, as the Commander and Lost Brigade lines, so players see it opens something (2026-12-06, asked for)
-        val mapLine = Div(Div(Span(mapName.hlb, styles.tappable)), xlo.pointer).onClick.param("map-info")
+        val buttons = Div(
+            Div("Map info".txt, styles.boxButton, xlo.pointer).onClick.param("map-info") ~
+            Div("Last roll info".txt, styles.boxButton, xlo.pointer).onClick.param("dice-info"),
+            styles.boxButtons)
 
-        statusGame.replace(Div(Div(Div(mapLine ~ Div("Round " ~ game.round.hl) ~ Div(phase) ~ diceLine, styles.gstatus, styles.statusIn),
-            styles.statusScroll), xstyles.unselectable, xstyles.inner), resources, onClick)
+        // the buttons stay at the bottom while the rest scrolls, as the box is only a few lines tall on a phone
+        statusGame.replace(Div(Div(Div(titleLine ~ mapLine ~ roundLine ~ diceBlock, styles.gstatus, styles.statusIn),
+            styles.statusScroll) ~ buttons, styles.boxColumn, xstyles.unselectable, xstyles.inner), resources, onClick)
     }
 
     // the map picked (Moro River for games made before the choice) and the modifications it is played with
