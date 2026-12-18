@@ -1414,22 +1414,38 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         def cell(e : Elem) : Elem = e.div(styles.ledgerCell)
 
         val points = game.pointsOf(f)
-        // the VPs (the team's together in brackets in team games); tapping opens what they are and how many end the game
-        val vpTip = "Victory Points" + game.teamGame.??(", the team's together in brackets") + " (tap for more)"
+        // the VPs (in team games only the team's together, as they count together; Garrett, 2026-12-18); tapping opens what they are,
+        // how many end the game and, in team games, which teammate brought in what
+        val vpTip = game.teamGame.?("The team's Victory Points together (tap to see who brought in what)").|("Victory Points (tap for more)")
         // the tier unlocked; tapping opens the Building Boards
         val tierTip = "Tier " + p.tier + ", " + Tiers.name(f, p.tier) + " (tap for the Building Boards)"
         val cpTip = "Control Points held" + points.any.??(": " + points./(_.name).mkString(", "))
 
-        val ledger = (
-            Res.spent./(r => cell(r.icon)).merge ~ cell(Hint("Experience", XP.icon)) ~
+        // in team games with TeamPointIncome a third income row, headed by the team's marker, says what the teammates' Control Points add
+        // (the resources come to this player, the VPs to the team), and the player's own income row is headed by the faction's emblem, its
+        // numbers then without the teammates' part (Garrett, 2026-12-18)
+        val split = game.teamGame && game.teamIncome && game.mates(f).num > 1
+        def head(e : Elem) : Elem = split.?(cell(e)).|(Empty)
+        def own(r : Res) = game.income(f, r) - (r != VP).??(game.mateIncome(f, r))
+        val side = SideOption.name(game.axisSide(f))
+        val teamRow : Elem = split.?(
+            cell(Hint(side + " team: what teammates' Control Points add", Image("status:" + SideOption.marker(game.axisSide(f)), styles.ledgerHead, side))) ~
+            Res.spent./(r => cell(Hint(r.name + " from teammates' Control Points in the next Supply Phase", gain(game.mateIncome(f, r))))).merge ~
+                cell(Empty) ~ cell(Empty) ~ cell(Empty) ~ cell(Hint("Victory Points the teammates add to the team in the next Supply Phase", gain(game.mateIncome(f, VP))))
+        ).|(Empty)
+
+        val ledger = Div(
+            head(Empty) ~ Res.spent./(r => cell(r.icon)).merge ~ cell(Hint("Experience", XP.icon)) ~
                 cell(tap(("board", f), Hint(tierTip, Image("boardicon:" + Tiers.board(f, p.tier), styles.boardIcon, "Tier")))) ~
                 cell(Hint(cpTip, Image("status:" + flagOf(f), styles.iconOnly, "Control Points"))) ~ cell(tap(("vp", f), Hint(vpTip, VP.icon))) ~
-            Res.spent./(r => cell(Hint(r.name, p.stock(r).hlb))).merge ~
+            head(Empty) ~ Res.spent./(r => cell(Hint(r.name, p.stock(r).hlb))).merge ~
                 cell(Hint("Experience", p.stock(XP).hlb)) ~ cell(tap(("board", f), Hint(tierTip, p.tier.hlb))) ~ cell(Hint(cpTip, points.num.hlb)) ~
-                cell(tap(("vp", f), Hint(vpTip, p.stock(VP).hlb ~ game.teamGame.?((" (" + game.teamVP(game.team(f)) + ")").spn(styles.small) : Elem).|(Empty)))) ~
-            Res.spent./(r => cell(Hint(r.name + " in the next Supply Phase", gain(game.income(f, r))))).merge ~
-                cell(Empty) ~ cell(Empty) ~ cell(Empty) ~ cell(Hint("Victory Points in the next Supply Phase", gain(game.income(f, VP))))
-        ).div(styles.ledger)
+                cell(tap(("vp", f), Hint(vpTip, game.teamGame.?(game.teamVP(game.team(f))).|(p.stock(VP)).hlb))) ~
+            head(Hint(f.name + "'s own income, from its own Control Points", Image("emblem:" + f.id, styles.ledgerHead, f.name))) ~
+            Res.spent./(r => cell(Hint(r.name + split.??(" from " + f.name + "'s own Control Points") + " in the next Supply Phase", gain(own(r))))).merge ~
+                cell(Empty) ~ cell(Empty) ~ cell(Empty) ~ cell(Hint("Victory Points in the next Supply Phase", gain(game.income(f, VP)))) ~
+            teamRow,
+            split.?($[Style](styles.ledger, styles.ledger8)).|($[Style](styles.ledger)))
 
         // the units as a table (2026-12-04, asked for): a column per kind, its token over the count of healthy ones, and when any are
         // hurt a row of the hurt ones in red, headed by a cracked heart, so the two rows add up to the kind's units; the health of each in the hint
@@ -1524,7 +1540,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             "Destroyed units are removed: 1 VP to each player who damaged it, 1 XP for its owner." + full.??(" Then the Assaults are resolved."))) ~
         phase("Supply", $(
             "Infantry (not pinned) capture the neutral Control Points they stand on, and incomes change with them.",
-            "Each player collects their income (the green numbers in the player panels).",
+            "Each player collects their income (the green numbers in the player panels)" + (game.teamIncome && game.teamGame).??(", the Manpower, Munitions and Fuel of every Control Point their team holds") + ".",
             "A team at the game's VP ends the game: 3 more VP to the team holding the most Victory Point Control Points.",
             "Purchases, one at a time, the round's first team first, until everyone passes: spawn units, buy upgrades, unlock the next Tier Building.",
             "Pins" + full.??(" and Retreats") + " end, Infantry are reinforced and Vehicles repaired. Then the next round starts."))
@@ -2224,12 +2240,20 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             val p = game.states(f)
             val team = game.teamGame.?(game.teams(game.team(f)))
             showOverlay(overlayScrollX(Div(Div(f.elem ~ " " ~ VP.icon ~ " Victory Points".txt, styles.title) ~
-                Div((f.name + " has " + p.stock(VP) + " VP" + team./(t => ", and the team " + t./(_.name).mkString(", ") + " " + game.teamVP(game.team(f)) + " together").|("") + ".").txt) ~
+                Div(team./(t => "The team " + t./(_.name).mkString(", ") + " has " + game.teamVP(game.team(f)) + " VP together, " + f.name + " " + p.stock(VP) + ".").|(f.name + " has " + p.stock(VP) + " VP.").txt) ~
                 Div(("The game ends when " + game.teamGame.?("a team").|("a player") + " reaches " + game.endVP + " VP, checked in the Supply Phase" + game.teamGame.??(" (teammates' VPs count together, 3 more than the game length)") + ". The most VP wins.").txt) ~
                 Div("Where they come from".hlb) ~
                 Div(("Each Supply Phase: 1 for each Victory Point Control Point held (" + game.income(f, VP) + " for " + f.name + " next).").txt) ~
                 Div(game.freeForAll.?("Each enemy unit destroyed: 1 to every player who damaged it that Damage Phase.").|("Each enemy unit destroyed: 1 to " + game.teamGame.?("the other team").|("the other player") + ".").txt) ~
-                Div(("At the end: 3 more to the " + game.teamGame.?("team").|("player") + " holding the most Victory Point Control Points (none on a tie).").txt), styles.legend)), onClick)
+                Div(("At the end: 3 more to the " + game.teamGame.?("team").|("player") + " holding the most Victory Point Control Points (none on a tie).").txt) ~
+                team./(t => Div("Who brought in what".hlb) ~ t./{ e =>
+                    val s = game.states(e)
+                    def from(k : String) = s.vpFrom.getOrElse(k, 0)
+                    val other = s.stock(VP) - from("points") - from("kills") - from("bonus")
+                    val parts = $(("from Control Points", from("points")), ("for enemy units destroyed", from("kills")), ("for the most VP Control Points", from("bonus")), ("from other effects", other)).filter(_._2 != 0)
+                    Div(Image("emblem:" + e.id, styles.token) ~ " " ~ Span(resources.getName(e)./(n => n + " (" + e.name + ")").|(e.name)).styled(e) ~
+                        (": " + s.stock(VP) + " VP" + parts.any.??(" (" + parts./{ case (w, n) => n + " " + w }.mkString(", ") + ")") + ", " + game.income(e, VP) + " next Supply Phase").txt)
+                }.merge).|(Empty), styles.legend)), onClick)
 
         // the two teams of a team game, each under its marker, with the marker art's credit (2026-12-17)
         case "teams" =>
