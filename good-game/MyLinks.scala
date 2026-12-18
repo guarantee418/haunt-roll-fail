@@ -29,8 +29,10 @@ object MyLinks extends BotCommand {
     }
 
     // the "My link" button under a turn ping (TurnPings.linkButton, custom_id "seatlink:<game>"; 2026-12-16, asked for): whoever taps
-    // it gets, privately, their own seat's link in that game, found by their Discord as /mylinks finds them, or a word that they have
-    // no seat there; the ping may be anyone's, so the link is never posted where others see it
+    // it gets, privately, their own seat's link in that game, found by their Discord as /mylinks finds them; the ping may be anyone's,
+    // so the link is never posted where others see it. Someone with no seat there gets the game's spectator link instead (Garrett,
+    // 2026-12-18: tapping it on a game he wasn't in gave nothing to open), with a word on linking their Discord when the site can't
+    // tell who they are, in case it is their game after all
     // ANSWERED LATER (2026-12-18: a /mylinks in a game thread got Discord's "didn't respond in time", as Discord waits only 3
     // seconds for an answer and the database lookups can take longer): /mylinks and the 🔗 button first answer "thinking" (type 5,
     // only you see it), then the links are found on a thread of their own and put in that answer (the interaction's webhook,
@@ -61,11 +63,14 @@ object MyLinks extends BotCommand {
                 if (found.nonEmpty)
                     "🔗 Your seat" + (if (found.size > 1) "s" else "") + " in " + title + " (only you see this; a seat link lets anyone play your seat, so keep it to yourself):\n" +
                         found.map { case (f, link) => "• " + f + "\n<" + link + ">" }.mkString("\n")
-                else if (names(uid).isEmpty && us.isEmpty)
-                    "No ranking name on the site has your Discord yet, so I can't tell which seat is yours. On the site, open " +
-                        "**Rankings** on a device signed in as your name and give your Discord there, or ask the owner to link it."
-                else
-                    "You have no seat in " + title + ". Use /mylinks for the links to your own games."
+                else {
+                    val watch = TurnPings.watchLink(game, l).map(w => "👁️ Watch " + title + ": <" + w + ">").getOrElse(title + " has no spectator link.")
+                    if (names(uid).isEmpty && us.isEmpty)
+                        watch + "\nIf one of its seats is yours: no ranking name on the site has your Discord yet, so I can't tell which. On the site, open " +
+                            "**Rankings** on a device signed in as your name and give your Discord there, or ask the owner to link it."
+                    else
+                        watch + "\nYou have no seat in it. Use /mylinks for the links to your own games."
+                }
         }
     } catch { case e : Exception => println("seat link failed: " + e) ; "Something went wrong finding your seat. Try again in a minute." }
 
