@@ -22,7 +22,8 @@ import java.nio.file.Files
 //                                     the bot's own nickname and picture in that server (Discord's per-server profile, Modify
 //                                     Current Member); avatar a .png in webp2/lfg/webhooks/; "nick off" and "avatar off" put back
 //                                     the bot's own (2026-12-16, asked for: Cobbler as The Major in Bad Crow Games' server)
-//   bot-account | name <name> [| avatar <picture>]
+//   bot-account | name <name> [| avatar <picture>]   (a picture: a .png in webp2/lfg/webhooks/, current, icon <server>, or
+//                                     like <webhook>, that webhook's own picture)
 //                                     the bot's own name and picture everywhere (Modify Current User): what DMs and every server
 //                                     without a nickname for it show (2026-12-16, asked for: "5110 Games" with the site's server's
 //                                     drop, so Company of Heroes players aren't sent DMs by "Cobbler", which stays the nickname in the
@@ -78,9 +79,17 @@ object LfgGuests {
         else Left("Discord answered " + r.statusCode + " for " + what)
     } catch { case e : Exception => Left("couldn't fetch " + what + ": " + e.getMessage) }
 
-    // a picture for the bot: a file in webp2/lfg/webhooks/, "current" or "icon <server>"
-    def picture(a : String) : Either[String, String] =
-        if (a == "current")
+    // a picture for the bot: a file in webp2/lfg/webhooks/, "current", "icon <server>" or "like <webhook>", a webhook's own picture in
+    // the server given (bot-profile's, else the site's own), several of that name taking the first with a picture (2026-12-18, Garrett:
+    // the bot, nicknamed Command Warren at home, kept its own picture, not the Command Warren webhook's)
+    def picture(a : String, guild : Option[String] = None) : Either[String, String] =
+        if (a.startsWith("like "))
+            guild.orElse(DiscordBot.guild).toRight("no server to look in").flatMap(g => DiscordServer.webhooks(g)).flatMap { ww =>
+                val v = a.drop(5).trim
+                ww.find(_.id == v).orElse(ww.filter(w => DiscordServer.norm(w.name) == DiscordServer.norm(v)).sortBy(_.avatarHash.isEmpty).headOption)
+                    .toRight("no webhook called " + v).flatMap(DiscordServer.avatarOf)
+            }
+        else if (a == "current")
             DiscordServer.call("GET", "/users/@me").flatMap { b =>
                 val me = Lfg.obj(Json.parse(b))
                 val (id, hash) = (Lfg.str(me.get("id")), Lfg.str(me.get("avatar")))
@@ -139,12 +148,12 @@ object LfgGuests {
         case "bot-profile" =>
             val (who, opts) = options(rest)
             if (who.isEmpty || (opts.get("nick").isEmpty && opts.get("avatar").isEmpty))
-                return "not done: bot-profile <server ID or name, or home> | nick <name> [| avatar <file>.png, current or icon <server>]"
+                return "not done: bot-profile <server ID or name, or home> | nick <name> [| avatar <file>.png, current, icon <server> or like <webhook>]"
             find(who) match {
                 case None => "not done: the bot isn't in a server named " + who + " (lfg-servers lists them)"
                 case Some((id, name)) =>
                     val nick = opts.get("nick").map(n => if (n == "off" || n.isEmpty) Right("null") else if (n.length > 32) Left("a nickname is at most 32 characters") else Right(Tournament.json(n)))
-                    val pic = opts.get("avatar").map(a => if (a == "off" || a.isEmpty) Right("null") else picture(a).map(Tournament.json))
+                    val pic = opts.get("avatar").map(a => if (a == "off" || a.isEmpty) Right("null") else picture(a, Some(id)).map(Tournament.json))
                     (nick.toList ++ pic.toList).collectFirst { case Left(e) => e } match {
                         case Some(e) => "not done: " + e
                         case None =>
