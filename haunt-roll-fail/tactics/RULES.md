@@ -165,7 +165,9 @@ What the rulebook's grey boxes add (`full` in `game.scala`), and Moro River's ow
   assaulting) may Retreat: free, up to six hexes toward a Retreat Point the player picks: a hex of the team's Spawn Area,
   or a non-Building hex next to the Major (the Retreat Point icon on its board). A set-up Weapon Team packs up for free.
   After the turns, each team in turn order has its **final Retreats**: it may start more, and its Retreating units not
-  yet on a Retreat Point go on (those it doesn't move go toward the nearest one). A Retreating unit spends no CP and
+  yet on a Retreat Point go on (those it doesn't move go toward the nearest one), except, in games with the hidden
+  `OneRetreatPerRound` every new game gets, those that Retreated during that round's turns: a unit Retreats once a round
+  (Bryk of Bad Crow Games, 2026-12-18; older games moved them again). A Retreating unit spends no CP and
   can't attack, spot, neutralize, capture, build, reinforce or be reinforced; it keeps its Cover. The status ends at the
   end of the Supply Phase (before Reinforcing) for units on a Retreat Point.
 - **Assault** (6.0): any unit may move (1 CP, normal movement) into an adjacent hex held by an enemy unit where no other
