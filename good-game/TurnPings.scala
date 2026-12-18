@@ -823,7 +823,11 @@ object TurnPings {
         // (one emoji a faction, 2026-12-18, Garrett: "You're duplicating emojis or overusing": the faction's head or the clan's emblem
         // alone, no warrior or warchief after it; and no picture of the voice posting the ping, The Major, the Quartermaster..., as the
         // post already shows it; a game with no faction emojis (Cyclades) leads with the seat's color)
-        def full(f : String) = iconOf(f)
+        // (Garrett, the same evening: "I like the warchiefs, but only when the warchiefs are in play": a Northgard clan's emblem is
+        // followed by its warchief in the player's color in games with the Warchiefs module, or its warchiefs alone, WarchiefPawns)
+        val chiefs = nort && lobby.lines.find(_.startsWith("options ")).exists(_.split(' ').exists(o => o == "ModuleOption(Warchiefs)" || o == "WarchiefPawns"))
+        def chiefOf(f : String) = if (!chiefs || f.startsWith("~")) "" else colorOf(f).map(c => l("nort", "unit", "chief-" + f.toLowerCase + "-" + c)).getOrElse("")
+        def full(f : String) = iconOf(f) + sp(chiefOf(f))
         def colorMark(f : String) = try Lfg.sideOf(lobby.meta, f).map(_.emoji).filter(_.nonEmpty).map(_ + " ").getOrElse("") catch { case _ : Exception => "" }
         val head = if (gameIcons.contains(lobby.meta)) faction.orElse(seat).map(colorMark).getOrElse("")
             else faction.map(full).filter(_.nonEmpty).orElse(seat.map(full).filter(_.nonEmpty)).getOrElse("")
@@ -843,7 +847,7 @@ object TurnPings {
         val them = other.map { o => if (o.startsWith("~")) creature(o.drop(1)) else {
             val key = "IncludeFaction(" + o + ")"
             val name = if (nort) o else LfgSetup.catalog(Lfg.root.meta).map(_.label(key)).filter(_ != key).getOrElse(o)
-            iconOf(o) + "**" + name + "**"
+            full(o) + "**" + name + "**"
         } }
         // PINCER AND COMPANY OF HEROES (2026-11-27, asked for): the game's icon, then the seat's color or faction emoji, and why
         if (sideReasons.contains(lobby.meta)) {

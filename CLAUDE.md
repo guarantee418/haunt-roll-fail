@@ -1655,7 +1655,7 @@ server. No session can reach the server, and none needs to.
   every figure in every color (each clan's warchief, units, bodyguards, Militia), the creatures (by title), buildings, tokens and panel icons;
   Pincer's every piece in every color, its icons, Royal Seals, dice faces, Leaders and Lore. The turn pings use them (`reasonOf` in
   `TurnPings.scala`): one emoji a faction, never stacked (Garrett, the same evening: "You're duplicating emojis or overusing"): a Root
-  faction's head, a Northgard clan's emblem (no warrior or warchief after them), a creature by its token, a Marquise (or any faction) whose
+  faction's head, a Northgard clan's emblem (no warrior after a Root head; a clan's warchief in its player's color only in games with the Warchiefs module or WarchiefPawns, Garrett: "only when the warchiefs are in play"), a creature by its token, a Marquise (or any faction) whose
   prisoners the Knaves release "your prisoners are being released by <Knaves>", harvest trading, Winter, cards and raids by the game's icons; Arcs'
   pings the color's glyph and the leader's or Fate's portrait, its battles the three dice, its turns the seat's flagship or ship; Pincer's its
   color's colony, its attacks, peace, harvest and prisoners by its own icons and pieces; no ping shows the picture of the voice posting it (the
