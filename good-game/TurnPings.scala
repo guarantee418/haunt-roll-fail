@@ -407,6 +407,11 @@ object TurnPings {
                 }
         }
         target.foreach { case (url, key, name, file) =>
+            // a game with no thread yet gets its post first, so its thread starts with its players and spectator link, never with a
+            // round report or a jest (2026-12-18: The Mill by the Hedgerow, made on the Company of Heroes site, had its thread opened by
+            // the Major's Round 1 report, as a site game's lobby got no post and its players, with no Discord linked, no ping)
+            if (table(game).isEmpty && Tournament.threadOf(key, file).isEmpty && !introduced(game))
+                introduce(game, lobby, "Ongoing", now)
             val whole = if (said == null) text else text + "\n" + said
             go { () =>
                 val byBot =
@@ -645,7 +650,7 @@ object TurnPings {
 
     // a game's post, with its players and spectator link, which opens its thread: when its lobby is written ("New"), or before the
     // first ping of a game made before turn pings or before the turns webhook was set (2026-11-21), so its thread starts with it
-    def introduce(game : String, l : Lobby, what : String) {
+    def introduce(game : String, l : Lobby, what : String, now : Boolean = false) {
         Ranking.append(created, row(game))
         val lines = l.lines
         val seats = lines.filter(_.startsWith("user ")).map(_.split(' ').toList).collect { case _ :: f :: u :: _ => (f, u) }
@@ -657,7 +662,7 @@ object TurnPings {
             "Players: " + (if (who.isEmpty) "none" else who.mkString(", ")) + (if (bots > 0) ", and " + bots + " bot" + (if (bots > 1) "s" else "") else "") + "\n" +
             spectator.map(s => "Watch: <" + s + ">\n").getOrElse("") +
             "Each player is mentioned here when it's their turn, unless they turned turn pings off under Rankings."
-        post(game, l, text, ids)
+        post(game, l, text, ids, now = now)
     }
 
     // a client's report (Turns.report): the game asks these factions after the log's first index entries
