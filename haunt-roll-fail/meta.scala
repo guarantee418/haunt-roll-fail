@@ -177,6 +177,8 @@ trait MetaBase {
     def rankingModeNames : $[String] = $("1v1", "2v2", "FFA", "Teams")
     // titles by wins, lowest first (Northgard's player ranks)
     def rankingTitles : $[(String, Int)] = $
+    // a rank's icon (an asset name of the meta), drawn before its name on the Rankings
+    def rankingTitleIcon(title : String) : |[String] = None
     // the ladder and stats can be filtered by mode (1v1, 2v2, free-for-all, teams), as Northgard's ranked play is
     def rankingModes : Boolean = false
     // each mode is a ladder of its own, with no ladder of every mode together (Company of Heroes: a rating for each game size)
