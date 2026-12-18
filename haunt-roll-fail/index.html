@@ -350,7 +350,7 @@
                 letter-spacing: 0.02em;
             }
 
-            .rk-counts, .rk-note, .rk-row, .rk-stat, .rk-game, .rk-profile, .rk-loading {
+            .rk-counts, .rk-note, .rk-row, .rk-game, .rk-profile, .rk-loading {
                 box-sizing: border-box;
                 width: calc(100% - 8ex);
                 margin: 0.35ex 4ex;
@@ -386,41 +386,20 @@
                 font-size: 115%;
             }
 
-            /* a ladder row: place, who, last change, rating */
+            /* a row to tap (the journey's highlights) and the rows of the tables: flat, a line under each */
             .rk-row {
                 display: grid;
-                grid-template-columns: 3.2em minmax(0, 1fr) auto auto;
+                grid-template-columns: minmax(0, 1fr);
                 align-items: center;
-                column-gap: 1.2ex;
-                padding: 0.8ex 1.2ex;
-                background-color: #151515;
-                border: 1px solid #2c2c2c;
-                border-radius: 8px;
-                transition: background-color 160ms ease-out, border-color 160ms ease-out, transform 160ms ease-out;
+                padding: 0.7ex 1.2ex;
+                border-bottom: 1px solid #262626;
             }
 
-            .rk-row:hover {
-                background-color: #1d1d1d;
-                border-color: #4a4a4a;
-            }
+            .rk-row:hover, .rk-trow[data-onclick]:hover { background-color: #1c1c1c; }
 
-            .rk-row:active {
-                transform: scale(0.99);
-            }
-
-            .rk-row-top {
-                background-color: #19170f;
-                border-color: #3a3424;
-            }
-
-            .rk-row-top:hover {
-                background-color: #221f14;
-                border-color: #5a5036;
-            }
-
-            .rk-row-yours {
-                border-color: #5b6f86;
-            }
+            .rk-row-top { background-color: #17150e; }
+            .rk-row-top:hover { background-color: #201d13; }
+            .rk-row-yours { box-shadow: inset 3px 0 0 #6f8fb3; }
 
             .rk-place {
                 display: inline-flex;
@@ -591,15 +570,7 @@
                 opacity: 0.4;
             }
 
-            .rk-you {
-                align-self: flex-start;
-                margin-top: 0.2ex;
-                padding: 0 0.8ex;
-                border-radius: 999px;
-                background-color: #24303d;
-                color: #a9c3de;
-                font-size: 70%;
-            }
+            .rk-you { color: #a9c3de; font-size: 75%; letter-spacing: 0.04em; }
 
             .rk-sub {
                 display: flex;
@@ -678,53 +649,8 @@
                 font-weight: 400;
             }
 
-            /* a stat: icon, who, bar, relative score */
-            .rk-stat {
-                display: grid;
-                grid-template-columns: 2.6em minmax(8em, 1.1fr) minmax(5em, 1.4fr) 4.2em;
-                align-items: center;
-                column-gap: 1.4ex;
-                padding: 0.55ex 1.2ex;
-                border-bottom: 1px solid #242424;
-            }
-
-            /* a stat without an icon (the maps): its name has the icon's column too */
-            .rk-stat > .rk-who:first-child { grid-column: 1 / 3; }
-
             .rk-fname {
                 color: #d3d3d3;
-            }
-
-            .rk-track {
-                position: relative;
-                display: block;
-                height: 0.75em;
-                border-radius: 999px;
-                background-color: #262626;
-                overflow: visible;
-            }
-
-            .rk-fill {
-                display: block;
-                height: 100%;
-                border-radius: 999px;
-                background-color: currentColor;
-                opacity: 0.9;
-                min-width: 2px;
-            }
-
-            .rk-track:not(.rk-has-colour) .rk-fill {
-                background-color: #a59a84;
-            }
-
-            .rk-exp {
-                position: absolute;
-                top: -0.25em;
-                bottom: -0.25em;
-                width: 2px;
-                margin-left: -1px;
-                background-color: #e6e0d4;
-                opacity: 0.7;
             }
 
             .rk-pct {
@@ -744,25 +670,115 @@
                 color: #e6e0d4;
             }
 
-            /* the chips filtering the stats by player count */
-            .rk-chip {
-                margin: 0.4ex 0.5ex;
-                padding: 0.4ex 1.4ex;
-                border: 1px solid #444444;
-                border-radius: 999px;
-                background-color: #151515;
-                transition: background-color 160ms ease-out, border-color 160ms ease-out;
+            /* the cells to pick from (the tabs, modes and player counts; 2026-12-18, they were pills): a grid of boxes, the picked one lit */
+            .rk-cells {
+                display: flex;
+                flex-wrap: wrap;
+                box-sizing: border-box;
+                width: calc(100% - 8ex);
+                margin: 0.5ex 4ex 1ex 4ex;
+                padding: 0 1px 1px 0;
             }
 
-            .rk-chip:hover {
-                border-color: #777777;
+            .rk-cell {
+                flex: 1 1 7.5em;
+                box-sizing: border-box;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                min-height: 40px;
+                padding: 0.5ex 1ex;
+                margin: 0 -1px -1px 0;
+                border: 1px solid #4a4a4a;
+                background-color: #161616;
+                color: #c4c4c4;
+                white-space: nowrap;
+                transition: background-color 160ms ease-out;
             }
 
-            .rk-chip-on {
-                border-color: #c9b98f;
-                background-color: #2a2518;
-                color: #f3e7c6;
+            .rk-cell:hover { background-color: #202020; }
+            .rk-cell-on, .rk-cell-on:hover { color: #f3e7c6; background-color: #2a2518; box-shadow: inset 0 -3px 0 #c9b98f; }
+            .rk-chip-n { margin-left: 0.7ex; color: #8c8c8c; font-size: 85%; }
+
+            /* the tables: a header row, then the rows, each a grid of the same columns, numbers right-aligned */
+            .rk-thead, .rk-trow, .rk-tierhead, .rk-showrow {
+                box-sizing: border-box;
+                width: calc(100% - 8ex);
+                margin: 0 4ex;
+                text-align: left;
             }
+
+            .rk-thead, .rk-trow {
+                display: grid;
+                align-items: center;
+                column-gap: 1.2ex;
+                padding: 0.65ex 1.2ex;
+            }
+
+            .rk-thead {
+                margin-top: 0.4ex;
+                padding-top: 0.2ex;
+                padding-bottom: 0.4ex;
+                border-bottom: 1px solid #3a3a3a;
+            }
+
+            .rk-th { color: #8c8c8c; font-size: 74%; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+            .rk-trow { border-bottom: 1px solid #242424; }
+            .rk-thead > :not(:first-child), .rk-trow > :not(:first-child) { justify-self: end; text-align: right; }
+            .rk-c { color: #c9c3b6; white-space: nowrap; }
+            .rk-cname { display: flex; align-items: center; gap: 0.8ex; min-width: 0; }
+
+            .rk-tbl-stat { grid-template-columns: minmax(0, 1fr) 4em 4em 5em 5.2em; }
+            .rk-tbl-stat-exp { grid-template-columns: minmax(0, 1fr) 4em 4em 5em 5.2em 5.2em; }
+            .rk-tbl-draft { grid-template-columns: minmax(0, 1fr) 4em 4em 5em 5.2em; }
+            .rk-tbl-draft-ban { grid-template-columns: minmax(0, 1fr) 4em 4em 4em 5em 5.2em; }
+            .rk-tbl-setup { grid-template-columns: minmax(0, 1fr) 5.6em minmax(0, 1fr) 4.6em; }
+            .rk-tbl-pick { grid-template-columns: 9em minmax(0, 1fr) 4.6em 4em; }
+            .rk-tbl-pick > :nth-child(2) { justify-self: start; text-align: left; }
+            .rk-pick-tier { display: flex; align-items: center; gap: 0.6ex; justify-self: start !important; }
+            .rk-pick-tier .rk-tier-icon { width: 1.3em; height: 1.3em; }
+            .rk-wins { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.3ex 1.2ex; }
+            .rk-won-by { display: inline-flex; align-items: center; gap: 0.2ex; }
+
+            /* the leaderboard: rank, player, factions, rating, games, wins, win rate, peak, last */
+            .rk-tbl-lb { grid-template-columns: 2em minmax(0, 1fr) 4.8em 3.8em 3.4em 3em 3.4em 3.4em 3.6em; }
+            .rk-tbl-lb .rk-place { width: 1.75em; height: 1.75em; font-size: 88%; }
+            .rk-tbl-lb > :nth-child(1) { justify-self: center; }
+            .rk-tbl-lb > :nth-child(2) { justify-self: start; text-align: left; }
+            .rk-tbl-lb > :nth-child(3) { justify-self: start; }
+            .rk-favs { display: flex; gap: 0.3ex; }
+            .rk-tbl-lb .rk-who { flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 0.2ex 0.9ex; overflow: hidden; width: 100%; }
+            .rk-tbl-lb .rk-who > * { flex-shrink: 0; }
+            .rk-tbl-lb .rk-who > .rk-name { flex-shrink: 1; min-width: 2.5em; }
+            .rk-tbl-lb .rk-who > .rk-title { flex-shrink: 6; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+            .rk-rating { font-weight: 700; color: #f2ece0; }
+            .rk-rating-prov { color: #9a9a9a; font-weight: 600; }
+            .rk-subtier { color: #8c8c8c; font-size: 78%; white-space: nowrap; }
+
+            /* a league's header row: its colour (--tc, by tier below) down its left edge and faintly across it */
+            .rk-tierhead {
+                --tc: #8c8c8c;
+                display: flex;
+                align-items: center;
+                gap: 1ex;
+                margin-top: 0.9ex;
+                padding: 0.6ex 1.2ex;
+                border-left: 3px solid var(--tc);
+                background-color: color-mix(in srgb, var(--tc) 13%, #121212);
+                color: var(--tc);
+            }
+
+            .rk-tierhead .rk-tier-icon { width: 1.7em; height: 1.7em; }
+            .rk-tierhead .rk-tier-name { font-weight: 700; letter-spacing: 0.02em; }
+            .rk-tier-count { margin-left: auto; color: #8c8c8c; font-size: 82%; white-space: nowrap; }
+            .rk-tierhead-empty { margin-top: 0.3ex; padding-top: 0.3ex; padding-bottom: 0.3ex; opacity: 0.6; }
+            .rk-tierhead-empty > * { font-size: 90%; }
+            .rk-tierhead-empty .rk-tier-icon { width: 1.3em; height: 1.3em; }
+            .rk-tierhead + .rk-tierhead-empty, .rk-tierhead-empty + .rk-tierhead-empty { margin-top: 0; border-top: 1px solid #0c0c0c; }
+
+            /* showing and hiding the provisional players: a row across the table */
+            .rk-showrow { display: block; padding: 0.9ex 1.2ex; border-bottom: 1px solid #242424; color: #a9c3de; text-align: center; }
+            .rk-showrow:hover { background-color: #1c1c1c; }
 
             /* a player's page */
             .rk-profile {
@@ -824,15 +840,9 @@
                 border-bottom: 1px solid #242424;
             }
 
-            .rk-result {
-                justify-self: start;
-                padding: 0.1ex 0.9ex;
-                border-radius: 999px;
-                font-size: 80%;
-            }
-
-            .rk-won { background-color: #233a23; color: #a6dba6; }
-            .rk-lost { background-color: #2a2020; color: #c9a19a; }
+            .rk-result { justify-self: start; font-size: 85%; font-weight: 600; }
+            .rk-won { color: #8fcf8f; }
+            .rk-lost { color: #d08a80; }
 
             .rk-game-title {
                 color: #d3d3d3;
@@ -874,109 +884,38 @@
 
             @media (prefers-reduced-motion: reduce) {
                 .rk-skeleton { animation: none; }
-                .rk-row, .rk-chip { transition: none; }
+                .rk-cell { transition: none; }
             }
 
-            /* Root's tabs, tiers, leaderboard table, Top Tables and journey (rankingTiers) */
-            .rk-tab { margin: 0.3ex 0.35ex; }
-            .rk-tiers {
-                box-sizing: border-box;
-                display: flex;
-                flex-wrap: wrap;
-                justify-content: center;
-                gap: 0.6ex 1.4ex;
-                width: calc(100% - 8ex);
-                margin: 0.8ex 4ex 0.2ex 4ex;
-            }
-            .rk-tier-key { display: inline-flex; align-items: center; gap: 0.6ex; }
+            /* the tiers (rankingTiers), as plain coloured words with their icons: in the Codex, a profile and the leaderboard's header rows */
+            .rk-tier { display: inline-flex; align-items: center; gap: 0.5ex; justify-self: start; color: var(--tc, #d8d2c4); white-space: nowrap; }
             .rk-tier-min { color: #8c8c8c; font-size: 82%; }
-            .rk-tier {
-                display: inline-flex;
-                align-items: center;
-                gap: 0.5ex;
-                justify-self: start;
-                padding: 0.15ex 0.9ex 0.15ex 0.3ex;
-                border-radius: 999px;
-                border: 1px solid #3a3a3a;
-                background-color: #1b1b1b;
-                color: #d8d2c4;
-                font-size: 88%;
-                white-space: nowrap;
-            }
-            .rk-tier-none { padding: 0.15ex 0.9ex; border-color: transparent; background: none; color: #555555; }
-            .rk-tier-icon {
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                width: 1.5em;
-                height: 1.5em;
-                object-fit: contain;
-            }
-            .rk-tier-letter { border-radius: 50%; background-color: #2c2c2c; color: #e6e0d4; font-size: 80%; }
-            .rk-tier-stag { border-color: #b7913a; background-color: #2a2312; color: #f3dfa6; }
-            .rk-tier-stag .rk-tier-letter { background: radial-gradient(circle at 35% 30%, #f6dc8a, #b7913a); color: #1a1408; }
-            .rk-tier-bird { border-color: #2f7f77; background-color: #12211f; }
-            .rk-tier-fox { border-color: #9c3a26; background-color: #24130f; }
-            .rk-tier-rabbit { border-color: #a59a3b; background-color: #222011; }
-            .rk-tier-mouse { border-color: #a8673a; background-color: #24180f; }
-            .rk-tier-squirrel { border-color: #4a4a4a; }
-            .rk-tier-rimesteel { border-color: #8fd3e8; background-color: #10202a; color: #d8f2fa; }
-            .rk-tier-rimesteel .rk-tier-letter { background: linear-gradient(135deg, #d8f2fa, #5fa9c4); color: #0c1a20; }
-            .rk-tier-gemstone { border-color: #9a6fd0; background-color: #1c1428; }
-            .rk-tier-gemstone .rk-tier-letter { background: linear-gradient(135deg, #c6a6f0, #6f47a6); color: #140c20; }
-            .rk-tier-gold { border-color: #c9a23a; background-color: #262010; }
-            .rk-tier-gold .rk-tier-letter { background: radial-gradient(circle at 35% 30%, #f6dc8a, #b88a22); color: #1a1408; }
-            .rk-tier-iron { border-color: #7c8a96; background-color: #181c20; }
-            .rk-tier-iron .rk-tier-letter { background: linear-gradient(135deg, #b4bec8, #5c6670); color: #101418; }
-            .rk-tier-stone { border-color: #6c6a64; background-color: #1a1a18; }
-            .rk-tier-stone .rk-tier-letter { background: linear-gradient(135deg, #a8a49a, #5e5b54); color: #121210; }
-            .rk-tier-wood { border-color: #7a5634; background-color: #1e160e; }
-            .rk-tier-wood .rk-tier-letter { background: linear-gradient(135deg, #b58556, #6a4526); color: #140d06; }
-            /* Company of Heroes' leagues (CoH3's; iron and gold above) */
-            .rk-tier-challenger { border-color: #d0453a; background-color: #2a1210; color: #ffd9c8; }
-            .rk-tier-challenger .rk-tier-letter { background: radial-gradient(circle at 35% 30%, #ffb08a, #b3261e); color: #1c0806; }
-            .rk-tier-silver { border-color: #a9b3bc; background-color: #1c1f22; color: #e6ecf0; }
-            .rk-tier-silver .rk-tier-letter { background: linear-gradient(135deg, #eef2f5, #8a949c); color: #12161a; }
-            .rk-tier-bronze { border-color: #a8693a; background-color: #22160d; }
-            .rk-tier-bronze .rk-tier-letter { background: linear-gradient(135deg, #e0a070, #8a4e24); color: #160c05; }
-            .rk-tier-brass { border-color: #9c8c3c; background-color: #1f1c0d; }
-            .rk-tier-brass .rk-tier-letter { background: linear-gradient(135deg, #d6c36a, #7a6a22); color: #151206; }
-            .rk-tier-placement { padding: 0.15ex 0.9ex; border-style: dashed; border-color: #555555; background: none; color: #8c8c8c; }
+            .rk-tier-icon { display: inline-flex; align-items: center; justify-content: center; width: 1.5em; height: 1.5em; object-fit: contain; }
+            .rk-tier-letter { border-radius: 50%; background-color: var(--tc, #2c2c2c); color: #141414; font-size: 80%; font-weight: 700; }
+            .rk-tier-stag { --tc: #d9ad45; }
+            .rk-tier-bird { --tc: #4fb8b0; }
+            .rk-tier-fox { --tc: #d0644a; }
+            .rk-tier-rabbit { --tc: #cfbf55; }
+            .rk-tier-mouse { --tc: #c98a55; }
+            .rk-tier-squirrel { --tc: #9a9a9a; }
+            .rk-tier-rimesteel { --tc: #8fd3e8; }
+            .rk-tier-gemstone { --tc: #b08ae0; }
+            .rk-tier-gold { --tc: #d9ad45; }
+            .rk-tier-iron { --tc: #9aa8b4; }
+            .rk-tier-stone { --tc: #aaa69c; }
+            .rk-tier-wood { --tc: #bb8a5a; }
+            .rk-tier-challenger { --tc: #e5604f; }
+            .rk-tier-silver { --tc: #c8d0d8; }
+            .rk-tier-bronze { --tc: #c88550; }
+            .rk-tier-brass { --tc: #c9b658; }
+            .rk-tier-provisional { --tc: #8c8c8c; }
+            .rk-tier-none, .rk-tier-placement { --tc: #8c8c8c; }
             .rk-title { align-self: flex-start; color: #c9b98f; font-size: 78%; letter-spacing: 0.06em; text-transform: uppercase; }
+            .rk-tbl-lb .rk-title { align-self: center; }
             .rk-title-big { align-self: center; font-size: 92%; }
-
-            .rk-row.rk-lb, .rk-lb-head {
-                grid-template-columns: 2.2em 5.4em minmax(0, 1fr) 4.2em 2.6em 2.6em 3.2em 3em 2.8em;
-                column-gap: 0.9ex;
-            }
-            /* Company of Heroes' leagues are longer ("Challenger 1"): a wider column, and no letter, as the name says it */
-            body[data-meta=tactics] .rk-row.rk-lb > .rk-tier { padding-left: 0.8ex; }
-            body[data-meta=tactics] .rk-row.rk-lb > .rk-tier > .rk-tier-icon { display: none; }
-            @media (min-width: 641px) {
-                body[data-meta=tactics] .rk-row.rk-lb, body[data-meta=tactics] .rk-lb-head { grid-template-columns: 2.2em 6.4em minmax(0, 1fr) 4.2em 2.6em 2.6em 3.2em 3em 2.8em; }
-            }
-            .rk-row.rk-lb > .rk-lb-c { font-size: 92%; }
-            .rk-row.rk-lb > .rk-lb-c { justify-self: end; color: #c9c3b6; }
-            .rk-row.rk-lb > .rk-last { justify-self: end; }
-            .rk-row.rk-lb .rk-lb-phone { display: none; }
-            .rk-lb-head {
-                display: grid;
-                align-items: end;
-                box-sizing: border-box;
-                width: calc(100% - 8ex);
-                margin: 0.6ex 4ex 0 4ex;
-                padding: 0 1.2ex 0.3ex 1.2ex;
-                border-bottom: 1px solid #2c2c2c;
-            }
-            .rk-lb-h { color: #8c8c8c; font-size: 78%; letter-spacing: 0.04em; }
-            .rk-lb-head > :nth-child(1) { justify-self: center; }
-            .rk-lb-head > :nth-child(n+4) { justify-self: end; }
-            .rk-lb-head > :nth-child(3) { justify-self: start; }
-            .rk-lb-head > :nth-child(4) { justify-self: center; }
-            .rk-lb-head > :nth-child(2) { justify-self: start; padding-left: 0.6ex; }
             .rk-place-dash { color: #555555; }
-            .rk-toggle { display: block; margin: 0.8ex auto; }
 
+            /* Top Tables: rank, the table's total rating, the game and its players */
             .rk-tt {
                 display: grid;
                 grid-template-columns: 2.2em 5em minmax(0, 1fr);
@@ -984,11 +923,9 @@
                 column-gap: 1.4ex;
                 box-sizing: border-box;
                 width: calc(100% - 8ex);
-                margin: 0.35ex 4ex;
+                margin: 0 4ex;
                 padding: 0.9ex 1.2ex;
-                background-color: #151515;
-                border: 1px solid #2c2c2c;
-                border-radius: 8px;
+                border-bottom: 1px solid #262626;
                 text-align: left;
             }
             .rk-tt-rank { justify-self: center; color: #8c8c8c; }
@@ -999,10 +936,6 @@
             .rk-lu { display: inline-flex; align-items: center; gap: 0.5ex; white-space: nowrap; }
             .rk-lu-name { color: #d3d3d3; }
             .rk-lu-won .rk-lu-name { color: #f3e7c6; }
-
-            .rk-pick { display: inline-flex; align-items: center; gap: 0.6ex; }
-            .rk-pick .rk-tier-icon { width: 1.3em; height: 1.3em; }
-            .rk-chip-n { margin-left: 0.7ex; color: #8c8c8c; font-size: 85%; }
 
             .rk-chart {
                 display: grid;
@@ -1023,7 +956,6 @@
             .rk-bar-won { background-color: #6fae6f; }
             .rk-bar-lost { background-color: #a5584e; }
             .rk-chart-dates { grid-column: 2; display: flex; justify-content: space-between; margin-top: 0.3ex; }
-            .rk-row.rk-hl { grid-template-columns: minmax(0, 1fr); }
             .rk-hl-l { color: #c9b98f; font-size: 82%; }
             .rk-tier-row {
                 display: grid;
@@ -1032,56 +964,34 @@
                 column-gap: 1.4ex;
                 box-sizing: border-box;
                 width: calc(100% - 8ex);
-                margin: 0.25ex 4ex;
-                padding: 0.5ex 1.2ex;
+                margin: 0 4ex;
+                padding: 0.6ex 1.2ex;
                 border-bottom: 1px solid #242424;
                 text-align: left;
             }
-
-            @media (max-width: 640px) {
-                .rk-tiers, .rk-lb-head, .rk-tt, .rk-chart, .rk-tier-row { width: calc(100% - 2ex); margin-left: 1ex; margin-right: 1ex; }
-                .rk-lb-head { display: none; }
-                .rk-row.rk-lb {
-                    grid-template-columns: 2.4em minmax(0, 1fr) auto;
-                    grid-template-areas: "place who badge" "place tier last";
-                }
-                .rk-row.rk-lb > .rk-lb-c { display: none; }
-                .rk-row.rk-lb > .rk-tier { grid-area: tier; margin-top: 0.4ex; }
-                .rk-row.rk-lb .rk-lb-phone { display: inline; }
-                .rk-tt { grid-template-columns: 1.6em 4em minmax(0, 1fr); column-gap: 1ex; }
-                .rk-tier-row { grid-template-columns: 6.6em 5.6em minmax(0, 1fr); column-gap: 1ex; }
-            }
             .rk-ht0{height:0%} .rk-ht1{height:1%} .rk-ht2{height:2%} .rk-ht3{height:3%} .rk-ht4{height:4%} .rk-ht5{height:5%} .rk-ht6{height:6%} .rk-ht7{height:7%} .rk-ht8{height:8%} .rk-ht9{height:9%} .rk-ht10{height:10%} .rk-ht11{height:11%} .rk-ht12{height:12%} .rk-ht13{height:13%} .rk-ht14{height:14%} .rk-ht15{height:15%} .rk-ht16{height:16%} .rk-ht17{height:17%} .rk-ht18{height:18%} .rk-ht19{height:19%} .rk-ht20{height:20%} .rk-ht21{height:21%} .rk-ht22{height:22%} .rk-ht23{height:23%} .rk-ht24{height:24%} .rk-ht25{height:25%} .rk-ht26{height:26%} .rk-ht27{height:27%} .rk-ht28{height:28%} .rk-ht29{height:29%} .rk-ht30{height:30%} .rk-ht31{height:31%} .rk-ht32{height:32%} .rk-ht33{height:33%} .rk-ht34{height:34%} .rk-ht35{height:35%} .rk-ht36{height:36%} .rk-ht37{height:37%} .rk-ht38{height:38%} .rk-ht39{height:39%} .rk-ht40{height:40%} .rk-ht41{height:41%} .rk-ht42{height:42%} .rk-ht43{height:43%} .rk-ht44{height:44%} .rk-ht45{height:45%} .rk-ht46{height:46%} .rk-ht47{height:47%} .rk-ht48{height:48%} .rk-ht49{height:49%} .rk-ht50{height:50%} .rk-ht51{height:51%} .rk-ht52{height:52%} .rk-ht53{height:53%} .rk-ht54{height:54%} .rk-ht55{height:55%} .rk-ht56{height:56%} .rk-ht57{height:57%} .rk-ht58{height:58%} .rk-ht59{height:59%} .rk-ht60{height:60%} .rk-ht61{height:61%} .rk-ht62{height:62%} .rk-ht63{height:63%} .rk-ht64{height:64%} .rk-ht65{height:65%} .rk-ht66{height:66%} .rk-ht67{height:67%} .rk-ht68{height:68%} .rk-ht69{height:69%} .rk-ht70{height:70%} .rk-ht71{height:71%} .rk-ht72{height:72%} .rk-ht73{height:73%} .rk-ht74{height:74%} .rk-ht75{height:75%} .rk-ht76{height:76%} .rk-ht77{height:77%} .rk-ht78{height:78%} .rk-ht79{height:79%} .rk-ht80{height:80%} .rk-ht81{height:81%} .rk-ht82{height:82%} .rk-ht83{height:83%} .rk-ht84{height:84%} .rk-ht85{height:85%} .rk-ht86{height:86%} .rk-ht87{height:87%} .rk-ht88{height:88%} .rk-ht89{height:89%} .rk-ht90{height:90%} .rk-ht91{height:91%} .rk-ht92{height:92%} .rk-ht93{height:93%} .rk-ht94{height:94%} .rk-ht95{height:95%} .rk-ht96{height:96%} .rk-ht97{height:97%} .rk-ht98{height:98%} .rk-ht99{height:99%} .rk-ht100{height:100%}
 
-            /* phones: the bar goes under the name, the place and rating stay */
+            /* phones: the tables keep their key columns (the leaderboard: rank, player, rating, games, last) */
             @media (max-width: 640px) {
-                .rk-counts, .rk-note, .rk-row, .rk-stat, .rk-game, .rk-profile, .rk-loading {
+                .rk-counts, .rk-note, .rk-row, .rk-game, .rk-profile, .rk-loading, .rk-cells, .rk-thead, .rk-trow, .rk-tierhead, .rk-showrow, .rk-tt, .rk-chart, .rk-tier-row {
                     width: calc(100% - 2ex);
-                    margin: 0.35ex 1ex;
+                    margin-left: 1ex;
+                    margin-right: 1ex;
                 }
 
-                .rk-row {
-                    grid-template-columns: 2.4em minmax(0, 1fr) auto;
-                    grid-template-areas: "place who badge" "place who last";
-                    row-gap: 0.2ex;
-                }
-
-                .rk-row > .rk-place { grid-area: place; }
-                .rk-row > .rk-who { grid-area: who; }
-                .rk-row > .rk-badge { grid-area: badge; justify-self: end; }
-                .rk-row > .rk-last { grid-area: last; justify-self: end; }
-
-                .rk-stat {
-                    grid-template-columns: 2.4em minmax(0, 1fr) 4em;
-                    grid-template-areas: "icon who pct" "icon bar bar";
-                    row-gap: 0.5ex;
-                }
-
-                .rk-stat > :nth-child(1) { grid-area: icon; }
-                .rk-stat > .rk-who { grid-area: who; }
-                .rk-stat > .rk-track { grid-area: bar; }
-                .rk-stat > .rk-pct { grid-area: pct; }
-                .rk-stat > .rk-who:first-child ~ .rk-track { grid-column: 1 / -1; }
+                .rk-thead, .rk-trow { column-gap: 0.9ex; padding-left: 0.8ex; padding-right: 0.8ex; }
+                .rk-cell { flex-basis: 6em; padding: 0.5ex 0.6ex; }
+                .rk-tbl-lb { grid-template-columns: 1.9em minmax(0, 1fr) 3.8em 3.2em 3.4em; }
+                .rk-tbl-lb > :nth-child(3), .rk-tbl-lb > :nth-child(6), .rk-tbl-lb > :nth-child(7), .rk-tbl-lb > :nth-child(8) { display: none; }
+                .rk-tbl-stat { grid-template-columns: minmax(0, 1fr) 3em 3.2em 3.6em 4.4em; }
+                .rk-tbl-stat-exp { grid-template-columns: minmax(0, 1fr) 3em 3.2em 4.2em 4.4em; }
+                .rk-tbl-stat-exp > :nth-child(4) { display: none; }
+                .rk-tbl-draft { grid-template-columns: minmax(0, 1fr) 3.2em 3.2em 3.8em 4.4em; }
+                .rk-tbl-draft-ban { grid-template-columns: minmax(0, 1fr) 3em 3em 3em 3.6em 4.2em; }
+                .rk-tbl-setup { grid-template-columns: minmax(0, 1fr) 4.6em minmax(0, 1fr) 3.8em; }
+                .rk-tbl-pick { grid-template-columns: 6.4em minmax(0, 1fr) 4em 3em; }
+                .rk-th { font-size: 68%; letter-spacing: 0.03em; }
+                .rk-tbl-lb .rk-title, .rk-tbl-lb .rk-subtier { display: none; }
 
                 .rk-game {
                     grid-template-columns: 2.3em minmax(0, 1fr) auto;
@@ -1094,31 +1004,9 @@
                 .rk-game > .rk-change { grid-area: change; }
 
                 .rk-figures { grid-template-columns: repeat(2, 1fr); row-gap: 1ex; }
+                .rk-tt { grid-template-columns: 1.6em 4em minmax(0, 1fr); column-gap: 1ex; }
+                .rk-tier-row { grid-template-columns: 6.6em 5.6em minmax(0, 1fr); column-gap: 1ex; }
             }
-
-            /* bar widths and expected ticks, by whole percent */
-            .rk-w0{width:0%} .rk-w1{width:1%} .rk-w2{width:2%} .rk-w3{width:3%} .rk-w4{width:4%} .rk-w5{width:5%} .rk-w6{width:6%} .rk-w7{width:7%} .rk-w8{width:8%} .rk-w9{width:9%}
-            .rk-w10{width:10%} .rk-w11{width:11%} .rk-w12{width:12%} .rk-w13{width:13%} .rk-w14{width:14%} .rk-w15{width:15%} .rk-w16{width:16%} .rk-w17{width:17%} .rk-w18{width:18%} .rk-w19{width:19%}
-            .rk-w20{width:20%} .rk-w21{width:21%} .rk-w22{width:22%} .rk-w23{width:23%} .rk-w24{width:24%} .rk-w25{width:25%} .rk-w26{width:26%} .rk-w27{width:27%} .rk-w28{width:28%} .rk-w29{width:29%}
-            .rk-w30{width:30%} .rk-w31{width:31%} .rk-w32{width:32%} .rk-w33{width:33%} .rk-w34{width:34%} .rk-w35{width:35%} .rk-w36{width:36%} .rk-w37{width:37%} .rk-w38{width:38%} .rk-w39{width:39%}
-            .rk-w40{width:40%} .rk-w41{width:41%} .rk-w42{width:42%} .rk-w43{width:43%} .rk-w44{width:44%} .rk-w45{width:45%} .rk-w46{width:46%} .rk-w47{width:47%} .rk-w48{width:48%} .rk-w49{width:49%}
-            .rk-w50{width:50%} .rk-w51{width:51%} .rk-w52{width:52%} .rk-w53{width:53%} .rk-w54{width:54%} .rk-w55{width:55%} .rk-w56{width:56%} .rk-w57{width:57%} .rk-w58{width:58%} .rk-w59{width:59%}
-            .rk-w60{width:60%} .rk-w61{width:61%} .rk-w62{width:62%} .rk-w63{width:63%} .rk-w64{width:64%} .rk-w65{width:65%} .rk-w66{width:66%} .rk-w67{width:67%} .rk-w68{width:68%} .rk-w69{width:69%}
-            .rk-w70{width:70%} .rk-w71{width:71%} .rk-w72{width:72%} .rk-w73{width:73%} .rk-w74{width:74%} .rk-w75{width:75%} .rk-w76{width:76%} .rk-w77{width:77%} .rk-w78{width:78%} .rk-w79{width:79%}
-            .rk-w80{width:80%} .rk-w81{width:81%} .rk-w82{width:82%} .rk-w83{width:83%} .rk-w84{width:84%} .rk-w85{width:85%} .rk-w86{width:86%} .rk-w87{width:87%} .rk-w88{width:88%} .rk-w89{width:89%}
-            .rk-w90{width:90%} .rk-w91{width:91%} .rk-w92{width:92%} .rk-w93{width:93%} .rk-w94{width:94%} .rk-w95{width:95%} .rk-w96{width:96%} .rk-w97{width:97%} .rk-w98{width:98%} .rk-w99{width:99%}
-            .rk-w100{width:100%}
-            .rk-x0{left:0%} .rk-x1{left:1%} .rk-x2{left:2%} .rk-x3{left:3%} .rk-x4{left:4%} .rk-x5{left:5%} .rk-x6{left:6%} .rk-x7{left:7%} .rk-x8{left:8%} .rk-x9{left:9%}
-            .rk-x10{left:10%} .rk-x11{left:11%} .rk-x12{left:12%} .rk-x13{left:13%} .rk-x14{left:14%} .rk-x15{left:15%} .rk-x16{left:16%} .rk-x17{left:17%} .rk-x18{left:18%} .rk-x19{left:19%}
-            .rk-x20{left:20%} .rk-x21{left:21%} .rk-x22{left:22%} .rk-x23{left:23%} .rk-x24{left:24%} .rk-x25{left:25%} .rk-x26{left:26%} .rk-x27{left:27%} .rk-x28{left:28%} .rk-x29{left:29%}
-            .rk-x30{left:30%} .rk-x31{left:31%} .rk-x32{left:32%} .rk-x33{left:33%} .rk-x34{left:34%} .rk-x35{left:35%} .rk-x36{left:36%} .rk-x37{left:37%} .rk-x38{left:38%} .rk-x39{left:39%}
-            .rk-x40{left:40%} .rk-x41{left:41%} .rk-x42{left:42%} .rk-x43{left:43%} .rk-x44{left:44%} .rk-x45{left:45%} .rk-x46{left:46%} .rk-x47{left:47%} .rk-x48{left:48%} .rk-x49{left:49%}
-            .rk-x50{left:50%} .rk-x51{left:51%} .rk-x52{left:52%} .rk-x53{left:53%} .rk-x54{left:54%} .rk-x55{left:55%} .rk-x56{left:56%} .rk-x57{left:57%} .rk-x58{left:58%} .rk-x59{left:59%}
-            .rk-x60{left:60%} .rk-x61{left:61%} .rk-x62{left:62%} .rk-x63{left:63%} .rk-x64{left:64%} .rk-x65{left:65%} .rk-x66{left:66%} .rk-x67{left:67%} .rk-x68{left:68%} .rk-x69{left:69%}
-            .rk-x70{left:70%} .rk-x71{left:71%} .rk-x72{left:72%} .rk-x73{left:73%} .rk-x74{left:74%} .rk-x75{left:75%} .rk-x76{left:76%} .rk-x77{left:77%} .rk-x78{left:78%} .rk-x79{left:79%}
-            .rk-x80{left:80%} .rk-x81{left:81%} .rk-x82{left:82%} .rk-x83{left:83%} .rk-x84{left:84%} .rk-x85{left:85%} .rk-x86{left:86%} .rk-x87{left:87%} .rk-x88{left:88%} .rk-x89{left:89%}
-            .rk-x90{left:90%} .rk-x91{left:91%} .rk-x92{left:92%} .rk-x93{left:93%} .rk-x94{left:94%} .rk-x95{left:95%} .rk-x96{left:96%} .rk-x97{left:97%} .rk-x98{left:98%} .rk-x99{left:99%}
-            .rk-x100{left:100%}
 
             /* )} /* */
 
@@ -1529,10 +1417,7 @@
             .home-emblem { height: 5ex; width: 5ex; object-fit: contain; }
             .home-name { color: #f2f2f2; font-size: 125%; }
             .home-about { color: #b4b4b4; font-size: 90%; }
-            .rk-tabs { display: flex; flex-wrap: wrap; justify-content: center; width: 100%; }
-            body:not([data-meta=pincer]):not([data-meta=tactics]) #root-attachment-point .rk-chip { min-height: 32px; display: inline-flex; align-items: center; color: #c4c4c4; }
-            body:not([data-meta=pincer]):not([data-meta=tactics]) #root-attachment-point .rk-chip-on { color: #f3e7c6; }
-            body:not([data-meta=pincer]):not([data-meta=tactics]) #root-attachment-point .rk-note, body:not([data-meta=pincer]):not([data-meta=tactics]) #root-attachment-point .rk-counts, body:not([data-meta=pincer]):not([data-meta=tactics]) #root-attachment-point .rk-sub, body:not([data-meta=pincer]):not([data-meta=tactics]) #root-attachment-point .rk-chip-n, body:not([data-meta=pincer]):not([data-meta=tactics]) #root-attachment-point .rk-lb-h { color: #a8a8a8; }
+            body:not([data-meta=pincer]):not([data-meta=tactics]) #root-attachment-point .rk-note, body:not([data-meta=pincer]):not([data-meta=tactics]) #root-attachment-point .rk-counts, body:not([data-meta=pincer]):not([data-meta=tactics]) #root-attachment-point .rk-sub, body:not([data-meta=pincer]):not([data-meta=tactics]) #root-attachment-point .rk-chip-n, body:not([data-meta=pincer]):not([data-meta=tactics]) #root-attachment-point .rk-th { color: #a8a8a8; }
             /* (the glyph and the bar carry the colour; some are too dark to read as text) */
             body:not([data-meta=pincer]):not([data-meta=tactics]) #root-attachment-point .rk-fname { color: #e6e0d4; }
             body:not([data-meta=pincer]):not([data-meta=tactics]) #root-attachment-point .rk-pct.rk-few { color: #a8a8a8; }
@@ -1553,9 +1438,6 @@
                 .home-about { display: none; }
                 body:not([data-meta=pincer]):not([data-meta=tactics]) #root-attachment-point .menu-third.menu-third:not(.menu-third + .menu-third) { margin-left: 1ex; }
                 body:not([data-meta=pincer]):not([data-meta=tactics]) #root-attachment-point .menu-third.menu-third:not(:has(+ .menu-third)) { margin-right: 1ex; }
-                body:not([data-meta=pincer]):not([data-meta=tactics]) #root-attachment-point .rk-chip { min-height: 44px; }
-                .rk-tabs { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%); padding: 0 16px; box-sizing: border-box; }
-                .rk-tabs .rk-tab { flex: none; white-space: nowrap; }
             }
 
             @media (prefers-reduced-motion: reduce) {
@@ -1820,11 +1702,6 @@
                             e.setAttribute("role", "heading");
                             e.setAttribute("aria-level", i ? "2" : "1");
                         }
-                    });
-                    document.querySelectorAll("#root-attachment-point .rk-tabs .rk-chip-on:not([data-seen])").forEach(e => {
-                        e.dataset.seen = "1";
-                        const t = e.parentElement;
-                        t.scrollLeft = e.offsetLeft - t.offsetLeft - (t.clientWidth - e.offsetWidth) / 2;
                     });
                     // and the games: the choices, cards and tiles of the action pane, not the log's lines or the player panels
                     document.querySelectorAll('#game-attachment-point [class*="hrf-action"] [data-onclick]:not([tabindex])').forEach(e => {

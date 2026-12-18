@@ -556,6 +556,15 @@ cd haunt-roll-fail && sbt fullOptJS
   "Lost my code" sends a reset request (`/name-reset`, `Ranking.request`): the name, an optional message and what the server
   knows of the name go to `ranking/requests.tsv` (copied to `hrf-games`), and a GitHub issue labeled `name reset` gives only the
   request id, as issues are public; the owner releases the name with a `ranking-changes` file if satisfied (2026-11-19).
+- The Rankings pages are tables, not pills (2026-12-18, Garrett: "I'm a bigger fan of tables"; he picked the layout grouped by tier):
+  the tabs, modes and player-count filters are a grid of boxes, the picked one lit (`cells` in `rankingsMenu`, `.rk-cells` in `index.html`);
+  every list is a table with a header row (`headRow`, `.rk-thead`, `.rk-trow`, a grid per kind, `.rk-tbl-<kind>`); the leaderboard is one
+  table (rank, player, factions, rating, games, wins, win rate, peak, last; on a phone rank, player, rating, games, last) split by a header
+  row per tier, or per league where tiers share a style (Company of Heroes' Gold 1 to 3, each row then naming its tier), with "no one yet"
+  for an empty one, then the provisional players under their own header (`ladder`, `tierHead`, `leagueGroups`; games with no tiers get the
+  same table without them); the stats' bars are columns (Expected, Relative, Share). Root's tier icons are the Stoic Protector's stag, the
+  suits without their card (the map's clearing suits, and a bird traced from the crossbow card by `root/tools/bird-suit-icon.py`,
+  `icon/card/suit-bird`) and the Harrier for Squirrel. Display only.
 - Play Online's "Your Active Games" (`onlineGame` in `hrf.scala`, the server's `/my-games`) highlights in gold, with "Your turn", and lists
   first the games waiting on the signed-in player (asked for on 2026-11-20). The server doesn't run the games, so each client, once it has
   read the whole log and reached a question, posts the factions asked (`Journal.turn`, called from `Runner.run`'s `Ask` and `MultiAsk`
