@@ -391,7 +391,9 @@ object TurnPings {
     // with a persona (a voice speaking: the hecklers, the Herald, the Propaganda War) is, from the bot, one line, "A message from ...",
     // with a button that shows the message only to whoever taps it (Voices.scala); through the webhook it goes whole, as before.
     def post(game : String, lobby : Lobby, text : String, ids : List[String], persona : String = "", now : Boolean = false, components : String = "", extra : String = "", asBot : Boolean = false, fallback : Option[(String, String)] = None, pinged : String = "", said : String = null) {
-        def go(f : () => Option[Posted]) = { val g = () => { val p = f() ; if (pinged.nonEmpty) p.foreach(x => tidy(game, pinged, x)) } ; if (now) g() else Tournament.poster.execute(() => g()) }
+        // (a voice's post and the Major's round report are kept as "~<voice>" and "~report": only each one's newest stays in the thread)
+        val kept = if (pinged.nonEmpty) pinged else if (persona.nonEmpty) "~" + Voices.field(persona, "username") else if (components.contains("cohreport:")) "~report" else ""
+        def go(f : () => Option[Posted]) = { val g = () => { val p = f() ; if (kept.nonEmpty) p.foreach(x => tidy(game, kept, x)) } ; if (now) g() else Tournament.poster.execute(() => g()) }
         // the webhook, the thread's key, its name for a new thread, and the file its id is kept in
         val target : Option[(String, String, String, java.nio.file.Path)] = table(game) match {
             case Some((n, id)) =>
@@ -426,8 +428,10 @@ object TurnPings {
     // kept (ping-posts.tsv: game, user, thread, message, the webhook that posted it or "" for the bot), and when a new one goes out in
     // the game the earlier ones are deleted: those of seats the game no longer waits for, and the same seat's (a reminder takes its
     // first ping's place). A seat still waited for keeps its ping (one player answering a battle while another takes their turn). When
-    // the game ends (its final scores, a resignation) every one left goes. Nothing else is deleted: the game's post, the hecklers' jests,
-    // the bulletins, the final scores. A webhook deletes its own messages and the bot its own, with no permission needed.
+    // the game ends (its final scores, a resignation) every one left goes. The voices' posts (the hecklers' jests, the Herald's reports,
+    // the Propaganda War's remarks, as user "~<voice>") and the Major's round reports ("~report") are kept the same way, and each goes
+    // when a newer one of the same voice (or report) is posted in the game, the last ones staying after the game ends (Garrett,
+    // 2026-12-18, "Yes": newer jests and reports delete the old). Nothing else is deleted: the game's post, the final scores. A webhook deletes its own messages and the bot its own, with no permission needed.
     case class Posted(channel : String, message : String, hook : String)
 
     object Posted {
@@ -483,7 +487,8 @@ object TurnPings {
     // a new turn ping posted (on the poster's thread): kept, and the game's stale ones deleted
     def tidy(game : String, user : String, posted : Posted) {
         val waited = synchronized { latest.get(game).map(_.users).getOrElse(Set()) }
-        val stale = keptOf(game).filter { case (u, p) => p.message != posted.message && (u == user || !waited.contains(u)) }
+        // (a voice's post or a report goes only for a newer one of its own: "~" users)
+        val stale = keptOf(game).filter { case (u, p) => p.message != posted.message && (u == user || (!waited.contains(u) && !u.startsWith("~") && !user.startsWith("~"))) }
         pingLock.synchronized {
             keptPosts += game -> (keptOf(game) :+ (user, posted))
             Files.createDirectories(dir)
@@ -493,7 +498,7 @@ object TurnPings {
     }
 
     // the game is over: every ping left in its thread deleted, after what the poster has queued (its final scores)
-    def clearPings(game : String) : Unit = Tournament.poster.execute { () => keptOf(game).foreach(p => delete(game, p._2)) }
+    def clearPings(game : String) : Unit = Tournament.poster.execute { () => keptOf(game).filterNot(_._1.startsWith("~")).foreach(p => delete(game, p._2)) }
 
     def delete(game : String, p : Posted) : Unit = try {
         def call(url : String, auth : Option[String]) = {
