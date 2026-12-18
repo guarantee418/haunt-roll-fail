@@ -392,6 +392,150 @@ for f in sorted(os.listdir(T + 'icon')):
     else:
         lib('symbol', n, 'coh_i_' + compact(n, 22), fit(T + 'icon/' + f))
 
+# COMMAND WARREN'S LIBRARY (2026-12-18, Garrett: "build out its emoji library for every single game, the same way you did for Company
+# of Heroes ... every single Root emoji possible, every single Arcs emoji possible, every single Northgard emoji possible, every single
+# Pincer emoji possible", now that the bot posts every ping): the same, keyed "lib:<meta>:<kind>:<name>" (Lfg.libEmoji). Discord gives
+# an application 2,000 emojis, so the states that read alike at emoji size (empty, x5, done, exhausted, the decree's suit icons) are left
+# out. Slug prefixes: Root r<kind>_, Arcs a<kind>_, Northgard n<kind>_, Pincer p<kind>_.
+def glib(game, kind, name, slug, im):
+    assert len('hrf_' + slug) <= 32 and re.fullmatch('[a-z0-9_]+', slug), slug
+    if slug not in icons:
+        icons[slug] = im
+    keys.append(('lib:' + game + ':' + kind + ':' + name, slug))
+def stem(f):
+    return f.rsplit('.', 1)[0]
+def webps(d):
+    return sorted(f for f in os.listdir(d) if f.endswith('.webp'))
+
+# ROOT: each faction's head ("faction") and warrior ("warrior", by its short name, the turn pings' "MC" ...), every piece of every
+# faction's art ("piece", by file), the items, the suits, the cards and decks, the landmarks, the VP markers and the Legends die
+for f, g in glyphs.items():
+    keys.append(('lib:root:faction:' + f, 'rt_' + {'LDvE': 'ld'}.get(f, f.lower())))
+WARRIOR = {'WA': 'insurgent/wa-critter', 'LC': 'fanatic/lc-lizard', 'EE': 'aviary/ed-hawk', 'VB': 'hero/vb-vagabond', 'NB': 'hero/nb-vagabond', 'DV': 'hero/mb-vagabond', 'LDvE': 'invasive/hld-frog', 'AA': 'arachnid/aa-adult',
+           'BP': 'bone/bp-pug', 'DU': 'doomsayers/du-unioncat', 'UDC': 'dove/udc-dove', 'TW': 'colonies/tw-snake', 'WM': 'menace/wm-bat',
+           'WW': 'wake/ww-wakevulture', 'XC': 'caster/xc-frog', 'OF': 'order/of-devotee', 'NX': 'battery/nx-skunk', 'CUv2': 'utopia/cu-foxy'}
+SKIP = re.compile(r'empty|x5|done|board|card|title|action|price|satchel|-map|selected|-ask|plus|skip|recruiter|-q$|track|placeholder|'
+                  r'spacer|-bg|text|-h$|glyph|-char|^ed-(battle|build|move|recruit|double)|^ki-recover|^tw-law-|-destroyed$|-used$|^castle')
+pieceOf = {}
+for d in sorted(os.listdir(R + 'faction')):
+    if d in ['fr', 'hireling'] or not os.path.isdir(R + 'faction/' + d):
+        continue
+    for f in webps(R + 'faction/' + d):
+        n = stem(f)
+        if n.endswith('-x5') and 'empty' not in n:
+            pieceOf[d + '/' + n[:-3]] = True
+        if SKIP.search(n) or n.startswith('vb-char-') and False:
+            continue
+        glib('root', 'piece', n, 'rp_' + compact(n, 25), fit(R + 'faction/' + d + '/' + f))
+for f, g in glyphs.items():
+    w = WARRIOR.get(f) or next((k for k in pieceOf if k.startswith(g.split('/')[0] + '/' + g.split('/')[1] + '-')), None)
+    if w and os.path.exists(R + 'faction/' + w + '.webp'):
+        n = w.split('/')[1]
+        glib('root', 'warrior', f, 'rp_' + compact(n, 25), fit(R + 'faction/' + w + '.webp'))
+for f in webps(R + 'faction/hero'):
+    if f.startswith('vb-char-'):
+        glib('root', 'character', f[8:-5], 'rv_' + compact(f[8:-5], 25), top(R + 'faction/hero/' + f, 0.02))
+for f in webps(R + 'item'):
+    n = stem(f)[5:]
+    if '-' not in n and n not in ['x']:
+        glib('root', 'item', n, 'ri_' + compact(n, 25), fit(R + 'item/' + f))
+for s in ['fox', 'rabbit', 'mouse', 'frog']:
+    glib('root', 'suit', s, 'rs_' + s, fit(R + 'feature/clearing-suit-' + s + '.webp'))
+glib('root', 'suit', 'bird', 'rs_bird', fit(R + 'icon/card/suit-bird.webp'))
+for f in webps(R + 'icon/card'):
+    n = stem(f)
+    if n not in ['card-empty', 'card-separator', 'pile-empty']:
+        glib('root', 'card', n, 'rc_' + compact(n, 25), fit(R + 'icon/card/' + f))
+for f in webps(R + 'icon/craft'):
+    glib('root', 'craft', stem(f)[11:], 'rk_' + compact(stem(f)[11:], 25), fit(R + 'icon/craft/' + f))
+for n in ['battle', 'move', 'remove', 'swap', 'income', 'cog']:
+    glib('root', 'icon', n, 'ru_' + n, fit(R + 'icon/' + n + '.webp'))
+for n in ['ferry', 'foxburrow', 'lost-city', 'mousehold', 'rabbittown', 'royal-tree', 'ruins', 'simple-forge', 'simple-market', 'tower',
+          'birdsong-tower-inverted', 'dark-knight-token', 'dark-trap-token'] + ['scorched-earth-%d' % i for i in range(1, 7)]:
+    glib('root', 'feature', n, 'rf_' + compact(n, 25), fit(R + 'feature/' + n + '.webp'))
+for f in webps(R + 'vp'):
+    glib('root', 'vp', stem(f)[3:].upper(), 'rm_' + stem(f)[3:], fit(R + 'vp/' + f))
+for i in range(1, 7):
+    glib('root', 'die', str(i), 'rd_' + str(i), fit(R + 'legends/die-%d.webp' % i))
+for f in webps(R + 'legends'):
+    if f.startswith('monster-'):
+        glib('root', 'monster', stem(f)[8:], 'rx_' + compact(stem(f)[8:], 25), fit(R + 'legends/' + f))
+
+# ARCS: every figure in every color ("figure", by file: r-ship, b-flagship ...), the icons (the dice and their faces, the resources and
+# their outrage, the card backs, the golems), the ambition markers, and every leader's and Fate's portrait from its card, round
+# ("portrait", by its name as the turn pings give it, "Fuel-Drinker", "Gate_Wraith", and by its id, "leader03")
+for f in webps(A + 'figure'):
+    n = stem(f)
+    if 'empty' in n or n.endswith('-damaged') and not n.endswith('ship-damaged') and not n.endswith('city-damaged'):
+        continue
+    glib('arcs', 'figure', n, 'af_' + compact(n, 25), fit(A + 'figure/' + f))
+for f in webps(A + 'icon'):
+    n = stem(f)
+    if n in ['agent-background', 'card-back-small', 'card-back-small-faithful', 'nothingness'] or n.startswith('half-keys') or n.startswith('keys-'):
+        continue
+    glib('arcs', 'icon', n, 'ai_' + compact(n, 25), fit(A + 'icon/' + f))
+for f in webps(A + 'ambition'):
+    n = stem(f)
+    if n.startswith('conspiracy') or n.endswith('front'):
+        glib('arcs', 'ambition', n, 'am_' + compact(n, 25), fit(A + 'ambition/' + f))
+portraitName = {}
+for src in sorted(os.listdir('arcs')):
+    if src.endswith('.scala'):
+        t = open('arcs/' + src).read()
+        for m in re.finditer(r'extends Leader\("([^"]+)", *"([^"]+)"', t):
+            portraitName[m.group(1)] = m.group(2)
+        for m in re.finditer(r'extends Fate\("([^"]+)", *"([^"]+)"', t):
+            portraitName[m.group(2)] = m.group(1)
+for f in webps(A + 'overview'):
+    i = stem(f)[9:]
+    slug = 'ap_' + compact(portraitName.get(i, i), 25)
+    glib('arcs', 'portrait', i, slug, disc(square(load(A + 'overview/' + f))))
+    if i in portraitName:
+        keys.append(('lib:arcs:portrait:' + '_'.join(portraitName[i].split()), slug))
+
+# NORTHGARD: every figure in every player color ("unit", by file: unit-red, chief-bear-blue, bodyguard-green ...), every creature
+# ("creature", by its title as the turn pings give it, "Brown_Bear", and by file), building, token and panel icon
+for f in webps(N + 'token/unit'):
+    n = stem(f)
+    if not n.endswith('-original') and not n.startswith('warchief-'):
+        glib('nort', 'unit', n, 'nu_' + compact(n, 25), fit(N + 'token/unit/' + f))
+for f in webps(N + 'token/creature'):
+    n = stem(f)
+    if n.endswith('-1') or n in ['wolf-2', 'wolf-3', 'draugr-2']:
+        slug = 'nc_' + compact(n, 25)
+        glib('nort', 'creature', n, slug, fit(N + 'token/creature/' + f))
+        if n.endswith('-1'):
+            keys.append(('lib:nort:creature:' + '_'.join(w.capitalize() for w in n[:-2].split('-')), slug))
+for f in webps(N + 'token/building'):
+    glib('nort', 'building', stem(f), 'nb_' + compact(stem(f), 25), fit(N + 'token/building/' + f))
+for f in webps(N + 'token'):
+    n = stem(f)
+    if n not in ['year-track', 'die', 'fame', 'first-player', 'food', 'lore', 'wood'] and not n.startswith('ox-back'):
+        glib('nort', 'token', n, 'nt_' + compact(n, 25), fit(N + 'token/' + f))
+for n in ['axe', 'skull', 'bot', 'card-discard', 'card-draw', 'card-hand', 'card-played', 'faith', 'fame', 'first-player', 'food', 'gem',
+          'harvest', 'iron', 'lore', 'militia', 'mxp', 'ship', 'stone', 'target', 'unit-supply', 'unit', 'winter', 'wood']:
+    glib('nort', 'icon', n, 'ni_' + compact(n, 25), fit(N + 'ui/' + n + '.webp'))
+
+# PINCER: every piece in every color ("piece", by file; one road and bridge each), the action icons, the Royal Seals, the dice faces, the
+# Leaders' portraits and the Lore
+P = W + '/pincer/images/'
+for f in webps(P + 'piece'):
+    n = stem(f)
+    if (n.startswith('road-') or n.startswith('bridge-')) and not n.endswith('-ne'):
+        continue
+    glib('pincer', 'piece', n.replace('-ne', ''), 'pp_' + compact(n.replace('-ne', ''), 25), fit(P + 'piece/' + f))
+for f in webps(P + 'icon'):
+    if stem(f) not in ['bug', 'interface', 'notifications', 'list', 'home']:
+        glib('pincer', 'icon', stem(f), 'pi_' + compact(stem(f), 25), fit(P + 'icon/' + f))
+for f in webps(P + 'seal'):
+    glib('pincer', 'seal', stem(f), 'ps_' + compact(stem(f), 25), fit(P + 'seal/' + f))
+for f in webps(P + 'die'):
+    glib('pincer', 'die', stem(f), 'pd_' + compact(stem(f), 25), fit(P + 'die/' + f))
+for f in webps(P + 'leader') + webps(P + 'lore'):
+    d = 'leader' if os.path.exists(P + 'leader/' + f) else 'lore'
+    if not stem(f).endswith('-embassy'):
+        glib('pincer', d, stem(f), 'p' + d[0] + '_' + compact(stem(f), 25), disc(top(P + d + '/' + f, 0.08)))
+
 # THE VOICES (2026-12-18, Garrett: the bot posts every game thread's messages, and "here's a message from so-and-so" shows the
 # speaker's picture as an emoji, "the profile pictures work as emojis too"): every webhook persona's picture in webp2/lfg/webhooks/,
 # round, keyed "voice:<file name without .png>" (Lfg.voiceEmoji, TurnPings.said)
@@ -411,3 +555,5 @@ with open(os.path.join(OUT, 'icons.tsv'), 'w') as f:
     for o, s in keys:
         f.write(o + '\t' + s + '\n')
 print(len(icons), 'icons,', len(keys), 'options')
+for g in ['tactics', 'root', 'arcs', 'nort', 'pincer']:
+    print(g, len({s for o, s in keys if o.startswith('lib:' + g + ':')}))
