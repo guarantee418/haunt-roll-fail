@@ -2306,6 +2306,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, title : String, val opti
                             updateStatus()
                     }
                 })) ++
+                $(b("Notes".spn, () => { callbacks.notes() })).%(_ => callbacks.canNotes) ++
                 $(b("Report a Bug".spn, () => { callbacks.reportBug() })).%(_ => callbacks.canReportBug) ++
                 $(b("Main Menu".spn, () => { callbacks.returnToTitle() })).%(_ => callbacks.canReturnToTitle) ++
                 $(b("My Online Games".spn, () => { callbacks.myGames() })).%(_ => callbacks.canMyGames) ++

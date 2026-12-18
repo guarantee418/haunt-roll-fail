@@ -399,6 +399,10 @@ trait Callbacks {
     // then ends the game for everyone, the player's side losing (Resign in good-game); game is the game shown
     def canResign : Boolean = false
     def resign(game : Any) : Unit = {}
+    // "Notes" (2026-12-18, asked for on Discord): the player's private notepad for this game (GameNotes), in an online game they
+    // have a seat in, or a saved local game with one person playing
+    def canNotes : Boolean = false
+    def notes() : Unit = {}
     // A local game (hotseat) with more than one human player on this device
     def hotseat : Boolean
     // The bot playing a seat (its name: "Easy", "Hard", ...), from the seats the game was started with (an online game's lobby
@@ -1407,6 +1411,11 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                         val faction = meta.parseFaction(f)./(meta.factionName)
                         Resigned.note = |(((u == user).?("You".hlb).|(who./(_.hlb).|("A player".hlb)) ~ faction./(x => " (" ~ x.hh ~ ")").|(Empty) ~ " resigned. The game is over.").spn)
                     }
+
+                    if (HRF.replay.not && server.any)
+                        self.single.foreach { me =>
+                            notesStore = |(GameNotes.local(meta.settingsKey + ".notes." + HRF.lobby.get + "." + user))
+                        }
 
                     if (HRF.replay.not && server.any && resigned.none)
                         self.single.foreach { me =>
@@ -3497,6 +3506,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
     def deleteLocalGame(lg : LocalGame) {
         Local.remove(localGameKey(lg.kind, lg.time))
         Local.remove(localMovesKey(lg.kind, lg.time))
+        Local.remove(meta.settingsKey + "." + lg.kind + ".notes." + lg.time.toLong)
     }
 
     def localGameMoves(lg : LocalGame) : Int = Local.get(localMovesKey(lg.kind, lg.time), "").split('\n').$.but("").num
@@ -4269,6 +4279,8 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
     var gameStarted = false
     // the online game's resignation, once its lobby is read (Callbacks.resign; 2026-12-11)
     var resignGame : |[Any => Unit] = None
+    // where this game's notes are kept, for the player's own seat (GameNotes)
+    var notesStore : |[GameNotes.Store] = None
 
     def startGame(seatingX : $[meta.F], difficulties : Map[meta.F, Difficulty], optionsX : $[meta.O], self : $[meta.F], journal : Journal[meta.gaming.ExternalAction], title : String, names : () => Map[meta.F, String], swt : Switches, onOver : (meta.G, $[Any], Elem => Unit) => Unit = (_ : meta.G, _ : $[Any], _ : Elem => Unit) => ()) {
         if (gameStarted) {
@@ -4410,6 +4422,11 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                 }
                 override def canResign = resignGame.any && ended.not
                 override def resign(game : Any) = resignGame.foreach(_(game))
+                // online: the seat's notes in this browser; a saved local game with one person: beside its moves
+                lazy val notesHere : |[GameNotes.Store] = notesStore.orElse(
+                    journal.as[LocalStorageJournal[_]].%(_ => HRF.replay.not && seating.count(f => difficulties(f) == Human) == 1)./(j => GameNotes.local(j.key.replace(".moves.", ".notes."))))
+                override def canNotes = notesHere.any
+                override def notes() = notesHere.foreach(s => GameNotes.show(s, () => ()))
                 override def canMyGames = HRF.server.any && HRF.offline.not
                 override def myGames() = {
                     val unsaved = journal.is[MemoryJournal[_]] && HRF.lobby.none

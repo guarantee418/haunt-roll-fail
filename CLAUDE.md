@@ -607,6 +607,12 @@ cd haunt-roll-fail && sbt fullOptJS
 - The in-game "Report a Bug" button posts to `/report-bug`; the server saves the report,
   copies it to `bug-reports/` in `hrf-games` and opens a GitHub issue labeled `bug report`.
   Reports never include the page URL, because player links contain the player's secret.
+- "Notes", right before "Report a Bug" in every game's in-game menu (in Cyclades' bottom bar too; 2026-12-18, ironhide and geffrey on
+  Discord, after Twilight Wars' notepad): a private free-text pad for the player's own seat in that game, up to 2000 characters, saved as
+  it is typed (`GameNotes` in `game-notes.scala`, `Callbacks.canNotes` and `notes`, `notesStore` in `hrf.scala`). Kept in the browser only
+  (Garrett's pick: no server change): an online seat's as `<settingsKey>.notes.<lobby>.<user>`, a saved local game's (one person playing)
+  as `<settingsKey>.<kind>.notes.<time>`, deleted with that game when storage is short (`web.Local`); spectators, replays and hotseat games
+  get none. Display only.
 - Under "Report a Bug", every game's in-game menu has a "Main Menu" button (asked for on
   2026-10-13): it loads `/play/<meta>` afresh (`returnToTitle` in `hrf.scala`), where online and saved
   local games can be picked up again; a game kept only in memory (Training Grounds) asks first.
