@@ -3107,12 +3107,6 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
     val onlineFilterKey = "hrf.online-filter"
     var onlineFilter : |[|[String]] = None
 
-    // everyone's game counts (good-game's game-counts, 2026-12-18, asked for: "show my tournament games and my root count and my
-    // overall count, not just mine but for everybody"): a row a ranking name, its tournament games still going, then "<meta>:<n>,...";
-    // shown on My Online Games in the Everyone's Games folder, open when everyoneOpen
-    var everyone : |[$[$[String]]] = None
-    var everyoneOpen = false
-
     // each game title's games together, its modes too (Root's Advanced Setup and Mirror, Northgard's Adset,
     // Cyclades' Legendary Edition), with a short name and one of its home page emblems; Arcs' campaign (arcs-br) is a title of its own,
     // with a Blight piece (2026-12-13, asked for), the longest key matching a meta's name winning
@@ -3153,11 +3147,6 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             } { }
 
             heldNames { n => h = |(n) ; again() }
-
-            getF(HRF.server.get + "/game-counts") { r =>
-                val l = r.split('\n').$.%(_.nonEmpty)./(_.split('\t').$).%(_.num >= 2)
-                if (everyone.has(l).not) { everyone = |(l) ; again() }
-            } { }
 
             // the names with no Discord to ping (TurnPings.mine: the fourth field is "ping" when there is a user ID)
             if (HRF.discordMissing.none && Site.discord)
@@ -3262,16 +3251,19 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         def folder(open : Boolean, label : String, turns : Int, toggle : () => Unit) =
             ZBasic(" ", ((open.?("▾ ").|("▸ ") + label).hh ~ (turns > 0).?(" · ".txt ~ Span(Text("Your turn" + (turns > 1).??(" (" + turns + ")")), $(ExternalStyle("hrf-my-turn-tag")))).|(Empty)).div($(xlo.fullwidth, xlo.fullheight)), toggle)
 
-        // the buttons at the top, one a game title the player has games going in, when there are two or more (2026-12-08, asked for:
+        // the buttons at the top, one a game title the player has games going in (2026-12-08, asked for:
         // they replaced the Your Active Games and Unranked Games folders): a title with a game waiting on the player is highlighted
         // as that game is; the list, Completed Games and Start a New Online Game show the title picked, or every one with All
         val going = myGames.%(_(4) != "1")
         // every game title the player has played, finished games too, each counting all its games (2026-12-09, asked for: a title
         // with only finished games had no button, so its finished games were hard to find)
-        val goingTitles = gameTitles.%(t => myGames.exists(r => gameTitleOf(r(0)) == t)) ++ myGames./(r => gameTitleOf(r(0))).distinct.%(t => gameTitles.has(t).not)
+        // (the tournament games still going count as Root's, 2026-12-18, Garrett: his Root and All counts were 6 short)
+        val tourNum = tour.|($).num
+        val rootTitle = gameTitleOf("root")
+        val goingTitles = gameTitles.%(t => myGames.exists(r => gameTitleOf(r(0)) == t) || (t == rootTitle && tourNum > 0)) ++ myGames./(r => gameTitleOf(r(0))).distinct.%(t => gameTitles.has(t).not)
         if (onlineFilter.none)
             onlineFilter = |(siteWide.?(try { Local.get(onlineFilterKey, "").some } catch { case _ : Throwable => None }).|(|(gameTitleOf(meta.name).key)))
-        val filter = onlineFilter.get.%(k => goingTitles.exists(_.key == k) && goingTitles.num > 1)
+        val filter = onlineFilter.get.%(k => goingTitles.exists(_.key == k))
         def shown(name : String) = filter.forall(_ == gameTitleOf(name).key)
         def pick(k : |[String]) {
             onlineFilter = |(k)
@@ -3281,18 +3273,19 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         // Completed Games starts open when a game title is picked, folded under All (2026-12-09)
         val doneOpen = doneOpen0.|(filter.any)
 
-        val filterRow : $[ZOption] = (goingTitles.num > 1).??({
+        // shown to every player with a game, one game title too (2026-12-18, Garrett: the counts showed only with two titles or more)
+        val filterRow : $[ZOption] = goingTitles.any.??({
             def chip(key : String, icon : String, label : String, n : Int, turns : Int, on : Boolean) : Elem =
                 Parameter(key, OnClick(Div(
                     icon.any.?(Image(icon, $(ExternalStyle("hrf-filter-emblem"), ExternalStyle("hrf-filter-emblem-" + key)), |("")) : Elem).|(Empty) ~
                     icon.isEmpty.?(Span(Text(label), $(ExternalStyle("hrf-filter-label"))) : Elem).|(Empty) ~
                     Span(Text(" " + n), $(ExternalStyle("hrf-filter-n"))),
                     $(ExternalStyle("hrf-filter")) ++ on.$(ExternalStyle("hrf-filter-on")) ++ (turns > 0).$(ExternalStyle("hrf-my-turn")) ++ $(xlo.pointer))))
-            val chips = chip("", "", "All", myGames.num, 0, filter.none) +: goingTitles./{ t =>
+            val chips = chip("", "", "All", myGames.num + tourNum, 0, filter.none) +: goingTitles./{ t =>
                 val g = myGames.%(r => gameTitleOf(r(0)) == t)
                 // (a tournament game waiting on the player lights up its game's button too, as it is listed under it)
-                val tourTurns = (t == gameTitleOf("root")).??(tour.|($).%(_.lift(6).has("1")).num)
-                chip(t.key, t.emblem, t.label, g.num, g.%(_(4) != "1").%(myTurn).num + tourTurns, filter.has(t.key))
+                val tourTurns = (t == rootTitle).??(tour.|($).%(_.lift(6).has("1")).num)
+                chip(t.key, t.emblem, t.label, g.num + (if (t == rootTitle) tourNum else 0), g.%(_(4) != "1").%(myTurn).num + tourTurns, filter.has(t.key))
             }
             $(ZOption(Empty, Div(chips.merge, $(ExternalStyle("hrf-filters"))), {
                 case "" => pick(None)
@@ -3316,41 +3309,6 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             ZOption(((tourShown.num > 1).?("Your Tournament Games").|("Your Tournament Game") + " (" + tourShown.num + ")").hl, (Link(HRF.server.get + "/play/" + meta.tournament.get + "/" + r(3), r(2).hh ~ overviewIcons(r.lift(7).|("").split(' ').$.but("")) ~ sub.spn(xstyles.smaller75), $(xstyles.link, xlo.fullwidth, xlo.fullheight)) ~ Image("external-link")(xstyles.explain)(xstyles.clickThrough)).div(ZBasic.choice ++ turn.$(ExternalStyle("hrf-my-turn"))))
         }
 
-        // EVERYONE'S GAMES (2026-12-18, asked for): each player's counts, as the buttons above count the player's own, a row a player
-        // with the most games first: the tournament games still going (a trophy), each game title's games, finished ones too, and all;
-        // a game title picked above shows only the players with games of it, the most first
-        val everyoneRows : $[ZOption] = {
-            def countsOf(r : $[String]) : $[(GameTitle, Int)] = r.lift(2).|("").split(',').$.but("")./~(x => x.split(':') match {
-                case Array(m, n) if SingleGame.shows(m) => n.toIntOption./(c => gameTitleOf(m) -> c).$
-                case _ => $
-            })
-            def tourOf(r : $[String]) = r.lift(1).|("").toIntOption.|(0)
-            def titleOf(r : $[String], t : GameTitle) = countsOf(r).filter(_._1 == t).map(_._2).sum
-            def allOf(r : $[String]) = countsOf(r).map(_._2).sum + tourOf(r)
-            val rows0 = everyone.|($).%(r => allOf(r) > 0)
-            val titles = gameTitles.%(t => rows0.exists(r => titleOf(r, t) > 0)) ++ rows0.flatMap(countsOf).map(_._1).distinct.%(t => gameTitles.has(t).not)
-            val withTour = rows0.exists(r => tourOf(r) > 0) && filter.forall(_ == gameTitleOf("root").key)
-            val rows = filter./(k => rows0.map(r => r -> (titles.find(_.key == k)./(t => titleOf(r, t)).|(0) + (k == gameTitleOf("root").key).??(tourOf(r)))).filter(_._2 > 0).sortBy(-_._2).map(_._1)).|(rows0)
-            val heldSet = held.|($)./(_.toLowerCase).toSet
-            def css(names : String*) : $[Style] = names.$./(n => ExternalStyle(n))
-            def cell(e : Elem, more : String*) = Span(e, css(("hrf-everyone-n" +: more) : _*))
-            def n(c : Int) = cell(Text(c.toString), (c == 0).$("hrf-everyone-zero") : _*)
-            val head = Div(Span(Text("Player"), css("hrf-everyone-name")) ~
-                withTour.?(cell(Text("🏆")) : Elem).|(Empty) ~
-                titles./(t => cell(t.emblem.any.?(Image(t.emblem, css("hrf-everyone-emblem"), |(t.label)) : Elem).|(Text(t.label)))).merge ~
-                cell(Text("All")), css("hrf-everyone-row", "hrf-everyone-head"))
-            val lines = rows./{ r =>
-                Div(Span(Champion.mark(r(0)), css("hrf-everyone-name")) ~
-                    withTour.?(n(tourOf(r)) : Elem).|(Empty) ~
-                    titles./(t => n(titleOf(r, t))).merge ~
-                    cell(Text(allOf(r).toString), "hrf-everyone-all"), css(("hrf-everyone-row" +: heldSet.contains(r(0).toLowerCase).$("hrf-everyone-you")) : _*))
-            }
-            rows.any.??(
-                $(folder(everyoneOpen, "Everyone's Games (" + rows.num + " players)", 0, () => { everyoneOpen = everyoneOpen.not ; onlineGame(tour, mine, doneOpen0, held, false, unrankedOpen) })) ++
-                everyoneOpen.??($(ZOption(" ".spn, Div(Div((head +: lines).merge, css("hrf-everyone")) ~
-                    Div(Text(withTour.?("🏆 counts the tournament games still going. ").|("") + "Each game's count is every game played online under that name, finished ones too; All adds them up."), $(xstyles.smaller75)), ZBasic.info)))))
-        }
-
         val myGameRows =
             filterRow ++
             tournamentGames ++
@@ -3358,8 +3316,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             (myGames.any && list.none).$(ZOption(listHead, Div("None right now.".txt, ZBasic.info))) ++
             list.exists(unranked).$(ZOption(" ".spn, Div("🏅 marks a ranked game. Games with bots, content not approved for ranked play, or picked as Unranked count toward no rating.".txt, ZBasic.info))) ++
             doneShown.any.$(folder(doneOpen, "Completed Games (" + doneShown.num + ")", 0, () => onlineGame(tour, mine, |(doneOpen.not), held, false, unrankedOpen))) ++
-            doneOpen.??(doneShown./(r => myGame(" ".spn, r))) ++
-            everyoneRows
+            doneOpen.??(doneShown./(r => myGame(" ".spn, r)))
 
         // a one-time ask to add a Discord to the names that have none (2026-11-22, asked for): shown until it is added or
         // "Not now" is tapped (remembered in the browser for each name); the same as Rankings' "Discord turn pings"

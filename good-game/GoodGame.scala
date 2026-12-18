@@ -216,33 +216,6 @@ object GoodGame {
         // the pages are about 90 KB of HTML, about 20 KB gzipped (2026-12-04)
         def html(s : String) = encodeResponse { complete(HttpEntity(ContentTypes.`text/html(UTF-8)`, s)) }
         def plain(s : String) = complete(HttpEntity(ContentTypes.`text/plain(UTF-8)`, s))
-
-        // everyone's game counts (the game-counts path below), made again at most once a minute
-        var countsAt = 0L
-        var countsText = ""
-        def gameCounts() : String = synchronized {
-            if (System.currentTimeMillis - countsAt > 60000) {
-                val seatNames = Ranking.seatNames()
-                val dd = Ranking.displays()
-                val running = Tournament.cups().filter(c => c.started && !c.done).flatMap(_.tables.filter(_.winner.isEmpty))
-                val tourSecrets = running.flatMap(_.secrets).toSet
-                val tour = running.flatMap(_.names).groupBy(identity).map(x => x._1 -> x._2.size)
-                val ps = execute(plays.filter(_.userId inSet seatNames.keySet).result).filterNot(p => tourSecrets.contains(p.secret))
-                val info = execute(entries.filter(_.journalId inSet ps.map(_.journalId).distinct)
-                    .filter(e => (e.text like "meta %") || (e.text like "server %")).map(e => (e.journalId, e.text)).result)
-                    .groupBy(_._1).view.mapValues(_.map(_._2.split(" ", 2).toList).collect { case k :: v :: Nil => k -> v.trim }.toMap).toMap
-                val games = ps.flatMap(p => info.get(p.journalId).filter(_.contains("server")).flatMap(_.get("meta")).map(m => seatNames(p.userId) -> m))
-                val byName = games.groupBy(_._1).map(x => x._1 -> x._2.map(_._2).groupBy(identity).map(y => y._1 -> y._2.size))
-                val names = (byName.keySet ++ tour.keySet).toList
-                countsText = names.map { k =>
-                    val mm = byName.getOrElse(k, Map())
-                    (mm.values.sum + tour.getOrElse(k, 0), Backup.row(dd.getOrElse(k, k).replace("\t", " ").replace("\n", " "), tour.getOrElse(k, 0).toString, mm.toList.sortBy(-_._2).map(x => x._1 + ":" + x._2).mkString(",")))
-                }.sortBy(-_._1).map(_._2).mkString("\n")
-                countsAt = System.currentTimeMillis
-            }
-            countsText
-        }
-
         def redir(s : String) = redirect(s, StatusCodes.SeeOther)
 
         // Bug reports from the in-game "Report a Bug" button become GitHub issues.
@@ -727,13 +700,6 @@ object GoodGame {
             // the last tournament's champion, whose name every page draws golden with a trophy (Champion in hrf.scala); empty for none
             (get & path("champion")) {
                 plain(Tournament.champion(Tournament.cups()).getOrElse(""))
-            } ~
-            // Everyone's game counts (2026-12-18, asked for: "show my tournament games and my root count and my overall count, not
-            // just mine but for everybody"): every claimed ranking name with games, "<name>\t<tournament>\t<meta>:<n>,...", counted as
-            // My Online Games counts a player's own: the tournament games still going at the running tournament's tables, then the
-            // seats each meta's games give the name (finished ones too), the tournament ones left out; a minute's cache
-            (get & path("game-counts")) {
-                plain(gameCounts())
             } ~
             (post & path("tournament" / "sign-up")) {
                 decodeRequest {

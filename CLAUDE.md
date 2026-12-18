@@ -562,14 +562,14 @@ cd haunt-roll-fail && sbt fullOptJS
   `unranked`), kept in `turns.tsv`'s fifth field (`Turns.fan`), and a finished game's result says it ("X:fan"); `/my-games` gives it as
   the tenth field. A game nobody has opened since that was deployed stays under Your Active Games until a player opens it.
   Since 2026-12-08 (asked for) the games still going, ranked and unranked, are one list, "Your Active Games", with a 🏅 before a
-  ranked game's name (the Unranked Games and Active folders are gone), and above it, when the player has games going in two titles or
-  more, a boxy row of cells, one for each title (its home page emblem and count, no name, after an "All"), a cell highlighted gold like a game row
-  when one of its games waits on the player; picking one shows only that title's games and Completed Games
+  ranked game's name (the Unranked Games and Active folders are gone), and above it, for every player with a game (one title too, since 2026-12-18, Garrett: it showed only with two titles or
+  more), a boxy row of cells, one for each title (its home page emblem and count, no name, after an "All"), a cell highlighted gold like a game row
+  when one of its games waits on the player (Root's and All's counts include the running tournament's games, listed apart, 2026-12-18, Garrett); picking one shows only that title's games and Completed Games
   (`onlineFilter`, `gameTitles`, `gameTitleOf` in `hrf.scala`; the page is headed "My Online Games"; each title's modes together, except Arcs' campaign, "Arcs: The Blighted Reach", a cell of its own with a Blight piece (2026-12-13, asked for; `arcs-br`, the longest key matching a meta's name winning); My Online Games remembers the pick as
   `hrf.online-filter`, a game's own Play Online starts on that game). "Start a New Online Game" was a button there opening its own page,
   `/play/new-game` (`newGameMenu` in `hrf.scala`), the games as cards like the home page's, each opening its own new online game (Root's
   Advanced Setup; Cyclades and Arcs a choice of edition first); it was a folder from 2026-11-28 (2026-12-08, asked for); the button was taken off My Online Games the same day
-  (asked for; the page and `newGameMenu` stay). Under Completed Games, a folder "Everyone's Games" (folded) lists every ranking name with games, each counted as the player's own buttons count theirs: the tournament games still going (a trophy), each game title's games, finished ones too (the tournament's left out), and All; the most games first, the device's own names highlighted, a picked title showing only the players with games of it (2026-12-18, asked for: "show my tournament games and my root count and my overall count ... for everybody"; the server's `/game-counts`, `gameCounts` in `GoodGame.scala`, a minute's cache; `everyoneRows` in `onlineGame`, `hrf.scala`). Back is above the account row, which is last on My Online Games, and the Root cat in the filter cells is a little smaller (`hrf-filter-emblem-root`).
+  (asked for; the page and `newGameMenu` stay). Back is above the account row, which is last on My Online Games, and the Root cat in the filter cells is a little smaller (`hrf-filter-emblem-root`).
 - Resign (2026-12-11, asked for: players couldn't get unwanted online games off their list): "Resign", last in every game's in-game
   menu, for a player's own seat of an online game until it ends (`Callbacks.canResign`, `resign`, `resignGame` in `hrf.scala`), asks
   first (a browser confirm), then posts `/resign/<user>/<secret>/<lobby>` (`good-game/Resign.scala`, `resigned.tsv`) and the game ends for
