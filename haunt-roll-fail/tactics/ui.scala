@@ -1126,8 +1126,14 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     def processRightClick(target : $[Any], xy : XY) {
     }
 
+    // the hex under the mouse always shows its code (D3): the map is drawn again when it changes, as the label was drawn only when
+    // something else redrew the map, so it came and went (Rudy on Bad Crow Games' Discord, 2026-12-18, in the Maneuver Phase)
     def processHighlight(target : $[Any], xy : XY) {
-        highlightHex = target.of[Hex].single
+        val hovered = target.of[Hex].single
+        if (hovered != highlightHex) {
+            highlightHex = hovered
+            drawMap()
+        }
         val any = target.exists {
             case (_ : Hex, u : Squad) => squadActions(u).any
             case h : Hex => hexActions(h).any
