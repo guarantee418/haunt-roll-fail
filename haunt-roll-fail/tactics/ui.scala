@@ -808,9 +808,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 val (ox, oy) = (-uy * side, ux * side)
                 val mid = start + d / 2.0
                 val pad = glow.?(glowPad).|(0)
-                val arrow = ImageRect(new CanvasImageAngled(fireArrow(d, color, solid, glow), a), Rectangle(-(d + 8) / 2.0 - pad, -40 - pad, d + 8 + 2 * pad, 80 + 2 * pad), glow.?(1.0).|(solid.?(0.95).|(0.6)))
+                val arrow = ImageRect(new CanvasImageAngled(fireArrow(d, color, solid, glow), a), Rectangle(-(d + 8) / 2.0 - pad, -40 - pad, d + 8 + 2 * pad, 80 + 2 * pad), glow.?(1.0).|(solid.?(0.3).|(0.18)))
                 layer.add(Sprite($(arrow), $))(x0 + ux * mid + ox, y0 + uy * mid + oy)
-                layer.add(Sprite($(ImageRect(fireDot(f.attacker.faction.color, glow), Rectangle(-32, -32, 64, 64), glow.?(1.0).|(solid.?(1.0).|(0.75)))), $))(x0 + ux * (start + 12) + ox, y0 + uy * (start + 12) + oy)
+                layer.add(Sprite($(ImageRect(fireDot(f.attacker.faction.color, glow), Rectangle(-32, -32, 64, 64), glow.?(1.0).|(solid.?(0.4).|(0.25)))), $))(x0 + ux * (start + 12) + ox, y0 + uy * (start + 12) + oy)
             }
         }
     }
