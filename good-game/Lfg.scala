@@ -510,6 +510,18 @@ object Lfg {
         4 -> List("Setup4PMixUp1", "Setup4PMixUp2", "Setup4PMixUp3", "Setup4PFrontiers"),
         5 -> List("Setup5PMixUp1", "Setup5PMixUp2", "Setup5PFrontiers", "Setup5PExtension", "Setup5PEmpires"))
 
+    // Company of Heroes' "Random map for the players" (2026-12-18, RandomMapOption in tactics/game.scala): a map from the client's catalog
+    // that takes that many players, no free-for-all nor a skirmish for more than two, one the booklet recommends for them if any
+    def tacticsStartOptions(options : List[String], players : Int) : List[String] =
+        if (!options.contains("RandomMapOption")) options
+        else {
+            val best = if (players <= 2) "1v1" else if (players <= 4) "2v2" else "3v3 or 4v4"
+            val maps = LfgSetup.catalog("tactics").toList.flatMap(_.options).filter(o => o.group.startsWith("Map: ") && o.group != "Map: Random" && o.group != "Map: Free-for-all" &&
+                o.group != "Map: options" && o.ns.contains(players) && (players <= 2 || o.group != "Map: Skirmishes"))
+            val pick = scala.util.Random.shuffle(maps.filter(_.label.contains("best for " + best)) match { case Nil => maps ; case l => l }).headOption.map(_.name).getOrElse("MoroRiverMap")
+            options.map(x => if (x == "RandomMapOption") pick else x)
+        }
+
     def arcsStartOptions(options : List[String], players : Int) : List[String] =
         if (!options.contains("RandomSetupCard")) options
         else {
@@ -652,7 +664,7 @@ object Lfg {
             seats.zip(p.people).zip(ranked).collect { case (((u, _), (_, name)), None) => "prename " + u.id + " " + clean(name) }.filter(_.split(' ').length > 2) ++
             List(
                 "seating " + order.mkString(" "),
-                "options " + (if (meta == root.meta) startOptions(gameOptions) else if (meta == arcs.meta) arcsStartOptions(gameOptions, seats.size) else gameOptions).distinct.mkString(" "),
+                "options " + (if (meta == root.meta) startOptions(gameOptions) else if (meta == arcs.meta) arcsStartOptions(gameOptions, seats.size) else if (meta == "tactics") tacticsStartOptions(gameOptions, seats.size) else gameOptions).distinct.mkString(" "),
                 "server " + game
             )
 

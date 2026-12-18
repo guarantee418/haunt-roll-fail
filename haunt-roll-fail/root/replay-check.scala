@@ -52,6 +52,7 @@ object ReplayCheck {
     var legends = $[Meta.O]()
     var legendPicks = false
     var turnPicks = false
+    var effectPicks = false
     var dusk = false
     var effectsAll = false
     // "countall": count every kind of recorded action, to see which choices the bots took
@@ -238,6 +239,7 @@ object ReplayCheck {
         doomedCap = args.contains("doomedcap")
         turnOver = args.contains("turnover")
         turnPicks = args.contains("turn")
+        effectPicks = args.contains("effectpicks")
         legendPicks = args.contains("legend")
         legends = args.contains("castles").$(CastlesAndCatacombs) ++ args.contains("fifth").$(TheFifthRuin) ++
             args.contains("rituals").$(DarkRituals) ++ args.contains("hunt").$(HuntTheLegend) ++
@@ -519,6 +521,11 @@ object ReplayCheck {
                             // "turn": a Turnling's choice, half of the times one is offered (a menu may be cancelled and offered again)
                             val turnKeys = $("Murderers", "Infected", "Spirits", "KnightTurnling", "GoldenPig", "RougeAgents", "Caravan", "Union", "Demand", "Coup", "Bugs", "CureAll", "Grunts", "Swine", "Feeder")
                             val turn = (turnPicks && scala.util.Random.nextBoolean()).??(l.shuffle.%(_.is[Choice]).%(x => turnKeys.exists(x.unwrap.getClass.getSimpleName.contains)).%(x => x.unwrap.getClass.getSimpleName.contains("Skip").not).take(1))
+                            // "effectpicks": a crafted effect's own choice whenever one is offered, for the effects the bots never chose
+                            // (2026-12-18, site review), with effectsall dealing them out at the start
+                            val effectKeys = $("Sappers", "RoyalClaim", "StandAndDeliver", "TaxCollector", "CommandWarren", "Cobbler", "BetterBurrowBank", "ScoutingParty", "Codebreakers", "FalseOrders", "HiddenWarrens", "LeagueOfAdventurousMice", "Lookouts", "MiceInABush", "PropagandaBureau", "SilverTongue", "Tactician", "StandardBearer", "BoldLeadership", "SupplyTrain", "RaidingParty", "Informants", "BoatBuilders", "CorvidPlanners", "MasterEngravers", "MurineBrokers", "SoupKitchens")
+                            val eff = effectPicks.??(l.shuffle.%(_.is[Choice]).%(_.is[Info].not).%(x => effectKeys.exists(k => x.unwrap.getClass.getSimpleName.startsWith(k) || x.unwrap.toString.take(160).contains(k))).%(x => x.unwrap.getClass.getSimpleName.contains("Skip").not && x.unwrap.getClass.getSimpleName.contains("Cancel").not && x.unwrap.getClass.getSimpleName.contains("Explode").not).take(1))
+                            eff.foreach(x => used += ("effect " + effectKeys.find(k => x.unwrap.getClass.getSimpleName.startsWith(k) || x.unwrap.toString.take(160).contains(k)).get) -> (used.getOrElse("effect " + effectKeys.find(k => x.unwrap.getClass.getSimpleName.startsWith(k) || x.unwrap.toString.take(160).contains(k)).get, 0) + 1))
                             val legendKeys = $("RallyRound", "Friendship", "Prince", "Merchandising", "Precious", "ReturnKing", "Schwartz", "CaptureDeclare", "Pickpockets", "FilchMove", "Appease", "Slay", "Ritual", "Investigate", "Bushblazer", "Mauler")
                             val legend = (legendPicks && scala.util.Random.nextBoolean()).??(l.shuffle.%(_.is[Choice]).%(x => legendKeys.exists(x.unwrap.getClass.getSimpleName.contains)).take(1))
                             legend.foreach(x => used += ("offered " + x.unwrap.getClass.getSimpleName) -> (used.getOrElse("offered " + x.unwrap.getClass.getSimpleName, 0) + 1))
@@ -539,7 +546,7 @@ object ReplayCheck {
                                 case _ : KnavesNabMoveFirstAction => used += "Nab order asked" -> (used.getOrElse("Nab order asked", 0) + 1)
                                 case _ =>
                             })
-                            val a = if (nab.any) nab(0) else if (act.any) act(0) else if (doom.any) doom(0) else if (cap0.any) cap0(0) else if (cap.any) cap(0) else if (turn.any) turn(0) else if (legend.any) legend(0) else if (expose.any) expose(0) else if (buy.any) buy(0) else if (l.num == 1) l(0) else new BotXX(f).ask(keep(l), 0)(game).immediate
+                            val a = if (nab.any) nab(0) else if (eff.any) eff(0) else if (act.any) act(0) else if (doom.any) doom(0) else if (cap0.any) cap0(0) else if (cap.any) cap(0) else if (turn.any) turn(0) else if (legend.any) legend(0) else if (expose.any) expose(0) else if (buy.any) buy(0) else if (l.num == 1) l(0) else new BotXX(f).ask(keep(l), 0)(game).immediate
                             chosen = |(a)
                             // KnavesCaptainTunnels: a Knaves move Tunnels made, and one that needed the Acting Captain's clearing
                             a.unwrap match {
