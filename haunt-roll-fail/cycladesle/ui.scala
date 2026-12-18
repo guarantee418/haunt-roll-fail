@@ -599,6 +599,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     override def onClick(a : Any) = a @@ {
         case ("menu-bar", "notifications") => onClick(("notifications", menuSelf))
         case ("menu-bar", "interface") => callbacks.editSettings { updateStatus() }
+        case ("menu-bar", "notes") => callbacks.notes()
         case ("menu-bar", "bug") => callbacks.reportBug()
         case ("menu-bar", "title") => callbacks.returnToTitle()
         case ("menu-bar", "my-games") => callbacks.myGames()
@@ -728,6 +729,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         val items = $(
             (menuSelf.any || game.isOver).?(("Notifications", "Alerts", "notifications")),
             |(("Interface", "Interface", "interface")),
+            callbacks.canNotes.?(("Notes", "Notes", "notes")),
             callbacks.canReportBug.?(("Report a Bug", "Report Bug", "bug")),
             callbacks.canReturnToTitle.?(("Main Menu", "Main Menu", "title")),
             callbacks.canMyGames.?(("My Online Games", "My Games", "my-games")),
