@@ -34,7 +34,7 @@ object HRF {
 
     // Images are kept in Cache Storage under this name and never refetched, so bump it whenever an image
     // changes in place (same file name), or browsers keep showing the old one
-    val imageDataVersion = "as-of-2026-12-17-coh-emblems"
+    val imageDataVersion = "as-of-2026-12-18-coh-thumbs"
 
     def now() = new scalajs.js.Date()
 
@@ -3616,17 +3616,19 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
 
     // A faction in the picker: a tile in a grid when the game has them (Meta.factionTile), else a row with its note;
     // either way with the factionInfo button
-    def factionPick(f : meta.F) : Elem = pickElem(meta.factionTile(f), meta.factionElem(f), meta.factionNote(f), meta.factionInfo(f))
+    def factionPick(f : meta.F, clash : |[String] = None) : Elem = pickElem(meta.factionTile(f), meta.factionElem(f), meta.factionNote(f), meta.factionInfo(f), clash)
 
     // A faction's variant in the picker (Meta.factionVariants), shown like the factions
     def variantPick(v : meta.FactionVariant) : Elem = pickElem(meta.factions.exists(meta.factionTile(_).any).?(v.tile), v.tile, Empty, v.info)
 
-    def pickElem(tile : |[Elem], elem : Elem, note : Elem, about : |[(Elem, Elem, $[Elem])]) : Elem = {
+    def pickElem(tile : |[Elem], elem : Elem, note : Elem, about : |[(Elem, Elem, $[Elem])], clash : |[String] = None) : Elem = {
         def info(styles : Style*) = about./{ case (label, _, _) => Parameter("faction-info", OnClick(Span(label, (xstyles.outlined +: styles).toList))) }
+        val why = clash./(m => Div(m.spn(xstyles.smaller85), $(ExternalStyle("picker-clash-why")))).|(Empty)
+        val dim = clash.any.$(ExternalStyle("picker-clash"))
 
         tile match {
-            case Some(tile) => Div(Div(tile) ~ info(xstyles.tileButton)./(i => Div(i)).|(Empty), ZBasic.tile)
-            case None => Div(elem ~ info(xstyles.infoButton)./(" " ~ _).|(Empty) ~ note, ZBasic.choice)
+            case Some(tile) => Div(Div(tile) ~ info(xstyles.tileButton)./(i => Div(i)).|(Empty) ~ why, ZBasic.tile ++ dim)
+            case None => Div(elem ~ info(xstyles.infoButton)./(" " ~ _).|(Empty) ~ note ~ why, ZBasic.choice ++ dim)
         }
     }
 
@@ -3893,10 +3895,12 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                         })
                     } ++
                     randoms.filter(_._1.none).map(_._2("Play as".txt)) ++
-                    grouped(randoms.filter(_._1.any) ++ ff.diff(opponents.diff(hidden.keys.$))./(f => meta.factionGroup(f) -> ((g : Elem) => ZOption(Div(g), OnClick(factionPick(f)), {
+                    grouped(randoms.filter(_._1.any) ++ ff.diff(opponents.diff(hidden.keys.$))./(f => meta.factionGroup(f) -> ((g : Elem) => ZOption(Div(g), OnClick(factionPick(f, openTable.not.??(meta.factionClash(opponents.diff(hidden.keys.$), f)))), {
                         case "faction-info" =>
                             meta.factionInfo(f).foreach { case (_, title, l) => showOverlayRaw(title, l) }
                             setTimeout(0) { askAdd() }
+                        case _ if openTable.not && meta.factionClash(opponents.diff(hidden.keys.$), f).any =>
+                            askAdd()
                         case _ =>
                             single()
                             pick(f)

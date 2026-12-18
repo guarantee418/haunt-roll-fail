@@ -857,12 +857,16 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
         // Training Fields: the whole grid, with the tiles still face down
         val (x0, y0, x1, y1) = game.training.?((0, 0, Training.width - 1, Training.height - 1)).|(board.bounds)
 
-        // One spare row and column around the map for new tiles
-        def sx(x : Double) = (x - x0 + 1) * T
-        def sy(y : Double) = (y - y0 + 1) * T
+        // One spare row and column around the map while a new tile is being placed (its spots and preview are there); otherwise a
+        // thin band, so a small map isn't drawn a third of its pane's size (2026-12-18, site review: on a phone the first tiles were a
+        // small strip in the middle of the map pane)
+        val placing = game.training || lastActions.exists(a => a.unwrap.is[TilePreview] || a.unwrap.as[MapTarget].exists(_.target.is[Spot]))
+        val ring = placing.?(1.0).|(0.25)
+        def sx(x : Double) = (x - x0 + ring) * T
+        def sy(y : Double) = (y - y0 + ring) * T
 
-        sceneWidth = (x1 - x0 + 3) * T
-        sceneHeight = (y1 - y0 + 3) * T
+        sceneWidth = (x1 - x0 + 1 + 2 * ring) * T
+        sceneHeight = (y1 - y0 + 1 + 2 * ring) * T
 
         background.clear()
         pieces.clear()

@@ -1496,7 +1496,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     val settingsKey = Meta.settingsKey
 
-    val layoutKey = "v" + 3 + "." + "arity-" + arity + narrow.??(".narrow") + (Board.width != 2400 || Board.height != 1800).??(".map-" + Board.width + "x" + Board.height)
+    val layoutKey = "v" + 4 + "." + "arity-" + arity + narrow.??(".narrow") + (Board.width != 2400 || Board.height != 1800).??(".map-" + Board.width + "x" + Board.height)
 
     // A phone held upright gets a fixed layout (2026-12-17, asked for in a 3v3 on Lorraine: the game info and the log took the panels'
     // room): the player panels in one row across the top, each wide enough for its numbers, swiped left and right when they don't all
@@ -1607,6 +1607,34 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     def splitKey(width : Int, height : Int) = Meta.settingsKey + ".panels-split-" + splitShape(width, height)
     var splitShapeNow = ""
     var panelsShift = 0.0
+
+    // A map pane the window's full height, with the panes in a column right of it, shows a wide map letterboxed, black bands above
+    // and under it, while the action pane stands mostly empty (2026-12-18, site review: on a 16:10 desktop the map had about half of
+    // the window). The map takes the width it needs to fill its height, the column keeping at least a third of the window (440 px at
+    // least); the column's panes keep their order, narrowed together, their font with them
+    def widenMap(width : Int, height : Int, l : $[PanePlacement]) : $[PanePlacement] = {
+        val m = l.find(_.name == "map-small").|(null)
+        if (m == null) return l
+        val r = m.rect
+        val right = r.x + r.width
+        val others = l.%(p => p.name != "map-small" && p.name != "map-small-overlay")
+        if (r.x > 2 || r.y > 2 || r.height < height - 4 || others.exists(_.rect.x < right - 2)) return l
+        val ratio = Board.width * 1.0 / Board.height
+        val want = min((r.height * ratio).round.toInt, width - max(440, (width * 0.33).round.toInt))
+        if (want <= r.width + 8) return l
+        val oldW = width - right
+        val newW = width - want
+        val k = newW * 1.0 / oldW
+        l./{ p =>
+            if (p.name == "map-small" || p.name == "map-small-overlay")
+                p.copy(rect = r.copy(width = want))
+            else {
+                val x0 = (want + (p.rect.x - right) * k).round.toInt
+                val x1 = (want + (p.rect.x + p.rect.width - right) * k).round.toInt
+                p.copy(rect = p.rect.copy(x = x0, width = x1 - x0), fontSize = p.fontSize./(_ * k))
+            }
+        }
+    }
 
     def panelsSplit(width : Int, height : Int, l : $[PanePlacement]) : $[PanePlacement] = {
         if (splitShape(width, height) != splitShapeNow) {
@@ -1722,7 +1750,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             unstrip()
             placeToggle(infoToggle, None, false, "")
             placeToggle(logToggle, None, false, "")
-            return super.layout(width, height)(l => onLayout(panelsSplit(width, height, l)))
+            return super.layout(width, height)(l => onLayout(panelsSplit(width, height, widenMap(width, height, l))))
         }
 
         panelsHandle.style.display = "none"

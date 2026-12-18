@@ -199,6 +199,9 @@ trait MetaBase {
     // why an option's tile doesn't fit the seats picked (a Company of Heroes map for fewer or more players): the tile is dimmed with
     // the reason under it, and the section lists the tiles that fit first; it can still be picked, the seats changed after
     def optionUnfit(o : O, players : Int) : |[String] = None
+    // why a faction can't join the ones already picked, whatever else is picked (Root's Knaves and the Vagabond...): the picker dims it
+    // with the reason, and a tap on it picks nothing (2026-12-18, site review: the clash was told only once both were picked)
+    def factionClash(picked : $[F], f : F) : |[String] = None
     // the folder whose options unfit for the players (optionUnfit) are left out of the setup screen until its "Show all" is tapped
     def hideUnfit : |[String] = None
     // a line under the setup rows about the seating order

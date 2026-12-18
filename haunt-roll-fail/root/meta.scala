@@ -2437,6 +2437,18 @@ object Meta extends MetaGame {
             InfoResult("Reach " + reach(factions))
     }
 
+    // the clashes of validateFactionCombination that no other pick can mend (a count can still grow)
+    override def factionClash(picked : $[Faction], f : Faction) : |[String] = {
+        val l = picked :+ f
+        if (picked.num >= 8) |("Max eight factions")
+        else if (l.of[Knaves].any && l.of[Hero].any) |("Can't play with " + (f.is[Knaves].?("the Vagabond").|("the Knaves of the Deepwood")))
+        else if (l.has(DV) && l.of[Hero].num > 1) |("The Doomed Vagabond can't play with another Vagabond")
+        else if (l.has(EE) && l.but(EE).of[Aviary].any) |("Eyrie's End can't play with the Eyrie Dynasties")
+        else if (l.has(DM) && l.of[Feline].any) |("Dawn of the Marquistadors can't play with the Marquise de Cat")
+        else if (l.has(NW) && l.but(NW).of[Knaves].any) |("The Naifs can't play with the Knaves of the Deepwood")
+        else None
+    }
+
     // the factions whose setup takes a map corner in the Corners setup (StartingCornerAction)
     def cornerFaction(f : Faction) = f match {
         case _ : Feline | _ : Aviary | _ : Fanatic | _ : Underground | _ : Horde => true
