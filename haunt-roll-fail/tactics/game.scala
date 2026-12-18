@@ -6659,10 +6659,8 @@ object Victory {
             ", against " ~ best.hl ~ ", on " ~ game.map.name.hl ~ " in round " ~ game.round.hl ~ "."
         ).div
 
-        val bonus = game.setup.%(f => game.states(f).vpFrom.getOrElse("bonus", 0) > 0)
-        val held : Elem = bonus.any.?((and(bonus) ~ " got " ~ 3.hl ~ " " ~ VP.icon ~ " at the end for holding the most Victory Point Control Points, already included in the totals above.").div(styles.winnerHow)).|(Empty)
-
-        pictures.join(" ").div ~ line.div(styles.winnerLine) ~ how ~ held ~ table(winners)
+        // the 3 VP for the most VP Control Points are their own row of the table, so no line about them here (Garrett, 2026-12-18)
+        pictures.join(" ").div ~ line.div(styles.winnerLine) ~ how ~ table(winners)
     }
 
     // every player, a column each in seating order, the winners' gold; rows no player has anything in are left out
