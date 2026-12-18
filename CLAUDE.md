@@ -565,6 +565,10 @@ cd haunt-roll-fail && sbt fullOptJS
   same table without them); the stats' bars are columns (Expected, Relative, Share). Root's tier icons are the Stoic Protector's stag, the
   suits without their card (the map's clearing suits, and a bird traced from the crossbow card by `root/tools/bird-suit-icon.py`,
   `icon/card/suit-bird`) and the Harrier for Squirrel. Display only.
+  Northgard's leagues (Wood to Rimesteel) and ranks by wins (Villager to Norse God) are the video game's own icons from its wiki's
+  "Player ranks & leagues" page (`webp2/nort/images/ranking/`, by `nort/tools/league-icons.py`; 2026-12-18, Garrett: in place of the letters
+  in colored circles): a league's on its `RankingTier`, a rank's through `Meta.rankingTitleIcon`, before the rank's name in the Codex and the
+  player's page, alone in a leaderboard row (`titleShort` in `rankingsMenu`).
 - Play Online's "Your Active Games" (`onlineGame` in `hrf.scala`, the server's `/my-games`) highlights in gold, with "Your turn", and lists
   first the games waiting on the signed-in player (asked for on 2026-11-20). The server doesn't run the games, so each client, once it has
   read the whole log and reached a question, posts the factions asked (`Journal.turn`, called from `Runner.run`'s `Ask` and `MultiAsk`

@@ -1871,7 +1871,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         val start = meta.rankingStart
         // (each meta names its own: Root's "<faction>-glyph", Northgard's "clan-<clan>")
         val glyphSources = ladderMetas./~{ m =>
-            val names = (m.factions./~(f => m.glyph(f)) ++ m.rankingTiers./~(_.icon))./(_.toLowerCase).toSet
+            val names = (m.factions./~(f => m.glyph(f)) ++ m.rankingTiers./~(_.icon) ++ m.rankingTitles./~{ case (t, _) => m.rankingTitleIcon(t) })./(_.toLowerCase).toSet
             m.assets./~(_.get).%(a => a.name.endsWith("-glyph") || a.name.startsWith("overview-") || names.contains(a.name.toLowerCase))./(a => a.name.toLowerCase -> ("webp2/" + m.path + "/images/" + a.copy(ext = "webp").src))
         }.toMap
 
@@ -1940,6 +1940,11 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         // by wins in every mode, as the game's ranks are, whatever mode the ladder shows
         def winsOf(name : String) = results.%(_.rated).count(r => r.sides.exists(s => s.won && s.names.exists(_.toLowerCase == name.toLowerCase)))
         def titleOf(p : Elo.Player) : |[String] = titles.filter(_._2 <= winsOf(p.name)).lastOption./(_._1)
+        // a rank's name, after its icon where the game has one (Northgard's, the video game's; 2026-12-18)
+        def titleIcon(t : String) : |[Elem] = ladderMetas./~(_.rankingTitleIcon(t)).find(i => glyphSources.contains(i.toLowerCase))./(i => Image(i, css("rk-title-icon"), |(t)) : Elem)
+        def titleElem(t : String, names : String*) : Elem = tag(titleIcon(t).|(Empty) ~ Text(t), ("rk-title" +: names) : _*)
+        // in a leaderboard row, where room is short, the icon alone (its name on hover)
+        def titleShort(t : String) : Elem = titleIcon(t)./(i => tag(i, "rk-title", "rk-title-only")).|(tag(Text(t), "rk-title"))
 
         def percent(x : Double) = (math.round(x * 1000) / 10.0).toString + "%"
         def percent0(x : Double) = math.round(x * 100) + "%"
@@ -2021,7 +2026,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             ui.action.asker.zask(
                 tabs("Player's Journey", all) ++
                 $(ZOption(Empty, box(
-                    box(badge(p, true) ~ tag(Text(p.name), "rk-profile-name") ~ tierOf(p, all)./(t => tierPill(t)).|(Empty) ~ titleOf(p)./(t => tag(Text(t), "rk-title")).|(Empty) ~ tag(Text(p.provisional.?("Provisional · " + p.games + " of " + Elo.provisional + " games").|("Rank " + rank)), "rk-profile-rank"), "rk-profile-head") ~
+                    box(badge(p, true) ~ tag(Text(p.name), "rk-profile-name") ~ tierOf(p, all)./(t => tierPill(t)).|(Empty) ~ titleOf(p)./(t => titleElem(t)).|(Empty) ~ tag(Text(p.provisional.?("Provisional · " + p.games + " of " + Elo.provisional + " games").|("Rank " + rank)), "rk-profile-rank"), "rk-profile-head") ~
                     box(figure(p.games.toString, "games") ~ figure(p.wins.toString, "won") ~ figure(percent0(p.wins.toDouble / p.games), "win rate") ~ figure(p.peak.round.toString, "peak"), "rk-figures"),
                 "rk-profile"))) ++
                 tiers.any.??(journey(p, all)) ++
@@ -2354,7 +2359,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             ZBasic(group,
                 place ~
                 tag(
-                    rkName(p.name) ~ yours.?(tag(Text("you"), "rk-you")).|(Empty) ~ tierOf(p, all).filter(_ => sub)./(t => tag(Text(t.name), "rk-subtier")).|(Empty) ~ titleOf(p)./(t => tag(Text(t), "rk-title")).|(Empty),
+                    rkName(p.name) ~ yours.?(tag(Text("you"), "rk-you")).|(Empty) ~ tierOf(p, all).filter(_ => sub)./(t => tag(Text(t.name), "rk-subtier")).|(Empty) ~ titleOf(p)./(t => titleShort(t)).|(Empty),
                 "rk-who") ~
                 tag(favourites(p)./(f => glyph(f, "rk-glyph-mini")).merge, "rk-favs") ~
                 tag(num(rating(p)), "rk-rating", p.provisional.?("rk-rating-prov").|("rk-rating-firm")) ~
@@ -2495,7 +2500,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                 tabs("Codex", all) ++
                 tiers./(t => ZOption(heading(tierWord + "s"), box(tierPill(t) ~ tag(num(tierRange(t)), "rk-tier-min") ~ tag(Text(t.note), "rk-sub"), "rk-tier-row"))) ++
                 $(note(heading(tierWord + "s"), codexNote./(_.txt : Elem).|(clans.?("A league comes after " ~ Elo.provisional.hl ~ " rated games; until then a rating is provisional and shows a " ~ "?".hl ~ ". The leagues are the game's ranked leagues; here they follow the rating, not Glory Points, 100 apart, with everyone starting in Stone at " ~ start.round.toString.hl ~ ", as the game starts everyone in Stone.").|("A tier comes after " ~ Elo.provisional.hl ~ " rated games; until then a rating is provisional and shows a " ~ "?".hl ~ ". The tiers follow the rootelo ladder's, each 200 lower (rootelo starts at 1200); ratings here start at " ~ start.round.toString.hl ~ ".")))) ++
-                titles./{ case (t, w) => ZOption(heading("Ranks · by wins"), box(tag(Text(t), "rk-title", "rk-title-big") ~ tag(num((w == 0).?("start").|(w + "+")), "rk-tier-min") ~ tag(Text((w == 0).?("Where everyone starts").|(plural(w, "win") + " in any mode, with any clan")), "rk-sub"), "rk-tier-row")) } ++
+                titles./{ case (t, w) => ZOption(heading("Ranks · by wins"), box(titleElem(t, "rk-title-big") ~ tag(num((w == 0).?("start").|(w + "+")), "rk-tier-min") ~ tag(Text((w == 0).?("Where everyone starts").|(plural(w, "win") + " in any mode, with any clan")), "rk-sub"), "rk-tier-row")) } ++
                 modes.$(note(heading("Modes"), "1v1".hl ~ ": two players. " ~ "2v2".hl ~ ": two teams of two. " ~ modeNames.has("3v3").?("3v3".hl ~ ": two teams of three. " : Elem).|(Empty) ~ modeNames.has("4v4").?("4v4".hl ~ ": two teams of four. " : Elem).|(Empty) ~ "FFA".hl ~ ": three players or more, each on their own. " ~ "Teams".hl ~ ": any other teams. " ~ apart.?("Each mode is a ladder of its own, with its own ratings; pick one to see it.").|("The ladder counts every mode together; pick a mode to see a ladder of its games only."))) ++
                 $(note(heading("How the rankings work"), explainRatings)) ++
                 $(note(heading("Not tracked here"), notTracked./(_.txt : Elem).|(clans.?("Glory Points and seasons: one rating ladder counts every rated game.").|("Seasons and leagues: every rated game since 2026-11-18 counts in one ladder. Live or async play: games don't record it.").txt))) ++
