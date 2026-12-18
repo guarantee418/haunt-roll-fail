@@ -413,6 +413,11 @@ object TurnPings {
                 }
         }
         target.foreach { case (url, key, name, file) =>
+            // a game with no thread yet gets its post first, so its thread starts with its players and spectator link, never with a
+            // round report or a jest (2026-12-18: The Mill by the Hedgerow, made on the Company of Heroes site, had its thread opened by
+            // the Major's Round 1 report, as a site game's lobby got no post and its players, with no Discord linked, no ping)
+            if (table(game).isEmpty && Tournament.threadOf(key, file).isEmpty && !introduced(game))
+                introduce(game, lobby, "Ongoing", now)
             val whole = if (said == null) text else text + "\n" + said
             go { () =>
                 val byBot =
@@ -653,20 +658,31 @@ object TurnPings {
 
     // a game's post, with its players and spectator link, which opens its thread: when its lobby is written ("New"), or before the
     // first ping of a game made before turn pings or before the turns webhook was set (2026-11-21), so its thread starts with it
-    def introduce(game : String, l : Lobby, what : String) {
+    def introduce(game : String, l : Lobby, what : String, now : Boolean = false) {
         Ranking.append(created, row(game))
         val lines = l.lines
         val seats = lines.filter(_.startsWith("user ")).map(_.split(' ').toList).collect { case _ :: f :: u :: _ => (f, u) }
-        val bots = lines.count(_.startsWith("bot "))
         val spectator = watchLink(game, l)
         val ids = seats.flatMap(s => mentionOf(s._2))
-        val who = seats.map { case (_, u) => nameOf(l, u) + mentionOf(u).map(i => " (<@" + i + ">)").getOrElse("") }
+        // every seat in seating order, a person by name and a bot by its level, each with what it plays (2026-12-18, asked for: the
+        // first post names everyone in the game, bots too, so a game against bots alone has its players listed)
+        val who = lines.map(_.split(' ').toList).collect {
+            case "user" :: f :: u :: _ => nameOf(l, u) + mentionOf(u).map(i => " (<@" + i + ">)").getOrElse("") + ", " + sideLabel(l.meta, f)
+            case "bot" :: f :: level :: _ => level + " bot, " + sideLabel(l.meta, f)
+        }
         val text = what + " " + metas(l.meta) + " game: **" + l.title + "**\n" +
-            "Players: " + (if (who.isEmpty) "none" else who.mkString(", ")) + (if (bots > 0) ", and " + bots + " bot" + (if (bots > 1) "s" else "") else "") + "\n" +
-            spectator.map(s => "Watch: <" + s + ">\n").getOrElse("") +
+            "Players:\n" + (if (who.isEmpty) "none\n" else who.map("• " + _ + "\n").mkString) +
+            "Watch: " + spectator.map(s => "<" + s + ">").getOrElse("no spectator link") + "\n" +
             "Each player is mentioned here when it's their turn, unless they turned turn pings off under Rankings."
-        post(game, l, text, ids)
+        post(game, l, text, ids, now = now)
     }
+
+    // what a seat plays, by name: a Company of Heroes faction or a Pincer color as its LFG pick names it, a Northgard clan, a Root faction
+    def sideLabel(meta : String, f : String) : String = try {
+        if (nortMetas.contains(meta)) Heckler.clanName(f).replace("*", "").stripPrefix("the ")
+        else if (rootMetas.contains(meta)) Heckler.factionName(f).replace("*", "")
+        else Lfg.sideOf(meta, f).map(_.label).filter(_.nonEmpty).getOrElse(f)
+    } catch { case _ : Exception => f }
 
     // a client's report (Turns.report): the game asks these factions after the log's first index entries
     // (a game made on a separate site has no Discord, Sites.scala, unless its site's turns webhook is set)

@@ -339,7 +339,7 @@ object Casualties {
     val teasers = List(
         "🎖️ **Round {round} is in the books:** {tally}. Full action report below, for those who read their briefings.",
         "🎖️ **Round {round} report on my desk:** {tally}. Tap for the details.",
-        "🎖️ **Round {round}, Damage Phase done:** {tally}. The full report is one tap away.",
+        "🎖️ **Round {round} is done:** {tally}. The full report is one tap away.",
         "🎖️ **HQ has round {round}:** {tally}. Details below, eyes only.")
     val fieldTeasers = List(
         "🎖️ **Field report:** {tally}. Tap for the details.",
