@@ -564,7 +564,7 @@ cd haunt-roll-fail && sbt fullOptJS
   for an empty one, then the provisional players under their own header (`ladder`, `tierHead`, `leagueGroups`; games with no tiers get the
   same table without them); the stats' bars are columns (Expected, Relative, Share). Root's tier icons are the Stoic Protector's stag, the
   suits without their card (the map's clearing suits, and a bird traced from the crossbow card by `root/tools/bird-suit-icon.py`,
-  `icon/card/suit-bird`) and the Harrier for Squirrel. Display only.
+  `icon/card/suit-bird`) and the Harrier for Squirrel. The Faction (Clan) stats and the Draft tab are a table per picker section: the official factions first, then each section the faction picker puts fans' and mirrors' in, "Fan Factions", "Mirror Factions", Northgard's "Fan-made clans" and prototype clans (2026-12-18, Garrett; `bySection`, `Ranked.group` from `Meta.factionGroup`, in `rankingsMenu`). Display only.
 - Play Online's "Your Active Games" (`onlineGame` in `hrf.scala`, the server's `/my-games`) highlights in gold, with "Your turn", and lists
   first the games waiting on the signed-in player (asked for on 2026-11-20). The server doesn't run the games, so each client, once it has
   read the whole log and reached a question, posts the factions asked (`Journal.turn`, called from `Runner.run`'s `Ask` and `MultiAsk`
