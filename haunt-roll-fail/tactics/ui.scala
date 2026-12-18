@@ -2043,7 +2043,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         val n = game.blitzing.??(game.blitz.getOrElse(u, 0))
         (n > 0).?(Div(Image("icon:cube-blitz", styles.icon, "") ~ blitzLink((n + " orange Blitz Cube" + (n > 1).??("s")).hl) ~
             (": at most " + math.max(0, (game.rangers(u)).?(4).|(3) - game.slowOf(u) - n) + " CP a round from next round while " + (n > 1).?("they stay").|("it stays") +
-                "; at the start of a Damage Phase one may be taken off, the unit then not attacking (tap for the rules)").txt)).|(Empty)
+                ". At the start of a Damage Phase you may take one off, but then this unit doesn't attack in that Damage Phase (tap for the rules).").txt)).|(Empty)
     }
 
     // the Blitz Cubes rules, as Bad Crow's 3rd printing sheet gives them, and the units carrying orange cubes now
@@ -2059,7 +2059,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             Div("Afterwards".hlb) ~
             Div("Orange cubes stay on the unit after the Maneuver Phase: they aren't cleaned up like the regular CP cubes.".txt) ~
             Div("Each one takes 1 CP off what the unit may spend in later rounds: with 1 it may spend 2, with 3 none at all.".txt) ~
-            Div("At the start of each Damage Phase, before pins, each player may take one orange cube off each of its units that carry any; a unit that does doesn't attack in that Damage Phase.".txt) ~
+            Div("At the start of each Damage Phase, before pins, each player may take one orange cube off each of its units that carry any. A unit that has a cube taken off doesn't attack in that Damage Phase.".txt) ~
             carrying.any.?(Div("On the map now".hlb) ~ carrying./{ case (u, n) => Div(Image("icon:cube-blitz", styles.icon, "") ~ (n + " ").txt ~ OnClick(u, Span(u.elem, xlo.pointer)) ~ (" in " + game.pos(u).name).txt) }.merge).|(Div("No unit carries an orange cube now.".txt)),
             styles.legend)
     }
