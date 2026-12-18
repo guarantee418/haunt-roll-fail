@@ -434,20 +434,30 @@ object Casualties {
     // then the report is sent in pieces cut at line breaks, the first in place of "thinking", the rest as follow-ups, all private
     def show(id : String, app : String, token : String) : String = {
         if (app.isEmpty || token.isEmpty) return Lfg.privately("I couldn't open that report. Try again in a minute.")
-        MyLinks.worker.execute { () =>
+        MyLinks.worker.execute { () => try {
             val (body, gif) = try { loaded ; Option(reports.get(id)).getOrElse(("That report has been filed away and I can't find it any more.", "")) }
                 catch { case e : Throwable => println("Casualties: report " + id + " failed: " + e) ; ("Something went wrong finding that report. Try again in a minute.", "") }
-            val parts = pieces(body, 1900)
+            val parts = pieces(body, 1900).filter(_.trim.nonEmpty) match { case Nil => List("The report is empty.") case l => l }
             val hook = "https://discord.com/api/v10/webhooks/" + app + "/" + token
+            // the edit of "thinking" carries no flags (it is private already, and Discord refuses an edit that sets Ephemeral:
+            // 2026-12-18, the button stayed on "thinking" for good); the follow-ups need it to be private
+            def message(part : String, edit : Boolean, withGif : Boolean) =
+                "{\"content\":" + Lfg.json(part) + (if (edit) "" else ",\"flags\":64") + ",\"allowed_mentions\":{\"parse\":[]}" + (if (withGif && gif.nonEmpty) Heckler.embed(gif) else "") + "}"
+            def sent(part : String, i : Int, withGif : Boolean) : Boolean =
+                try (if (i == 0) DiscordBot.send("PATCH", hook + "/messages/@original", message(part, true, withGif), None)
+                     else DiscordBot.send("POST", hook, message(part, false, withGif), None)).nonEmpty
+                catch { case e : Throwable => println("Casualties: report " + id + " piece " + i + " not sent: " + e) ; false }
+            var ok = true
             parts.zipWithIndex.foreach { case (part, i) =>
                 val last = i == parts.size - 1
-                val json = "{\"content\":" + Lfg.json(part) + ",\"flags\":64,\"allowed_mentions\":{\"parse\":[]}" + (if (last && gif.nonEmpty) Heckler.embed(gif) else "") + "}"
-                try {
-                    if (i == 0) DiscordBot.send("PATCH", hook + "/messages/@original", json, None)
-                    else DiscordBot.send("POST", hook, json, None)
-                } catch { case e : Exception => println("Casualties: report " + id + " not sent: " + e) }
+                // a refused piece is sent again without the GIF, then as plain text with nothing Discord could refuse
+                if (ok && !sent(part, i, last) && !(last && gif.nonEmpty && sent(part, i, false))) {
+                    println("Casualties: report " + id + " piece " + i + " refused: " + part.length + " characters")
+                    ok = sent(part.replaceAll("<a?:([A-Za-z0-9_]+):[0-9]+>", ":$1:").take(1900), i, false)
+                }
             }
-        }
+            if (!ok) sent("I couldn't send that report. Try again in a minute.", 0, false)
+        } catch { case e : Throwable => println("Casualties: report " + id + " failed: " + e) ; e.printStackTrace() } }
         "{\"type\":5,\"data\":{\"flags\":64}}"
     }
 
