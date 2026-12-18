@@ -261,8 +261,9 @@ package object web {
     object Local {
         private def storage : |[dom.Storage] = try { Option(dom.window.localStorage) } catch { case e : Throwable => None }
 
-        // a saved local game's two keys, "<settings key>.<kind>.game.<time>" and "<settings key>.<kind>.moves.<time>"
-        private val saved = """^(.+)\.(game|moves)\.(\d+)$""".r
+        // a saved local game's keys, "<settings key>.<kind>.game.<time>", "<settings key>.<kind>.moves.<time>" and its player's
+        // notes, "<settings key>.<kind>.notes.<time>" (GameNotes)
+        private val saved = """^(.+)\.(game|moves|notes)\.(\d+)$""".r
 
         // deletes the oldest saved local game that isn't the one being written; false when there is none
         private def makeRoom(s : dom.Storage, keeping : String) : Boolean = {

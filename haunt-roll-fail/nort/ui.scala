@@ -3378,6 +3378,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val options : $[hrf.meta
                     updateStatus()
                 })) ++
                 $(b("Interface", () => { callbacks.editSettings { updateStatus() } })) ++
+                $(b("Notes", () => { callbacks.notes() })).%(_ => callbacks.canNotes) ++
                 $(b("Report a Bug", () => { callbacks.reportBug() })).%(_ => callbacks.canReportBug) ++
                 $(b("Main Menu", () => { callbacks.returnToTitle() })).%(_ => callbacks.canReturnToTitle) ++
                 $(b("My Online Games", () => { callbacks.myGames() })).%(_ => callbacks.canMyGames) ++
