@@ -1961,12 +1961,6 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
 
         def factionName(name : String) : Elem = Span(Text(name), colour(name) ++ css("rk-fname"))
 
-        // a bar: the share (0 to 1) filled in the faction's colour, a tick at what a seat would expect
-        def width(x : Double) = math.max(0, math.min(100, math.round(x * 100).toInt))
-
-        def bar(x : Double, expected : |[Double], colours : $[Style]) : Elem =
-            Span(tag(Empty, "rk-fill", "rk-w" + width(x)) ~ expected./(e => tag(Empty, "rk-exp", "rk-x" + width(e)) : Elem).|(Empty), colours ++ css("rk-track") ++ colours.any.$(ExternalStyle("rk-has-colour")))
-
         // a rating as a badge, its ring by band: 100 over the start and up, the start and up, under the start; a provisional rating has a dashed ring
         def badge(p : Elo.Player, large : Boolean = false) =
             tag(num(p.rating.round.toString) ~ p.provisional.?(tag(Text("?"), "rk-q")).|(Empty), "rk-badge", large.?("rk-badge-large").|("rk-badge-small"), (p.rating >= start + 100).?("rk-t3").|((p.rating >= start).?("rk-t2").|("rk-t1")), p.provisional.?("rk-prov").|("rk-firm"))
@@ -1976,20 +1970,36 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         // the factions a player played most, for their row
         def favourites(p : Elo.Player) : $[String] = p.history.flatMap(_.entry.seat).map(_.faction.takeWhile(_ != '(').trim).groupBy(identity).toList.sortBy(x => (-x._2.size, x._1)).map(_._1).take(3)
 
-        // one stat (a faction, a seat): its glyph or seat number, its name, games and average score, and a bar of its relative score
-        def statRow(st : Elo.Stat, icon : Elem, label : Elem, colours : $[Style], expected : |[Double]) =
+        // the rankings' tables (2026-12-18, asked for: tables, not pills): a header row of column names, then a row per entry,
+        // each a grid of the same columns (rk-tbl-<kind> in index.html), the first column the name, the others numbers
+        def cell(s : String) = num(s)(css("rk-c"))
+        def headRow(group : Elem, kind : String, labels : $[String]) = ZOption(group, box(labels./(l => tag(Text(l), "rk-th")).merge, "rk-thead", "rk-tbl-" + kind))
+        def round1(x : Double) = (math.round(x * 10) / 10.0).toString.stripSuffix(".0")
+
+        // one stat (a faction, a seat): its glyph or seat number and name, then games, score, average, what a seat would expect and relative score
+        def statRow(st : Elo.Stat, icon : Elem, label : Elem, expected : |[Double], withExpected : Boolean) =
             box(
-                icon ~
-                tag(label ~ tag(Text(plural(st.games, "game") + " · score " + (math.round(st.score * 100) / 100.0) + st.average./(a => " · avg " + (math.round(a * 10) / 10.0) + " " + unit).|("") + expected./(e => " · " + percent0(e) + " expected").|("") + few(st.games)), "rk-sub"), "rk-who") ~
-                bar(st.relative, expected, colours) ~
+                tag(icon ~ label, "rk-cname") ~
+                cell(st.games.toString) ~
+                cell((math.round(st.score * 100) / 100.0).toString.stripSuffix(".0")) ~
+                cell(st.average./(round1).|("–")) ~
+                withExpected.?(cell(expected./(percent0).|("–")) : Elem).|(Empty) ~
                 num(percent(st.relative))(fewCss(st.games)),
-            "rk-stat")
+            "rk-trow", "rk-tbl-stat" + withExpected.??("-exp"))
 
-        def factionRows(group : Elem, l : $[Elo.Stat], expected : String => |[Double]) =
-            l./(st => ZOption(group, statRow(st, glyph(st.key), factionName(st.key), colour(st.key), expected(st.key))))
+        def statHead(group : Elem, first : String, withExpected : Boolean) = headRow(group, "stat" + withExpected.??("-exp"), $(first, "Games", "Score", "Avg " + unit) ++ withExpected.$("Expected") ++ $("Relative"))
 
-        def seatRows(group : Elem, l : $[Elo.Stat], expected : String => |[Double]) =
-            l./(st => ZOption(group, statRow(st, tag(num(st.key.takeWhile(_ != ' ')), "rk-seat"), tag(Text("Seat " + st.key), "rk-fname"), $, expected(st.key))))
+        def factionRows(group : Elem, l : $[Elo.Stat], expected : String => |[Double]) = {
+            val withExpected = l.exists(st => expected(st.key).any)
+            l.any.$(statHead(group, clans.?("Clan").|("Faction"), withExpected)) ++
+            l./(st => ZOption(group, statRow(st, glyph(st.key, "rk-glyph-mini"), factionName(st.key), expected(st.key), withExpected)))
+        }
+
+        def seatRows(group : Elem, l : $[Elo.Stat], expected : String => |[Double]) = {
+            val withExpected = l.exists(st => expected(st.key).any)
+            l.any.$(statHead(group, "Seat", withExpected)) ++
+            l./(st => ZOption(group, statRow(st, tag(num(st.key.takeWhile(_ != ' ')), "rk-seat"), tag(Text(st.key.contains(' ').?("of " + st.key.dropWhile(_ != ' ').drop(4)).|("")), "rk-fname"), expected(st.key), withExpected)))
+        }
 
         def note(group : Elem, e : Elem) = ZOption(group, box(e, "rk-note"))
 
@@ -2023,12 +2033,17 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             )
         }
 
+        // a row of cells to pick from, the picked one lit (the tabs, the modes, the player counts; they were pills until 2026-12-18)
+        def cells(group : Elem, l : $[(String, Elem, Boolean, () => Unit)], kind : String) =
+            l.any.$(ZOption(group, Div(l./{ case (k, e, on, _) => Parameter(k, OnClick(Div(e, css("rk-cell") ++ on.$(ExternalStyle("rk-cell-on")) ++ $(xlo.pointer)))) : Elem }.merge, css("rk-cells", kind)), {
+                case p => l.find(_._1 == p).foreach(_._4())
+            }))
+
         // the players counts the games had, for the stats' filter (None: every game)
         def playerCounts = results./(_.players).distinct.sorted
 
         def filterOptions(group : Elem, n : |[Int], go : |[Int] => Unit) =
-            (playerCounts.num > 1).$(ZBasic(group, tag(Text("All games"), "rk-chip-text"), () => go(None), css("rk-chip") ++ n.none.$(ExternalStyle("rk-chip-on")) ++ $(xlo.pointer))) ++
-            (playerCounts.num > 1).??(playerCounts./(k => ZBasic(group, tag(Text(k + " players"), "rk-chip-text"), () => go(|(k)), css("rk-chip") ++ n.has(k).$(ExternalStyle("rk-chip-on")) ++ $(xlo.pointer))))
+            (playerCounts.num > 1).??(cells(group, $(("all", Text("All games") : Elem, n.none, () => go(None))) ++ playerCounts./(k => ("p" + k, Text(k + " players") : Elem, n.has(k), () => go(|(k)))), "rk-filters"))
 
         def unit = meta.ranking.has("nort").?("fame").|(meta.ranking.has("pincer").?("Royal Seals").|("VP"))
 
@@ -2050,7 +2065,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                 filterOptions(heading("Players"), n, factions(all, _)) ++
                 factionRows(heading(clans.?("Clans").|("Factions")), Elo.stats(seats, _.faction), _ => n./(1.0 / _)) ++
                 seats.none.$(note(heading(clans.?("Clans").|("Factions")), "No games yet.".txt)) ++
-                $(ZOption(counted, box(explainStats ~ n./(k => " The tick on each bar is what a seat would expect in a " + k + " player game (" + percent0(1.0 / k) + ").").|(""), "rk-note"))) ++
+                $(ZOption(counted, box(explainStats ~ n./(k => " Expected: what a seat would win in a " + k + " player game (" + percent0(1.0 / k) + ").").|(""), "rk-note"))) ++
                 $(ZBasic(" ", Div("Back"), () => show(all)))
             )
         }
@@ -2063,12 +2078,13 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             ui.action.asker.zask(
                 $(ZOption((meta.label + " Draft Stats").hl.spn(xstyles.larger110), Empty)) ++
                 tabs("Draft", all) ++
+                dd.any.$(headRow(heading(clans.?("Clans").|("Factions") + " · pick rate"), "draft" + banning.??("-ban"), $(clans.?("Clan").|("Faction"), "Drawn", "Picked") ++ banning.$("Banned") ++ $("Score", "Pick rate"))) ++
                 dd./(d => ZOption(heading(clans.?("Clans").|("Factions") + " · pick rate"), box(
-                    glyph(d.key) ~
-                    tag(factionName(d.key) ~ tag(Text("picked " + d.picked + " of " + d.offered + banning.??(" · banned " + d.banned) + d.relative./(r => " · score " + percent(r)).|("") + few(d.offered)), "rk-sub"), "rk-who") ~
-                    bar(d.pickRate, None, colour(d.key)) ~
+                    tag(glyph(d.key, "rk-glyph-mini") ~ factionName(d.key), "rk-cname") ~
+                    cell(d.offered.toString) ~ cell(d.picked.toString) ~ banning.?(cell(d.banned.toString) : Elem).|(Empty) ~
+                    cell(d.relative./(percent).|("–")) ~
                     num(percent(d.pickRate))(fewCss(d.offered)),
-                "rk-stat"))) ++
+                "rk-trow", "rk-tbl-draft" + banning.??("-ban")))) ++
                 dd.none.$(note(heading("Drafts"), "No finished games with a draft yet.".txt)) ++
                 $(ZOption(counted, box("From the finished online games with a draft (" ~ results.count(_.drafted).hl ~ "). Pick rate: how often a " ~ clans.?("clan").|("faction") ~ " drawn for the draft was picked" ~ banning.??(" (banned ones count as not picked)") ~ "; score: " ~ "1".hl ~ " for a win, shared between the winning sides, per game it was picked.", "rk-note"))) ++
                 $(ZBasic(" ", Div("Back"), () => show(all)))
@@ -2084,15 +2100,17 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             ui.action.asker.zask(
                 $(ZOption((meta.label + meta.ranking.has("root").?(" Map, Landmark and Hireling Stats").|(" Map Stats")).hl.spn(xstyles.larger110), Empty)) ++
                 tabs(meta.ranking.has("root").?("Maps & Setup").|("Maps"), all) ++
-                ss./(x => ZOption(heading(x.kind + " · games"), box(
-                    tag(Text(x.key).spn(css("rk-fname")) ~ tag(Text("in " + x.games + " of " + x.setup) ~ x.wins.take(3).some./(l => " · won by " ~ l./{ case (f, n) => factionName(f) ~ " " ~ (n == n.round).?(n.round.toString).|((math.round(n * 10) / 10.0).toString) }.join(", ")).|(Empty), "rk-sub"), "rk-who") ~
-                    bar(x.share, None, $) ~
+                ss./(_.kind).distinct./~(k => $(headRow(heading(k + " · games"), "setup", $(k.stripSuffix("s"), "Games", "Won by", "Share"))) ++
+                ss.%(_.kind == k)./(x => ZOption(heading(x.kind + " · games"), box(
+                    tag(Text(x.key).spn(css("rk-fname")), "rk-cname") ~
+                    cell(x.games + " of " + x.setup) ~
+                    tag(x.wins.take(3).some./(l => l./{ case (f, n) => tag(glyph(f, "rk-glyph-mini") ~ Text(" " + ((n == n.round).?(n.round.toString).|((math.round(n * 10) / 10.0).toString))), "rk-won-by") }.merge).|(Text("–")), "rk-c", "rk-wins") ~
                     num(percent(x.share))(fewCss(x.setup)),
-                "rk-stat"))) ++
+                "rk-trow", "rk-tbl-setup")))) ++
                 ss.none.$(note(heading("Maps"), "No finished games with a known map yet.".txt)) ++
                 $(ZOption(counted, box(
-                    clans.?("From the finished online games whose central tile is known (" ~ maps.hl ~ "). The bar is the share of those games each was in; the clans are who won them (" ~ "1".hl ~ " for a win, shared between the winning sides).").|(meta.ranking.has("root").not.?("From the finished online games whose map is known (" ~ maps.hl ~ "). The bar is the share of those games each was in; the factions are who won them (" ~ "1".hl ~ " for a win, shared between the winning sides).").|(
-                    "Maps from the finished online games whose map is known (" ~ maps.hl ~ "), landmarks and hirelings from those that had one (" ~ known.hl ~ "). The bar is the share of those games each was in; the factions are who won them (" ~ "1".hl ~ " for a win, shared between the winning sides).")), "rk-note"))) ++
+                    clans.?("From the finished online games whose central tile is known (" ~ maps.hl ~ "). Share: the part of those games each was in. Won by: the clans that won them who won them (" ~ "1".hl ~ " for a win, shared between the winning sides).").|(meta.ranking.has("root").not.?("From the finished online games whose map is known (" ~ maps.hl ~ "). Share: the part of those games each was in. Won by: the factions that won them who won them (" ~ "1".hl ~ " for a win, shared between the winning sides).").|(
+                    "Maps from the finished online games whose map is known (" ~ maps.hl ~ "), landmarks and hirelings from those that had one (" ~ known.hl ~ "). Share: the part of those games each was in. Won by: the factions that won them who won them (" ~ "1".hl ~ " for a win, shared between the winning sides).")), "rk-note"))) ++
                 $(ZBasic(" ", Div("Back"), () => show(all)))
             )
         }
@@ -2106,7 +2124,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                     seatRows(heading(k + " players"), Elo.stats(seats.%(_._3.players == k), _.seat.toString).sortBy(_.key.toInt), _ => |(1.0 / k))
                 } ++
                 seats.none.$(note(heading("Seats"), "No games yet.".txt)) ++
-                $(ZOption(counted, box(explainStats ~ " Seat " ~ "1".hl ~ " is the first player; the tick on each bar is what a seat would expect.", "rk-note"))) ++
+                $(ZOption(counted, box(explainStats ~ " Seat " ~ "1".hl ~ " is the first player; Expected: what a seat would win by chance.", "rk-note"))) ++
                 $(ZBasic(" ", Div("Back"), () => show(all)))
             )
         }
@@ -2270,22 +2288,6 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             }) :: BasicOption(" ", "Cancel", Nil, () => load()))
         }
 
-        // a player's row on the ladder: place (a medal for the first three), name, the factions played most, record, last change, rating
-        def ladderRow(p : Elo.Player, i : Int, all : $[Elo.Player], group : Elem) = {
-            val place = p.provisional.?(tag(Empty, "rk-place", "rk-place-none")).|(Span(num((i + 1).toString), css((i < 3).?($("rk-place", "rk-medal", "rk-medal-" + (i + 1))).|($("rk-place", "rk-place-plain")) : _*)))
-            val yours = mine.exists(_.toLowerCase == p.name.toLowerCase)
-
-            ZBasic(group,
-                place ~
-                tag(
-                    rkName(p.name) ~ yours.?(tag(Text("you"), "rk-you")).|(Empty) ~
-                    tag(favourites(p)./(f => glyph(f, "rk-glyph-mini")).merge ~ tag(Text(p.wins + "–" + (p.games - p.wins) + " · " + percent0(p.wins.toDouble / p.games) + " won · peak " + p.peak.round + " · " + p.last.take(10)), "rk-num-inline"), "rk-sub"),
-                "rk-who") ~
-                tag(delta(p.lastChange), "rk-last") ~
-                badge(p),
-            () => player(p, all), css("rk-row", (i < 3 && p.provisional.not).?("rk-row-top").|("rk-row-plain")) ++ yours.$(ExternalStyle("rk-row-yours")) ++ $(xlo.pointer))
-        }
-
         def explainRatings : Elem = "Elo ratings from finished online games with people on two sides or more (teams count as one side; bots and local games don't count). Everyone starts at " ~ start.round.toString.hl ~ meta.ranking.has("root").??(" (1000 before 2026-11-27, when every rating was raised 100)") ~ "; a " ~ "?".hl ~ " marks fewer than " ~ Elo.provisional.hl ~ " games." ~ meta.ranking.has("root").??(" Root ratings count the games played from 2026-11-18.") ~ (meta.ranking.has("root") || meta.ranking.has("nort")).?(" Games with content not approved for ranked play (" ~ meta.ranking.has("root").?("fan, playtest or mirror factions, and fan maps, decks, hirelings or scenarios but Tidal Flats, Tundra, Gloom and Dawn and Dusk").|("the fan clans") ~ ") and games picked as Unranked don't count in the ratings; the stats count them.").|(" Games picked as Unranked don't count in the ratings; the stats count them.")
 
         // Root's page, after rootelo: Leaderboard, Top Tables, Player's Journey, the stats and the Codex, as tabs
@@ -2307,9 +2309,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                 meta.ranking.has("root").$("Draft" -> (() => drafts(all))) ++
                 $(meta.ranking.has("root").?("Maps & Setup").|("Maps") -> (() => setups(all)),
                 "Codex" -> (() => codex(all))
-            )).use(l => $(ZOption(Empty, Div(l./{ case (l, _) => Parameter(l, OnClick(Div(tag(Text(l), "rk-chip-text"), css("rk-chip", "rk-tab") ++ (l == current).$(ExternalStyle("rk-chip-on")) ++ $(xlo.pointer)))) : Elem }.merge, css("rk-tabs")), {
-                case p => l.find(_._1 == p).foreach(_._2())
-            }))))
+            )).use(l => cells(Empty, l./{ case (k, f) => (k, Text(k) : Elem, k == current, f) }, "rk-tabs")))
 
         def tierIcon(t : RankingTier) : Elem =
             t.icon.filter(i => glyphSources.contains(i.toLowerCase)).map(i => Image(i, css("rk-tier-icon"), |(t.name)) : Elem).getOrElse(tag(Text(t.name.take(1)), "rk-tier-icon", "rk-tier-letter"))
@@ -2318,35 +2318,61 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
 
         // the leaderboard's key: each tier, or each league for tiers sharing a style (Company of Heroes' Gold 1 to 3 as one Gold, its lowest
         // rating, the Codex listing them all)
-        def leagues : $[(RankingTier, String)] = tiers.foldLeft($[$[RankingTier]]()) { (l, t) =>
+        def leagueGroups : $[$[RankingTier]] = tiers.foldLeft($[$[RankingTier]]()) { (l, t) =>
             if (t.style.any && l.lastOption.exists(_.head.style == t.style)) l.dropRight(1) :+ (l.last :+ t) else l :+ $(t)
-        }./{
+        }
+
+        def leagues : $[(RankingTier, String)] = leagueGroups./{
             case t :: Nil => (t, tierRange(t))
             case g => (g.last.copy(name = g.last.name.split(' ').dropRight(1).mkString(" ")), g.last.min./(m => m.round + "+" + g./~(_.top).maxOption./(n => " · top " + n).|("")).|(tierRange(g.last)))
         }
 
-        def tierStrip = ZOption(Empty, box(leagues./{ case (t, range) => tag(tierPill(t) ~ tag(Text(range), "rk-tier-min"), "rk-tier-key") }.merge, "rk-tiers"))
+        // a league's header row on the leaderboard (2026-12-18, asked for: the table grouped by tier): its icon, name, ratings and
+        // how many players are in it, or no one yet
+        def tierHead(group : Elem, t : RankingTier, range : String, n : Int) =
+            ZOption(group, box(tierIcon(t) ~ tag(Text(t.name), "rk-tier-name") ~ tag(Text(range), "rk-tier-min") ~ tag(Text((n == 0).?("no one yet").|(plural(n, "player"))), "rk-tier-count"),
+                $("rk-tierhead", "rk-tier-" + t.style.|(t.name.toLowerCase)) ++ (n == 0).$("rk-tierhead-empty") : _*))
 
-        // a leaderboard row: rank, tier, player, rating, games, wins, win rate, peak, last change (phones: the figures go under the name)
-        def lbRow(p : Elo.Player, i : Int, all : $[Elo.Player], group : Elem) = {
+        def provisionalHead(group : Elem, n : Int) =
+            ZOption(group, box(tag(Text("?"), "rk-tier-icon", "rk-tier-letter") ~ tag(Text("Provisional"), "rk-tier-name") ~ tag(Text("fewer than " + Elo.provisional + " games"), "rk-tier-min") ~ tag(Text(plural(n, "player")), "rk-tier-count"), "rk-tierhead", "rk-tier-provisional"))
+
+        // a leaderboard row: rank, player, the factions played most, rating, games, wins, win rate, peak, last change (phones: rank,
+        // player, rating, games, last); the player's tier is the header row above (sub: the tier's name too, a league of several)
+        def lbRow(p : Elo.Player, i : Int, all : $[Elo.Player], group : Elem, sub : Boolean = false) = {
             val place = p.provisional.?(tag(Text("–"), "rk-place", "rk-place-dash")).|(Span(num((i + 1).toString), css((i < 3).?($("rk-place", "rk-medal", "rk-medal-" + (i + 1))).|($("rk-place", "rk-place-plain")) : _*)))
             val yours = mine.exists(_.toLowerCase == p.name.toLowerCase)
-            def cell(s : String) = num(s)(css("rk-lb-c"))
 
             ZBasic(group,
                 place ~
-                tierOf(p, all)./(t => tierPill(t)).|(unplaced) ~
                 tag(
-                    rkName(p.name) ~ yours.?(tag(Text("you"), "rk-you")).|(Empty) ~ titleOf(p)./(t => tag(Text(t), "rk-title")).|(Empty) ~
-                    tag(favourites(p)./(f => glyph(f, "rk-glyph-mini")).merge ~ tag(Text(plural(p.games, "game") + " · " + p.wins + " won · " + percent0(p.wins.toDouble / p.games) + " · peak " + p.peak.round), "rk-num-inline", "rk-lb-phone"), "rk-sub"),
+                    rkName(p.name) ~ yours.?(tag(Text("you"), "rk-you")).|(Empty) ~ tierOf(p, all).filter(_ => sub)./(t => tag(Text(t.name), "rk-subtier")).|(Empty) ~ titleOf(p)./(t => tag(Text(t), "rk-title")).|(Empty),
                 "rk-who") ~
-                badge(p) ~
+                tag(favourites(p)./(f => glyph(f, "rk-glyph-mini")).merge, "rk-favs") ~
+                tag(num(rating(p)), "rk-rating", p.provisional.?("rk-rating-prov").|("rk-rating-firm")) ~
                 cell(p.games.toString) ~ cell(p.wins.toString) ~ cell(percent0(p.wins.toDouble / p.games)) ~ cell(p.peak.round.toString) ~
                 tag(delta(p.lastChange), "rk-last"),
-            () => player(p, all), css("rk-row", "rk-lb", (i < 3 && p.provisional.not).?("rk-row-top").|("rk-row-plain")) ++ yours.$(ExternalStyle("rk-row-yours")) ++ $(xlo.pointer))
+            () => player(p, all), css("rk-trow", "rk-tbl-lb") ++ (i < 3 && p.provisional.not).$(ExternalStyle("rk-row-top")) ++ yours.$(ExternalStyle("rk-row-yours")) ++ $(xlo.pointer))
         }
 
-        def lbHead(group : Elem) = ZOption(group, box($("Rank", tierWord, "Player", "Rating", "Games", "Wins", "Win %", "Peak", "Last")./(l => tag(Text(l), "rk-lb-h")).merge, "rk-lb", "rk-lb-head"))
+        def lbHead(group : Elem) = headRow(group, "lb", $("#", "Player", clans.?("Clans").|("Factions"), "Rating", "Games", "Wins", "Win %", "Peak", "Last"))
+
+        // the ranked players under their tiers' header rows, then the provisional ones, hidden until asked
+        def ladder(group : Elem, all : $[Elo.Player], again : () => Unit) = {
+            val ranked = all.%(_.provisional.not)
+            val provisional = all.%(_.provisional)
+            val showing = showProvisional || ranked.none
+            val placed = ranked.zipWithIndex
+            all.any.$(lbHead(group)) ++
+            (tiers.any && ranked.any).??(leagueGroups.zip(leagues)./~{ case (g, (lt, range)) =>
+                val in = placed.%{ case (p, _) => tierOf(p, all).exists(g.contains) }
+                $(tierHead(group, lt, range, in.num)) ++ in./{ case (p, i) => lbRow(p, i, all, group, g.num > 1) }
+            }) ++
+            (tiers.none).??(placed./{ case (p, i) => lbRow(p, i, all, group) }) ++
+            (ranked.none && provisional.any).$(note(group, "No one is ranked yet: " ~ tiers.any.?("a " ~ tierWord.toLowerCase ~ " comes").|("ranks come" : Elem) ~ " after " ~ Elo.provisional.hl ~ " rated games.")) ++
+            provisional.any.$(provisionalHead(group, provisional.num)) ++
+            (provisional.any && ranked.any).$(ZBasic(group, Text(showing.?("Hide").|("Show") + " the " + plural(provisional.num, "provisional player")), () => { showProvisional = showing.not ; again() }, css("rk-showrow") ++ $(xlo.pointer))) ++
+            showing.??(provisional.zipWithIndex./{ case (p, i) => lbRow(p, ranked.num + i, all, group) })
+        }
 
         def counts(all : $[Elo.Player]) = ZOption(title, box(
             tag(num(all.num.toString) ~ " rated player" ~ (all.num != 1).??("s"), "rk-count") ~
@@ -2357,29 +2383,23 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         // the mode chips (Northgard): every mode, then each mode its games have
         def modeChips(group : Elem, again : () => Unit) = modes.??({
             val counts = results.groupBy(modeOf)./{ case (k, l) => k -> l.num }.toMap
-            apart.not.$(ZBasic(group, tag(Text("All modes"), "rk-chip-text"), () => { mode = None ; again() }, css("rk-chip") ++ mode.none.$(ExternalStyle("rk-chip-on")) ++ $(xlo.pointer))) ++
-            modeNames.%(counts.contains)./(k => ZBasic(group, tag(Text(k), "rk-chip-text") ~ tag(Text(counts(k).toString), "rk-num", "rk-chip-n"), () => { mode = |(k) ; again() }, css("rk-chip") ++ mode.has(k).$(ExternalStyle("rk-chip-on")) ++ $(xlo.pointer)))
+            cells(group,
+                apart.not.$(("all", Text("All modes") : Elem, mode.none, () => { mode = None ; again() })) ++
+                modeNames.%(counts.contains)./(k => (k, Text(k) ~ tag(Text(counts(k).toString), "rk-num", "rk-chip-n"), mode.has(k), () => { mode = |(k) ; again() })),
+            "rk-modes")
         })
 
         def showTiered(everyone : $[Elo.Player]) {
             val all = mode.filter(_ => modes)./(m => Elo.compute(results.%(r => modeOf(r) == m), start)).|(everyone)
             val you = mine.any.?("Your name" ~ (mine.num > 1).??("s") ~ " on this device: " ~ mine./(_.hlb).join(", ")).|("Names you type when joining an online game are claimed for this device. Play on another device with your player code.".txt)
-            val ranked = all.%(_.provisional.not)
-            val provisional = all.%(_.provisional)
-            val showing = showProvisional || ranked.none
             val group = heading("Leaderboard · only players with a " + tierWord.toLowerCase + " are ranked")
 
             ui.action.asker.zask(
                 $(counts(everyone)) ++
                 tabs("Leaderboard", everyone) ++
-                $(tierStrip) ++
                 modeChips(heading("Mode"), () => show(everyone)) ++
                 mode.filter(_ => modes)./(m => note(group, apart.?("Ratings from " ~ m.hl ~ " games only: each mode is a ladder of its own" ~ (m != "1v1" && m != "FFA").??(", a team rated by its players' average") ~ ".").|("Ratings from " ~ m.hl ~ " games only."))).$ ++
-                (all.any).$(lbHead(group)) ++
-                ranked.zipWithIndex./{ case (p, i) => lbRow(p, i, all, group) } ++
-                (ranked.none && provisional.any).$(note(group, "No one has a " ~ tierWord.toLowerCase ~ " yet: a " ~ tierWord.toLowerCase ~ " comes after " ~ Elo.provisional.hl ~ " rated games.")) ++
-                showing.??(provisional.zipWithIndex./{ case (p, i) => lbRow(p, ranked.num + i, all, group) }) ++
-                (provisional.any && ranked.any).$(ZBasic(group, tag(Text(showing.?("Hide").|("Show") + " the " + plural(provisional.num, "provisional player") + " (fewer than " + Elo.provisional + " games)"), "rk-chip-text"), () => { showProvisional = showing.not ; show(everyone) }, css("rk-chip", "rk-toggle") ++ showing.$(ExternalStyle("rk-chip-on")) ++ $(xlo.pointer))) ++
+                ladder(group, all, () => show(everyone)) ++
                 all.none.$(note(group, tag(Text("No rated games yet."), "rk-empty-title") ~ Break ~ "The ladder starts with the first finished online game with people on two sides or more. Bots, local games and games with fan content don't count.".txt)) ++
                 $(ZOption(heading("Your player code"), box(you, "rk-note"))) ++
                 $(ZBasic(heading("Your player code"), Div("Show my player code"), () => showCode())) ++
@@ -2426,7 +2446,8 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                 $(counts(all)) ++
                 tabs("Player's Journey", all) ++
                 $(note(group, "Pick a player to see their rating game by game, their best win and their toughest loss.".txt)) ++
-                all./(p => ZBasic(group, tierOf(p, all)./(t => tierIcon(t)).|(Empty) ~ tag(Text(p.name), "rk-chip-text") ~ tag(Text(rating(p)), "rk-num", "rk-chip-n"), () => player(p, all), css("rk-chip", "rk-pick") ++ $(xlo.pointer))) ++
+                all.any.$(headRow(group, "pick", $(tierWord, "Player", "Rating", "Games"))) ++
+                all./(p => ZBasic(group, tag(tierOf(p, all)./(t => tierIcon(t) ~ tag(Text(t.name), "rk-tier-name")).|(Text("–")), "rk-c", "rk-pick-tier") ~ tag(rkName(p.name), "rk-cname") ~ cell(rating(p)) ~ cell(p.games.toString), () => player(p, all), css("rk-trow", "rk-tbl-pick") ++ $(xlo.pointer))) ++
                 all.none.$(note(group, "No rated games yet.".txt)) ++
                 $(back)
             )
@@ -2480,8 +2501,6 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
             val explain = explainRatings
             val you = mine.any.?("Your name" ~ (mine.num > 1).??("s") ~ " on this device: " ~ mine./(_.hlb).join(", ")).|("Names you type when joining an online game are claimed for this device. Play on another device with your player code.".txt)
 
-            val ranked = all.%(_.provisional.not)
-            val provisional = all.%(_.provisional)
             val seats = Elo.seats(results)
             val factionStats = Elo.stats(seats, _.faction)
             val top = 6
@@ -2492,9 +2511,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                     tag(num(results.num.toString) ~ " game" ~ (results.num != 1).??("s") ~ " recorded", "rk-count") ~
                     tag(num(results.%(_.rated).num.toString) ~ " rated", "rk-count"),
                 "rk-counts"))) ++
-                ranked.zipWithIndex./{ case (p, i) => ladderRow(p, i, all, heading("Ladder")) } ++
-                (ranked.none && provisional.any).$(note(heading("Ladder"), "No one has " ~ Elo.provisional.hl ~ " rated games yet. Ranks start at " ~ Elo.provisional.hl ~ " games; until then a rating is provisional.")) ++
-                provisional.zipWithIndex./{ case (p, i) => ladderRow(p, ranked.num + i, all, heading("Provisional · fewer than " + Elo.provisional + " games")) } ++
+                ladder(heading("Ladder"), all, () => show(all)) ++
                 all.none.$(note(heading("Ladder"), tag(Text("No rated games yet."), "rk-empty-title") ~ Break ~ "The ladder starts with the first finished online game with people on two sides or more. Bots, local games and games with fan content don't count.".txt)) ++
                 factionRows(heading("Factions · relative score, every game"), factionStats.take(top), _ => None) ++
                 seats.any.$(ZBasic(" ", Div((factionStats.num > top).?("All " + factionStats.num + " factions, by player count").|("Faction stats by player count")), () => factions(all, None))) ++
