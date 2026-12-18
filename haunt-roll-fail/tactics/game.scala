@@ -1672,6 +1672,14 @@ case object OneRetreatPerRound extends GameOption with ToggleOption {
     val group = "Retreats".txt
     def valueOn = "A unit that Retreated during the turns makes no final Retreat that round".txt
 }
+// every new game (2026-12-18, Phayd415 on Bad Crow's Discord, with the rulebook's "For each Control Point that your team captures, the
+// corresponding income on each team member's HQ board increases by one"): every teammate collects the Manpower, Munitions and Fuel of
+// every Control Point the team holds; the VPs, the team's together, still count each point once, for its holder. Games made before
+// gave each player only their own points' income. TeamPointIncomeAction(X) switches a running game
+case object TeamPointIncome extends GameOption with ToggleOption {
+    val group = "Teams".txt
+    def valueOn = "Every teammate collects from every Control Point the team holds".txt
+}
 case object FreeMoveOnLastCP extends GameOption with ToggleOption {
     val group = "Maneuver".txt
     def valueOn = "Free moves after the turn's last CP".txt
@@ -2027,6 +2035,8 @@ case class ThroughUnitsInARowAction(then : Action) extends ForcedAction with Ski
 case class NoSandbagsWhenAssaultedAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to OneRetreatPerRound through an hrf-games fix, from the step it wraps on
 case class OneRetreatPerRoundAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to TeamPointIncome through an hrf-games fix, from the step it wraps on
+case class TeamPointIncomeAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to FreeMoveOnLastCP through an hrf-games fix, from the step it wraps on
 case class FreeMoveOnLastCPAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to OverwatchSmokeBlocks through an hrf-games fix, from the step it wraps on
@@ -2741,7 +2751,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     def pointsOf(f : Faction) : $[Hex] = control.toList.filter(_._2 == f).map(_._1).%(lostPoint(_).not).sortBy(h => (h.r, h.c))
 
-    def income(f : Faction, r : Res) : Int = (r != VP).??(1) + pointsOf(f)./(h => Board.points(h).count(r)).sum + (r == VP).??(pointsOf(f).count(valourAt)) +
+    // the Control Points whose resource r f collects: the team's for Manpower, Munitions and Fuel (TeamPointIncome), else f's own
+    def incomePoints(f : Faction, r : Res) : $[Hex] = (teamIncome && r != VP).?(mates(f)./~(pointsOf)).|(pointsOf(f))
+
+    def income(f : Faction, r : Res) : Int = (r != VP).??(1) + incomePoints(f, r)./(h => Board.points(h).count(r)).sum + (r == VP).??(pointsOf(f).count(valourAt)) +
         // Assault Tactics: a Scout Car in No-Fire mode on a Control Point, 1 more of its (first) resource
         units(f).count(v => ((v.utype == ScoutCar && unlocked(f, SupplyOperations)) || (v.utype == Kubelwagen && unlocked(f, AssaultSupport)) || (v.utype == EightRad && unlocked(f, DAKAssaultSupport))) && noFire.contains(v) && Board.points.get(where(v)).exists(_.%(_ != VP).headOption.has(r)))
 
@@ -2914,6 +2927,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     var assaultedNoSandbags = options.has(NoSandbagsWhenAssaulted)
     // OneRetreatPerRound: a unit that Retreated on its team's turn sits out that round's final Retreats
     var oneRetreat = options.has(OneRetreatPerRound)
+    // TeamPointIncome: every teammate collects the resources of the team's Control Points (not their VPs, which the team shares)
+    var teamIncome = options.has(TeamPointIncome)
     def sandbagsBarred(u : Squad) = assaultedNoSandbags && (assaultAt(where(u)) || assaulting(u))
 
     def freeMove(a : UserAction) = a match {
@@ -5931,6 +5946,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             case OneRetreatPerRoundAction(then) =>
                 oneRetreat = true
+                Then(then)
+
+            case TeamPointIncomeAction(then) =>
+                teamIncome = true
                 Then(then)
 
             case FreeMoveOnLastCPAction(then) =>

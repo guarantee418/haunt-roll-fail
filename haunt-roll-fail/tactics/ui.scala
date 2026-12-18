@@ -1524,7 +1524,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             "Destroyed units are removed: 1 VP to each player who damaged it, 1 XP for its owner." + full.??(" Then the Assaults are resolved."))) ~
         phase("Supply", $(
             "Infantry (not pinned) capture the neutral Control Points they stand on, and incomes change with them.",
-            "Each player collects their income (the green numbers in the player panels).",
+            "Each player collects their income (the green numbers in the player panels)" + (game.teamIncome && game.teamGame).??(", the Manpower, Munitions and Fuel of every Control Point their team holds") + ".",
             "A team at the game's VP ends the game: 3 more VP to the team holding the most Victory Point Control Points.",
             "Purchases, one at a time, the round's first team first, until everyone passes: spawn units, buy upgrades, unlock the next Tier Building.",
             "Pins" + full.??(" and Retreats") + " end, Infantry are reinforced and Vehicles repaired. Then the next round starts."))

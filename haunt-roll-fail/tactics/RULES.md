@@ -89,6 +89,11 @@ before, any two factions, and play as they did (`teamGame` in `game.scala` is fa
 - Teammates are not enemies: they don't neutralize each other's Control Points, Assault each other or take each other's HE
   Splash as enemies (an ally in the splash is hit as one's own unit), and a team sees what any of its units sees, Recon Sweeps
   and spotting Camouflage too (`visible`, `seesHex`, `spottedIn`).
+- Every teammate collects the Manpower, Munitions and Fuel of every Control Point the team holds (rulebook: "For each Control Point
+  that your team captures, the corresponding income on each team member's HQ board increases by one"), in games with the hidden
+  `TeamPointIncome` every new game gets (2026-12-18, Phayd415 on Bad Crow's Discord); a Victory Point Control Point still gives its VP
+  once, to its holder, as the team's VP are its players' together. Older games gave each player only their own points' income;
+  `TeamPointIncomeAction(X)` switches a running game.
 - Reinforce and Wrench repairs help teammates' units too (rulebook p. 25-26: "all sources of this ability may also benefit your
   teammates"). Not done: Commander abilities that help "allied" units still help only the player's own.
 
