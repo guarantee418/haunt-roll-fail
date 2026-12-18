@@ -1701,8 +1701,17 @@ sealed abstract class MapChoice(val map : MapData, val text : String) extends Ga
     override def folder = |("Map")
     def valueOn = map.name.hl
     override val explain = $[Elem](text.txt)
-    // who plays it: the free-for-alls their number, the skirmishes two, the rest two to five (teams)
-    def playersText = (map.areas.num > 2).?(map.areas.num + " players, each on their own").|((map.panels == 1).?("2 players").|((map.panels * map.rows > 3).?("2 to 8 players").|((map.panels * map.rows > 2).?("2 to 6 players").|("2 to 5 players"))))
+    // who plays it: the free-for-alls their number, the skirmishes two, the rest two to five (teams), six on three panels, eight on four,
+    // and no more than an even split's starting Infantry (two each) fits in each Spawn Area of a new game's map (2026-12-18: five players
+    // on Across the Don, Hill 331, Tobruk... stopped at setup, as a team of three had 6 Infantry for 5 spawn hexes)
+    lazy val maxPlayers : Int = {
+        val panels = (map.panels * map.rows > 3).?(8).|((map.panels * map.rows > 2).?(6).|(5))
+        val m = GameMap.of($[GameOption](this, BookletMaps, NoEdgeHalfHexes, MoroRiverSpawnAreas, MirroredSpawnAreas))
+        val room = m.spawn(0).num.min(m.spawn(1).num)
+        val each = map.infantry.|(2)
+        (3 to panels).toList.reverse.find(n => ((n + 1) / 2) * each <= room).|(2)
+    }
+    def playersText = (map.areas.num > 2).?(map.areas.num + " players, each on their own").|((map.panels == 1).?("2 players").|((maxPlayers > 2).?("2 to " + maxPlayers + " players").|("2 players")))
     // the match-up the Mission Booklet recommends for it (MapChoice.bestFor)
     def bestFor = MapChoice.bestFor(map)
     def bestText = "best for " + bestFor
@@ -2188,6 +2197,34 @@ class Player(val faction : Faction) {
     def addVP(source : String, n : Int) { vpFrom += source -> (vpFrom.getOrElse(source, 0) + n) }
 }
 
+// the map a game with these options plays on, also for the setup screen's checks (Meta.validateFactionSeatingOptions)
+object GameMap {
+    def of(options : $[Meta.O]) : MapData = {
+        val m = options.of[MapChoice].single./(_.map).|(MoroRiverFirst)
+        val b = (options.has(BookletMaps) && (m.booklet.any || m.bookletPoints.any)).?(m.withBooklet).|(m)
+        val o = (options.has(OptionalMapFeatures) && b.optional.any).?(b.withOptional).|(b)
+        val h = options.has(NoEdgeHalfHexes).?(o.withoutHalves).|(o)
+        moroErratum(options, mirroredSpawns(options, moroSpawns(options, h, options.has(MoroRiverSpawnAreas)), options.has(MirroredSpawnAreas)), options.has(MoroRiverPointErratum))
+    }
+
+    // MoroRiverSpawnAreas: Moro River's booklet Spawn Areas of eight whole hexes each
+    def moroSpawns(options : $[Meta.O], h : MapData, on : Boolean) : MapData =
+        (on && options.has(BookletMaps) && options.has(NoEdgeHalfHexes) && options.of[MapChoice].single./(_.map).has(MoroRiver)).?(h.withAreas(MoroRiverSpawns.areas)).|(h)
+
+    // MoroRiverPointErratum: Moro River's Team 1 Fuel and Munitions point at I5, not the booklet picture's I4
+    def moroErratum(options : $[Meta.O], h : MapData, on : Boolean) : MapData =
+        (on && options.has(BookletMaps) && options.of[MapChoice].single./(_.map).has(MoroRiver)).?(h.withPoints(MoroRiverErratum.points)).|(h)
+
+    // MirroredSpawnAreas: Between Two Rivers' and Frozen Lake's Team 2 Spawn Areas as long as Team 1's
+    def mirroredSpawns(options : $[Meta.O], h : MapData, on : Boolean) : MapData =
+        if (on.not || options.has(BookletMaps).not || options.has(NoEdgeHalfHexes).not) h
+        else options.of[MapChoice].single./(_.map) match {
+            case Some(BetweenTwoRivers) => h.withAreas(MirroredSpawns.rivers)
+            case Some(FrozenLake) => h.withAreas(MirroredSpawns.frozen)
+            case _ => h
+        }
+}
+
 class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame with ContinueGame with LoggedGame { game =>
     // the Damage Die rolled: the 2nd edition's in new games (SecondEditionDie), the TTS mod's in older ones
     def secondEditionDie = options.has(SecondEditionDie)
@@ -2284,31 +2321,12 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     val length : Length = options.of[Length].single.|(ShortGame)
 
     // the map: Board answers for it
-    var map : MapData = {
-        val m = options.of[MapChoice].single./(_.map).|(MoroRiverFirst)
-        val b = (options.has(BookletMaps) && (m.booklet.any || m.bookletPoints.any)).?(m.withBooklet).|(m)
-        val o = (options.has(OptionalMapFeatures) && b.optional.any).?(b.withOptional).|(b)
-        val h = options.has(NoEdgeHalfHexes).?(o.withoutHalves).|(o)
-        moroErratum(mirroredSpawns(moroSpawns(h, options.has(MoroRiverSpawnAreas)), options.has(MirroredSpawnAreas)), options.has(MoroRiverPointErratum))
-    }
+    var map : MapData = GameMap.of(options)
     Board.current = map
 
-    // MoroRiverSpawnAreas: Moro River's booklet Spawn Areas of eight whole hexes each
-    def moroSpawns(h : MapData, on : Boolean) : MapData =
-        (on && options.has(BookletMaps) && options.has(NoEdgeHalfHexes) && options.of[MapChoice].single./(_.map).has(MoroRiver)).?(h.withAreas(MoroRiverSpawns.areas)).|(h)
-
-    // MoroRiverPointErratum: Moro River's Team 1 Fuel and Munitions point at I5, not the booklet picture's I4
-    def moroErratum(h : MapData, on : Boolean) : MapData =
-        (on && options.has(BookletMaps) && options.of[MapChoice].single./(_.map).has(MoroRiver)).?(h.withPoints(MoroRiverErratum.points)).|(h)
-
-    // MirroredSpawnAreas: Between Two Rivers' and Frozen Lake's Team 2 Spawn Areas as long as Team 1's
-    def mirroredSpawns(h : MapData, on : Boolean) : MapData =
-        if (on.not || options.has(BookletMaps).not || options.has(NoEdgeHalfHexes).not) h
-        else options.of[MapChoice].single./(_.map) match {
-            case Some(BetweenTwoRivers) => h.withAreas(MirroredSpawns.rivers)
-            case Some(FrozenLake) => h.withAreas(MirroredSpawns.frozen)
-            case _ => h
-        }
+    def moroSpawns(h : MapData, on : Boolean) : MapData = GameMap.moroSpawns(options, h, on)
+    def moroErratum(h : MapData, on : Boolean) : MapData = GameMap.moroErratum(options, h, on)
+    def mirroredSpawns(h : MapData, on : Boolean) : MapData = GameMap.mirroredSpawns(options, h, on)
     setup.foreach { f =>
         val (m, u, l) = map.stock
         states(f).stock += Manpower -> m

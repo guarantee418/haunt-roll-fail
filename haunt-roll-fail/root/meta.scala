@@ -861,6 +861,19 @@ case object LaborersTestDeal extends GameOption with ToggleOption {
     val valueOn = "Charm Offensive".hh ~ " and " ~ "Laborers".hh ~ " dealt crafted"
 }
 
+// ReplayCheck's "effectsall": every Might and Right, Exiles and Partisans or Squires and Disciples persistent effect dealt out crafted at
+// the first Birdsong
+case object EffectsTestDeal extends GameOption with ToggleOption {
+    val group = "Card Draft"
+    val valueOn = "Deck".hh ~ " effects dealt"
+}
+
+// ReplayCheck's "duskall": every Dawn and Dusk persistent effect dealt out crafted at the first Birdsong
+case object DuskTestDeal extends GameOption with ToggleOption {
+    val group = "Card Draft"
+    val valueOn = "Dawn and Dusk".hh ~ " effects dealt"
+}
+
 // ReplayCheck's "capitalistsall": the Capitalists and Anarchists effects that stay dealt out crafted at the first Birdsong, the ones
 // used when crafted and the Services dealt into hands (not offered)
 case object CapitalistsTestDeal extends GameOption with ToggleOption {
@@ -2407,11 +2420,18 @@ object Meta extends MetaGame {
             InfoResult("Reach " + reach(factions))
     }
 
+    // the factions whose setup takes a map corner in the Corners setup (StartingCornerAction)
+    def cornerFaction(f : Faction) = f match {
+        case _ : Feline | _ : Aviary | _ : Fanatic | _ : Underground | _ : Horde => true
+        case _ : Council | _ : Expedition | _ : OldExpedition | _ : Doomsayers | _ : WarriorsWake | _ : Utopia => true
+        case _ => false
+    }
+
     def validateFactionSeatingOptions(factions : $[Faction], options : $[O]) = {
         val ff = factions.of[Hero]./(h => (factions.dropWhile(_ != h) ++ factions.takeWhile(_ != h)).drop(1).takeWhile(_.is[Hero].not).num)
 
         validateFactionCombination(factions) && rankedCheck(factions, options) && (
-            if (factions.of[Feline].num + factions.of[Aviary].num + factions.of[Fanatic].num + factions.of[Underground].num + factions.of[Horde].num > 4 && options.has(SetupTypeCorners))
+            if (factions.%(cornerFaction).num > 4 && options.has(SetupTypeCorners))
                 ErrorResult("Too many corner factions")
             else
             if (ff.maxOr(0) - ff.minOr(0) > 1)

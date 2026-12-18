@@ -158,7 +158,7 @@ case class TakeAnyCardAction(self : Faction, d : DeckCard, then : ForcedAction) 
 
 
 object DuskDeckExpansion extends Expansion {
-    def active(setup : $[Faction], options : $[Meta.O]) = (options.has(DuskDeck) || options.has(FrankenDeck) || options.has(CapitalistsDeck))
+    def active(setup : $[Faction], options : $[Meta.O]) = (options.has(DuskDeck) || options.has(FrankenDeck) || options.has(CapitalistsDeck) || options.has(EffectsTestDeal))
 
     override def birdsong(f : Faction)(implicit game : Game, ask : ActionCollector) {
         if (f.can(Merchants) && f.forTrade.exists(_.exhausted.not)) {
@@ -176,6 +176,43 @@ object DuskDeckExpansion extends Expansion {
     }
 
     def perform(action : Action, soft : Void)(implicit game : Game) = action @@ {
+        // ReplayCheck's "effectsall": every persistent effect of the Might and Right, Exiles and Partisans or Squires and Disciples deck in play
+        // dealt out crafted at the first player's first Birdsong, from the deck, the pile and the hands (Feather Rufflers, used up when crafted,
+        // goes to a hand)
+        case BirdsongNAction(5, f) if options.has(EffectsTestDeal) && game.turn == 1 && factions.forall(_.stuck.$.of[CraftEffectCard].%(d => (Deck.effectsBase ++ Deck.effectsExiles ++ Deck.effectsSquires).has(d)).none) =>
+            val l = (game.deck.$ ++ pile.$ ++ factions./~(_.hand.$)).of[CraftEffectCard].%(d => (Deck.effectsBase ++ Deck.effectsExiles ++ Deck.effectsSquires).has(d)).distinct
+            l.indexed.foreach { (d, i) =>
+                val e : Faction = factions.apply(i % factions.num)
+                val stuck = d.effect != FeatherRufflers
+                val to = stuck.?(e.stuck).|(e.hand)
+                // a Friend of the ___ card forbids crafting another, so one each
+                if (e.has(d.effect).not && (d.effect.is[FriendOfThe] && e.effects.exists(_.is[FriendOfThe])).not) {
+                    factions.find(_.hand.$.has(d)) match {
+                        case Some(h) => h.hand --> d --> to
+                        case None => if (game.deck.$.has(d)) game.deck --> d --> to else pile --> d --> to
+                    }
+                    if (stuck)
+                        e.effects :+= d.effect
+                }
+            }
+            BirdsongNAction(5, f)
+
+        // ReplayCheck's "duskall": every persistent effect of the deck dealt out crafted at the first player's first Birdsong
+        case BirdsongNAction(5, f) if options.has(DuskTestDeal) && game.turn == 1 && factions.forall(_.stuck.$.of[CraftEffectCard].%(d => Deck.effectsDusk.has(d) || d == Deck.fowlPlay).none) =>
+            val l = (game.deck.$ ++ pile.$).of[CraftEffectCard].%(d => (Deck.effectsDusk.has(d) || d == Deck.fowlPlay) && d.effect != Spoil).distinct
+
+            l.indexed.foreach { (d, i) =>
+                val e : Faction = factions.apply(i % factions.num)
+
+                if (e.has(d.effect).not) {
+                    if (game.deck.$.has(d)) game.deck --> d --> e.stuck else pile --> d --> e.stuck
+
+                    e.effects :+= d.effect
+                }
+            }
+
+            BirdsongNAction(5, f)
+
         // HELPER
         case BattleStartAction(self, f, a, m, c, o, i, UsedEffectAction(ff, NightTerrors, then)) =>
             UsedEffectAction(ff, NightTerrors, BattleStartAction(self, f, a, m, c, o, i, then))
