@@ -1376,20 +1376,21 @@ object Tournament {
     // (fallback: a post whose buttons are the point, the Company of Heroes action report's, Casualties.scala: when neither the bot
     // nor a webhook it made can put them on, the post goes as this text and extra instead; such a post goes from the bot itself when
     // the webhook isn't the bot's, as the bot can always put buttons on its own posts)
-    def post(url0 : String, text0 : String, key : String, name : String, ids : List[String], file : Path = threads, persona : String = "", components : String = "", extra : String = "", asBot : Boolean = false, fallback : Option[(String, String)] = None) {
+    // (returns the message posted, where it is and who posted it, so a turn ping can be deleted later: TurnPings.Posted)
+    def post(url0 : String, text0 : String, key : String, name : String, ids : List[String], file : Path = threads, persona : String = "", components : String = "", extra : String = "", asBot : Boolean = false, fallback : Option[(String, String)] = None) : Option[TurnPings.Posted] = {
         // a post with buttons through a webhook made by hand (a running game kept on its old turns webhook, the tournament tables' forum
         // webhook) goes through a webhook the bot made in the same channel instead, which can post in the same threads and carry them
         // (2026-12-17, Garrett: the tables' pings and the Roast Me pings came with no "My link" button)
         val url = if (components.isEmpty || botOwned(url0)) url0 else standIn(url0).getOrElse(url0)
 
         val needs = fallback.nonEmpty && components.nonEmpty
-        val byBot = (persona.isEmpty || asBot) && (appEmojis(text0) || (needs && !botOwned(url))) && DiscordBot.token.exists(t => threadOf(key, file).exists { thread =>
+        val byBot = if ((persona.isEmpty || asBot) && (appEmojis(text0) || (needs && !botOwned(url)))) DiscordBot.token.flatMap(t => threadOf(key, file).flatMap { thread =>
             DiscordBot.send("POST", "https://discord.com/api/v10/channels/" + thread + "/messages",
                 "{\"content\":" + json(text0.take(1900)) + ",\"allowed_mentions\":{\"parse\":[],\"users\":[" + ids.map(json).mkString(",") + "]}" +
-                    (if (components.nonEmpty) ",\"components\":" + components else "") + extra + "}", Some(t)).nonEmpty
-        })
-        if (byBot)
-            return
+                    (if (components.nonEmpty) ",\"components\":" + components else "") + extra + "}", Some(t))
+        }) else None
+        if (byBot.nonEmpty)
+            return TurnPings.Posted.of(byBot.get, "")
 
         val buttons = components.nonEmpty && botOwned(url)
 
@@ -1440,9 +1441,11 @@ object Tournament {
 
             if (r != null && !ok(r))
                 println("Tournament announcement not posted: " + r.statusCode + " " + r.body.take(200))
+
+            Option(r).filter(ok).flatMap(r => TurnPings.Posted.of(r.body, url))
         }
         catch {
-            case e : Exception => println("Tournament announcement not posted: " + e)
+            case e : Exception => println("Tournament announcement not posted: " + e) ; None
         }
     }
 }
