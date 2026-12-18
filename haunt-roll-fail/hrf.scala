@@ -3251,16 +3251,19 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         def folder(open : Boolean, label : String, turns : Int, toggle : () => Unit) =
             ZBasic(" ", ((open.?("▾ ").|("▸ ") + label).hh ~ (turns > 0).?(" · ".txt ~ Span(Text("Your turn" + (turns > 1).??(" (" + turns + ")")), $(ExternalStyle("hrf-my-turn-tag")))).|(Empty)).div($(xlo.fullwidth, xlo.fullheight)), toggle)
 
-        // the buttons at the top, one a game title the player has games going in, when there are two or more (2026-12-08, asked for:
+        // the buttons at the top, one a game title the player has games going in (2026-12-08, asked for:
         // they replaced the Your Active Games and Unranked Games folders): a title with a game waiting on the player is highlighted
         // as that game is; the list, Completed Games and Start a New Online Game show the title picked, or every one with All
         val going = myGames.%(_(4) != "1")
         // every game title the player has played, finished games too, each counting all its games (2026-12-09, asked for: a title
         // with only finished games had no button, so its finished games were hard to find)
-        val goingTitles = gameTitles.%(t => myGames.exists(r => gameTitleOf(r(0)) == t)) ++ myGames./(r => gameTitleOf(r(0))).distinct.%(t => gameTitles.has(t).not)
+        // (the tournament games still going count as Root's, 2026-12-18, Garrett: his Root and All counts were 6 short)
+        val tourNum = tour.|($).num
+        val rootTitle = gameTitleOf("root")
+        val goingTitles = gameTitles.%(t => myGames.exists(r => gameTitleOf(r(0)) == t) || (t == rootTitle && tourNum > 0)) ++ myGames./(r => gameTitleOf(r(0))).distinct.%(t => gameTitles.has(t).not)
         if (onlineFilter.none)
             onlineFilter = |(siteWide.?(try { Local.get(onlineFilterKey, "").some } catch { case _ : Throwable => None }).|(|(gameTitleOf(meta.name).key)))
-        val filter = onlineFilter.get.%(k => goingTitles.exists(_.key == k) && goingTitles.num > 1)
+        val filter = onlineFilter.get.%(k => goingTitles.exists(_.key == k))
         def shown(name : String) = filter.forall(_ == gameTitleOf(name).key)
         def pick(k : |[String]) {
             onlineFilter = |(k)
@@ -3270,18 +3273,19 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
         // Completed Games starts open when a game title is picked, folded under All (2026-12-09)
         val doneOpen = doneOpen0.|(filter.any)
 
-        val filterRow : $[ZOption] = (goingTitles.num > 1).??({
+        // shown to every player with a game, one game title too (2026-12-18, Garrett: the counts showed only with two titles or more)
+        val filterRow : $[ZOption] = goingTitles.any.??({
             def chip(key : String, icon : String, label : String, n : Int, turns : Int, on : Boolean) : Elem =
                 Parameter(key, OnClick(Div(
                     icon.any.?(Image(icon, $(ExternalStyle("hrf-filter-emblem"), ExternalStyle("hrf-filter-emblem-" + key)), |("")) : Elem).|(Empty) ~
                     icon.isEmpty.?(Span(Text(label), $(ExternalStyle("hrf-filter-label"))) : Elem).|(Empty) ~
                     Span(Text(" " + n), $(ExternalStyle("hrf-filter-n"))),
                     $(ExternalStyle("hrf-filter")) ++ on.$(ExternalStyle("hrf-filter-on")) ++ (turns > 0).$(ExternalStyle("hrf-my-turn")) ++ $(xlo.pointer))))
-            val chips = chip("", "", "All", myGames.num, 0, filter.none) +: goingTitles./{ t =>
+            val chips = chip("", "", "All", myGames.num + tourNum, 0, filter.none) +: goingTitles./{ t =>
                 val g = myGames.%(r => gameTitleOf(r(0)) == t)
                 // (a tournament game waiting on the player lights up its game's button too, as it is listed under it)
-                val tourTurns = (t == gameTitleOf("root")).??(tour.|($).%(_.lift(6).has("1")).num)
-                chip(t.key, t.emblem, t.label, g.num, g.%(_(4) != "1").%(myTurn).num + tourTurns, filter.has(t.key))
+                val tourTurns = (t == rootTitle).??(tour.|($).%(_.lift(6).has("1")).num)
+                chip(t.key, t.emblem, t.label, g.num + (if (t == rootTitle) tourNum else 0), g.%(_(4) != "1").%(myTurn).num + tourTurns, filter.has(t.key))
             }
             $(ZOption(Empty, Div(chips.merge, $(ExternalStyle("hrf-filters"))), {
                 case "" => pick(None)
