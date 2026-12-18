@@ -1649,6 +1649,13 @@ case object EdgesBlockSight extends GameOption with ToggleOption {
 // every new game (2026-12-17, That Dutch Guy on Discord: in Crossing past Ford his T-70's first CP was the turn's last, and Armored
 // Assault Tactics' Recon Mode wasn't offered): the free moves bought after a unit's first CP (Recon Mode, Emergency War Speed, Step
 // on it, Raid Point, Rapid Production, Bersaglieri's dash) are offered when that CP was the turn's last too; older games ended the turn
+// every new game (2026-12-18, Bryk of Bad Crow Games on Discord: "Assaulted units cannot build battlefield defenses"; Grenadiers in E7
+// were offered Sandbags while assaulted): no Sandbags in a hex where an Assault is going on, as Barbed Wire, Tank Traps and Barricades
+// already weren't (4.1.2); games made before offered Sandbags there. NoSandbagsWhenAssaultedAction(X) switches a running game
+case object NoSandbagsWhenAssaulted extends GameOption with ToggleOption {
+    val group = "Battlefield Defenses".txt
+    def valueOn = "No Sandbags while assaulted".txt
+}
 case object FreeMoveOnLastCP extends GameOption with ToggleOption {
     val group = "Maneuver".txt
     def valueOn = "Free moves after the turn's last CP".txt
@@ -2044,6 +2051,8 @@ case class BuildingRetreatAction(self : Faction, squad : Squad, hex : Hex, then 
 case class PickBuildingRetreatAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to ThroughUnitsInARow through an hrf-games fix, from the step it wraps on
 case class ThroughUnitsInARowAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to NoSandbagsWhenAssaulted through an hrf-games fix, from the step it wraps on
+case class NoSandbagsWhenAssaultedAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to FreeMoveOnLastCP through an hrf-games fix, from the step it wraps on
 case class FreeMoveOnLastCPAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to OverwatchSmokeBlocks through an hrf-games fix, from the step it wraps on
@@ -2936,6 +2945,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     // FreeMoveOnLastCP: the free moves a unit buys after its first CP, offered when that CP was the turn's last
     var freeOnLastCP = options.has(FreeMoveOnLastCP)
+    // NoSandbagsWhenAssaulted: no Sandbags where an Assault is going on (the unit assaulted, or one assaulting a Battlefield Defense)
+    var assaultedNoSandbags = options.has(NoSandbagsWhenAssaulted)
+    def sandbagsBarred(u : Squad) = assaultedNoSandbags && (assaultAt(where(u)) || assaulting(u))
 
     def freeMove(a : UserAction) = a match {
         case _ : ReconModeAction | _ : WarSpeedAction | _ : StepOnItAction | _ : RaidPointAction | _ : RapidProductionAction | _ : BersaglieriDashAction => true
@@ -2965,7 +2977,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 // a Kradschützen at 2 Health may leave a rider on the hex it leaves
                 (u.utype == Kradschutzen && health(u) == 2 && passenger(u).none).??(moves(u)./(p => KradDropAction(f, u, p, k))))
             val s = setsUp(u).??(setUp.contains(u).?($(PackUpAction(f, u, k))).|((u.utype.noBuildingSetup && onBuilding(u)).not.??(0.until(6).$./(e => SetUpFacingAction(f, u, e, k)))))
-            val b = (wrenchesOf(u) > 0 && onBuilding(u).not && terrainAt(where(u)) != Fortification).??(sandbagOrder(f, u).%(e => Sandbags.edges(e).forall(sandbags.getOrElse(where(u), Set()).contains).not)./(e => SandbagsAction(f, u, e, k)))
+            val b = (wrenchesOf(u) > 0 && onBuilding(u).not && terrainAt(where(u)) != Fortification && sandbagsBarred(u).not).??(sandbagOrder(f, u).%(e => Sandbags.edges(e).forall(sandbags.getOrElse(where(u), Set()).contains).not)./(e => SandbagsAction(f, u, e, k)))
             m ++ s ++ b ++ defenseChoices(f, u, k) ++ barricadeChoices(f, u, k) ++ noFireMode(u).$(NoFireModeAction(f, u, k)) ++ commanderActions(f, u, k) ++ blitzMoves(u, k)./(p => BlitzMoveAction(f, u, p, k)) ++ printingActions(f, u, k)
         }
         else
@@ -2975,7 +2987,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             val m = mayMove(u).??(moves(u)./(p => MoveAction(f, u, p, k)) ++ longMoves(u)./(p => LongMoveAction(f, u, p, k)) ++ transports(u)./(v => EmbarkAction(f, u, v, where(v), k)) ++
                 (u.utype == Kradschutzen && health(u) == 2 && passenger(u).none).??(moves(u)./(p => KradDropAction(f, u, p, k))))
             val s = weaponTeam(u).??(setUp.contains(u).?($(PackUpAction(f, u, k))).|((u.utype.noBuildingSetup && onBuilding(u)).not.$(SetUpAction(f, u, k))))
-            val b = (wrenchesOf(u) > 0 && onBuilding(u).not && terrainAt(where(u)) != Fortification).??(sandbagOrder(f, u).%(e => Sandbags.edges(e).forall(sandbags.getOrElse(where(u), Set()).contains).not)./(e => SandbagsAction(f, u, e, k)))
+            val b = (wrenchesOf(u) > 0 && onBuilding(u).not && terrainAt(where(u)) != Fortification && sandbagsBarred(u).not).??(sandbagOrder(f, u).%(e => Sandbags.edges(e).forall(sandbags.getOrElse(where(u), Set()).contains).not)./(e => SandbagsAction(f, u, e, k)))
             m ++ s ++ b ++ noFireMode(u).$(NoFireModeAction(f, u, k)) ++ blitzMoves(u, k)./(p => BlitzMoveAction(f, u, p, k)) ++ printingActions(f, u, k)
         }
     }
@@ -5929,6 +5941,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             case ThroughUnitsInARowAction(then) =>
                 throughRow = true
+                Then(then)
+
+            case NoSandbagsWhenAssaultedAction(then) =>
+                assaultedNoSandbags = true
                 Then(then)
 
             case FreeMoveOnLastCPAction(then) =>
