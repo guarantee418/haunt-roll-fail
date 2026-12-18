@@ -153,7 +153,7 @@ object TurnExpansion extends MandatoryExpansion {
             soft()
 
             val mandatory =
-                FoxRabbitMouse.%(s => f.can(ServiceOfThe(s)) && DuskDeckExpansion.serviceUsable(f, s))./(s => ServiceOfMainAction(f, s)) ++
+                FoxRabbitMouse.%(s => f.can(ServiceOfThe(s)))./(s => ServiceOfMainAction(f, s)) ++
                 (f.can(BetterBurrowBank) && options.has(CapitalistsDeck).not).??(factions.but(f)./(BetterBurrowBankAction(f, _))) ++
                 f.can(ShadowCouncil).?(ShadowCouncilMainAction(f)) ++
                 f.can(Apprentice).?(ApprenticeMainAction(f)) ++

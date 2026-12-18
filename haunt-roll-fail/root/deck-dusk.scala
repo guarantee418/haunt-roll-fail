@@ -158,15 +158,6 @@ case class TakeAnyCardAction(self : Faction, d : DeckCard, then : ForcedAction) 
 
 
 object DuskDeckExpansion extends Expansion {
-    // DuskDeckByPrint: a Service is offered only when it can remove something; otherwise it stays crafted for a later Birdsong
-    def serviceUsable(f : Faction, s : BaseSuit)(implicit game : Game) : Boolean = {
-        game.options.has(DuskDeckByPrint).not || game.clearings.%(_.cost.matched(s)).exists { c =>
-            f.as[WarriorFaction].?(_.at(c).of[Warrior].any).|(true) &&
-            f.as[Hero].?(h => h.at(c).any && h.inv.notDamaged.count(Torch) > 0).|(true) &&
-            f.enemies.%(f.canRemove(c)).exists(_.present(c))
-        }
-    }
-
     def active(setup : $[Faction], options : $[Meta.O]) = (options.has(DuskDeck) || options.has(FrankenDeck) || options.has(CapitalistsDeck) || options.has(EffectsTestDeal))
 
     override def birdsong(f : Faction)(implicit game : Game, ask : ActionCollector) {
