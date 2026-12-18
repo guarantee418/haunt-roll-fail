@@ -1654,11 +1654,12 @@ server. No session can reach the server, and none needs to.
   color, the dice and their faces, resources, card backs and every leader's and Fate's portrait (by its name, as the pings give it); Northgard's
   every figure in every color (each clan's warchief, units, bodyguards, Militia), the creatures (by title), buildings, tokens and panel icons;
   Pincer's every piece in every color, its icons, Royal Seals, dice faces, Leaders and Lore. The turn pings use them (`reasonOf` in
-  `TurnPings.scala`): a Root faction's head then its warrior, a Northgard clan's emblem then its warchief in the player's color (the lobby's
-  `ColorOption`, else its seat's; none in Adset), a creature by its token, harvest trading, Winter, cards and raids by the game's icons; Arcs'
+  `TurnPings.scala`): one emoji a faction, never stacked (Garrett, the same evening: "You're duplicating emojis or overusing"): a Root
+  faction's head, a Northgard clan's emblem (no warrior after a Root head; a clan's warchief in its player's color only in games with the Warchiefs module or WarchiefPawns, Garrett: "only when the warchiefs are in play"), a creature by its token, a Marquise (or any faction) whose
+  prisoners the Knaves release "your prisoners are being released by <Knaves>", harvest trading, Winter, cards and raids by the game's icons; Arcs'
   pings the color's glyph and the leader's or Fate's portrait, its battles the three dice, its turns the seat's flagship or ship; Pincer's its
-  color's colony, its attacks, peace, harvest and prisoners by its own icons and pieces; the games without faction emojis lead with their turns
-  voice's picture (the Quartermaster, the Drummer Boy, The Major, the Herald of Olympus; `gameIcon`), and the final scores show Arcs' colors by
+  color's colony, its attacks, peace, harvest and prisoners by its own icons and pieces; no ping shows the picture of the voice posting it (the
+  Quartermaster, The Major ...; `gameIcon` is no longer used in pings), Cyclades' leading with the seat's color, and the final scores show Arcs' colors by
   their glyphs and Pincer's by their colonies. Discord gives an application 2,000 emojis: the sync deletes the bot's `hrf_` emojis no icon names
   any more when the new ones wouldn't fit, and its answer says how many the bot has.
 - The Propaganda War with emojis (2026-12-17, Garrett: "use emojis as much as possible", and the Control Points taken): its bulletins
