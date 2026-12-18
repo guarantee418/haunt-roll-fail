@@ -416,7 +416,9 @@ Range and a Munitions +1 AI, the Churchill only the Defense XP upgrade (no Remov
   stats and full health, and its passenger falls back as above. The Battlegroup (3 health, no attack) reinforces and spots
   Camouflage, the Schwerer Panzer HQ (3 health) fires 1 AP at range 4. One of each at a time; a destroyed one is rebuilt by converting
   another truck for the same cost, and the tier stays unlocked. Tier 2 and 3 units may spawn next to their Tier's Building, with Slow
-  the first round (Double Slow if already Slow). Sturmpioneers have a Close Range Firepower die and two Wrenches, and build Flak 37
+  the first round (Double Slow if already Slow: one more Slow, so 1 CP; a free unit from a Commander too, as Terror Doctrine West's
+  King Tiger, in games with the hidden `ForwardSpawnSlow` every new game gets; Bryk of Bad Crow Games, 2026-12-18; games made before
+  took 2 more CP from a bought unit already Slow and none from a free one). Sturmpioneers have a Close Range Firepower die and two Wrenches, and build Flak 37
   Emplacements (2 health, range 3, 2 AI) for 4 Munitions, up to two a round; Obersoldaten are Camouflaged; the Stuka Halftrack sets
   up and has a Firing Arc like a Weapon Team; the Raketenwerfer may set up in Buildings; the Sturmtiger's HE is HE Splash and it is Slow.
 - **Left out**: the anti-aircraft symbols and the "treat AP (HE) as AI against aircraft" notes (no aircraft in the core rules played
