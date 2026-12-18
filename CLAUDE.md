@@ -684,6 +684,12 @@ server. No session can reach the server, and none needs to.
   checks too; 2026-12-18, addidinu: loading very slow since the day before, not reproduced). A full Cache Storage (`cache.add`
   rejecting with QuotaExceededError) is given up for the page's life (`CacheGuard.full` in `loader.scala`), as each picture was
   downloaded twice, once for the refused add and once directly.
+- The game's script is fetched again when it fails to load (2026-12-18, ironhide on Discord: Company of Heroes on Android Chrome, opened
+  two minutes after a deploy while the server restarted, got no script and showed the startup check's box): `load-hrf-version` in
+  `index.html` retries 2 s, 4 s, 8 s ... then every minute, only after an error, so it never runs twice, and keeps its state in
+  `window.hrfScript`. The startup check's box gives that state ("Script: downloading for 25 s", "failed, fetching again in 16 s (try 4)";
+  it said "loaded" once the element existed), says "The game is still downloading" while it is on its way, keeps its facts current and
+  goes away by itself once the game shows. A request that hangs rather than fails gets no retry, so the box says to tap Reload.
 - Full screen isn't in every browser (2026-12-18, addidinu on Discord: Northgard still blank in Discord's browser on iPad and iPhone
   after the timer fix; a Company of Heroes player on iPhone Edge sent the page's own report): iPhones and the in-app browsers (WKWebView)
   on iPads have no `requestFullscreen`, and the "Full Screen: Always" setting called it while the settings were applied (`applySettings`
