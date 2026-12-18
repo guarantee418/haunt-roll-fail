@@ -4157,11 +4157,18 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                 // A foldable section shows only what is picked until its heading is tapped (Folds)
                 // and a folded section with nothing picked shows its heading over "None", so it can still be opened
                 {
-                val shown = matching.diff(meta.hiddenOptions).intersect(pages(page)).%(meta.optionShown(_, options.actual))
+                // a folder named by meta.hideUnfit leaves out the options that don't fit the players (a Company of Heroes map for
+                // more players) until its "Show all" line is tapped, the one picked always shown (2026-12-18, site review)
+                val unfitKey = "unfit." + meta.name
+                def unfitHere(o : meta.O) = meta.hideUnfit.exists(d => o.folder.has(d)) && options.selected.has(o).not && meta.optionUnfit(o, seating.num).any
+                val shown0 = matching.diff(meta.hiddenOptions).intersect(pages(page)).%(meta.optionShown(_, options.actual))
+                val unfitCount = shown0.count(unfitHere)
+                val shown = Folds.isOpen(unfitKey).?(shown0).|(shown0.%(o => unfitHere(o).not))
                 val empty = shown./~(_.fold).distinct.%(s => foldOpen(s).not && shown.exists(o => o.fold.has(s) && options.selected.has(o)).not)
                 // A folder (BaseOption.folder) is one heading over several sections; folded, it shows only a line of what is picked in it
                 def folderKey(d : String) = "folder." + d
                 def folderOpen(d : String) = Folds.isOpen(folderKey(d))
+                def open0(d : String) = folderOpen(d)
                 def toggleFolder(d : String) = (_ : Any) => { Folds.toggle(folderKey(d)) ; setupQuestions(page) }
                 // a section's heading, smaller inside a folder, so the folder's heading stands over it
                 def heading(o : meta.O) = o.folder.any.?(o.group).|(o.group.styled(xstyles.larger125)) ~ meta.groupNote(o)./(n => " ".txt ~ n.spn(xstyles.smaller85)).|(Empty)
@@ -4186,6 +4193,11 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                     val picked = shown.%(_.folder.has(d)).%(options.selected.has)
                     Left(ZOption(Folds.heading(d.txt.styled(xstyles.larger125), open), open.?(Empty).|(OnClick(Div(picked./(_.valueOn).reduceOption((a, b) => a ~ " · " ~ b).|("None".txt), ZBasic.choice ++ $(xstyles.optionE)))),
                         toggleFolder(d), clear = false, groupClick = toggleFolder(d))) : Either[ZOption, meta.O]
+                  }.$ ++
+                  o.folder.%(d => open0(d) && meta.hideUnfit.has(d) && unfitCount > 0 && shown.find(_.folder.has(d)).has(o))./{ d =>
+                    val all = Folds.isOpen(unfitKey)
+                    val line : Elem = all.?("Showing every map. ".txt ~ "Show only those for ".txt ~ seating.num.hl ~ " players".txt).|(("Showing the maps for " + seating.num + " players. ").txt ~ ("Show all, " + unfitCount + " more").hl)
+                    Left(ZOption(Empty, OnClick(Div(line, ZBasic.choice ++ $(xstyles.optionE))), (_ : Any) => { Folds.toggle(unfitKey) ; setupQuestions(page) })) : Either[ZOption, meta.O]
                   }.$ ++
                   o.folder.forall(folderOpen).??(foldKey(o).%(s => meta.setupDesign && foldOpen(s).not) match {
                       case Some(s) => shown.find(foldKey(_).has(s)).has(o).$(Left(foldLine(o, s)) : Either[ZOption, meta.O])

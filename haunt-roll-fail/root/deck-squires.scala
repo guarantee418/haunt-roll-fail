@@ -454,7 +454,10 @@ object SquiresDeckExpansion extends Expansion {
 
             f.log("spent", d, "and returned", ShadowCouncil, "to hand")
 
-            ForceAction(BattleConfirmAction(e, e, e, ForcedBy(f), c, o, None, Repeat))
+            if (options.has(ShadowCouncilRecorded))
+                Ask(f).add(BattleConfirmAction(e, e, e, ForcedBy(f), c, o, None, Repeat))
+            else
+                ForceAction(BattleConfirmAction(e, e, e, ForcedBy(f), c, o, None, Repeat))
 
         case ShadowCouncilReturnAction(f) =>
             returnToHand(f, ShadowCouncil)

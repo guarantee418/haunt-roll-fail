@@ -1675,6 +1675,13 @@ case object MoroRiverSpawnAreas extends GameOption with ToggleOption {
 // every new game (2026-12-16, Bryk of Bad Crow Games on Discord): Between Two Rivers' and Frozen Lake's Team 2 Spawn Areas take
 // G12 too, as the map turned round and the booklet's boxes match Team 1's (MirroredSpawns); only with BookletMaps and NoEdgeHalfHexes.
 // Games made before keep one hex fewer; MirroredSpawnAreasAction(X) switches a running game
+// every new game (2026-12-18, site review): with NoEdgeHalfHexes, a half hex of a Spawn Area on the left or right edge moves onto the whole
+// hex inward of it, as on the top and bottom rows (MapData.withoutHalves); games made before keep the side Spawn Areas' whole hexes only
+// (SideSpawnsInwardAction(X) switches a running game)
+case object SideSpawnsInward extends GameOption with ToggleOption {
+    val group = "Map".txt
+    def valueOn = "Side Spawn Areas' half hexes moved inward".txt
+}
 case object MirroredSpawnAreas extends GameOption with ToggleOption {
     val group = "Map".txt
     def valueOn = "Between Two Rivers and Frozen Lake Spawn Areas matching".txt
@@ -1708,13 +1715,16 @@ sealed abstract class MapChoice(val map : MapData, val text : String) extends Ga
     override def oneOf : Any = "Map"
     override def folder = |("Map")
     def valueOn = map.name.hl
-    override val explain = $[Elem](text.txt)
+    // the tile's ? shows the map large, its Spawn Areas and Control Points marked with what each gives (tools/map-previews.py), then the
+    // booklet's text (2026-12-18, site review: the thumbnails were too small to tell the maps on the same panels apart)
+    override val explain = $[Elem](Image("preview-" + toString.toLowerCase, $(ExternalStyle("setup-preview"))), text.txt,
+        "Blue and red hexes are the two Spawn Areas (or each player's in a free-for-all); each Control Point shows what it gives, a gold ring where it gives VP.".spn(xstyles.smaller85))
     // who plays it: the free-for-alls their number, the skirmishes two, the rest two to five (teams), six on three panels, eight on four,
     // and no more than an even split's starting Infantry (two each) fits in each Spawn Area of a new game's map (2026-12-18: five players
     // on Across the Don, Hill 331, Tobruk... stopped at setup, as a team of three had 6 Infantry for 5 spawn hexes)
     lazy val maxPlayers : Int = {
         val panels = (map.panels * map.rows > 3).?(8).|((map.panels * map.rows > 2).?(6).|(5))
-        val m = GameMap.of($[GameOption](this, BookletMaps, NoEdgeHalfHexes, MoroRiverSpawnAreas, MirroredSpawnAreas))
+        val m = GameMap.of($[GameOption](this, BookletMaps, NoEdgeHalfHexes, MoroRiverSpawnAreas, MirroredSpawnAreas, SideSpawnsInward))
         val room = m.spawn(0).num.min(m.spawn(1).num)
         val each = map.infantry.|(2)
         (3 to panels).toList.reverse.find(n => ((n + 1) / 2) * each <= room).|(2)
@@ -1725,6 +1735,16 @@ sealed abstract class MapChoice(val map : MapData, val text : String) extends Ga
     def bestText = "best for " + bestFor
     def panelsText = (map.rows * map.panels > 1).?((map.rows * map.panels) + " panels" + (map.rows > 1).??(", square")).|("1 panel")
 }
+// "Random map for the players" (2026-12-18, site review): replaced by a map that fits when the game is made (Meta.startOptions, and
+// Lfg.create for Discord), so no game holds it
+case object RandomMapOption extends GameOption with OneOfGroup with ImportantOption {
+    val group = "Map: Random".txt
+    override def oneOf : Any = "Map"
+    override def folder = |("Map")
+    def valueOn = "Random map for the players".hl
+    override val explain = $[Elem]("A map is drawn when the game is made, among those that fit the players and that the Mission Booklet recommends for that many (1v1 on two panels, 2v2 on three, 3v3 and 4v4 on four or square), else any that fits. Free-for-alls are never drawn.".txt)
+}
+
 case object MoroRiverMap extends MapChoice(MoroRiver, "MR1 and MR2: a river with fords, tank traps and Buildings. Spawn Areas at the top and bottom. Starting stockpile 4 Manpower, 2 Munitions, 3 Fuel.")
 case object AcrossTheDonMap extends MapChoice(AcrossTheDon, "MR1 and MR2, played across: the Spawn Areas are the left and right edges, the Control Points elsewhere. Starting stockpile 5 Manpower, 3 Munitions, 3 Fuel.")
 case object BetweenTwoRiversMap extends MapChoice(BetweenTwoRivers, "MR2 and MR1 the other way round: the two rivers at the edges. Spawn Areas at the top and bottom. Starting stockpile 4 Manpower, 4 Munitions, 4 Fuel.")
@@ -1895,8 +1915,23 @@ object MapChoice {
         case _ => None
     }
 
-    // the choices in the setup's order, section by section
-    lazy val ordered = sections./~(n => all.%(_.section == n))
+    // the choices in the setup's order, section by section, and in each section the maps on the same panels together, in the order the
+    // first of them comes (2026-12-18, site review: Trois Ponts, Caen and Carentan, alike but for their Control Points, were apart)
+    def panelSet(m : MapData) : String = m.image.stripPrefix("map-").replaceAll("[0-9r-]", "").grouped(2).toList.distinct.sorted.mkString
+    lazy val ordered = sections./~{ n =>
+        val l = all.%(_.section == n)
+        l.sortBy(c => l.indexWhere(d => panelSet(d.map) == panelSet(c.map)))
+    }
+
+    // RANDOM MAP (2026-12-18): a map for the players drawn when the game is made, among those that fit them (no free-for-all for a team
+    // game) and that the booklet recommends for that many, else any that fits
+    def best(n : Int) = (n <= 2).?("1v1").|((n <= 4).?("2v2").|("3v3 or 4v4"))
+    def fitting(n : Int) : $[MapChoice] = all.%(c => c.map.areas.num <= 2 && c.map.players.forall(_ == n) && (n > 2 || c.map.panels > 1 || c.map.rows > 1) && n <= c.maxPlayers)
+    def randomFor(n : Int) : MapChoice = {
+        val l = fitting(n)
+        val b = l.%(_.bestFor == best(n))
+        b.any.?(b).|(l).shuffle.headOption.|(MoroRiverMap)
+    }
 
     val all = $[MapChoice](MoroRiverMap, AcrossTheDonMap, BetweenTwoRiversMap, ArdennesForestMap, FrozenLakeMap, RoadToMoscowMap, MoroRiverFFAMap, TheRiverMap, FrozenPondMap, BetweenTwoRiversWideMap, ArdennesForestWideMap,
         HillThreeThirtyOneMap, PloiestiOutskirtsMap, VerrieresRidgeMap, TroisPontsMap, CaenMap, CarentanMap, StalingradMap, BulgeMap, LeningradMap, MongolianTrainStationMap,
@@ -2018,6 +2053,8 @@ case class MoroRiverErratumAction(then : Action) extends ForcedAction with SkipV
 // 2026-12-16: a tap on his Kübelwagen bought its XP upgrade); wrap a forced step or a move and repeat it on the next line
 case class RefundUpgradeAction(squad : Squad, slot : Int, then : Action) extends ForcedAction with SkipValidate
 // switches a running game to MirroredSpawnAreas through an hrf-games fix, from the step it wraps on
+// switches a running game to SideSpawnsInward through an hrf-games fix, from the step it wraps on
+case class SideSpawnsInwardAction(then : Action) extends ForcedAction with SkipValidate
 case class MirroredSpawnAreasAction(then : Action) extends ForcedAction with SkipValidate
 case class DisembarkAction(self : Faction, squad : Squad, hex : Hex, k : Int) extends BaseAction(squad, "in", (g : Game) => g.carrier(squad).get.elem)("Leave to", hex, (g : Game) => g.costNote(squad, 1)) with HexKey
 case class SetUpAction(self : Faction, squad : Squad, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Set up to fire", (g : Game) => g.costNote(squad, 1))
@@ -2213,7 +2250,7 @@ object GameMap {
         val m = options.of[MapChoice].single./(_.map).|(MoroRiverFirst)
         val b = (options.has(BookletMaps) && (m.booklet.any || m.bookletPoints.any)).?(m.withBooklet).|(m)
         val o = (options.has(OptionalMapFeatures) && b.optional.any).?(b.withOptional).|(b)
-        val h = options.has(NoEdgeHalfHexes).?(o.withoutHalves).|(o)
+        val h = options.has(NoEdgeHalfHexes).?(o.withoutHalves(options.has(SideSpawnsInward))).|(o)
         moroErratum(options, mirroredSpawns(options, moroSpawns(options, h, options.has(MoroRiverSpawnAreas)), options.has(MirroredSpawnAreas)), options.has(MoroRiverPointErratum))
     }
 
@@ -5879,6 +5916,11 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     }
                     log(u, "lost", gone.head.effect, "(bought by mistake),", u.faction, "got back", n.hl, s.res.icon)
                 }
+                Then(then)
+
+            case SideSpawnsInwardAction(then) =>
+                map = GameMap.of(options.but(SideSpawnsInward) :+ SideSpawnsInward)
+                Board.current = map
                 Then(then)
 
             case MirroredSpawnAreasAction(then) =>

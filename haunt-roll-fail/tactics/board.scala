@@ -99,17 +99,23 @@ class MapData(val id : String, val name : String, val image : String, val stock 
     // leave the map, and a Spawn Area on the top or bottom half row moves onto the whole hexes next to it (the first whole row under
     // the booklet's "Team 1/2 Spawn" box); half hexes on the left and right edges just leave a Spawn Area, as the whole hexes of the
     // edge column (the booklet's numbered badges) are in it
-    def withoutHalves : MapData = {
+    // SideSpawnsInward (every new game since 2026-12-18, site review): a half hex on the left or right edge moves onto the whole hex next to
+    // it, inward, as the top and bottom ones do; the edge column alternates whole and half hexes, so a Spawn Area down a side edge lost
+    // half its hexes (Across the Don 13 to 5, Vengeance's second side 26 to 14, while its first, on the top and bottom, kept 28)
+    def withoutHalves : MapData = withoutHalves(false)
+    def withoutHalves(sidesInward : Boolean) : MapData = {
         val cut = hexes.%(half).toSet
         def inward(h : Hex) : $[Hex] =
             if (cut.contains(h).not) $(h)
             else if (y(h) - side < -5) $(2, 3)./~(e => toward(h, e)).%(n => cut.contains(n).not)
             else if (y(h) + side > height + 5) $(0, 5)./~(e => toward(h, e)).%(n => cut.contains(n).not)
+            else if (sidesInward && x(h) - dx / 2 < -5) toward(h, 1).$.%(n => cut.contains(n).not)
+            else if (sidesInward && x(h) + dx / 2 > width + 5) toward(h, 4).$.%(n => cut.contains(n).not)
             else $()
         // the back rows, where a map has no Spawn Areas of its own, become its areas, moved like the others
         def moved(l : $[$[Hex]]) = l./(a => a./~(inward).distinct)
         def keep(l : String) = { val p = l.split(" "); cut.contains(Hex(p(1).toInt, p(0).toInt)).not }
-        new MapData(id, name, image, stock, multiHex, data.%(keep), x0, sides, moved((areas.any || sides).?(areas).|($(spawn(0), spawn(1)))), trigger, panels, infantry, players, edge, rows, optional.%(keep), boats, moved(booklet), bookletPoints)
+        new MapData(id, name, image, stock, multiHex, data.%(keep), x0, sides, moved((areas.any || (sides && sidesInward.not)).?(areas).|($(spawn(0), spawn(1)))), trigger, panels, infantry, players, edge, rows, optional.%(keep), boats, moved(booklet), bookletPoints)
     }
 
     val dx = 184.6

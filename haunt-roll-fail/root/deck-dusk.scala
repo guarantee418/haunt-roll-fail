@@ -158,6 +158,15 @@ case class TakeAnyCardAction(self : Faction, d : DeckCard, then : ForcedAction) 
 
 
 object DuskDeckExpansion extends Expansion {
+    // DuskDeckByPrint: a Service is offered only when it can remove something; otherwise it stays crafted for a later Birdsong
+    def serviceUsable(f : Faction, s : BaseSuit)(implicit game : Game) : Boolean = {
+        game.options.has(DuskDeckByPrint).not || game.clearings.%(_.cost.matched(s)).exists { c =>
+            f.as[WarriorFaction].?(_.at(c).of[Warrior].any).|(true) &&
+            f.as[Hero].?(h => h.at(c).any && h.inv.notDamaged.count(Torch) > 0).|(true) &&
+            f.enemies.%(f.canRemove(c)).exists(_.present(c))
+        }
+    }
+
     def active(setup : $[Faction], options : $[Meta.O]) = (options.has(DuskDeck) || options.has(FrankenDeck) || options.has(CapitalistsDeck) || options.has(EffectsTestDeal))
 
     override def birdsong(f : Faction)(implicit game : Game, ask : ActionCollector) {
@@ -256,6 +265,8 @@ object DuskDeckExpansion extends Expansion {
 
         // SERVICE OF THE
         case ServiceOfMainAction(f, s) =>
+            val byPrint = options.has(DuskDeckByPrint)
+
             Ask(f)
                 .each(clearings.%(_.cost.matched(s)))(c =>
                     ServiceOfAction(f, s, c)
@@ -264,6 +275,7 @@ object DuskDeckExpansion extends Expansion {
                         .!(f.as[Hero].?(_.inv.count(Torch) == 0), "no torch")
                         .!(f.as[Hero].?(_.inv.notDamaged.count(Torch) == 0), "damaged torch")
                         .!(f.enemies.exists(_.present(c)).not, "no enemies")
+                        .!(byPrint && f.enemies.%(f.canRemove(c)).exists(_.present(c)).not, "can't remove")
                 )
                 .bailout(ServiceOfFailAction(f, s))
                 .cancel
@@ -274,7 +286,7 @@ object DuskDeckExpansion extends Expansion {
 
             f.log("was granted", ServiceOfThe(s), "in", c)
 
-            NukeAction(f, f.enemies, $(c), NukeType.ClearSector, Repeat)
+            NukeAction(f, options.has(DuskDeckByPrint).?(f.enemies.%(f.canRemove(c))).|(f.enemies), $(c), NukeType.ClearSector, Repeat)
 
         case ServiceOfFailAction(f, s) =>
             f.removeStuckEffect(ServiceOfThe(s))

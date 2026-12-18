@@ -2645,6 +2645,15 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
             case Cobbler => "Cobbler: May take a move at the start of Evening"
             case ScoutingParty => "Scouting Party: Unaffected by Ambush cards"
             case Codebreakers => "Codebreakers: May look at another player's hand once in Daylight"
+            case ServiceOfTheFoxes | ServiceOfTheRabbits | ServiceOfTheMice if game.options.has(DuskDeckByPrint) => e.name + ": At the start of Birdsong, discarded to remove every enemy piece that can be removed in a clearing of its suit with your warriors (the Vagabond: where he is, with an undamaged Torch); kept while there is no such clearing"
+            case ServiceOfTheFoxes | ServiceOfTheRabbits | ServiceOfTheMice => e.name + ": At the start of Birdsong, discarded to remove every enemy piece in a clearing of its suit with your warriors (the Vagabond: where he is, with an undamaged Torch)"
+            case ForestVigil => "Forest Vigil: You rule empty clearings, and each clearing with any of your pieces counts one more piece toward rule"
+            case PublicRelations => "Public Relations: Once in Evening, keep one more card when discarding down to your hand limit"
+            case Merchants => "Merchants: Once in Birdsong, exhaust an item in your Crafted Items box to draw two cards, then discard one (exhausted items don't refresh)"
+            case Hoarders => "Hoarders: Once per turn in battle, exhaust an item in your Crafted Items box to ignore one rolled hit (exhausted items don't refresh)"
+            case HighNoon => "High Noon: Once in Daylight, place a warrior on this card; then may discard it to place them all in a clearing with your pieces (the Vagabond puts effort on it instead, and battles once per effort)"
+            case BreakingDawn => "Breaking Dawn: At the start of Birdsong, place a warrior on this card; then may discard it to score one point per warrior here (the Vagabond puts effort on it instead, one point per effort)"
+            case DuskAwakening => "Dusk Awakening: At the end of Evening, place a warrior on this card; then may discard it to draw one card per warrior here (the Vagabond puts effort on it instead, one card per effort)"
             case _ => "???"
         }, (e @@ {
                 case e : DisplayEffect => e.elem

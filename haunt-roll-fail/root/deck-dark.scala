@@ -444,7 +444,7 @@ object DarkDeckExpansion extends Expansion {
             val kept = f.hand.%(cursed)
             val rest = f.hand.%!(cursed)
             val min = max(0, n + f.used.has(ActionBag).??(2) - kept.num)
-            val most = min + f.has(PublicRelations).??(1) + (f.has(RapaciousRabbit) && game.phase == Evening).??(1)
+            val most = min + (f.has(PublicRelations) && (options.has(DuskDeckByPrint).not || game.phase == Evening)).??(1) + (f.has(RapaciousRabbit) && game.phase == Evening).??(1)
 
             if (rest.num <= min)
                 then

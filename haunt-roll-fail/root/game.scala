@@ -1260,7 +1260,7 @@ trait GameImplicits {
             }.sum).sum
 
             val borscht = bk.??(c.as[Clearing]./(game.freeSlots).|(0) * 4)
-            val vigil = fv.??((own > 0).??(4) + (factions ++ game.unhired ++ DarkDeckExpansion.plague).forall(_.present(c).not).??(333))
+            val vigil = fv.??((own > 0 || (options.has(DuskDeckByPrint) && f.at(c).any)).??(4) + (factions ++ game.unhired ++ DarkDeckExpansion.plague).forall(_.present(c).not).??(333))
 
             val result = own + borscht + vigil + merced + hired + friended
 

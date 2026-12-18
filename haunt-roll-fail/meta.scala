@@ -199,6 +199,8 @@ trait MetaBase {
     // why an option's tile doesn't fit the seats picked (a Company of Heroes map for fewer or more players): the tile is dimmed with
     // the reason under it, and the section lists the tiles that fit first; it can still be picked, the seats changed after
     def optionUnfit(o : O, players : Int) : |[String] = None
+    // the folder whose options unfit for the players (optionUnfit) are left out of the setup screen until its "Show all" is tapped
+    def hideUnfit : |[String] = None
     // a line under the setup rows about the seating order
     def seatingNote(selected : $[O]) : Elem = Empty
     // Random picks offered in the faction picker: the label (or tile) and the factions to pick from. The faction is drawn when

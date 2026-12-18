@@ -786,7 +786,7 @@ object CardsExpansion extends MandatoryExpansion {
         // DISCARDS
         case HandLimitAction(f, nn, then) =>
             val min = nn + f.used.has(ActionBag).??(2)
-            val max = min + f.has(PublicRelations).??(1) + (f.has(RapaciousRabbit) && game.phase == Evening).??(1)
+            val max = min + (f.has(PublicRelations) && (options.has(DuskDeckByPrint).not || game.phase == Evening)).??(1) + (f.has(RapaciousRabbit) && game.phase == Evening).??(1)
 
             if (f.hand.num <= min)
                 then

@@ -60,13 +60,13 @@ object Meta extends MetaGame { mmm =>
 
     val minPlayers = 2
 
-    val options = $[O]() ++ RankingOption.all ++ RulesChoice.all ++ CommandersChoice.all ++ $(ExpansionCommanders) ++ $(LostBrigades) ++ $(BanOneOfFour) ++ $(ThirdPrintingCommanders, ThirdPrintingBrigades, Barricades, BlitzCubes, Planes, TroopTransports) ++ MapChoice.ordered ++ $(OptionalMapFeatures) ++ Length.all ++ SideOption.all ++ hiddenOptions
+    val options = $[O]() ++ RankingOption.all ++ RulesChoice.all ++ CommandersChoice.all ++ $(ExpansionCommanders) ++ $(LostBrigades) ++ $(BanOneOfFour) ++ $(ThirdPrintingCommanders, ThirdPrintingBrigades, Barricades, BlitzCubes, Planes, TroopTransports) ++ $(RandomMapOption) ++ MapChoice.ordered ++ $(OptionalMapFeatures) ++ Length.all ++ SideOption.all ++ hiddenOptions
 
     // hidden rules fixes every new game gets, so games made before keep their rules
     override def settingsList = super.settingsList ++ $(ShowOpponentMoves, HideOpponentMoves, ShowAttackLines, HideAttackLines, RectangleFlags, TriangleFlags, InsigniaFlags)
     override def settingsDefaults = super.settingsDefaults ++ $(ShowOpponentMoves, ShowAttackLines, RectangleFlags)
 
-    override def hiddenOptions = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie, ArcFromFront, HeavyArcFromFront, SmokeByTheBook, CommandMarkerEachRound, Flak88BothUpgrades, KingTigerThreeAP, PickPassengerExit, PassengerExitInSpawn, PickBuildingRetreat, ThroughUnitsInARow, FreeMoveOnLastCP, EdgesBlockSight, OverwatchSmokeBlocks, BuildingEdgesSee, SmokeEdgesSee, TwoDefensesPerCP, MoroRiverSpawnAreas, MirroredSpawnAreas, MoroRiverPointErratum, TutorialOption) ++ IronbotosOption.all ++ HostOption.all
+    override def hiddenOptions = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie, ArcFromFront, HeavyArcFromFront, SmokeByTheBook, CommandMarkerEachRound, Flak88BothUpgrades, KingTigerThreeAP, PickPassengerExit, PassengerExitInSpawn, PickBuildingRetreat, ThroughUnitsInARow, FreeMoveOnLastCP, EdgesBlockSight, OverwatchSmokeBlocks, BuildingEdgesSee, SmokeEdgesSee, TwoDefensesPerCP, MoroRiverSpawnAreas, MirroredSpawnAreas, MoroRiverPointErratum, SideSpawnsInward, TutorialOption) ++ IronbotosOption.all ++ HostOption.all
 
     // The main menu's "Tutorial" (tutorial.scala): lessons on the First Game Rules as the US Forces, then on the Full Game Rules,
     // each part with a practice game against the Wehrmacht's Easy bot with a tip for every choice
@@ -75,7 +75,7 @@ object Meta extends MetaGame { mmm =>
     override def tutorialGames = Tutorial.games
     override def tutorialLessonGroup(i : Int) = Tutorial.groupOf(i)
 
-    override def mandatoryFor(n : Int, l : $[F]) = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie, ArcFromFront, HeavyArcFromFront, SmokeByTheBook, CommandMarkerEachRound, Flak88BothUpgrades, KingTigerThreeAP, PickPassengerExit, PassengerExitInSpawn, PickBuildingRetreat, ThroughUnitsInARow, FreeMoveOnLastCP, EdgesBlockSight, OverwatchSmokeBlocks, BuildingEdgesSee, SmokeEdgesSee, TwoDefensesPerCP, MoroRiverSpawnAreas, MirroredSpawnAreas, MoroRiverPointErratum)
+    override def mandatoryFor(n : Int, l : $[F]) = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie, ArcFromFront, HeavyArcFromFront, SmokeByTheBook, CommandMarkerEachRound, Flak88BothUpgrades, KingTigerThreeAP, PickPassengerExit, PassengerExitInSpawn, PickBuildingRetreat, ThroughUnitsInARow, FreeMoveOnLastCP, EdgesBlockSight, OverwatchSmokeBlocks, BuildingEdgesSee, SmokeEdgesSee, TwoDefensesPerCP, MoroRiverSpawnAreas, MirroredSpawnAreas, MoroRiverPointErratum, SideSpawnsInward)
 
     // new games play the Full Game Rules (2026-11-24); a game with neither choice (made before) plays the First Game Rules
     // (a map that fits the players: six a 3-panel one, seven or eight a 4-panel one, as the Discord setup panel takes the count's default; 2026-12-04)
@@ -289,6 +289,7 @@ object Meta extends MetaGame { mmm =>
     override def setupDesign = true
     override def menuImages = Faction.all./(f => ("menu-" + f.id) -> ("/hrf/webp2/tactics/images/emblem/" + f.id + ".webp")).toMap ++
         MapChoice.all./(c => ("thumb-" + c.toString.toLowerCase) -> ("/hrf/webp2/tactics/images/thumb/" + c + ".webp")).toMap ++
+        MapChoice.all./(c => ("preview-" + c.toString.toLowerCase) -> ("/hrf/webp2/tactics/images/preview/" + c + ".webp")).toMap ++
         // the resource icons in the Tutorial's lessons, under their game asset names, as the lessons show in the menu and in the game
         // (XP is the boards' medal, "icon:xp", Res.image; it was missing, so lessons 5, 6 and 14 failed with "asset icon:xp not found")
         $(Manpower, Munitions, Fuel, VP, XP)./(r => r.image -> ("/hrf/webp2/tactics/images/" + r.image.replace(":", "/") + ".webp")).toMap ++
@@ -296,12 +297,22 @@ object Meta extends MetaGame { mmm =>
 
     // the Map choices as tiles: the map's picture with its Spawn Areas and Control Points (tools/map-thumbs.py), its name, panels and
     // players; an image is fetched only when its section is open
+    // (2026-12-18, site review: one short line under the name, the match-up only where it isn't the section's, beside its heading)
     override def optionTile(o : O) = o match {
         case c : MapChoice => |(Image("thumb-" + c.toString.toLowerCase, $(xstyles.tilePicture)) ~ Div(c.map.name.hlb) ~
-            Div((c.panelsText + ", " + c.playersText).spn(xstyles.smaller85)) ~ Div(("Best for " + c.bestFor).spn(xstyles.smaller85)))
+            Div((c.panelsText + " · " + c.playersText).spn(xstyles.smaller85)) ~
+            MapChoice.sectionBest(c.section).has(c.bestFor).not.?(Div(("Best for " + c.bestFor).spn(xstyles.smaller85))).|(Empty))
+        case RandomMapOption => |(Div("🎲".spn(ExternalStyle("setup-dice"))) ~ Div("Random map".hlb) ~ Div("one that fits the players, drawn at the start".spn(xstyles.smaller85)))
         case _ => None
     }
-    override def optionTileWide(o : O) = o.is[MapChoice]
+    override def optionTileWide(o : O) = o.is[MapChoice] || o == RandomMapOption
+    // maps for another number of players are left out of the picker until "Show all maps" (2026-12-18, site review)
+    override def hideUnfit : |[String] = |("Map")
+    override def startOptions(options : $[O], players : Int) : $[O] =
+        options.has(RandomMapOption).?(options./{
+            case RandomMapOption => MapChoice.randomFor(players)
+            case o => o
+        }).|(options)
     // a map for another number of players is dimmed with the reason (2026-12-18): a free-for-all its count, a skirmish two, the rest
     // up to MapChoice.maxPlayers (panels and Spawn Area hexes)
     override def optionUnfit(o : O, players : Int) = o match {
