@@ -371,6 +371,10 @@ object Lfg {
     case class Post(id : String, host : String, size : Int, title : String, players : List[(String, String)], cancelled : Boolean, game : Option[Started], options : List[String] = Nil, meta : String = root.meta, clans : Map[String, String] = Map(), chosen : List[String] = Nil, hues : Map[String, String] = Map(), start : Option[Long] = None, where : Option[(String, String)] = None, reminded : Boolean = false, invited : List[String] = Nil, command : String = "", inviteRole : String = "", gather : Boolean = false, gathered : Option[String] = None, guild : String = "", sides : Map[String, String] = Map()) {
         // the separate site its game is made on, for a post in another Discord server (LfgGuests.scala)
         def site = LfgGuests.siteOf(guild, meta)
+        // made in another server (LfgGuests.scala): the prototype Eagle Clan, the designers' unpublished content, isn't offered there
+        // (Lookup.unpublished keeps it out of /card there too; 2026-12-18, the official Northgard Discord in view)
+        def away = LfgGuests.of(guild).nonEmpty
+        def offered(k : Picks) = k.sides.filterNot(s => away && protoClans.contains(s.value))
         // an invite-only game: only the host and the players invited may join
         def invites = invited.nonEmpty
         // invited players or a role (/root-live's invite_role): only they (and the host) may join
@@ -1094,7 +1098,7 @@ object Lfg {
     def clanMenu(p : Post, uid : String, channel : String, message : String, text : String, kind : Int = 4) = {
         val taken = p.taken(uid)
         val k = p.kind.picks.get
-        val choices = k.sides.filterNot(s => taken.contains(s.value)).filter(s => k.requires(s.value).forall(taken.contains)).map(s => (s.label, s.value)) ++ k.randoms.map { case (v, l, _) => (l, v) }
+        val choices = p.offered(k).filterNot(s => taken.contains(s.value)).filter(s => k.requires(s.value).forall(taken.contains)).map(s => (s.label, s.value)) ++ k.randoms.map { case (v, l, _) => (l, v) }
         val menu = LfgSetup.select("lfg:pick:" + p.id + ":" + channel + ":" + message, "Pick your " + k.word, 1, 1,
             choices.map { case (l, v) => (l, v, p.clan(uid) == v, clanIconField(p.kind, v), "") })
         val hues = if (!k.colors || !p.players.exists(_._1 == uid)) Nil else {
@@ -1114,7 +1118,7 @@ object Lfg {
         val tail = ":" + p.id + ":" + bot + ":" + channel + ":" + message
         val side = p.kind.picks.toList.map { k =>
             val taken = p.taken(bot)
-            val choices = k.sides.filterNot(s => taken.contains(s.value)).filter(s => k.requires(s.value).forall(taken.contains)).map(s => (s.label, s.value)) ++ k.randoms.map { case (v, l, _) => (l, v) }
+            val choices = p.offered(k).filterNot(s => taken.contains(s.value)).filter(s => k.requires(s.value).forall(taken.contains)).map(s => (s.label, s.value)) ++ k.randoms.map { case (v, l, _) => (l, v) }
             LfgSetup.select("lfg:botside" + tail, "The bot's " + k.word, 1, 1, choices.map { case (l, v) => (l, v, p.clan(bot) == v, clanIconField(p.kind, v), "") })
         }
         val level = if (p.kind.bots.size < 2) Nil else List(LfgSetup.select("lfg:botlevel" + tail, "The bot's level", 1, 1,

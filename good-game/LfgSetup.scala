@@ -560,6 +560,8 @@ object LfgSetup {
     // the setup screen does. Left out: the options the command sets (`covered`), the hirelings' and Turnlings' drafts with no hirelings,
     // and Northgard's Card edition, always the site's default (the owner, 2026-11-21)
     val panelSkip = Set("Card edition")
+    // the sections not offered in another server's panel (Northgard's Dark Vaettir, the designers' unpublished content)
+    val unpublishedSections = Set("Prototype content")
     val hirelingSections = hirelingDraft ++ List("Hirelings Clash", "Turnlings", "Demoted Turnlings", "Staunch Turnlings")
 
     // the options the command sets, by name
@@ -572,7 +574,8 @@ object LfgSetup {
         val shown = s.c.options.filter(s.shown)
         val set = covered(k)
         val hirelings = s.actual.exists(o => s.c.byName.get(o).exists(_.group == "Hirelings")) && !s.actual.contains(noHirelings)
-        val groups = shown.map(_.group).distinct.filter(g => !panelSkip.contains(g) && (hirelings || !hirelingSections.contains(g)))
+        // (in another server, not the designers' unpublished prototype content: LfgGuests.away; 2026-12-18)
+        val groups = shown.map(_.group).distinct.filter(g => !panelSkip.contains(g) && (hirelings || !hirelingSections.contains(g)) && !(LfgGuests.away && unpublishedSections.contains(g)))
         // first, the sections the panel always listed: Root's hits and ambushes, factions in the draft and the hirelings in their draft
         // (a live game's, /root-live's, is always the Live Game, which leaves the hits and ambushes nothing to pick: not listed)
         val hits = groups.find(_.startsWith(hitsSection)).filter(_ => !k.live)
