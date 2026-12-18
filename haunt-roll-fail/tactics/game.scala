@@ -3612,6 +3612,13 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     def spottedIn(f : Faction, u : Squad, h : Hex) = camouflaged(u).not || mates(f)./~(units).exists(s => retreating.contains(s).not && (Board.distance(where(s), h) <= 1 || (spotsCamo(s) && Board.distance(where(s), h) <= sightOf(s) && buildingsClear(where(s), h))))
 
+    // the log's Overwatch damage lines start with the Overwatch eye in the firing faction's color and end with the health left
+    // (ironhide on Discord, 2026-12-18, asked for a log line when Overwatch damage is taken: the line was there, but read like the
+    // moves around it); display only, as the log is rebuilt by replaying
+    def watchMark(by : $[Squad]) : Elem = by.headOption./(m => Hint("Overwatch", Image("icon:overwatch-" + m.faction.short.toLowerCase, styles.icon, "Overwatch"))).|(Empty)
+
+    def healthLeft(u : Squad) : Elem = (health(u) > 0).?("(".txt ~ health(u).hl ~ " of " ~ maxHealth(u).hl ~ " health left)").|(Empty)
+
     def overwatch(u : Squad, h : Hex, assaulted : |[Squad]) : Boolean = {
         if (u.kind == Plane) {
             if (pos.contains(u).not)
@@ -3621,7 +3628,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 return true
             by.foreach(m => noteFire(m, h, true, Some(u.faction)))
             health += u -> (health(u) - 1)
-            log(u, "took", 1.hl, "anti-air Overwatch damage in", h, "from", by./(_.elem).comma)
+            log(watchMark(by), u, "took", 1.hl, "anti-air Overwatch damage in", h, "from", by./(_.elem).comma, healthLeft(u))
             if (health(u) > 0)
                 return true
             log(u, "was shot down")
@@ -3643,7 +3650,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
         by.foreach(m => noteFire(m, h, true, Some(u.faction)))
         health += u -> (health(u) - by.num)
-        log(u, "took", by.num.hl, "Overwatch damage in", h, "from", by./(_.elem).comma)
+        log(watchMark(by), u, "took", by.num.hl, "Overwatch damage in", h, "from", by./(_.elem).comma, healthLeft(u))
         conscripted(u, by.num)
 
         if (health(u) > 0)
@@ -4781,7 +4788,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     settleAssaults()
                 }
                 if (rest.any && pos.contains(u))
-                    log(u, "stopped in", where(u))
+                    log(u, "stopped in", where(u), (health(u) < hp).??("by Overwatch fire"))
                 ManeuverAction(f, k)
 
             case MatildaPointAction(f, u, h, k) =>
