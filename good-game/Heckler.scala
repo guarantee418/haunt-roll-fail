@@ -127,7 +127,7 @@ object Heckler {
     // nothing up and the posts keep their order): a player with the role gets it from the game's heckler, under its own name and picture,
     // with the jab on the next line, in one message that pings them once; everyone else gets the plain ping from the turns webhook
     // (faction: the seat's faction its reason names, "RF" for the Riverfolk Company: on the otters' own turns, the otters' lines and GIF)
-    def ping(meta : String, tag : String, faction : String, uid : String, text : String, reminder : Boolean, post : (String, String) => Unit, game : String = "") {
+    def ping(meta : String, tag : String, faction : String, uid : String, text : String, reminder : Boolean, post : (String, String, String) => Unit, game : String = "") {
         Tournament.poster.execute { () =>
             val troll = roleName.nonEmpty && DiscordBot.configured && TurnPings.hecklable(game) && (try roastedIn(game, uid) catch { case e : Exception => println("Heckler: " + e) ; false })
             if (troll) {
@@ -140,10 +140,10 @@ object Heckler {
                 val own = if (!ownTurn || reminder || faction == "RF") None else if (v == sergeant) sergeantOwn(faction) else if (!scala.util.Random.nextBoolean()) None else (if (v == crow) factionTurns.get(faction) else if (v == ratatoskr) clanTurns.get(faction) else if (v == agitator) faction.split(":", 2).lift(1).map(_.replace('_', ' ').trim).flatMap(arcsTurns.get) else None)
                 val options = if (reminder) v.lines("reminder") else if (otters) otterLines else own.getOrElse(v.lines.getOrElse(tag, v.lines("turn")))
                 val line = pick(uid, options).replace("{name}", "<@" + uid + ">")
-                post(text + "\n" + line, persona(v) + (if (v == crow || v == ratatoskr) gifFor(if (reminder) "reminder" else if (otters) "otters" else tag, game, v, faction).getOrElse("") else ""))
+                post(text, persona(v) + (if (v == crow || v == ratatoskr) gifFor(if (reminder) "reminder" else if (otters) "otters" else tag, game, v, faction).getOrElse("") else ""), line)
             }
             else
-                post(text + friendly(meta, tag, faction, uid, reminder), "")
+                post(text + friendly(meta, tag, faction, uid, reminder), "", null)
         }
     }
 

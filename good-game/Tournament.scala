@@ -63,7 +63,9 @@ import scala.concurrent.duration.Duration
 //   tactics-leaderboard <url>         the channel (a forum) of the Company of Heroes leaderboard in this server, and
 //   tactics-site-leaderboard <url>    in the Company of Heroes site's (Bad Crow's); unset, the leaderboard is a thread of the turns
 //                                     forum (tactics-turns, tactics-site-turns); "... off" removes it (Leaderboard.scala)
-//   leaderboard                       posts or edits the Company of Heroes leaderboards now
+//   nort-leaderboard <url>            Northgard's leaderboard in this server, and in the Northgard site's server (the official Northgard
+//   nort-site-leaderboard <url>       Discord's); unset, Northgard has none (never a thread of a turns forum)
+//   leaderboard                       posts or edits the Company of Heroes and Northgard leaderboards now
 //   bot <token>                       the Discord bot's token, so a username given on the Tournament page pings (DiscordBot.scala;
 //                                     the file discord-bot-token, "bot off" removes it); delete the change file once its .result is read
 //   guild <id>                        the Discord server the bot looks usernames up in, if not the webhook's (the file discord-guild)
@@ -1071,8 +1073,8 @@ object Tournament {
                 // (2026-11-21), Pincer's and Company of Heroes' (2026-11-24)
                 case w if TurnPings.slot(w).nonEmpty =>
                     val r = TurnPings.setHook(TurnPings.slot(w).get, rest)
-                    // a Company of Heroes channel set: its leaderboard thread is posted (Leaderboard.scala)
-                    if (w.startsWith("tactics-"))
+                    // a Company of Heroes channel or a Northgard leaderboard set: its leaderboard thread is posted (Leaderboard.scala)
+                    if (w.startsWith("tactics-") || w.endsWith("-leaderboard"))
                         Leaderboard.later(5)
                     r
                 // the Company of Heroes leaderboard in Discord posted or edited now (Leaderboard.scala; 2026-12-16)
@@ -1368,6 +1370,26 @@ object Tournament {
         (TurnPings.slots.flatMap(TurnPings.hookOf) ++ webhook ++ forumWebhook).distinct.filter(_ != url).find(u => botOwned(u) && channelOf(u).contains(c))
     }
 
+    // THE BOT POSTS IN THE GAME THREADS (2026-12-18, Garrett: "moving all turn pings over to the bot to help keep all threads tidy"):
+    // a post in a thread already made goes out from the bot itself (TurnPings.post), the webhook posting it only when the bot can't
+    // (no token, no thread yet, refused). A thread that refused the bot isn't tried again for ten minutes (botRefused).
+    val botRefused = new java.util.concurrent.ConcurrentHashMap[String, java.lang.Long]()
+
+    def botPost(key : String, file : Path, text : String, ids : List[String], components : String = "", extra : String = "") : Option[TurnPings.Posted] =
+        DiscordBot.token.flatMap { t =>
+            threadOf(key, file).filter(th => Option(botRefused.get(th)).forall(at => System.currentTimeMillis - at > 10 * 60 * 1000L)).flatMap { thread =>
+                val r = try DiscordBot.send("POST", "https://discord.com/api/v10/channels/" + thread + "/messages",
+                    "{\"content\":" + json(text.take(1990)) + ",\"allowed_mentions\":{\"parse\":[],\"users\":[" + ids.map(json).mkString(",") + "]}" +
+                        (if (components.nonEmpty) ",\"components\":" + components else "") + extra + "}", Some(t))
+                    catch { case e : Exception => println("bot post: " + e) ; None }
+                if (r.isEmpty)
+                    botRefused.put(thread, System.currentTimeMillis)
+                else
+                    botRefused.remove(thread)
+                r.flatMap(b => TurnPings.Posted.of(b, ""))
+            }
+        }
+
     // persona: more JSON fields for a webhook post, its own username and avatar_url (the Roast Me hecklers, Heckler.scala); components:
     // its buttons (a JSON array), on the post only when the bot posts it or made the webhook (botOwned)
     // (extra: more JSON fields for the post whoever sends it, its embeds; asBot: a post with a persona that the bot may still send
@@ -1376,20 +1398,21 @@ object Tournament {
     // (fallback: a post whose buttons are the point, the Company of Heroes action report's, Casualties.scala: when neither the bot
     // nor a webhook it made can put them on, the post goes as this text and extra instead; such a post goes from the bot itself when
     // the webhook isn't the bot's, as the bot can always put buttons on its own posts)
-    def post(url0 : String, text0 : String, key : String, name : String, ids : List[String], file : Path = threads, persona : String = "", components : String = "", extra : String = "", asBot : Boolean = false, fallback : Option[(String, String)] = None) {
+    // (returns the message posted, where it is and who posted it, so a turn ping can be deleted later: TurnPings.Posted)
+    def post(url0 : String, text0 : String, key : String, name : String, ids : List[String], file : Path = threads, persona : String = "", components : String = "", extra : String = "", asBot : Boolean = false, fallback : Option[(String, String)] = None) : Option[TurnPings.Posted] = {
         // a post with buttons through a webhook made by hand (a running game kept on its old turns webhook, the tournament tables' forum
         // webhook) goes through a webhook the bot made in the same channel instead, which can post in the same threads and carry them
         // (2026-12-17, Garrett: the tables' pings and the Roast Me pings came with no "My link" button)
         val url = if (components.isEmpty || botOwned(url0)) url0 else standIn(url0).getOrElse(url0)
 
         val needs = fallback.nonEmpty && components.nonEmpty
-        val byBot = (persona.isEmpty || asBot) && (appEmojis(text0) || (needs && !botOwned(url))) && DiscordBot.token.exists(t => threadOf(key, file).exists { thread =>
+        val byBot = if ((persona.isEmpty || asBot) && (appEmojis(text0) || (needs && !botOwned(url)))) DiscordBot.token.flatMap(t => threadOf(key, file).flatMap { thread =>
             DiscordBot.send("POST", "https://discord.com/api/v10/channels/" + thread + "/messages",
                 "{\"content\":" + json(text0.take(1900)) + ",\"allowed_mentions\":{\"parse\":[],\"users\":[" + ids.map(json).mkString(",") + "]}" +
-                    (if (components.nonEmpty) ",\"components\":" + components else "") + extra + "}", Some(t)).nonEmpty
-        })
-        if (byBot)
-            return
+                    (if (components.nonEmpty) ",\"components\":" + components else "") + extra + "}", Some(t))
+        }) else None
+        if (byBot.nonEmpty)
+            return TurnPings.Posted.of(byBot.get, "")
 
         val buttons = components.nonEmpty && botOwned(url)
 
@@ -1440,9 +1463,11 @@ object Tournament {
 
             if (r != null && !ok(r))
                 println("Tournament announcement not posted: " + r.statusCode + " " + r.body.take(200))
+
+            Option(r).filter(ok).flatMap(r => TurnPings.Posted.of(r.body, url))
         }
         catch {
-            case e : Exception => println("Tournament announcement not posted: " + e)
+            case e : Exception => println("Tournament announcement not posted: " + e) ; None
         }
     }
 }

@@ -26,23 +26,31 @@ object Leaderboard {
     // the user -> name typed in their lobby, for seats under no claimed name (set by GoodGame, which reads the database)
     @volatile var typed : Set[String] => Map[String, String] = _ => Map()
 
-    case class Board(name : String, own : String, fallback : String) {
-        def file = TurnPings.dir.resolve("leaderboard-" + name + ".tsv")
-        def hook : Option[String] = TurnPings.slot(own).flatMap(TurnPings.hookOf).orElse(TurnPings.slot(fallback).flatMap(TurnPings.hookOf))
+    // a board: "main" (the site's own server) or "site" (the separate site's server), its file, its own webhook's slot and the slot
+    // it falls back on (a turns forum; none, a board kept only with its own webhook set)
+    case class Board(name : String, file : java.nio.file.Path, own : String, fallback : Option[String]) {
+        def hook : Option[String] = TurnPings.slot(own).flatMap(TurnPings.hookOf).orElse(fallback.flatMap(TurnPings.slot).flatMap(TurnPings.hookOf))
+        def site = name == "site"
     }
 
-    val boards = List(Board("main", "tactics-leaderboard", "tactics-turns"), Board("site", "tactics-site-leaderboard", "tactics-site-turns"))
+    // A GAME'S LADDER IN DISCORD: Company of Heroes' (2026-12-16), and Northgard's (2026-12-18, for the official Northgard Discord, as
+    // Bad Crow Games' server has Company of Heroes'): its metas, its title, its sizes (each a message of its own; Nil, one message for
+    // every game, as the site's Rankings show Northgard's), its leagues, the line on where everyone starts, and its boards. Northgard's
+    // boards are kept only with their own webhooks set ("nort-leaderboard <url>", "nort-site-leaderboard <url>"), never in a turns forum.
+    case class Ladder(meta : String, metas : Set[String], game : String, emoji : String, modes : List[(String, String)], league : (Double, Int) => String, startLine : String, boards : List[Board]) {
+        def title = game + " Leaderboard"
+        def keys = if (modes.isEmpty) List(all) else modes.map(_._1)
+    }
+    val all = "All"
 
-    val metas = Set("tactics")
     val start = 1000.0
     val K = 32.0
     val provisional = 5
-    val title = "Company of Heroes Leaderboard"
 
     case class Side(names : List[String], won : Boolean)
 
-    // the game sizes, each its own ladder: the key the site's Rankings use (modeOf in hrf.scala) and the heading
-    val modes = List("1v1" -> "1v1", "2v2" -> "2v2", "3v3" -> "3v3", "4v4" -> "4v4", "FFA" -> "Free-for-all", "Teams" -> "Uneven teams")
+    // Company of Heroes' game sizes, each its own ladder: the key the site's Rankings use (modeOf in hrf.scala) and the heading
+    val cohModes = List("1v1" -> "1v1", "2v2" -> "2v2", "3v3" -> "3v3", "4v4" -> "4v4", "FFA" -> "Free-for-all", "Teams" -> "Uneven teams")
 
     // a game's size: one player a side, two sides (1v1) or more (free-for-all); two even teams of 2, 3 or 4; any other teams
     def modeOf(sides : List[Side]) : String = {
@@ -104,38 +112,55 @@ object Leaderboard {
     }
 
     // Company of Heroes 3's leagues, as tactics/meta.scala's rankingTiers: Challenger for the first five places at 1600 or more
-    def league(rating : Double, place : Int) : String =
+    def cohLeague(rating : Double, place : Int) : String =
         if (rating >= 1600 && place < 5) "Challenger " + (place + 1)
         else List((1600, "Gold 1"), (1500, "Gold 2"), (1400, "Gold 3"), (1350, "Silver 1"), (1300, "Silver 2"), (1250, "Silver 3"),
             (1200, "Iron 1"), (1150, "Iron 2"), (1100, "Iron 3"), (1050, "Bronze 1"), (1000, "Bronze 2"), (800, "Bronze 3"),
             (600, "Brass 1"), (300, "Brass 2")).find(rating >= _._1).map(_._2).getOrElse("Brass 3")
 
+    // Northgard's leagues, as nort/meta.scala's rankingTiers
+    def nortLeague(rating : Double, place : Int) : String =
+        List((1350, "Rimesteel"), (1250, "Gemstone"), (1150, "Gold"), (1050, "Iron"), (950, "Stone")).find(rating >= _._1).map(_._2).getOrElse("Wood")
+
+    val coh = Ladder("tactics", Set("tactics"), "Company of Heroes", "🎖️", cohModes, cohLeague, "each game size rated on its own (a team by its players' average), everyone starting at 1000 (Bronze 2)",
+        List(Board("main", TurnPings.dir.resolve("leaderboard-main.tsv"), "tactics-leaderboard", Some("tactics-turns")),
+            Board("site", TurnPings.dir.resolve("leaderboard-site.tsv"), "tactics-site-leaderboard", Some("tactics-site-turns"))))
+
+    val nort = Ladder("nort", Set("nort", "nort-adset"), "Northgard", "🪓", Nil, nortLeague, "standard games and Adset together (a team by its players' average), everyone starting at 1000 (Stone)",
+        List(Board("main", TurnPings.dir.resolve("leaderboard-nort-main.tsv"), "nort-leaderboard", None),
+            Board("site", TurnPings.dir.resolve("leaderboard-nort-site.tsv"), "nort-site-leaderboard", None)))
+
+    val ladders = List(coh, nort)
+
+    def of(meta : String) : Option[Ladder] = ladders.find(_.metas.contains(meta))
+    def metas : Set[String] = ladders.flatMap(_.metas).toSet
+
     // the faction a player played most, by its emoji (the server's own: a webhook can't show the bot's)
-    def icon(p : Player, away : Boolean) : String = if (away) "" else p.factions.groupBy(identity).toList.sortBy(x => (-x._2.size, x._1)).headOption
-        .map(f => Tournament.withoutAppEmojis(TurnPings.factionIcon("tactics", f._1))).getOrElse("")
+    def icon(l : Ladder, p : Player, away : Boolean) : String = if (away) "" else p.factions.groupBy(identity).toList.sortBy(x => (-x._2.size, x._1)).headOption
+        .map(f => Tournament.withoutAppEmojis(TurnPings.factionIcon(l.meta, f._1)).trim).filter(_.nonEmpty).map(_ + " ").getOrElse("")
 
     def wl(p : Player) = p.games + (if (p.games == 1) " game" else " games") + ", " + p.wins + "–" + (p.games - p.wins)
 
     // one size's message, under Discord's 2000 characters (players past that are left to the site's Rankings); the first one has the
     // board's title and what it is, the last one the link to the site
     // away: a board in another server (Bad Crow's), where the main server's custom emojis don't show
-    def text(players : List[Player], link : String, away : Boolean, mode : String, first : Boolean, last : Boolean) : String = {
+    def text(l : Ladder, players : List[Player], link : String, away : Boolean, mode : String, first : Boolean, last : Boolean) : String = {
         val placed = players.filter(_.games >= provisional)
         val placing = players.filter(_.games < provisional)
         val medals = List("🥇", "🥈", "🥉")
-        val heading = modes.find(_._1 == mode).map(_._2).getOrElse(mode)
-        val head = (if (first) "## 🎖️ " + title + "\nElo from every ranked online game of Company of Heroes on " + link.split('/').take(3).mkString("/").stripPrefix("https://") +
-            ", each game size rated on its own (a team by its players' average), everyone starting at 1000 (Bronze 2). Updated after each ranked game, last <t:" + (System.currentTimeMillis / 1000) + ":R>.\n\n" else "") +
-            "### " + heading + "\n"
+        val heading = l.modes.find(_._1 == mode).map(_._2).getOrElse(mode)
+        val head = (if (first) "## " + l.emoji + " " + l.title + "\nElo from every ranked online game of " + l.game + " on " + link.split('/').take(3).mkString("/").stripPrefix("https://") +
+            ", " + l.startLine + ". Updated after each ranked game, last <t:" + (System.currentTimeMillis / 1000) + ":R>.\n\n" else "") +
+            (if (l.modes.isEmpty) "" else "### " + heading + "\n")
         val ranked = placed.zipWithIndex.map { case (p, i) =>
-            (if (i < 3) medals(i) else "`" + (i + 1) + ".`") + " " + icon(p, away) + "**" + p.name + "** · " + p.rating.round + " · " + league(p.rating, i) + " · " + wl(p)
+            (if (i < 3) medals(i) else "`" + (i + 1) + ".`") + " " + icon(l, p, away) + "**" + p.name + "** · " + p.rating.round + " · " + l.league(p.rating, i) + " · " + wl(p)
         }
-        val unplaced = placing.sortBy(p => (-p.games, -p.rating)).map(p => "▫️ " + icon(p, away) + p.name + " · " + p.rating.round + "? · " + wl(p))
+        val unplaced = placing.sortBy(p => (-p.games, -p.rating)).map(p => "▫️ " + icon(l, p, away) + p.name + " · " + p.rating.round + "? · " + wl(p))
         val foot = if (last) "\n[Full rankings, stats and every player's games](<" + link + ">)" else ""
 
         val b = new StringBuilder(head)
         if (players.isEmpty)
-            b ++= (if (mode == "Teams") "No ranked games with uneven teams yet." else "No ranked " + heading.take(1).toLowerCase + heading.drop(1) + " games yet.") + "\n"
+            b ++= (if (mode == all) "No ranked games yet." else if (mode == "Teams") "No ranked games with uneven teams yet." else "No ranked " + heading.take(1).toLowerCase + heading.drop(1) + " games yet.") + "\n"
         def add(lines : List[String], heading : String) = if (lines.nonEmpty) {
             val h = heading + "\n"
             if (b.length + h.length + lines.head.length + foot.length < 1900) {
@@ -155,9 +180,9 @@ object Leaderboard {
         b.toString
     }
 
-    def link(board : Board) : String = board.name match {
-        case "site" => Sites.all.find(_.meta == "tactics").map(s => "https://" + s.host + "/play/tactics/rankings").getOrElse(Tournament.site + "/play/tactics/rankings")
-        case _ => Tournament.site + "/play/tactics/rankings"
+    def link(l : Ladder, board : Board) : String = board.name match {
+        case "site" => Sites.all.find(_.meta == l.meta).map(s => "https://" + s.host + "/play/" + l.meta + "/rankings").getOrElse(Tournament.site + "/play/" + l.meta + "/rankings")
+        case _ => Tournament.site + "/play/" + l.meta + "/rankings"
     }
 
     lazy val client = java.net.http.HttpClient.newHttpClient()
@@ -179,15 +204,15 @@ object Leaderboard {
     def hash(url : String) = Ranking.sha(url).take(16)
 
     // the board's messages, one a size, posted or edited; a word on what happened, for the change's .result
-    def keep(board : Board, contents : List[(String, String)]) : String = board.hook match {
-        case None => board.name + ": no webhook set"
+    def keep(l : Ladder, board : Board, contents : List[(String, String)]) : String = board.hook match {
+        case None => l.game + " " + board.name + ": no webhook set"
         case Some(url) =>
             def body(content : String) = "{\"content\":" + Tournament.json(content) + ",\"allowed_mentions\":{\"parse\":[]},\"flags\":4}"
             def ok(r : java.net.http.HttpResponse[String]) = r.statusCode / 100 == 2
             def field(r : java.net.http.HttpResponse[String], name : String) = ("\"" + name + "\"\\s*:\\s*\"(\\d+)\"").r.findFirstMatchIn(r.body).map(_.group(1)).getOrElse("")
 
             // mode -> (thread, message); a row with no mode is the first mode's (the combined board before the sizes)
-            val kept = rows(board.file).filter(r => r.size >= 3 && r(0) == hash(url)).map(r => r.lift(3).filter(_.nonEmpty).getOrElse(modes.head._1) -> (r(1), r(2))).toMap
+            val kept = rows(board.file).filter(r => r.size >= 3 && r(0) == hash(url)).map(r => r.lift(3).filter(_.nonEmpty).getOrElse(l.keys.head) -> (r(1), r(2))).toMap
             var thread = kept.values.map(_._1).find(_.nonEmpty)
             var done = List[String]()
 
@@ -205,7 +230,7 @@ object Leaderboard {
                     // so it gets plain posts
                     val inOld = thread.map(t => send("POST", url + "?wait=true&thread_id=" + t, body(content))).filter(ok)
                     val (r, t) = inOld.map(r => (r, thread.get)).getOrElse {
-                        val forum = send("POST", url + "?wait=true", body(content).stripSuffix("}") + ",\"thread_name\":" + Tournament.json(title) + "}")
+                        val forum = send("POST", url + "?wait=true", body(content).stripSuffix("}") + ",\"thread_name\":" + Tournament.json(l.title) + "}")
                         if (ok(forum)) (forum, field(forum, "channel_id")) else (send("POST", url + "?wait=true", body(content)), "")
                     }
                     if (ok(r)) {
@@ -220,21 +245,25 @@ object Leaderboard {
                     }
                 }
             }
-            board.name + ": " + done.mkString(", ")
+            l.game + " " + board.name + ": " + done.mkString(", ")
     }
 
+    // every ladder's boards with a webhook; a ladder with none isn't worked out
     def update() : String = synchronized {
-        try {
-            val list = Ranking.list(metas, typed)
-            val ladders = modes.map(m => m._1 -> compute(list, Some(m._1)))
-            boards.map(b => try keep(b, ladders.zipWithIndex.map { case ((m, players), i) => m -> text(players, link(b), b.name == "site", m, i == 0, i == ladders.size - 1) }) catch { case e : Exception => println("Leaderboard " + b.name + ": " + e) ; b.name + ": " + e.getMessage }).mkString(", ")
-        }
-        catch { case e : Exception => println("Leaderboard not worked out: " + e) ; "not done: " + e.getMessage }
+        val done = ladders.filter(_.boards.exists(_.hook.nonEmpty)).map(update)
+        if (done.isEmpty) "no leaderboard webhook set" else done.mkString("; ")
     }
+
+    def update(l : Ladder) : String = try {
+        val list = Ranking.list(l.metas, typed)
+        val sized = l.keys.map(m => m -> compute(list, Some(m).filter(_ != all)))
+        l.boards.filter(_.hook.nonEmpty).map(b => try keep(l, b, sized.zipWithIndex.map { case ((m, players), i) => m -> text(l, players, link(l, b), b.site, m, i == 0, i == sized.size - 1) }) catch { case e : Exception => println("Leaderboard " + l.game + " " + b.name + ": " + e) ; l.game + " " + b.name + ": " + e.getMessage }).mkString(", ")
+    }
+    catch { case e : Exception => println("Leaderboard " + l.game + " not worked out: " + e) ; l.game + ": not done: " + e.getMessage }
 
     lazy val timer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
 
     // after a ranked game, once its final scores are posted (TurnPings.finishedLater waits a minute)
-    def later(seconds : Int = 90) : Unit = if (boards.exists(_.hook.nonEmpty))
+    def later(seconds : Int = 90) : Unit = if (ladders.exists(_.boards.exists(_.hook.nonEmpty)))
         timer.schedule(new Runnable { def run() = update() }, seconds, java.util.concurrent.TimeUnit.SECONDS)
 }
