@@ -558,7 +558,7 @@ object TurnPings {
         else if (rootMetas.contains(meta)) {
             val name = faction.takeWhile(_ != '(').trim
             LfgSetup.catalog(Lfg.root.meta).flatMap(_.options.find(o => o.name.startsWith("IncludeFaction(") && o.label.trim.equalsIgnoreCase(name)))
-                .map(o => LfgSetup.emojiText(o.name) + Some(Lfg.lib("root", "warrior", o.name.stripPrefix("IncludeFaction(").stripSuffix(")"))).filter(_.nonEmpty).map(_ + " ").getOrElse("")).getOrElse("")
+                .map(o => LfgSetup.emojiText(o.name)).getOrElse("")
         }
         // Pincer's colors and Company of Heroes' factions by the emoji their LFG picks show (2026-11-27)
         // (a Company of Heroes faction by its emblem, the bot's own emoji, 2026-12-17)
@@ -820,9 +820,13 @@ object TurnPings {
                 List("blue", "red", "yellow", "purple", "green", "orange").lift(seating.indexOf(clan))
             }
         }
-        def figureOf(f : String) = if (nort) colorOf(f).map(c => l("nort", "unit", "chief-" + f.toLowerCase + "-" + c)).getOrElse("") else l("root", "warrior", f)
-        def full(f : String) = iconOf(f) + sp(figureOf(f))
-        val head = gameIcon(lobby.meta).getOrElse(faction.map(full).filter(_.nonEmpty).orElse(seat.map(full).filter(_.nonEmpty)).getOrElse(""))
+        // (one emoji a faction, 2026-12-18, Garrett: "You're duplicating emojis or overusing": the faction's head or the clan's emblem
+        // alone, no warrior or warchief after it; and no picture of the voice posting the ping, The Major, the Quartermaster..., as the
+        // post already shows it; a game with no faction emojis (Cyclades) leads with the seat's color)
+        def full(f : String) = iconOf(f)
+        def colorMark(f : String) = try Lfg.sideOf(lobby.meta, f).map(_.emoji).filter(_.nonEmpty).map(_ + " ").getOrElse("") catch { case _ : Exception => "" }
+        val head = if (gameIcons.contains(lobby.meta)) faction.orElse(seat).map(colorMark).getOrElse("")
+            else faction.map(full).filter(_.nonEmpty).orElse(seat.map(full).filter(_.nonEmpty)).getOrElse("")
         // (the server's are :sword-root: and :axe-ng:, seen on 2026-11-21)
         def sword = LfgSetup.serverNamed(List("swordroot", "sword", "swords", "battle", "attack")).getOrElse("⚔️ ")
         def axe = LfgSetup.serverNamed(List("axeng", "axe", "battleaxe", "fight")).getOrElse("🪓 ")
@@ -839,7 +843,7 @@ object TurnPings {
         val them = other.map { o => if (o.startsWith("~")) creature(o.drop(1)) else {
             val key = "IncludeFaction(" + o + ")"
             val name = if (nort) o else LfgSetup.catalog(Lfg.root.meta).map(_.label(key)).filter(_ != key).getOrElse(o)
-            iconOf(o) + sp(figureOf(o)) + "**" + name + "**"
+            iconOf(o) + "**" + name + "**"
         } }
         // PINCER AND COMPANY OF HEROES (2026-11-27, asked for): the game's icon, then the seat's color or faction emoji, and why
         if (sideReasons.contains(lobby.meta)) {
@@ -919,7 +923,7 @@ object TurnPings {
                 case (_, "asked") => "you're needed"
                 case _ => "it's your turn"
             }
-            return (head + mine, words)
+            return (mine, words)
         }
         val (icon, words) = if (gameIcons.contains(lobby.meta)) (head, if (tag == "asked") "you're needed" else "it's your turn") else (nort, tag) match {
             // (the sword or axe right after "attack", "battle" or "fight", 2026-11-22, asked for; the Partisans card right after "Partisans", 2026-11-23; a plain Unicode 🏥 after "Field Hospitals", 2026-11-23, asked for; trading and Winter with plain Unicode ⚖️ and ❄️ after
@@ -937,12 +941,16 @@ object TurnPings {
             case (false, "pickmap") => (e("RandomOfficialMap"), "pick the map")
             case (false, "picklandmark") => (e("TowerLandmark"), "pick the landmark for the Tower's clearing")
             case (false, "partisans") => (head, ("Partisans " + w(e("ExilesDeck"))).trim + " can join your battle")
-            case (false, "prisoners") => (e("IncludeFaction(KD)") + sp(l("root", "warrior", "KD")), "prisoners to deal with")
+            // (2026-12-18, Garrett: the faction's own ping, and "your prisoners are being released by" the Knaves, as "under attack by";
+            // the Knaves themselves, taking or freeing prisoners, keep "prisoners to deal with")
+            case (false, "prisoners") if !faction.exists(Set("KD", "NW")) => (head, "your prisoners are being released by " +
+                e("IncludeFaction(KD)") + "**" + LfgSetup.catalog(Lfg.root.meta).map(_.label("IncludeFaction(KD)")).filter(_ != "IncludeFaction(KD)").getOrElse("Knaves of the Deepwood") + "**")
+            case (false, "prisoners") => (head, "prisoners to deal with")
             // (a "negotiate" reason, from a page on the client before 2026-11-23, is just the seat's turn: negotiations are never owed,
             // and the ping reminded the enemy of them)
             case (false, "negotiate") => (head, "it's your turn")
-            case (false, "entreat") => (e("IncludeFaction(TC)") + sp(l("root", "piece", "tc-assembly")), them.map(_ + " entreated you").getOrElse("you were entreated"))
-            case (false, "hospitals") => (e("IncludeFaction(MC)"), "Field Hospitals 🏥: save your cats " + l("root", "warrior", "MC") + "?")
+            case (false, "entreat") => (head, them.map(_ + " entreated you").getOrElse("you were entreated"))
+            case (false, "hospitals") => (head, "Field Hospitals 🏥: save your cats " + l("root", "warrior", "MC") + "?")
             // a draw from the deck or the Lilypad Diaspora's Pond (2026-11-24, asked for): the deck's card emoji and a lilypad (the
             // Discord server's emoji of that name, else the Unicode lotus)
             case (false, "pond") => (head, "draw from the deck " + w(e("StandardDeck")) + " or the Pond " + w(LfgSetup.serverNamed(List("lilypad", "lilypads", "lilypond", "pond")).getOrElse(Some(l("root", "card", "deck-frog-hl")).filter(_.nonEmpty).getOrElse("🪷"))))
