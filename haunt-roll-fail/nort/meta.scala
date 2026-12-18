@@ -357,12 +357,14 @@ object Meta extends MetaGame { mmm =>
     // Points apart, new players in Stone at 300 GP) as rating bands 100 apart with Stone around the 1000 start, its player
     // ranks by wins, and its modes
     override def rankingTiers = $(
-        RankingTier("Rimesteel", |(1350), "The very top", None),
-        RankingTier("Gemstone", |(1250), "Few get this far", None),
-        RankingTier("Gold", |(1150), "Proven in many battles", None),
-        RankingTier("Iron", |(1050), "Above the start", None),
-        RankingTier("Stone", |(950), "Where everyone starts", None),
-        RankingTier("Wood", None, "Below the start", None))
+        RankingTier("Rimesteel", |(1350), "The very top", |("league-rimesteel")),
+        RankingTier("Gemstone", |(1250), "Few get this far", |("league-gemstone")),
+        RankingTier("Gold", |(1150), "Proven in many battles", |("league-gold")),
+        RankingTier("Iron", |(1050), "Above the start", |("league-iron")),
+        RankingTier("Stone", |(950), "Where everyone starts", |("league-stone")),
+        RankingTier("Wood", None, "Below the start", |("league-wood")))
+    // (the leagues' and ranks' icons are the video game's own, from its wiki: nort/tools/league-icons.py; 2026-12-18, asked for)
+    override def rankingTitleIcon(title : String) : |[String] = |("rank-" + title.toLowerCase.replace(" ", ""))
     override def rankingTierWord = "League"
     override def rankingTitles = $("Villager" -> 0, "Warrior" -> 10, "Warchief" -> 25, "Thane" -> 50, "Jarl" -> 100, "King" -> 250, "High King" -> 500, "Norse God" -> 1000)
     override def rankingModes = true
@@ -600,6 +602,11 @@ object Meta extends MetaGame { mmm =>
     // the clan emblems without their gold ring, for My Online Games (overviewOf) and, ringed in the player's color, the player panels' names
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "overview", "", "webp")(
         clans./(f => ImageAsset("overview-clan-" + f.style))
+    ) ::
+    // the Rankings' league and rank icons (nort/tools/league-icons.py); loaded only by the Rankings page, from its own sources
+    ConditionalAssetsList((factions : $[F], options : $[O]) => true, "ranking", "", "webp", lzy = Laziness.OnDemand)(
+        $("wood", "stone", "iron", "gold", "gemstone", "rimesteel")./(n => ImageAsset("league-" + n)) ++
+        $("villager", "warrior", "warchief", "thane", "jarl", "king", "highking", "norsegod")./(n => ImageAsset("rank-" + n))
     ) ::
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "expansion/board", "board-", "webp", lzy = Laziness.OnDemand)(
         mmm.clans./(f => ImageAsset(f.style, Warchief.boardFile(f))) ++
