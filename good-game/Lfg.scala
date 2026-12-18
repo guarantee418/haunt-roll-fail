@@ -991,6 +991,8 @@ object Lfg {
                 case "3" if uid.nonEmpty && str(data.get("custom_id")).startsWith("seatlink:") && str(i.get("token")).nonEmpty =>
                     MyLinks.later(str(i.get("application_id")), str(i.get("token")))(MyLinks.forGameText(uid, str(data.get("custom_id")).stripPrefix("seatlink:")))
                 case "3" if uid.nonEmpty && str(data.get("custom_id")).startsWith("seatlink:") => MyLinks.forGame(uid, str(data.get("custom_id")).stripPrefix("seatlink:"))
+                // a voice's "Tap to see" button: its message, only to whoever tapped (Voices.show)
+                case "3" if str(data.get("custom_id")).startsWith("said:") => Voices.show(str(data.get("custom_id")).stripPrefix("said:"))
                 // a Company of Heroes round's "Full action report" button (Casualties.show)
                 case "3" if str(data.get("custom_id")).startsWith("cohreport:") => Casualties.show(str(data.get("custom_id")).stripPrefix("cohreport:"), str(i.get("application_id")), str(i.get("token")))
                 case "3" if uid.nonEmpty && str(data.get("custom_id")).startsWith("tourney:") => Tournament.discordPress(uid, str(data.get("custom_id")))

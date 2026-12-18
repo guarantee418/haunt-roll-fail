@@ -1368,6 +1368,26 @@ object Tournament {
         (TurnPings.slots.flatMap(TurnPings.hookOf) ++ webhook ++ forumWebhook).distinct.filter(_ != url).find(u => botOwned(u) && channelOf(u).contains(c))
     }
 
+    // THE BOT POSTS IN THE GAME THREADS (2026-12-18, Garrett: "moving all turn pings over to the bot to help keep all threads tidy"):
+    // a post in a thread already made goes out from the bot itself (TurnPings.post), the webhook posting it only when the bot can't
+    // (no token, no thread yet, refused). A thread that refused the bot isn't tried again for ten minutes (botRefused).
+    val botRefused = new java.util.concurrent.ConcurrentHashMap[String, java.lang.Long]()
+
+    def botPost(key : String, file : Path, text : String, ids : List[String], components : String = "", extra : String = "") : Option[TurnPings.Posted] =
+        DiscordBot.token.flatMap { t =>
+            threadOf(key, file).filter(th => Option(botRefused.get(th)).forall(at => System.currentTimeMillis - at > 10 * 60 * 1000L)).flatMap { thread =>
+                val r = try DiscordBot.send("POST", "https://discord.com/api/v10/channels/" + thread + "/messages",
+                    "{\"content\":" + json(text.take(1990)) + ",\"allowed_mentions\":{\"parse\":[],\"users\":[" + ids.map(json).mkString(",") + "]}" +
+                        (if (components.nonEmpty) ",\"components\":" + components else "") + extra + "}", Some(t))
+                    catch { case e : Exception => println("bot post: " + e) ; None }
+                if (r.isEmpty)
+                    botRefused.put(thread, System.currentTimeMillis)
+                else
+                    botRefused.remove(thread)
+                r.flatMap(b => TurnPings.Posted.of(b, ""))
+            }
+        }
+
     // persona: more JSON fields for a webhook post, its own username and avatar_url (the Roast Me hecklers, Heckler.scala); components:
     // its buttons (a JSON array), on the post only when the bot posts it or made the webhook (botOwned)
     // (extra: more JSON fields for the post whoever sends it, its embeds; asBot: a post with a persona that the bot may still send
