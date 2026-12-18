@@ -372,8 +372,9 @@ for f in sorted(os.listdir(T + 'overview')):
         keys.append(('lib:tactics:commander:' + k, 'coh_c_' + compact(n, 22)))
 for f in sorted(os.listdir(T + 'status')):
     n = f[:-5]
-    if n.startswith('flag-'):
-        lib('flag', n[5:], 'coh_flag_' + compact(n[5:], 18), fit(T + 'status/' + f))
+    # the Control Point flags are the site's default rectangles (2026-12-18, Garrett: the emojis kept the pennants)
+    if n.startswith('flag-rect-'):
+        lib('flag', n[10:], 'coh_fr_' + compact(n[10:], 18), fit(T + 'status/' + f))
     elif n in ['pinned', 'retreat', 'setup', 'slow', 'splash', 'nofire']:
         lib('status', n, 'coh_s_' + n, fit(T + 'status/' + f))
 for f in sorted(os.listdir(T + 'face')):

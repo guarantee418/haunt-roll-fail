@@ -297,9 +297,10 @@ object Casualties {
     // ONE REPORT A DAMAGE PHASE (2026-12-07, owner: exactly one, never split): who fired at whom and the damage each unit took, then the
     // units destroyed, with at most one GIF; a phase too big for Discord's 2000 characters (Tournament.post keeps 1900) is
     // condensed: the lines past what fits become "...and N more" rather than a second message
-    def summary(round : String, hits : List[Hit], losses : List[Loss], ruins : List[String], points : List[Point] = Nil) : String = {
-        val max = 1800
-        val head = pick(openers).replace("{round}", round)
+    // (since 2026-12-18 the button's full report is never condensed, as it is sent in pieces: max 1800 only for the post that goes
+    // where no button can, the fallback; Garrett: the report should have everything)
+    def summary(round : String, hits : List[Hit], losses : List[Loss], ruins : List[String], points : List[Point] = Nil, max : Int = 1800, opener : String = "") : String = {
+        val head = (if (opener.nonEmpty) opener else pick(openers)).replace("{round}", round)
         val hitLines = hits.map { h =>
             val by = if (h.shooters.nonEmpty) h.shooters.zipAll(h.shooterTokens, "", "").filter(_._1.nonEmpty).map { case (n, t) => unitIcon(t) + n }.mkString(", ") else "fire from " + faction(h.attacker)
             "• " + faction(h.attacker) + "'s " + by + " → " + faction(h.victim) + "'s " + unitIcon(h.token) + h.unit + ": " +
@@ -398,7 +399,7 @@ object Casualties {
             .replace("{lost}", lost).replace("{n}", losses.size.toString)
     }
 
-    // THE KEPT REPORTS (turns/reports.tsv: id, game, the GIF's URL, the report with its line breaks written \n), for the button
+    // THE KEPT REPORTS (turns/reports.tsv: id, game, the GIF's embed (as gifFor gives it), the report with its line breaks written \n), for the button
     val kept = TurnPings.dir.resolve("reports.tsv")
     val reports = new java.util.concurrent.ConcurrentHashMap[String, (String, String)]()
     lazy val loaded = {
@@ -439,10 +440,13 @@ object Casualties {
                 catch { case e : Throwable => println("Casualties: report " + id + " failed: " + e) ; ("Something went wrong finding that report. Try again in a minute.", "") }
             val parts = pieces(body, 1900).filter(_.trim.nonEmpty) match { case Nil => List("The report is empty.") case l => l }
             val hook = "https://discord.com/api/v10/webhooks/" + app + "/" + token
+            // the kept GIF is the embed itself (gifFor), or a bare URL; wrapped twice, Discord refused the piece and it went without
+            // its GIF (2026-12-18, Garrett: "I haven't seen a GIF")
+            val embed = if (gif.trim.startsWith(",")) gif else if (gif.nonEmpty) Heckler.embed(gif) else ""
             // the edit of "thinking" carries no flags (it is private already, and Discord refuses an edit that sets Ephemeral:
             // 2026-12-18, the button stayed on "thinking" for good); the follow-ups need it to be private
             def message(part : String, edit : Boolean, withGif : Boolean) =
-                "{\"content\":" + Lfg.json(part) + (if (edit) "" else ",\"flags\":64") + ",\"allowed_mentions\":{\"parse\":[]}" + (if (withGif && gif.nonEmpty) Heckler.embed(gif) else "") + "}"
+                "{\"content\":" + Lfg.json(part) + (if (edit) "" else ",\"flags\":64") + ",\"allowed_mentions\":{\"parse\":[]}" + (if (withGif) embed else "") + "}"
             def sent(part : String, i : Int, withGif : Boolean) : Boolean =
                 try (if (i == 0) DiscordBot.send("PATCH", hook + "/messages/@original", message(part, true, withGif), None)
                      else DiscordBot.send("POST", hook, message(part, false, withGif), None)).nonEmpty
@@ -496,7 +500,7 @@ object Casualties {
             var allLosses = List[Loss]()
             var allPoints = List[Point]()
             // each post: the full report, its GIF, The Major's line
-            var posts = List[(String, String, String)]()
+            var posts = List[(String, String, String, String)]()
             // the last Damage Phase's, for its line when the Supply Phase's Control Points join its report
             var last = ("", List[Hit](), List[Loss](), 0, List[Point]())
             def field(l : List[String], i : Int) = l.lift(i).filter(_ != "-").getOrElse("")
@@ -518,7 +522,8 @@ object Casualties {
                     points :+= Point(true, who, who, text(hex), field(rest, 0), field(rest, 1), field(rest, 2), team(rest))
                 case "phase" :: _ :: _ :: round :: _ =>
                     // every Damage Phase gets its report, a quiet one too (owner: one message per Damage Phase)
-                    posts :+= (summary(round, hits, losses, ruins, points), gifFor(hits, losses, ruins.size), teaser(round, hits, losses, ruins.size, points))
+                    val opener = pick(openers)
+                    posts :+= (summary(round, hits, losses, ruins, points, Int.MaxValue, opener), gifFor(hits, losses, ruins.size), teaser(round, hits, losses, ruins.size, points), summary(round, hits, losses, ruins, points, 1800, opener))
                     allHits ++= hits
                     allLosses ++= losses
                     allPoints ++= points
@@ -532,11 +537,16 @@ object Casualties {
             if (points.nonEmpty) {
                 val lines = points.map(pointLine).mkString("\n")
                 allPoints ++= points
+                // the Supply Phase's Control Points always join the round's Damage Phase report, as the full report is sent in pieces
+                // (2026-12-18, Garrett: one report with both; a long round put them in a report of their own, cut at 1700 characters
+                // in the middle of an emoji); only the fallback, a single message, is kept short
                 posts.lastOption match {
-                    case Some((body, gif, _)) if body.length + lines.length + 30 < 1900 =>
-                        posts = posts.init :+ (body + "\n**Control Points:**\n" + lines, gif, teaser(last._1, last._2, last._3, last._4, last._5 ++ points))
+                    case Some((body, gif, _, short)) =>
+                        val shortPoints = if (short.length + lines.length + 30 < 1900) "\n**Control Points:**\n" + lines else "\n**Control Points:** " + points.size + " changed hands."
+                        posts = posts.init :+ (body + "\n**Control Points:**\n" + lines, gif, teaser(last._1, last._2, last._3, last._4, last._5 ++ points), short + shortPoints)
                     case _ =>
-                        posts :+= ("📋 **FIELD REPORT: CONTROL POINTS.** The map room reports:\n" + lines.take(1700), "", teaser("", Nil, Nil, 0, points))
+                        val body = "📋 **FIELD REPORT: CONTROL POINTS.** The map room reports:\n" + lines
+                        posts :+= (body, "", teaser("", Nil, Nil, 0, points), pieces(body, 1800).head)
                 }
             }
             // losses with no Damage Phase closing them in this report
@@ -545,12 +555,12 @@ object Casualties {
                     if (losses.size == 1) "📋 " + majorLine(losses.head)
                     else "📋 **FIELD REPORT: " + losses.size + " units lost outside the Damage Phase.**\n" + losses.map(l => "• " + faction(l.victim) + "'s " + unitIcon(l.token) + l.unit + ", by " + faction(l.killer)).mkString("\n")
                 allLosses ++= losses
-                posts :+= (body.take(1800), gifFor(Nil, losses, 0), teaser("", Nil, losses, 0, Nil))
+                posts :+= (body, gifFor(Nil, losses, 0), teaser("", Nil, losses, 0, Nil), pieces(body, 1800).head)
             }
             // The Major's line with the button, the full report kept for it; where no button can go, the full report itself
-            posts.foreach { case (body, gif, line) =>
+            posts.foreach { case (body, gif, line, short) =>
                 val id = keep(game, body, gif)
-                TurnPings.post(game, lobby, line, Nil, components = button(id), fallback = Some((body, gif)))
+                TurnPings.post(game, lobby, line, Nil, components = button(id), fallback = Some((short, gif)))
             }
             // the Propaganda War's one remark on the round
             if (posts.nonEmpty)
