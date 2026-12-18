@@ -74,6 +74,8 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     lazy val labels = new OrderedLayer
     // the Attack Lines again over everything, glowing white, while the player holds the button or the L key (fireGlow)
     lazy val fireGlowLayer = new OrderedLayer
+    // the Control Points and their flags again over everything, glowing white, while the player holds their button or the F key (flagGlow)
+    lazy val flagGlowLayer = new OrderedLayer
 
     val width = Board.width
     val height = Board.height
@@ -97,7 +99,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         val areas = new HitLayer(regions)
 
-        new Scene($(background, spawns, rangesLayer, highlighted, moves, structures, areas, units, fireLines, labels, fireGlowLayer), width, height, margins)
+        new Scene($(background, spawns, rangesLayer, highlighted, moves, structures, areas, units, fireLines, labels, fireGlowLayer, flagGlowLayer), width, height, margins)
     }
 
     override def adjustCenterZoomX() {
@@ -710,15 +712,20 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     def glowOffered = callbacks.settings.has(HideAttackLines).not && game.phase != "Setup" && game.fires.any
 
-    lazy val glowButton = {
-        val e = dom.document.createElement("div").asInstanceOf[dom.html.Element]
-        e.className = "tactics-glow-button"
-        e.title = "Hold to bring the attack lines to the front, glowing (or hold the L key)"
-        e.innerHTML = "<svg viewBox='0 0 40 40' width='34' height='34' style='display:block;margin:4px'>" +
+    lazy val glowButton = holdButton("tactics-glow-button", "Hold to bring the attack lines to the front, glowing (or hold the L key)",
+        "<svg viewBox='0 0 40 40' width='34' height='34' style='display:block;margin:4px'>" +
             "<path d='M7 31 L27 13' stroke='#ffffff' stroke-width='11' stroke-linecap='round' opacity='0.55'/>" +
             "<path d='M7 31 L25 15' stroke='#14181f' stroke-width='8' stroke-linecap='round'/>" +
             "<path d='M7 31 L25 15' stroke='#ff2a2a' stroke-width='4.5' stroke-linecap='round'/>" +
-            "<path d='M34 6 L21 11 L29 19 Z' fill='#ff2a2a' stroke='#14181f' stroke-width='2' stroke-linejoin='round'/></svg>"
+            "<path d='M34 6 L21 11 L29 19 Z' fill='#ff2a2a' stroke='#14181f' stroke-width='2' stroke-linejoin='round'/></svg>",
+        setFireGlow)
+
+    // a button over the map's bottom right corner that does something while it is held (the Attack Lines' and the flags')
+    def holdButton(className : String, title : String, svg : String, set : Boolean => Unit) = {
+        val e = dom.document.createElement("div").asInstanceOf[dom.html.Element]
+        e.className = className
+        e.title = title
+        e.innerHTML = svg
         val st = e.style
         st.position = "absolute"
         st.right = "10px"
@@ -743,14 +750,72 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
             ev.preventDefault()
             ev.stopPropagation()
             try { e.asInstanceOf[scalajs.js.Dynamic].setPointerCapture(ev.pointerId) } catch { case _ : Throwable => }
-            setFireGlow(true)
+            set(true)
         })
         $("pointerup", "pointercancel", "lostpointercapture").foreach { k =>
-            e.addEventListener(k, (ev : dom.Event) => { ev.stopPropagation(); setFireGlow(false) })
+            e.addEventListener(k, (ev : dom.Event) => { ev.stopPropagation(); set(false) })
         }
         $("pointermove", "click", "dblclick", "wheel", "touchstart", "touchmove", "touchend", "mousedown", "mouseup").foreach { k => e.addEventListener(k, stop _) }
         e.addEventListener("contextmenu", (ev : dom.Event) => { ev.preventDefault(); ev.stopPropagation() })
         e
+    }
+
+    // Hold to highlight the Control Points (Bryk of Bad Crow Games on Discord, 2026-12-18, answering the Attack Lines' button: "I'd
+    // rather have control flags do this", maybe with a button of their own): while the flag button, right above the Attack Lines'
+    // (or in the corner when that one isn't shown), or the F key, is held, every Control Point's resources and the flag of the team
+    // holding it are drawn on the top layer, over the units and the labels, over a white glow. The flags are drawn as before otherwise.
+    // Display only, this page's view
+    var flagGlow = false
+
+    def setFlagGlow(on : Boolean) {
+        if (on != flagGlow) {
+            flagGlow = on
+            flagButton.style.background = on.?("#f0f0f0f0").|("#2a2a2af0")
+            drawMap()
+        }
+    }
+
+    def flagOffered = Board.points.any
+
+    lazy val flagButton = holdButton("tactics-flag-button", "Hold to bring the Control Points and their flags to the front, glowing (or hold the F key)",
+        "<svg viewBox='0 0 40 40' width='34' height='34' style='display:block;margin:4px'>" +
+            "<path d='M11 35 L11 6 L32 11 L11 21' stroke='#ffffff' stroke-width='8' stroke-linejoin='round' stroke-linecap='round' fill='#ffffff' opacity='0.55'/>" +
+            "<path d='M11 35 L11 6' stroke='#14181f' stroke-width='5' stroke-linecap='round'/>" +
+            "<path d='M11 35 L11 6' stroke='#e0e0e0' stroke-width='2.5' stroke-linecap='round'/>" +
+            "<path d='M12 6.5 L31 11 L12 20 Z' fill='#e8c040' stroke='#14181f' stroke-width='2' stroke-linejoin='round'/></svg>",
+        setFlagGlow)
+
+    // an icon drawn over a white outer glow, its picture's size plus 2 * flagPad each way
+    val flagPad = 16
+    var glowIcons = Map[(String, Int), CanvasImage]()
+
+    def glowIcon(name : String, size : Int) = glowIcons.getOrElse((name, size), {
+        val i = img(name)
+        val k = size * 1.0 / max(i.width, i.height)
+        val w = (i.width * k).round.toInt
+        val h = (i.height * k).round.toInt
+        val canvas = dom.document.createElement("canvas").asInstanceOf[dom.html.Canvas]
+        canvas.width = w + 2 * flagPad
+        canvas.height = h + 2 * flagPad
+        val g = canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
+        g.save()
+        g.shadowColor = "#ffffff"
+        g.shadowBlur = 12
+        // the shadow of the picture drawn a few times over, so the glow is solid next to its edge and fades out
+        (1 to 4).foreach { _ => g.drawImage(i, flagPad, flagPad, w, h) }
+        g.restore()
+        g.drawImage(i, flagPad, flagPad, w, h)
+        val c = new CanvasImage(canvas)
+        if (i.complete && i.width > 0)
+            glowIcons += (name, size) -> c
+        c
+    })
+
+    def glowRect(name : String, size : Int) = {
+        val c = glowIcon(name, size)
+        val w = c.width - 2 * flagPad
+        val h = c.height - 2 * flagPad
+        ImageRect(c, Rectangle(-w / 2.0 - flagPad, -h / 2.0 - flagPad, w + 2 * flagPad, h + 2 * flagPad), 1.0)
     }
 
     def placeGlowButton() {
@@ -763,9 +828,15 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         glowButton.style.display = glowOffered.?("block").|("none")
         if (glowOffered.not && fireGlow)
             fireGlow = false
+        if (flagButton.parentNode != parent)
+            parent.appendChild(flagButton)
+        flagButton.style.display = flagOffered.?("block").|("none")
+        flagButton.style.bottom = glowOffered.?("62px").|("10px")
+        if (flagOffered.not && flagGlow)
+            flagGlow = false
     }
 
-    // the L key, held anywhere on the page but in a text field (the Notes)
+    // the L key (and F for the flags), held anywhere on the page but in a text field (the Notes)
     dom.document.addEventListener("keydown", (e : dom.KeyboardEvent) => {
         val typing = e.target @@ {
             case t : dom.html.Element => t.tagName == "INPUT" || t.tagName == "TEXTAREA" || t.isContentEditable
@@ -773,12 +844,16 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         }
         if (typing.not && e.ctrlKey.not && e.metaKey.not && e.altKey.not && (e.key == "l" || e.key == "L") && glowOffered)
             setFireGlow(true)
+        if (typing.not && e.ctrlKey.not && e.metaKey.not && e.altKey.not && (e.key == "f" || e.key == "F") && flagOffered)
+            setFlagGlow(true)
     })
     dom.document.addEventListener("keyup", (e : dom.KeyboardEvent) => {
         if (e.key == "l" || e.key == "L")
             setFireGlow(false)
+        if (e.key == "f" || e.key == "F")
+            setFlagGlow(false)
     })
-    dom.window.addEventListener("blur", (e : dom.Event) => setFireGlow(false))
+    dom.window.addEventListener("blur", (e : dom.Event) => { setFireGlow(false); setFlagGlow(false) })
 
     def drawAttackLines() {
         if (callbacks.settings.has(HideAttackLines) || game.phase == "Setup")
@@ -1201,6 +1276,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         fireLines.clear()
         labels.clear()
         fireGlowLayer.clear()
+        flagGlowLayer.clear()
         placeGlowButton()
 
         val hexes = lastActions./~(_.unwrap @@ {
@@ -1273,6 +1349,18 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 structures.add(Sprite($(scaled("status:" + flagOf(f), big.?(124).|(92))), $))(Board.x(h) + 70 + big.?(6).|(0), Board.y(h) - 30 - big.?(10).|(0))
             }
         }
+
+        // held (flagGlow), the Control Points again on the top layer, glowing, the same size and place
+        if (flagGlow)
+            Board.points.foreach { case (h, l) =>
+                l.zipWithIndex.foreach { case (r, i) =>
+                    flagGlowLayer.add(Sprite($(glowRect("res:" + r.id, 50)), $))(Board.x(h) - 36 + (l.num == 1).?(36).|(i * 36 * 2 / (l.num - 1)), Board.y(h) - 70)
+                }
+                game.control.get(h).foreach { f =>
+                    val big = callbacks.settings.has(InsigniaFlags)
+                    flagGlowLayer.add(Sprite($(glowRect("status:" + flagOf(f), big.?(124).|(92))), $))(Board.x(h) + 70 + big.?(6).|(0), Board.y(h) - 30 - big.?(10).|(0))
+                }
+            }
 
         // destroyed Buildings, and the damage of damaged ones
         game.ruined.foreach { h =>
@@ -2320,7 +2408,7 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                     line(Image("status:setup", styles.icon), "Overwatch: a set-up machine gun deals 1 damage at once, with no save, to each enemy Infantry unit moving onto a hex in its range, line of sight (Buildings and Smoke block it) and Firing Arc, every hex of a move counting (a Camouflaged unit only once spotted); the eye under the Attack Ranges crosshair on the units table hatches those hexes for every set-up machine gun at once, and with Planes the anti-air symbol, in its faction's color, on each hex an anti-air unit's Overwatch reaches (a Plane entering it takes 1 damage)") ~
                     line(Image("icon:splash", styles.icon), "HE Splash: the HE dice hit every unit the attacker's team sees in the target hex and around it, allies too")
                 ).|(Empty) ~
-                line(Image("status:" + flagOf(US), styles.icon), "Control Point held") ~
+                line(Image("status:" + flagOf(US), styles.icon), "Control Point held (hold the flag button over the map's bottom right corner, or the F key, to bring every Control Point and flag to the front, glowing)") ~
                 // the Building Boards' other symbols, used in the log, menus and unit info (2026-12-03)
                 Div("Building Board symbols".hlb) ~
                 line(Image("icon:he-indirect", styles.icon), "Indirect High Explosive: fired over Buildings") ~
