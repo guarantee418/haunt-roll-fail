@@ -392,6 +392,16 @@ for f in sorted(os.listdir(T + 'icon')):
     else:
         lib('symbol', n, 'coh_i_' + compact(n, 22), fit(T + 'icon/' + f))
 
+# THE VOICES (2026-12-18, Garrett: the bot posts every game thread's messages, and "here's a message from so-and-so" shows the
+# speaker's picture as an emoji, "the profile pictures work as emojis too"): every webhook persona's picture in webp2/lfg/webhooks/,
+# round, keyed "voice:<file name without .png>" (Lfg.voiceEmoji, TurnPings.said)
+for f in sorted(os.listdir(W + '/lfg/webhooks')):
+    if f.endswith('.png'):
+        n = f[:-4]
+        slug = 'v_' + compact(n, 26)
+        assert slug not in icons, slug
+        icon(slug, disc(square(load(W + '/lfg/webhooks/' + f))), 'voice:' + n)
+
 os.makedirs(OUT, exist_ok=True)
 for s, im in icons.items():
     assert len('hrf_' + s) <= 32, s

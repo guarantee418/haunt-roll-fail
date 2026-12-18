@@ -311,6 +311,8 @@ object CacheGuard {
     def open(id : String) : Option[js.Promise[dom.Cache]] =
         scala.util.Try(dom.window.caches.toOption.map(_.open(id))).toOption.flatten
 
+    def full(e : Any) : Boolean = scala.util.Try(e.asInstanceOf[js.Dynamic].name.asInstanceOf[String] == "QuotaExceededError").getOrElse(false)
+
     def reject(f : => Unit) : js.UndefOr[js.Function1[Any, Null | js.Thenable[Null]]] = js.defined({ e : Any => f ; null } : js.Function1[Any, Null | js.Thenable[Null]])
 }
 
@@ -369,10 +371,18 @@ abstract class CacheFirstLoader[T](id : String) extends Loader[T] {
                                 // images are served with no Cache-Control, and Safari kept giving an old copy of a changed image
                                 // to the new cache after imageDataVersion was bumped (2026-12-15, the Company of Heroes tokens)
                                 val request = js.Dynamic.newInstance(js.Dynamic.global.Request)(url, js.Dynamic.literal(cache = "no-cache")).asInstanceOf[dom.Request]
+                                // a full cache (QuotaExceededError) refuses every file after downloading it, so each picture would come
+                                // twice; it is given up for the page's life instead (a missing file only goes straight to the network)
                                 cache.add(request).`then`[Null]({ x : Unit =>
                                     attempt(1)
                                     null
-                                }, CacheGuard.reject(fallback()))
+                                }, js.defined({ e : Any =>
+                                    if (CacheGuard.full(e))
+                                        giveUp("storage full")
+                                    else
+                                        fallback()
+                                    null
+                                } : js.Function1[Any, Null | js.Thenable[Null]]))
                             }
                             else
                             if (tries < 6)
