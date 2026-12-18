@@ -1420,16 +1420,31 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         val tierTip = "Tier " + p.tier + ", " + Tiers.name(f, p.tier) + " (tap for the Building Boards)"
         val cpTip = "Control Points held" + points.any.??(": " + points./(_.name).mkString(", "))
 
-        val ledger = (
-            Res.spent./(r => cell(r.icon)).merge ~ cell(Hint("Experience", XP.icon)) ~
+        // in team games with TeamPointIncome a third income row, headed by the team's marker, says what the teammates' Control Points add
+        // (the resources come to this player, the VPs to the team), and the player's own income row is headed by the faction's emblem, its
+        // numbers then without the teammates' part (Garrett, 2026-12-18)
+        val split = game.teamGame && game.teamIncome && game.mates(f).num > 1
+        def head(e : Elem) : Elem = split.?(cell(e)).|(Empty)
+        def own(r : Res) = game.income(f, r) - (r != VP).??(game.mateIncome(f, r))
+        val side = SideOption.name(game.axisSide(f))
+        val teamRow : Elem = split.?(
+            cell(Hint(side + " team: what teammates' Control Points add", Image("status:" + SideOption.marker(game.axisSide(f)), styles.ledgerHead, side))) ~
+            Res.spent./(r => cell(Hint(r.name + " from teammates' Control Points in the next Supply Phase", gain(game.mateIncome(f, r))))).merge ~
+                cell(Empty) ~ cell(Empty) ~ cell(Empty) ~ cell(Hint("Victory Points the teammates add to the team in the next Supply Phase", gain(game.mateIncome(f, VP))))
+        ).|(Empty)
+
+        val ledger = Div(
+            head(Empty) ~ Res.spent./(r => cell(r.icon)).merge ~ cell(Hint("Experience", XP.icon)) ~
                 cell(tap(("board", f), Hint(tierTip, Image("boardicon:" + Tiers.board(f, p.tier), styles.boardIcon, "Tier")))) ~
                 cell(Hint(cpTip, Image("status:" + flagOf(f), styles.iconOnly, "Control Points"))) ~ cell(tap(("vp", f), Hint(vpTip, VP.icon))) ~
-            Res.spent./(r => cell(Hint(r.name, p.stock(r).hlb))).merge ~
+            head(Empty) ~ Res.spent./(r => cell(Hint(r.name, p.stock(r).hlb))).merge ~
                 cell(Hint("Experience", p.stock(XP).hlb)) ~ cell(tap(("board", f), Hint(tierTip, p.tier.hlb))) ~ cell(Hint(cpTip, points.num.hlb)) ~
                 cell(tap(("vp", f), Hint(vpTip, p.stock(VP).hlb ~ game.teamGame.?((" (" + game.teamVP(game.team(f)) + ")").spn(styles.small) : Elem).|(Empty)))) ~
-            Res.spent./(r => cell(Hint(r.name + " in the next Supply Phase", gain(game.income(f, r))))).merge ~
-                cell(Empty) ~ cell(Empty) ~ cell(Empty) ~ cell(Hint("Victory Points in the next Supply Phase", gain(game.income(f, VP))))
-        ).div(styles.ledger)
+            head(Hint(f.name + "'s own income, from its own Control Points", Image("emblem:" + f.id, styles.ledgerHead, f.name))) ~
+            Res.spent./(r => cell(Hint(r.name + split.??(" from " + f.name + "'s own Control Points") + " in the next Supply Phase", gain(own(r))))).merge ~
+                cell(Empty) ~ cell(Empty) ~ cell(Empty) ~ cell(Hint("Victory Points in the next Supply Phase", gain(game.income(f, VP)))) ~
+            teamRow,
+            split.?($[Style](styles.ledger, styles.ledger8)).|($[Style](styles.ledger)))
 
         // the units as a table (2026-12-04, asked for): a column per kind, its token over the count of healthy ones, and when any are
         // hurt a row of the hurt ones in red, headed by a cracked heart, so the two rows add up to the kind's units; the health of each in the hint

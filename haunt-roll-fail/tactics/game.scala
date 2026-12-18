@@ -2754,6 +2754,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // the Control Points whose resource r f collects: the team's for Manpower, Munitions and Fuel (TeamPointIncome), else f's own
     def incomePoints(f : Faction, r : Res) : $[Hex] = (teamIncome && r != VP).?(mates(f)./~(pointsOf)).|(pointsOf(f))
 
+    // what f's teammates' Control Points add to f's next income (TeamPointIncome), and for VP what they add to the team's (shown apart
+    // in the player panels, 2026-12-18, Garrett's ask)
+    def mateIncome(f : Faction, r : Res) : Int = (r == VP).?(mates(f).%(_ != f)./(e => income(e, VP)).sum).|(teamIncome.??(mates(f).%(_ != f)./~(pointsOf)./(h => Board.points(h).count(r)).sum))
+
     def income(f : Faction, r : Res) : Int = (r != VP).??(1) + incomePoints(f, r)./(h => Board.points(h).count(r)).sum + (r == VP).??(pointsOf(f).count(valourAt)) +
         // Assault Tactics: a Scout Car in No-Fire mode on a Control Point, 1 more of its (first) resource
         units(f).count(v => ((v.utype == ScoutCar && unlocked(f, SupplyOperations)) || (v.utype == Kubelwagen && unlocked(f, AssaultSupport)) || (v.utype == EightRad && unlocked(f, DAKAssaultSupport))) && noFire.contains(v) && Board.points.get(where(v)).exists(_.%(_ != VP).headOption.has(r)))
