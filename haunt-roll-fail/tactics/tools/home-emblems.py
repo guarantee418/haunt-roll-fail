@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# NO LONGER USED (2026-12-17): tactics/tools/faction-emblems.py makes the -home emblems, from the video games' clean emblems.
 # Cuts the factions' emblems out of their first Building Board (the board's top left corner, over the title bar's rope frame and
 # the tan panel) for the Company of Heroes card on the site's main page: webp2/tactics/images/emblem/<faction>-home.webp, 160x160,
 # transparent around the emblem. The boards share one frame, so the frame without an emblem is rebuilt from the same board: the
