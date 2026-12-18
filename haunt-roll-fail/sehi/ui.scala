@@ -127,10 +127,13 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
     var fullscreen = false
     mapSmall.attach.parent.onclick = (e) => {
-        if (fullscreen)
-            dom.document.exitFullscreen()
-        else
-            dom.document.documentElement.requestFullscreen()
+        try {
+            if (fullscreen)
+                dom.document.exitFullscreen()
+            else
+                dom.document.documentElement.requestFullscreen()
+        }
+        catch { case e : Throwable => }
 
         fullscreen = fullscreen.not
     }
