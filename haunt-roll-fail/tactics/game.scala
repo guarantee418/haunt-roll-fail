@@ -1604,6 +1604,19 @@ case object TwoDefensesPerCP extends GameOption with ToggleOption {
     val group = "Battlefield Defenses".txt
     def valueOn = "Two Wrenches build two Battlefield Defenses for 1 CP".txt
 }
+// every new game (2026-12-18, Bryk of Bad Crow Games on Discord: in Crossing past Ford a failed Assault on a Tank Trap sent his SdKfz 222
+// back across the river, away from his Retreat Points, when he "should have an option of any of the 3 hexes adjacent to the Panzer
+// Grenadier"; and a Scout Car that failed its Assault, with a Sniper aboard, captured a Control Point in the Supply Phase): a forced
+// Retreat (rule 6.0: "the Assaulting unit Retreats to the nearest empty hex toward a Retreat Point ... even for units that do not normally
+// Retreat, such as Vehicles", and a destroyed Building's) ends in the nearest empty hex closer to a Retreat Point than where it starts,
+// its player picking among several, else the nearest empty hex as before; a unit falling back from an Assault, Vehicles and passengers
+// too, is Retreating until the round ends, so it neither captures nor neutralizes in the Supply Phase. Games made before put it in the
+// nearest empty hex, even away from the Retreat Points, and only Infantry was Retreating. ForcedRetreatTowardPointAction(X) switches a
+// running game
+case object ForcedRetreatTowardPoint extends GameOption with ToggleOption {
+    val group = "Retreats".txt
+    def valueOn = "A forced Retreat goes toward a Retreat Point, the player picking where, and the unit is Retreating".txt
+}
 // BuildingEdgesSee: every new game (2026-12-17, ironhide on Discord, Bridge under Chapel: his Mortar Emplacement in J4 wasn't offered the
 // Building in J8, his Infantry Section in H7 seeing it along the edge of the Building in I7; the rulebook's 5.6.1, "Building (Including
 // Blocking Attacks and Sight)": "the attack line must fully intersect the two hex lines to be blocked, not just run along the edge of
@@ -1999,6 +2012,11 @@ case class BuildingEdgesSeeAction(then : Action) extends ForcedAction with SkipV
 case class SmokeEdgesSeeAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to TwoDefensesPerCP through an hrf-games fix, from the step it wraps on
 case class TwoDefensesPerCPAction(then : Action) extends ForcedAction with SkipValidate
+// ForcedRetreatTowardPoint: the units that failed an Assault fall back one at a time, each to a hex its player picks when there are several
+case class FallBackStepAction(then : ForcedAction) extends ForcedAction
+case class FallBackAction(self : Faction, squad : Squad, hex : Hex, then : ForcedAction) extends BaseAction(squad, "failed the Assault in", (g : Game) => g.where(squad).elem, "and falls back")("Fall back to", hex) with HexKey
+// switches a running game to ForcedRetreatTowardPoint through an hrf-games fix, from the step it wraps on
+case class ForcedRetreatTowardPointAction(then : Action) extends ForcedAction with SkipValidate
 // TwoDefensesPerCP: the second Battlefield Defense a unit with two Wrenches may build for the CP it just spent, or not
 case class SecondDefenseDoneAction(self : Faction, squad : Squad, k : Int) extends BaseAction(None)("Build nothing more")
 // switches a running game to MoroRiverSpawnAreas through an hrf-games fix, from the step it wraps on
@@ -3602,18 +3620,53 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // a forced Retreat (a failed Assault, a destroyed Building): to the nearest empty hex, the one nearest a Retreat Point
     def fallBack(u : Squad) : |[Hex] = fallBacks(u).starting
 
-    // the nearest empty hexes a forced Retreat may end in, the one nearest a Retreat Point first
+    // the nearest empty hexes a forced Retreat may end in, the one nearest a Retreat Point first; with ForcedRetreatTowardPoint
+    // only those closer to a Retreat Point than where it starts, when there are any (rule 6.0: "toward a Retreat Point")
     def fallBacks(u : Squad) : $[Hex] = {
         val toPoint = distancesTo(u, retreatPoints(u.faction))
-        var seen = Set(where(u))
-        var front = $(where(u))
-        var found = $[Hex]()
-        while (front.any && found.none) {
-            front = front./~(h => Board.neighbors(h).%(n => Board.joined(h, n) && barred(h, n).not && unwired(u, h, n) && passable(u, n) && seen.contains(n).not)).distinct
-            seen ++= front
-            found = front.%(mayEnd(u, _))
+        def nearest(ok : Hex => Boolean) : $[Hex] = {
+            var seen = Set(where(u))
+            var front = $(where(u))
+            var found = $[Hex]()
+            while (front.any && found.none) {
+                front = front./~(h => Board.neighbors(h).%(n => Board.joined(h, n) && barred(h, n).not && unwired(u, h, n) && passable(u, n) && seen.contains(n).not)).distinct
+                seen ++= front
+                found = front.%(h => mayEnd(u, h) && ok(h))
+            }
+            found.sortBy(h => (toPoint.getOrElse(h, 999), h.r, h.c))
         }
-        found.sortBy(h => (toPoint.getOrElse(h, 999), h.r, h.c))
+        val start = toPoint.getOrElse(where(u), 999)
+        val toward = forcedToward.??(nearest(h => toPoint.get(h).exists(_ < start)))
+        toward.any.?(toward).|(nearest(_ => true))
+    }
+
+    // ForcedRetreatTowardPoint: the units that failed an Assault, still to fall back, each asked in turn by FallBackStepAction
+    var forcedToward = options.has(ForcedRetreatTowardPoint)
+    var falling = $[Squad]()
+
+    // a unit falling back from a failed Assault, with its passenger; with ForcedRetreatTowardPoint every kind is Retreating until the
+    // round ends (6.0: "This Retreat occurs even for units that do not normally Retreat, such as Vehicles")
+    def fallBackTo(a : Squad, x : Hex) {
+        noteTrail(a, $(x))
+        pos += a -> x
+        passenger(a).foreach(p => pos += p -> x)
+        if (a.kind == Infantry || forcedToward) {
+            retreating += a
+            retreatEnds += a
+        }
+        if (forcedToward)
+            passenger(a).foreach { p =>
+                retreating += p
+                retreatEnds += p
+            }
+        log(a, "failed the Assault and fell back to", x)
+    }
+
+    def fallBackLost(a : Squad) {
+        log(a, "failed the Assault, had nowhere to fall back and was destroyed")
+        killed(a, damagers(a))
+        gain(a.faction, XP, 1)
+        removeSquad(a)
     }
 
     // OVERWATCH: an enemy Infantry moving onto a hex in range, sight and Firing Arc of a set-up machine gun takes 1 Damage from it (into a
@@ -4191,9 +4244,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // a destroyed Building: the units in it fall back out of it (with PickBuildingRetreat, once asked where)
     def collapse(x : Hex) {
         if (pickBuildingRetreat)
-            collapsing ++= standing(x)
+            collapsing ++= standing(x).%(falling.contains(_).not)
         else
-            standing(x).foreach(u => fallBack(u).foreach(y => retreatOut(u, y)))
+            standing(x).%(falling.contains(_).not).foreach(u => fallBack(u).foreach(y => retreatOut(u, y)))
     }
 
     def retreatOut(u : Squad, y : Hex) {
@@ -5717,22 +5770,12 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                             log(a, "won the Assault and holds", where(a))
                             crush(a)
                         }
+                        else if (forcedToward)
+                            falling :+= a
                         else
                             fallBack(a) match {
-                                case Some(x) =>
-                                    noteTrail(a, $(x))
-                                    pos += a -> x
-                                    passenger(a).foreach(p => pos += p -> x)
-                                    if (a.kind == Infantry) {
-                                        retreating += a
-                                        retreatEnds += a
-                                    }
-                                    log(a, "failed the Assault and fell back to", x)
-                                case None =>
-                                    log(a, "failed the Assault, had nowhere to fall back and was destroyed")
-                                    killed(a, damagers(a))
-                                    gain(a.faction, XP, 1)
-                                    removeSquad(a)
+                                case Some(x) => fallBackTo(a, x)
+                                case None => fallBackLost(a)
                             }
                     }
                 }
@@ -5745,22 +5788,12 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                             log(a, "won the Assault and holds", where(a))
                             crush(a)
                         }
+                        else if (forcedToward)
+                            falling :+= a
                         else
                             fallBack(a) match {
-                                case Some(x) =>
-                                    noteTrail(a, $(x))
-                                    pos += a -> x
-                                    passenger(a).foreach(p => pos += p -> x)
-                                    if (a.kind == Infantry) {
-                                        retreating += a
-                                        retreatEnds += a
-                                    }
-                                    log(a, "failed the Assault and fell back to", x)
-                                case None =>
-                                    log(a, "failed the Assault, had nowhere to fall back and was destroyed")
-                                    killed(a, damagers(a))
-                                    gain(a.faction, XP, 1)
-                                    removeSquad(a)
+                                case Some(x) => fallBackTo(a, x)
+                                case None => fallBackLost(a)
                             }
                     }
                 }
@@ -5779,10 +5812,41 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
                 Jests.phase(this)
 
-                if (collapsing.any)
-                    BuildingRetreatStepAction(DemolitionStepAction(turnOrder))
+                val after = if (collapsing.any) BuildingRetreatStepAction(DemolitionStepAction(turnOrder)) else DemolitionStepAction(turnOrder)
+                if (falling.any)
+                    FallBackStepAction(after)
                 else
-                    DemolitionStepAction(turnOrder)
+                    after
+
+            case FallBackStepAction(then) =>
+                falling match {
+                    case Nil => then
+                    case u :: rest =>
+                        falling = rest
+                        if (pos.contains(u).not)
+                            FallBackStepAction(then)
+                        else {
+                            val l = fallBacks(u)
+                            if (l.none)
+                                fallBackLost(u)
+                            if (l.num == 1)
+                                fallBackTo(u, l.head)
+                            if (l.num > 1) {
+                                current = u.faction
+                                Ask(u.faction).each(l)(h => FallBackAction(u.faction, u, h, then)).needOk
+                            }
+                            else
+                                FallBackStepAction(then)
+                        }
+                }
+
+            case FallBackAction(f, u, h, then) =>
+                fallBackTo(u, h)
+                FallBackStepAction(then)
+
+            case ForcedRetreatTowardPointAction(then) =>
+                forcedToward = true
+                Then(then)
 
             case BuildingRetreatStepAction(then) =>
                 collapsing match {
@@ -5978,7 +6042,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
                 Board.points.keys.$.%(lostPoint(_).not).sortBy(h => (h.r, h.c)).foreach { h =>
                     if (control.contains(h).not)
-                        occupant(h).%(u => (u.kind == Infantry && pinned.contains(u).not && (full && retreating.contains(u)).not) || u.kind == Emplacement || (u.utype.vehicle && captures(u))).%(u => operators.exists(o => foe(o.faction, u.faction) && contests(o).has(h)).not).foreach { u =>
+                        occupant(h).%(u => (u.kind == Infantry && pinned.contains(u).not && (full && retreating.contains(u)).not) || u.kind == Emplacement || (u.utype.vehicle && captures(u) && (full && retreating.contains(u)).not)).%(u => operators.exists(o => foe(o.faction, u.faction) && contests(o).has(h)).not).foreach { u =>
                             control += h -> u.faction
                             capturedIn += h -> round
                             log(u, "captured the", Board.points(h)./(_.elem).comma, "Control Point in", h)
