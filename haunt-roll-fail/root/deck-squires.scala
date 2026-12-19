@@ -284,7 +284,7 @@ object SquiresDeckExpansion extends Expansion {
     }
 
     def silverTongueSoft()(implicit game : Game) {
-        if (game.silverTongueEffect) {
+        if (game.silverTongueEffect && game.silverTongueHold.not) {
             factions.foreach(_.silverTongue = None)
             game.silverTongueEffect = false
         }

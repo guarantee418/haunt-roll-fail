@@ -220,6 +220,9 @@ case class FearsAfterRemovalAction(then : ForcedAction) extends ForcedAction wit
 // A one-time fix for games started before StartOfEveningOrder, added to a live game's log by hand: from here a player with
 // Laborers and Charm Offensive or Cobbler picks which goes first at the start of Evening (game.startOfEveningOrder), then goes on with then
 case class StartOfEveningOrderAction(then : ForcedAction) extends ForcedAction with SkipValidate
+// A one-time fix for games started before SilverTongueWholeSettle, added to a live game's log by hand: from here a clearing treated
+// as ruled with Silver-Tongue stays ruled through the whole Settle (game.silverTongueWholeSettle), then goes on with then
+case class SilverTongueWholeSettleAction(then : ForcedAction) extends ForcedAction with SkipValidate
 
 // A one-time fix for games started before NabFearsOrder, added to a live game's log by hand: from here the Knaves pick whether their
 // Nab move or the Fears Come to Pass it set off resolves first (game.nabFearsOrder), then goes on with then
@@ -326,6 +329,8 @@ object InvasiveEEEExpansion extends FactionExpansion[InvasiveEEE] {
     // StartOfEveningOrder: Laborers, Charm Offensive and Cobbler all happen at the start of Evening, so the player picks their order
     // (Law of Root 1.1.3); Laborers always came first
     def startOfEveningOrder(implicit game : Game) = game.options.has(StartOfEveningOrder) || game.startOfEveningOrder
+
+    def silverTongueWholeSettle(implicit game : Game) = game.options.has(SilverTongueWholeSettle) || game.silverTongueWholeSettle
 
     // the other start of Evening effects offered beside Laborers (the Capitalists and Anarchists deck's paid Cobbler has its own menu)
     def eveningCobbler(f : Faction)(implicit game : Game) = f.can(Cobbler) && options.has(CapitalistsDeck).not
@@ -468,6 +473,11 @@ object InvasiveEEEExpansion extends FactionExpansion[InvasiveEEE] {
 
         case NabFearsOrderAction(then) =>
             game.nabFearsOrder = true
+
+            then
+
+        case SilverTongueWholeSettleAction(then) =>
+            game.silverTongueWholeSettle = true
 
             then
 
@@ -886,6 +896,9 @@ object InvasiveEEEExpansion extends FactionExpansion[InvasiveEEE] {
         case InvasiveEEEDoneAction(f, then) =>
             f.acted += 1
 
+            // the Settle's Silver-Tongue ruling ends with it (SilverTongueWholeSettle)
+            game.silverTongueHold = false
+
             then
 
         // Settle (16.5.1)
@@ -896,6 +909,10 @@ object InvasiveEEEExpansion extends FactionExpansion[InvasiveEEE] {
 
         case InvasiveEEESettleClearingAction(f, c) =>
             f.log("settled", c)
+
+            // the whole Settle is one effect, so a Silver-Tongue ruling holds until it is done (SilverTongueWholeSettle)
+            if (silverTongueWholeSettle && SquiresDeckExpansion.oneEffect && f.silverTongue.any)
+                game.silverTongueHold = true
 
             InvasiveEEESettleMoveAction(f, c, $)
 
