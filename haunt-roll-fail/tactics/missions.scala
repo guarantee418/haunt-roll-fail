@@ -48,6 +48,15 @@ object MirroredSpawns {
     val frozen = $($(1, 2, 3, 4, 5, 6, 7)./(Hex(_, 1)), $(6, 7, 8, 9, 10, 11, 12)./(Hex(_, 11)))
 }
 
+// Black Gold's Spawn Areas on the whole hexes under the 3rd printing sheet's bars (hidden BlackGoldSpawnAreas, every new game since
+// 2026-12-19, with NoEdgeHalfHexes): seven hexes each, as long as the bars, B2 to H2 and G12 to M12, so the Munitions and Fuel point
+// beside each (K4, D10) is 4 hexes from it. Moving the half rows behind the bars inward took both whole hexes under the end half hex,
+// one more at an end (I2 and F12), 3 hexes from those points (Rudy of Bad Crow Games on Discord, 2026-12-19: "Black gold map spawn is
+// 1 hex to large. should be 4 away from the mun/fuel points")
+object BlackGoldSpawns {
+    val areas = $($(1, 2, 3, 4, 5, 6, 7)./(Hex(_, 1)), $(6, 7, 8, 9, 10, 11, 12)./(Hex(_, 11)))
+}
+
 // Moro River, 3 Way Free-for-all (Mission Booklet 8.0, 2026-11-24): MR1 | MR2 with its own Control Points (from the mod's bag
 // "6VP 3FFA Moro River", the same as the booklet's picture), stockpile 6/4/2, the game ending at 15 VP, and three numbered Spawn
 // Areas of four hexes read off the booklet's picture: 1 top left, 2 top right, 3 at the bottom

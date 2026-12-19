@@ -261,6 +261,14 @@ class MapData(val id : String, val name : String, val image : String, val stock 
     def lineBlocked(a : Hex, b : Hex, block : Hex => Boolean) : Boolean =
         between(a, b, 1e-6).exists(block) && between(a, b, -1e-6).exists(block)
 
+    // a line running along hex sides: straight north or south, or 30 degrees off east or west, from corner to corner
+    def alongSides(a : Hex, b : Hex) : Boolean = { val x = ((angle(a, b) % 60) + 60) % 60 ; (x - 30).abs < 0.0001 }
+
+    // a line blocked as 5.6.1 has it (CrossedEdgesBlock): a run along hex sides only when the hexes on both sides block it, any
+    // other line by every hex it enters, as one through the middle of a side goes into both hexes there (the cube rounding's tie)
+    def lineCrosses(a : Hex, b : Hex, block : Hex => Boolean) : Boolean =
+        if (alongSides(a, b)) lineBlocked(a, b, block) else lineTouches(a, b, block)
+
     // a line touching a blocking hex, along its edge too (EdgesBlockSight)
     def lineTouches(a : Hex, b : Hex, block : Hex => Boolean) : Boolean =
         between(a, b, 1e-6).exists(block) || between(a, b, -1e-6).exists(block)
@@ -537,6 +545,7 @@ object Board {
     def sameBuilding(a : Hex, b : Hex) = current.sameBuilding(a, b)
     def lineBlocked(a : Hex, b : Hex, block : Hex => Boolean) = current.lineBlocked(a, b, block)
     def lineTouches(a : Hex, b : Hex, block : Hex => Boolean) = current.lineTouches(a, b, block)
+    def lineCrosses(a : Hex, b : Hex, block : Hex => Boolean) = current.lineCrosses(a, b, block)
     def clear(a : Hex, b : Hex) = current.clear(a, b)
     def crossed(target : Hex, from : Hex) = current.crossed(target, from)
     def coverAgainst(target : Hex, from : Hex) = current.coverAgainst(target, from)

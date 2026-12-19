@@ -1757,6 +1757,40 @@ case object MoroRiverPointErratum extends GameOption with ToggleOption {
     val group = "Map".txt
     def valueOn = "Moro River Fuel and Munitions point erratum".txt
 }
+// every new game (2026-12-19, Rudy of Bad Crow Games on Discord: "Black gold map spawn is 1 hex to large. should be 4 away from the
+// mun/fuel points"): Black Gold's Spawn Areas are seven whole hexes each, B2 to H2 and G12 to M12 (BlackGoldSpawns), not eight (I2 and
+// F12 too); only with NoEdgeHalfHexes. Games made before keep eight; BlackGoldSpawnAreasAction(X) switches a running game
+case object BlackGoldSpawnAreas extends GameOption with ToggleOption {
+    val group = "Map".txt
+    def valueOn = "Black Gold Spawn Areas of seven hexes".txt
+}
+// every new game (2026-12-19, Rudy of Bad Crow Games on Discord: "when a tank retreats from a failed assault it should change the facing
+// on how it moved as well"): a Heavy Vehicle falling back from a failed Assault faces the way it moved, the side of its new hex away
+// from the hex it left; games made before keep the facing it assaulted with. FallBackFacingAction(X) switches a running game
+case object FallBackFacing extends GameOption with ToggleOption {
+    val group = "Retreats".txt
+    def valueOn = "A Heavy Vehicle falling back faces the way it moved".txt
+}
+// every new game (2026-12-19, Rudy of Bad Crow Games on Discord, River by Ford: the 76mm AT Gun in C11 was offered the Panzerjaeger in
+// B7, the line cutting a corner of the Building in B9): only a line running along hex sides (straight north or south, or 30 degrees off
+// east or west, through the corners) is spared by a Building, a Destroyed Building or Smoke at its side, as 5.6.1 says ("not just run
+// along the edge of them"); a line crossing a side into the hex, through the middle of the side, cuts its corner, crossing two of its
+// lines, and is blocked. Games with BuildingEdgesSee or SmokeEdgesSee made before let such a line through too, the cube rounding taking
+// the middle of a side for a run along it (Board.lineCrosses). CrossedEdgesBlockAction(X) switches a running game
+case object CrossedEdgesBlock extends GameOption with ToggleOption {
+    val group = "Damage".txt
+    def valueOn = "A line cutting a Building's corner is blocked".txt
+}
+// every new game (2026-12-19, Bryk of Bad Crow Games on Discord, Crossing past Ford: his Panzer Grenadiers in a Kubelwagen in B9 wanted
+// to leave through the Soviet Scout Car assaulting in B8, not stopping there, and Assault the Conscripts in B7; a passenger was offered
+// only the empty hexes next to its vehicle): a move through units (one, or any number in a row with ThroughUnitsInARow) may end in an
+// Assault on the enemy past them, 1 CP a hex and 1 for the Assault, and a passenger leaves through units like any move, to an empty hex
+// past them or into such an Assault; older games keep them out, AssaultThroughUnitsAction(X) switching a running game
+case object AssaultThroughUnits extends GameOption with ToggleOption {
+    val group = "Maneuver".txt
+    def valueOn = "Moves through units may end in an Assault".txt
+}
+
 case object NoEdgeHalfHexes extends GameOption with ToggleOption {
     val group = "Map".txt
     def valueOn = "No edge half hexes".txt
@@ -2092,6 +2126,18 @@ case class MoroRiverErratumAction(then : Action) extends ForcedAction with SkipV
 case class RefundUpgradeAction(squad : Squad, slot : Int, then : Action) extends ForcedAction with SkipValidate
 // switches a running game to MirroredSpawnAreas through an hrf-games fix, from the step it wraps on
 case class MirroredSpawnAreasAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to BlackGoldSpawnAreas through an hrf-games fix, from the step it wraps on
+case class BlackGoldSpawnAreasAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to AssaultThroughUnits through an hrf-games fix, from the step it wraps on
+case class AssaultThroughUnitsAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to FallBackFacing through an hrf-games fix, from the step it wraps on
+case class FallBackFacingAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to CrossedEdgesBlock through an hrf-games fix, from the step it wraps on
+case class CrossedEdgesBlockAction(then : Action) extends ForcedAction with SkipValidate
+// AssaultThroughUnits: a unit (or a passenger leaving its vehicle) moves through the occupied hexes on the path and Assaults its last hex
+case class ThroughAssaultAction(self : Faction, squad : Squad, path : $[Hex], k : Int) extends BaseAction(squad, "in", (g : Game) => g.carrier(squad)./(_.elem).|(g.where(squad).elem))("Assault", (g : Game) => g.occupant(path.last)./(_.elem).|(Empty), "in", path.last, ("(through " + path.dropRight(1)./(_.name).mkString(", ") + ", " + path.num + " CP)").txt, (g : Game) => g.costNote(squad, path.num)) with HexKey { def hex = path.last }
+// AssaultThroughUnits: a passenger leaves through occupied hexes next to its vehicle to an empty hex past them, as any unit moves
+case class LeaveThroughAction(self : Faction, squad : Squad, path : $[Hex], k : Int) extends BaseAction(squad, "in", (g : Game) => g.carrier(squad).get.elem)("Leave to", path.last, ("(through " + path.dropRight(1)./(_.name).mkString(", ") + ", " + path.num + " CP)").txt, (g : Game) => g.costNote(squad, path.num)) with HexKey { def hex = path.last }
 case class DisembarkAction(self : Faction, squad : Squad, hex : Hex, k : Int) extends BaseAction(squad, "in", (g : Game) => g.carrier(squad).get.elem)("Leave to", hex, (g : Game) => g.costNote(squad, 1)) with HexKey
 case class SetUpAction(self : Faction, squad : Squad, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Set up to fire", (g : Game) => g.costNote(squad, 1))
 case class PackUpAction(self : Faction, squad : Squad, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Pack up to move", (g : Game) => g.costNote(squad, 1))
@@ -2401,13 +2447,17 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         val b = (options.has(BookletMaps) && (m.booklet.any || m.bookletPoints.any)).?(m.withBooklet).|(m)
         val o = (options.has(OptionalMapFeatures) && b.optional.any).?(b.withOptional).|(b)
         val h = options.has(NoEdgeHalfHexes).?(o.withoutHalves).|(o)
-        moroErratum(mirroredSpawns(moroSpawns(h, options.has(MoroRiverSpawnAreas)), options.has(MirroredSpawnAreas)), options.has(MoroRiverPointErratum))
+        blackGoldSpawns(moroErratum(mirroredSpawns(moroSpawns(h, options.has(MoroRiverSpawnAreas)), options.has(MirroredSpawnAreas)), options.has(MoroRiverPointErratum)), options.has(BlackGoldSpawnAreas))
     }
     Board.current = map
 
     // MoroRiverSpawnAreas: Moro River's booklet Spawn Areas of eight whole hexes each
     def moroSpawns(h : MapData, on : Boolean) : MapData =
         (on && options.has(BookletMaps) && options.has(NoEdgeHalfHexes) && options.of[MapChoice].single./(_.map).has(MoroRiver)).?(h.withAreas(MoroRiverSpawns.areas)).|(h)
+
+    // BlackGoldSpawnAreas: Black Gold's Spawn Areas of seven whole hexes each, as long as the sheet's bars
+    def blackGoldSpawns(h : MapData, on : Boolean) : MapData =
+        (on && options.has(NoEdgeHalfHexes) && options.of[MapChoice].single./(_.map).has(BlackGold)).?(h.withAreas(BlackGoldSpawns.areas)).|(h)
 
     // MoroRiverPointErratum: Moro River's Team 1 Fuel and Munitions point at I5, not the booklet picture's I4
     def moroErratum(h : MapData, on : Boolean) : MapData =
@@ -2933,6 +2983,25 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         go(from, $, n)
     }
 
+    // AssaultThroughUnits: a passenger leaving its vehicle goes through the occupied hexes next to it (one, or with
+    // ThroughUnitsInARow any number in a row) to an empty hex past them, 1 CP a hex, as a unit moves (Bad Crow's Bryk, 2026-12-19)
+    var leaveThrough = options.has(AssaultThroughUnits)
+    def leavesThrough(u : Squad) : $[$[Hex]] = leaveThrough.??{
+        val h = where(u)
+        val near = stepsFrom(u, h).%(occupant(_).none)
+        onward(u, h, h, pointsLeft(u)).%(p => p.num > 1 && near.has(p.last).not).distinctBy(_.last)
+    }
+
+    // AssaultThroughUnits: the Assaults at the end of a move through units, each path the occupied hexes moved through then the enemy's
+    def throughAssaults(u : Squad) : $[$[Hex]] = (leaveThrough && full && u.kind != Plane && (isPassenger(u) || mayMove(u))).??{
+        val start = where(u)
+        def target(h : Hex) = occupant(h).forall(_.kind != Plane) && canAssault(u, h) && assaultAt(h).not && occupant(h).exists(v => foe(v.faction, u.faction))
+        def go(at : Hex, p : $[Hex], n : Int) : $[$[Hex]] = (n > 0).??(Board.neighbors(at).%(m => m != start && p.has(m).not && occupant(m).any && Board.joined(at, m) && barred(at, m).not && unwired(u, at, m))./~{ m =>
+            (p.any && target(m)).$(p :+ m) ++ ((throughRow || p.none) && n > 1 && canEnter(u, m)).??(go(m, p :+ m, n - 1))
+        })
+        go(start, $, pointsLeft(u)).distinct
+    }
+
     // the moves of two hexes or more within the unit's CP left (MultiHexMoves), each a chain of the moves above, to every empty hex
     // the moves above don't reach: the cheapest path, then the one fewest set-up enemy machine guns cover (Overwatch), then the first
     def longMoves(u : Squad) : $[$[Hex]] = (options.has(MultiHexMoves) && pointsLeft(u) >= 2).??{
@@ -3006,7 +3075,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             heavyOptions(u)./{ case (p, e, true) => occupant(p.last).any.?(AssaultAction(f, u, p.last, e, k)).|(DefenseAssaultAction(f, u, p.last, e, k)) ; case (p, e, false) => HeavyMoveAction(f, u, p, e, k) } ++ mayMove(u).??(transports(u)./(v => EmbarkAction(f, u, v, where(v), k))) ++ noFireMode(u).$(NoFireModeAction(f, u, k)) ++ commanderActions(f, u, k) ++ printingActions(f, u, k)
         else
         if (full && isPassenger(u).not) {
-            val m = mayMove(u).??(moves(u)./(p => MoveAction(f, u, p, k)) ++ longMoves(u)./(p => LongMoveAction(f, u, p, k)) ++ assaultHexes(u)./(h => AssaultAction(f, u, h, -1, k)) ++ defenseAssaultHexes(u)./(h => DefenseAssaultAction(f, u, h, -1, k)) ++ transports(u)./(v => EmbarkAction(f, u, v, where(v), k)) ++
+            val m = mayMove(u).??(moves(u)./(p => MoveAction(f, u, p, k)) ++ longMoves(u)./(p => LongMoveAction(f, u, p, k)) ++ assaultHexes(u)./(h => AssaultAction(f, u, h, -1, k)) ++ throughAssaults(u)./(p => ThroughAssaultAction(f, u, p, k)) ++ defenseAssaultHexes(u)./(h => DefenseAssaultAction(f, u, h, -1, k)) ++ transports(u)./(v => EmbarkAction(f, u, v, where(v), k)) ++
                 // a Kradschützen at 2 Health may leave a rider on the hex it leaves
                 (u.utype == Kradschutzen && health(u) == 2 && passenger(u).none).??(moves(u)./(p => KradDropAction(f, u, p, k))))
             val s = setsUp(u).??(setUp.contains(u).?($(PackUpAction(f, u, k))).|((u.utype.noBuildingSetup && onBuilding(u)).not.??(0.until(6).$./(e => SetUpFacingAction(f, u, e, k)))))
@@ -3017,7 +3086,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         if (isPassenger(u))
             // a passenger leaves to an empty hex next to its vehicle, or boards another transport next to it (Bad Crow's Bryk, 2026-12-18:
             // Panzer Grenadiers couldn't hop from one Kubelwagen to the next; moving into a transport is a move like any, 4.1.5)
-            stepsFrom(u, where(u)).%(occupant(_).none)./(h => DisembarkAction(f, u, h, k)) ++ mayMove(u).??(transports(u)./(v => EmbarkAction(f, u, v, where(v), k)))
+            stepsFrom(u, where(u)).%(occupant(_).none)./(h => DisembarkAction(f, u, h, k)) ++ leavesThrough(u)./(p => LeaveThroughAction(f, u, p, k)) ++ throughAssaults(u)./(p => ThroughAssaultAction(f, u, p, k)) ++ mayMove(u).??(transports(u)./(v => EmbarkAction(f, u, v, where(v), k)))
         else {
             val m = mayMove(u).??(moves(u)./(p => MoveAction(f, u, p, k)) ++ longMoves(u)./(p => LongMoveAction(f, u, p, k)) ++ transports(u)./(v => EmbarkAction(f, u, v, where(v), k)) ++
                 (u.utype == Kradschutzen && health(u) == 2 && passenger(u).none).??(moves(u)./(p => KradDropAction(f, u, p, k))))
@@ -3138,16 +3207,21 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // a line between two hexes not blocked by Buildings or Destroyed Buildings (the map's, as Board.clear), whatever the Smoke
     def buildingsClear(a : Hex, b : Hex) = {
         val bld = (h : Hex) => Board.blocks(h) && Board.sameBuilding(h, a).not && Board.sameBuilding(h, b).not
-        if (edgesSee) Board.lineBlocked(a, b, bld).not else blocked(a, b, bld).not
+        if (edgesSee) alongBlocked(a, b, bld).not else blocked(a, b, bld).not
     }
+
+    // CrossedEdgesBlock: where a line along a side is let through (BuildingEdgesSee, SmokeEdgesSee), only a run along hex sides is, not
+    // a line through the middle of a side, cutting the corner of the hex past it
+    var crossedEdges = options.has(CrossedEdgesBlock)
+    def alongBlocked(a : Hex, b : Hex, block : Hex => Boolean) = if (crossedEdges) Board.lineCrosses(a, b, block) else Board.lineBlocked(a, b, block)
 
     // a line not blocked by Buildings, Destroyed Buildings or Smoke (Commanders) between its ends
     // (with BuildingEdgesSee a Building blocks only a line that crosses it, Smoke one that touches its edge too; with SmokeEdgesSee
     // Smoke too only a line that crosses it)
     def lineClear(a : Hex, b : Hex) = {
         val bld = (h : Hex) => Board.blocks(h) && sameBuilding(h, a).not && sameBuilding(h, b).not
-        if (smokeEdgesSee) Board.lineBlocked(a, b, h => bld(h) || smoke.contains(h)).not
-        else if (edgesSee) Board.lineBlocked(a, b, h => bld(h) || smoke.contains(h)).not && (edgesBlock.not || smoke.none || Board.lineTouches(a, b, smoke.contains).not)
+        if (smokeEdgesSee) alongBlocked(a, b, h => bld(h) || smoke.contains(h)).not
+        else if (edgesSee) alongBlocked(a, b, h => bld(h) || smoke.contains(h)).not && (edgesBlock.not || smoke.none || Board.lineTouches(a, b, smoke.contains).not)
         else blocked(a, b, h => bld(h) || smoke.contains(h)).not
     }
 
@@ -3162,7 +3236,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def spots(s : Squad) = smokeByTheBook.not || pos.get(s).forall(h => smoke.contains(h).not)
 
     // indirect fire goes past a smoked hex only in games made before SmokeByTheBook
-    def indirectPast(a : Hex, b : Hex) = smokeByTheBook.not || smoke.none || (if (smokeEdgesSee) Board.lineBlocked(a, b, smoke.contains) else blocked(a, b, smoke.contains)).not
+    def indirectPast(a : Hex, b : Hex) = smokeByTheBook.not || smoke.none || (if (smokeEdgesSee) alongBlocked(a, b, smoke.contains) else blocked(a, b, smoke.contains)).not
 
     def seenBy(u : Squad, t : Squad) = visible(u.faction, t) || (spots(u).not && isPassenger(t).not && sees(u, t))
 
@@ -3784,6 +3858,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // a unit falling back from a failed Assault, with its passenger; with ForcedRetreatTowardPoint every kind is Retreating until the
     // round ends (6.0: "This Retreat occurs even for units that do not normally Retreat, such as Vehicles")
     def fallBackTo(a : Squad, x : Hex) {
+        val from = where(a)
         noteTrail(a, $(x))
         pos += a -> x
         passenger(a).foreach(p => pos += p -> x)
@@ -3797,7 +3872,22 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 retreatEnds += p
             }
         log(a, "failed the Assault and fell back to", x)
+        if (fallBackFacing && full && a.kind == HeavyVehicle && facing.contains(a))
+            movedFacing(from, x).foreach { e =>
+                facing += a -> e
+                log(a, "faces", Facing.names(e))
+            }
     }
+
+    // FallBackFacing: a Heavy Vehicle falling back from a failed Assault faces the way it moved
+    var fallBackFacing = options.has(FallBackFacing)
+
+    // the side of hex x facing away from hex from: the one toward which it moved from there (next to it, straight; further, the side
+    // of x most nearly away from where it came from)
+    def movedFacing(from : Hex, x : Hex) : |[Int] = (from != x).??(0.until(6).find(e => Board.toward(from, e).has(x)).orElse {
+        def off(e : Int) = (((Board.angle(from, x) - Board.normals(e)) % 360 + 540) % 360 - 180).abs
+        |(0.until(6).minBy(off))
+    })
 
     def fallBackLost(a : Squad) {
         log(a, "failed the Assault, had nowhere to fall back and was destroyed")
@@ -5472,6 +5562,32 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     log(u, "boarded", v, "in", h)
                 ManeuverAction(f, k)
 
+            case ThroughAssaultAction(f, u, path, k) =>
+                val through = path.dropRight(1)
+                noteLeave(u)
+                carrier(u).foreach { v =>
+                    carried -= u
+                    log(u, "left", v)
+                }
+                spend(u, through.num)
+                noteTrail(u, through)
+                log(u, "moved through", through./(_.name).mkString(", "))
+                through.foreach(h => overwatch(u, h, None))
+                if (pos.contains(u))
+                    Then(AssaultAction(f, u, path.last, -1, k))
+                else
+                    ManeuverAction(f, k)
+
+            case LeaveThroughAction(f, u, path, k) =>
+                noteLeave(u)
+                spend(u, path.num)
+                val v = carried(u)
+                carried -= u
+                moveSquad(u, path.last, path)
+                log(u, "left", v, "to", path.last, "through " + path.dropRight(1)./(_.name).mkString(", "))
+                path.foreach(h => overwatch(u, h, None))
+                ManeuverAction(f, k)
+
             case DisembarkAction(f, u, h, k) =>
                 noteLeave(u)
                 spend(u, 1)
@@ -6062,6 +6178,23 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             case MoroRiverSpawnAreasAction(then) =>
                 map = moroSpawns(map, true)
                 Board.current = map
+                Then(then)
+
+            case BlackGoldSpawnAreasAction(then) =>
+                map = blackGoldSpawns(map, true)
+                Board.current = map
+                Then(then)
+
+            case AssaultThroughUnitsAction(then) =>
+                leaveThrough = true
+                Then(then)
+
+            case FallBackFacingAction(then) =>
+                fallBackFacing = true
+                Then(then)
+
+            case CrossedEdgesBlockAction(then) =>
+                crossedEdges = true
                 Then(then)
 
             case MoroRiverErratumAction(then) =>

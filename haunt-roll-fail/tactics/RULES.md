@@ -37,6 +37,12 @@ With the Full Game Rules come the twelve core Commanders (**Commanders**, furthe
   them, so each team's VP and Manpower point (C4, L10) is 4 hexes from its spawn. Moving the booklet's half-row boxes inward took both
   whole hexes under each half hex, one hex too many (E2, J12), and those points were 3 hexes away. Older games keep nine;
   `MoroRiverSpawnAreasAction(X)` switches a running game.
+- **Black Gold's Spawn Areas** (every new game since 2026-12-19, hidden `BlackGoldSpawnAreas`, `BlackGoldSpawns` in `missions.scala`;
+  Rudy of Bad Crow Games on Discord: "Black gold map spawn is 1 hex to large. should be 4 away from the mun/fuel points"): seven whole
+  hexes each, as long as the sheet's bars, B2 to H2 and G12 to M12, so the Munitions and Fuel point beside each (K4, D10) is 4 hexes
+  away. Moving the half rows behind the bars inward added I2 and F12, 3 hexes from those points. Older games keep eight;
+  `BlackGoldSpawnAreasAction(X)` switches a running game. The other 3rd printing maps' bars were moved inward the same way and may
+  have the same extra hex; none was reported yet.
 - **Between Two Rivers' and Frozen Lake's Spawn Areas** (every new game since 2026-12-16, hidden `MirroredSpawnAreas`,
   `MirroredSpawns` in `missions.scala`; Bryk of Bad Crow Games on Discord): Team 2's takes G12 too, Between Two Rivers G12 to N12
   (Team 1 B2 to I2), Frozen Lake G12 to M12 (Team 1 B2 to H2). The booklet's two boxes are the same length, each over a hex half
@@ -136,6 +142,12 @@ The Mission Booklet's 8.0, **Moro River, 3 Way Free-for-all** (`MoroRiverFFA` in
    the vehicle. A passenger may also board another empty transport of its own next to its vehicle for 1 CP, as boarding is
    a move like any (2026-12-18, Bad Crow's Bryk: Panzer Grenadiers couldn't hop from one Kubelwagen to the next); it only
    adds a choice, so no option.
+   In games with the hidden `AssaultThroughUnits` every new game gets (2026-12-19, Bad Crow's Bryk: in Crossing past Ford his Panzer
+   Grenadiers in a Kubelwagen in B9 wanted to leave through the Soviet Scout Car assaulting in B8, not stopping there, and Assault the
+   Conscripts in B7), a move through units may end in an Assault on the enemy unit past them (1 CP for each hex moved through and 1 for
+   the Assault; `throughAssaults`, `ThroughAssaultAction`), and a passenger leaving its vehicle moves through units like any move, to an
+   empty hex past them (`leavesThrough`, `LeaveThroughAction`) or into such an Assault; a passenger still never Assaults the hex next to
+   its vehicle straight from it. Older games keep both out, and `AssaultThroughUnitsAction(X)` switches a running game.
    In games made since 2026-12-01 (hidden `MultiHexMoves`; ironhide on Discord) a unit's moves also reach every empty hex its CP
    left take it to (`longMoves`, `LongMoveAction`): the cheapest path, then the one fewest set-up enemy machine guns cover, then the
    first found; it is played as one Move after another, each logged, and stops where the unit takes Overwatch damage (the CP of the
@@ -188,7 +200,10 @@ What the rulebook's grey boxes add (`full` in `game.scala`), and Moro River's ow
   a Retreat Point than where it starts (else the nearest empty hex, as before), its player picking among several (`fallBacks`,
   `FallBackStepAction`, `FallBackAction`), and a unit falling back from an Assault, Vehicles and its passenger too, is Retreating until
   the round ends (6.0: "This Retreat occurs even for units that do not normally Retreat, such as Vehicles"), so it neither captures nor
-  neutralizes in the Supply Phase (`fallBackTo`); `ForcedRetreatTowardPointAction(X)` switches a running game. In the hex the two
+  neutralizes in the Supply Phase (`fallBackTo`); `ForcedRetreatTowardPointAction(X)` switches a running game. A Heavy Vehicle
+  falling back faces the way it moved, the side of its new hex away from the hex it left (hidden `FallBackFacing`, every new game
+  since 2026-12-19, `movedFacing`; Rudy of Bad Crow Games on Discord: "when a tank retreats from a failed assault it should change
+  the facing on how it moved as well"); older games keep the facing it assaulted with, `FallBackFacingAction(X)` switching a running game. In the hex the two
   may attack each other (only units that fire at range 1), with no Cover and no Frontal Armor; the assaulting Infantry
   gets none of the hex's Cover; other attacks on the assaulted unit trigger Cover as usual. No neutralization happens in
   the Damage Phase on a hex with an Assault. A Heavy Vehicle assaulting a hex with Sandbags destroys them only when it
@@ -938,6 +953,12 @@ Vehicles: 3 of each tier 1 and 2 vehicle, 2 of each tier 3 one, at a time.
    Since 2026-12-17 Smoke's edges don't block either (hidden `SmokeEdgesSee`, every new game; Bryk, Bad Crow Games' Creative
    Director, on Discord: "Smoke behaves like a building"): a line through a smoked hex is blocked only when it crosses it, for
    fire, sight, Overwatch and indirect fire past Smoke alike (`SmokeEdgesSeeAction(X)` switches a running game).
+   Since 2026-12-19 only a line that really runs along hex sides is spared (hidden `CrossedEdgesBlock`, every new game,
+   `Board.lineCrosses`; Rudy of Bad Crow Games on Discord, River by Ford: the 76mm AT Gun in C11 was offered the Panzerjaeger in B7,
+   the line cutting the corner of the Building in B9): straight north or south, or 30 degrees off east or west, from corner to corner.
+   A line through the middle of a hex side (C11 to B7 through the side between B9 and C9, Orchard past Farm's F5 to J6 past H6) goes
+   into both hexes there, crossing two lines of each, and is blocked by either; the cube rounding found it on the side and took it
+   for a run along it. `CrossedEdgesBlockAction(X)` switches a running game.
    Indirect HE fires over Buildings but still needs sight from some unit.
 4. **Sandbags**: one Sandbags token covers two neighboring edges of its hex (Heavy Cover), the player picks which; a
    Heavy Vehicle moving in destroys them.
