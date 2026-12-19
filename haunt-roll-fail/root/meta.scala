@@ -699,6 +699,14 @@ case object DuskDeckByPrint extends GameOption with ToggleOption {
     val valueOn = "Dawn and Dusk".hh ~ " by the printed cards"
 }
 
+// The Favors of the Foxes, Rabbits and Mice remove every enemy piece in their clearings, Governors' assemblies, locks and peace tokens
+// too (owner, 2026-12-19: as the Services do, NukeType.Sweeping); they stopped at an enemy Council's Governing assemblies. Hidden, in
+// RulesVersion16; older games keep the old way.
+case object FavorsSweep extends GameOption with ToggleOption {
+    val group = "Card Draft"
+    val valueOn = "Favors".hh ~ " remove Governors, locks and peace tokens"
+}
+
 // Shadow Council's battle is a recorded step (NoAsk) instead of a soft action forced after a recorded one, the pattern that broke the
 // Duchy's March on reload (2026-12-18, site review). Hidden, in RulesVersion16; older games keep the forced step so they replay unchanged.
 case object ShadowCouncilRecorded extends GameOption with ToggleOption {
@@ -2267,7 +2275,7 @@ object Meta extends MetaGame {
 
     // The hidden options of rules fixes, each gating a fix so the games started before it replay the same (most new games get through
     // their RulesVersion); not listed in a game's log (OptionsAction)
-    lazy val fixes : $[O] = $(FrogCardsAfterStartingHands, FrogCardsSkipLostSouls, FrogsCraftByClearing, LizardsCraftByClearing, CompanionsUntilSpent, HirelingsByTheCard, GovernorsStopEnclaveFlips, OutragePeekNeedsOk, CounterMiceInABush, KnavesCaptainsInDraft, SkipIdleRallyReconcile, GovernorsStopDelve, FrogAmbushToPondBottom, FrogAmbushBottomOnlyAsAmbush, CouncilRevealOnce, EntreatGainUnasked, BanishNeedsWarriors, FeatherRufflersOnCraft, SilverTongueOneEffect, GovernorsStopCrafting, MouseholdFromSupply, BuyServicesAgain, BanishAfterIgnoredHits, CouncilEveningClearPath, ReconcileOneAtATime, FearsAfterRemoval, RiverfolkCraftUngoverned, PrisonersFromCodefenders, GovernorsStopExposure, FrogCardsAtDiasporaSetup, HitsAndAmbushesSetup, DuskDeckFixes, BanishCaptainsLast, SuitedLandmarkAnySuit, NabFearsOrder, CharismaticPlacesWhatItCan, SilverTongueWholeRecover, LizardsOutcastOnly, BirdsongTowerAtTower, RankedFullDraft, KnavesCaptainTunnels, RunAwayAfterRemoval, CaptainsNotReplaced, StartOfEveningOrder, SilverTongueWholeSettle, DuskDeckByPrint, ShadowCouncilRecorded)
+    lazy val fixes : $[O] = $(FrogCardsAfterStartingHands, FrogCardsSkipLostSouls, FrogsCraftByClearing, LizardsCraftByClearing, CompanionsUntilSpent, HirelingsByTheCard, GovernorsStopEnclaveFlips, OutragePeekNeedsOk, CounterMiceInABush, KnavesCaptainsInDraft, SkipIdleRallyReconcile, GovernorsStopDelve, FrogAmbushToPondBottom, FrogAmbushBottomOnlyAsAmbush, CouncilRevealOnce, EntreatGainUnasked, BanishNeedsWarriors, FeatherRufflersOnCraft, SilverTongueOneEffect, GovernorsStopCrafting, MouseholdFromSupply, BuyServicesAgain, BanishAfterIgnoredHits, CouncilEveningClearPath, ReconcileOneAtATime, FearsAfterRemoval, RiverfolkCraftUngoverned, PrisonersFromCodefenders, GovernorsStopExposure, FrogCardsAtDiasporaSetup, HitsAndAmbushesSetup, DuskDeckFixes, BanishCaptainsLast, SuitedLandmarkAnySuit, NabFearsOrder, CharismaticPlacesWhatItCan, SilverTongueWholeRecover, LizardsOutcastOnly, BirdsongTowerAtTower, RankedFullDraft, KnavesCaptainTunnels, RunAwayAfterRemoval, CaptainsNotReplaced, StartOfEveningOrder, SilverTongueWholeSettle, DuskDeckByPrint, ShadowCouncilRecorded, FavorsSweep)
 
     def unlisted : $[O] = fixes ++ settled ++ RulesVersion.all
 
@@ -5269,7 +5277,7 @@ case object RulesVersion15 extends RulesVersion(15) {
 
 // Dawn and Dusk by the printed cards, Shadow Council's battle recorded (2026-12-18)
 case object RulesVersion16 extends RulesVersion(16) {
-    def fixes = RulesVersion15.fixes ++ $[Meta.O](DuskDeckByPrint, ShadowCouncilRecorded)
+    def fixes = RulesVersion15.fixes ++ $[Meta.O](DuskDeckByPrint, ShadowCouncilRecorded, FavorsSweep)
 }
 
 object RulesVersion {

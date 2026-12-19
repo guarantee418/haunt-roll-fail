@@ -790,6 +790,8 @@ server. No session can reach the server, and none needs to.
   2026-12-18; as in every game); the card's hint says so. Merchants
   and Hoarders still exhaust crafted items for good, as no rule refreshes them. Shadow Council's battle is a recorded step in new games
   (hidden `ShadowCouncilRecorded`, `RulesVersion16`), not a soft `ForceAction`, the pattern that once broke the Duchy's March.
+  The base deck's Favors of the Foxes, Rabbits and Mice sweep the same way in new games (hidden `FavorsSweep`, `RulesVersion16`; owner,
+  2026-12-19): Governors' assemblies, locks and peace tokens go too, where they stopped at an enemy Council's Governing assemblies (`craft.scala`).
   `ReplayCheck <games> <pool> <deck> effectsall effectpicks` deals every crafted effect out and takes each effect's own choice whenever
   it is offered, for the effects the bots never chose.
 - The fan-made Doomed Expansion for Root (slugfacekillah; BGG 482234, PnP files on Google Drive, rules "LAW of DOOM", section D3;
