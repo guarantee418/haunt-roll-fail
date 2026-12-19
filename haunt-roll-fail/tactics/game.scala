@@ -1688,6 +1688,14 @@ case object ThroughUnitsInARow extends GameOption with ToggleOption {
     val group = "Maneuver".txt
     def valueOn = "Move through several units in a row".txt
 }
+// every new game (2026-12-19, Bryk of Bad Crow Games on Discord: "Need to be able to move through an enemy unit"; a Luchs in J6 could
+// go through the Universal Carrier in I6 only straight on, not on to H5 or H7): a Heavy Vehicle moving through an occupied hex spends
+// a CP on each hex, each a move of its own that may turn one hex side before or after (4.1.7), so it may turn in the hex it passes
+// through; games made before go straight on through it
+case object HeavyTurnThroughUnits extends GameOption with ToggleOption {
+    val group = "Maneuver".txt
+    def valueOn = "Heavy Vehicles turn as they move through units".txt
+}
 case object MultiHexMoves extends GameOption with ToggleOption {
     val group = "Maneuver".txt
     def valueOn = "Multi-hex moves".txt
@@ -2222,6 +2230,8 @@ case class CommandMarkerEachRoundAction(then : Action) extends ForcedAction with
 case class SmokeByTheBookAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to Flak88BothUpgrades through an hrf-games fix, from the step it wraps on
 case class Flak88BothUpgradesAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to HeavyTurnThroughUnits through an hrf-games fix, from the step it wraps on
+case class HeavyTurnThroughUnitsAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to KingTigerThreeAP through an hrf-games fix, from the step it wraps on
 case class KingTigerThreeAPAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to ForwardSpawnSlow through an hrf-games fix, from the step it wraps on
@@ -2870,6 +2880,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     // ThroughUnitsInARow: a unit moves through any number of units in a row
     var throughRow = options.has(ThroughUnitsInARow)
+    // HeavyTurnThroughUnits: a Heavy Vehicle may turn in the occupied hexes it moves through (heavyOptions)
+    var heavyTurnThrough = options.has(HeavyTurnThroughUnits)
 
     // the ways on from a hex for at most n CP: into an empty hex, or through one occupied hex (with ThroughUnitsInARow, through
     // occupied hexes in a row) into an empty one, never back through the hex the unit stands in
@@ -3492,7 +3504,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     if (left >= 1 && (assaultable(u, a) || defenseAssaultable(u, a)))
                         posts.foreach(p => l :+= (($(a), (f1 + p) % 6, true)))
                     // straight on through an occupied hex (with ThroughUnitsInARow, occupied hexes in a row) to an empty one
-                    if (left >= 2 && standing(a).any && canEnter(u, a)) {
+                    if (heavyTurnThrough.not && left >= 2 && standing(a).any && canEnter(u, a)) {
                         var path = $(a)
                         var more = true
                         while (more && left > path.num)
@@ -3508,6 +3520,28 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     }
                 }
             }
+        }
+        // HeavyTurnThroughUnits: through an occupied hex (with ThroughUnitsInARow, occupied hexes in a row) to an empty one, one CP a
+        // hex, each a move forward or backward turning one hex side before or after, as on any CP (4.1.7); never back into its own hex
+        if (heavyTurnThrough && left >= 2) {
+            def steps(at : Hex, f : Int) : $[(Hex, Int)] = $(0, 1, 5)./~{ pre =>
+                val f1 = (f + pre) % 6
+                val posts = (pre == 0).?($(0, 1, 5)).|($(0))
+                $(f1, (f1 + 3) % 6)./~(d => heavyStep(u, at, d).%(b => b != h && canEnter(u, b)).toList./~(b => posts./(p => (b, (f1 + p) % 6))))
+            }
+            def go(at : Hex, f : Int, path : $[Hex]) : Unit =
+                if (path.num < left)
+                    steps(at, f).foreach { case (b, g) =>
+                        if (path.has(b).not) {
+                            if (standing(b).none)
+                                l :+= ((path :+ b, g, false))
+                            else
+                            if (throughRow)
+                                go(b, g, path :+ b)
+                        }
+                    }
+            steps(h, e).foreach { case (a, g) => if (standing(a).any) go(a, g, $(a)) }
+            return l.distinctBy(o => (o._1.last, o._2, o._3))
         }
         l.distinct
     }
@@ -6609,6 +6643,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             case Flak88BothUpgradesAction(then) =>
                 flak88Both = true
+                Then(then)
+
+            case HeavyTurnThroughUnitsAction(then) =>
+                heavyTurnThrough = true
                 Then(then)
 
             case KingTigerThreeAPAction(then) =>
