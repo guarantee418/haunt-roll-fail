@@ -1664,6 +1664,14 @@ case object NoSandbagsWhenAssaulted extends GameOption with ToggleOption {
     val group = "Battlefield Defenses".txt
     def valueOn = "No Sandbags while assaulted".txt
 }
+// every new game (2026-12-18, Bryk of Bad Crow Games on Discord: "My Sturms I chose to retreat mid round, so they already retreated this
+// round, they do not get to retreat again"): a unit that Retreated on its team's turn makes no more Retreat in that round's final Retreats
+// (4.2: "each round, all Retreating units may choose their Retreat Point, moving up to six hexes toward it"); a Retreat started in an
+// earlier round still goes on in the final Retreats. Games made before moved it again there. OneRetreatPerRoundAction(X) switches a running game
+case object OneRetreatPerRound extends GameOption with ToggleOption {
+    val group = "Retreats".txt
+    def valueOn = "A unit that Retreated during the turns makes no final Retreat that round".txt
+}
 case object FreeMoveOnLastCP extends GameOption with ToggleOption {
     val group = "Maneuver".txt
     def valueOn = "Free moves after the turn's last CP".txt
@@ -2061,6 +2069,8 @@ case class PickBuildingRetreatAction(then : Action) extends ForcedAction with Sk
 case class ThroughUnitsInARowAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to NoSandbagsWhenAssaulted through an hrf-games fix, from the step it wraps on
 case class NoSandbagsWhenAssaultedAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to OneRetreatPerRound through an hrf-games fix, from the step it wraps on
+case class OneRetreatPerRoundAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to FreeMoveOnLastCP through an hrf-games fix, from the step it wraps on
 case class FreeMoveOnLastCPAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to OverwatchSmokeBlocks through an hrf-games fix, from the step it wraps on
@@ -2957,6 +2967,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     var freeOnLastCP = options.has(FreeMoveOnLastCP)
     // NoSandbagsWhenAssaulted: no Sandbags where an Assault is going on (the unit assaulted, or one assaulting a Battlefield Defense)
     var assaultedNoSandbags = options.has(NoSandbagsWhenAssaulted)
+    // OneRetreatPerRound: a unit that Retreated on its team's turn sits out that round's final Retreats
+    var oneRetreat = options.has(OneRetreatPerRound)
     def sandbagsBarred(u : Squad) = assaultedNoSandbags && (assaultAt(where(u)) || assaulting(u))
 
     def freeMove(a : UserAction) = a match {
@@ -2992,7 +3004,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         }
         else
         if (isPassenger(u))
-            stepsFrom(u, where(u)).%(occupant(_).none)./(h => DisembarkAction(f, u, h, k))
+            // a passenger leaves to an empty hex next to its vehicle, or boards another transport next to it (Bad Crow's Bryk, 2026-12-18:
+            // Panzer Grenadiers couldn't hop from one Kubelwagen to the next; moving into a transport is a move like any, 4.1.5)
+            stepsFrom(u, where(u)).%(occupant(_).none)./(h => DisembarkAction(f, u, h, k)) ++ mayMove(u).??(transports(u)./(v => EmbarkAction(f, u, v, where(v), k)))
         else {
             val m = mayMove(u).??(moves(u)./(p => MoveAction(f, u, p, k)) ++ longMoves(u)./(p => LongMoveAction(f, u, p, k)) ++ transports(u)./(v => EmbarkAction(f, u, v, where(v), k)) ++
                 (u.utype == Kradschutzen && health(u) == 2 && passenger(u).none).??(moves(u)./(p => KradDropAction(f, u, p, k))))
@@ -5371,6 +5385,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             case RetreatAction(f, u, p, e, k) =>
                 val from = where(u)
                 retreatTo(u, e)
+                if (oneRetreat)
+                    finalMoved += u
                 log(u, "retreated from", from, "toward", p, "to", e)
                 ManeuverAction(f, k)
 
@@ -5408,11 +5424,18 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 RetreatStepAction(rest)
 
             case EmbarkAction(f, u, v, h, k) =>
+                // a passenger hopping from its transport to another leaves its vehicle (Bersaglieri's dash counts where it started)
+                val from = carrier(u)
+                if (from.any)
+                    noteLeave(u)
                 spend(u, 1)
                 carried += u -> v
                 noteTrail(u, $(h))
                 pos += u -> h
-                log(u, "boarded", v, "in", h)
+                if (from.any)
+                    log(u, "left", from.get, "and boarded", v, "in", h)
+                else
+                    log(u, "boarded", v, "in", h)
                 ManeuverAction(f, k)
 
             case DisembarkAction(f, u, h, k) =>
@@ -5968,6 +5991,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             case NoSandbagsWhenAssaultedAction(then) =>
                 assaultedNoSandbags = true
+                Then(then)
+
+            case OneRetreatPerRoundAction(then) =>
+                oneRetreat = true
                 Then(then)
 
             case FreeMoveOnLastCPAction(then) =>

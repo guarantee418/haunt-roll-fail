@@ -1610,6 +1610,15 @@
                     const pane = document.getElementById("action-pane");
                     return pane && pane.innerText.trim() !== "";
                 };
+                // the game's script (load-hrf-version): "loaded" said only that its element was there, not that it had come
+                const scriptState = () => {
+                    const s = window.hrfScript;
+                    if (!s)
+                        return document.getElementById("script") ? "requested" : "not requested";
+                    return s.state + ((s.tries > 1) ? " (try " + s.tries + ")" : "") + ((s.state === "downloading") ? " for " + Math.round((Date.now() - s.begun) / 1000) + " s" : (s.took ? " in " + Math.round(s.took / 1000) + " s" : ""));
+                };
+                // still on its way: the page starts by itself once it comes
+                const waiting = () => window.hrfScript && window.hrfScript.state !== "loaded";
                 const facts = () => {
                     const settings = document.getElementById("settings");
                     const secrets = settings ? [settings.dataset.secret, settings.dataset.user, settings.dataset.lobby].filter(s => s && s.length > 3) : [];
@@ -1632,7 +1641,7 @@
                         "Timers: " + (window.hrfTimers || "?"),
                         "Local storage: " + storage,
                         "Cache Storage: " + (window.caches ? "yes" : "no") + ", secure page: " + window.isSecureContext,
-                        "Script loaded: " + !!document.getElementById("script") + ", ready state: " + document.readyState,
+                        "Script: " + scriptState() + ", ready state: " + document.readyState,
                         "Log: " + scrub((document.getElementById("log") || { innerText: "" }).innerText || ((document.querySelector("[class*=hrf-log]") || { innerText: "" }).innerText)).replace(/\s+/g, " ").substring(0, 300),
                         "Browser: " + navigator.userAgent + ", window " + window.innerWidth + "x" + window.innerHeight,
                         "Console:"
@@ -1647,7 +1656,10 @@
                     box.style.cssText = "position: fixed; left: 2vw; right: 2vw; bottom: 2vh; max-height: 70vh; overflow: auto; z-index: 100000; background: #202020; color: #e0e0e0; border: 2px solid #e0b54a; border-radius: 8px; padding: 12px; font: 13px/1.35 system-ui, sans-serif; white-space: pre-wrap; word-break: break-word;";
                     const head = document.createElement("div");
                     head.style.cssText = "font-size: 15px; font-weight: bold; color: #e0b54a; margin-bottom: 6px;";
-                    head.textContent = "This page hasn't started. Please send a screenshot of this box, or tap Send.";
+                    const heading = () => waiting() ?
+                        "The game is still downloading. The site may be restarting for an update: this page starts by itself once it comes, or tap Reload in a minute." :
+                        "This page hasn't started. Please send a screenshot of this box, or tap Send.";
+                    head.textContent = heading();
                     const body = document.createElement("div");
                     body.textContent = lines.join("\n");
                     const status = document.createElement("div");
@@ -1667,7 +1679,7 @@
                         x.onerror = () => { status.textContent = "Sending failed: no connection to the server."; send.disabled = false; };
                         x.open("POST", "/report-bug", true);
                         x.send("Page didn't start" + ((document.getElementById("settings") || { dataset: {} }).dataset.meta ? " (" + document.getElementById("settings").dataset.meta + ")" : "") + "\n" +
-                            "### What happened\n\nThe page showed nothing 20 seconds after it began loading (sent from the page's own check).\n\n```\n" + lines.join("\n").substring(0, 20000) + "\n```\n");
+                            "### What happened\n\nThe page showed nothing 20 seconds after it began loading (sent from the page's own check).\n\n```\n" + facts().join("\n").substring(0, 20000) + "\n```\n");
                     });
                     box.appendChild(head);
                     box.appendChild(body);
@@ -1676,6 +1688,19 @@
                     box.appendChild(button("Close", () => box.remove()));
                     box.appendChild(status);
                     document.body.appendChild(box);
+                    // once the game shows, the box goes; while it waits, its facts (the script's state) are kept current
+                    const watch = () => {
+                        if (!box.isConnected)
+                            return;
+                        if (started()) {
+                            box.remove();
+                            return;
+                        }
+                        head.textContent = heading();
+                        body.textContent = facts().join("\n");
+                        later(watch, 2000);
+                    };
+                    later(watch, 2000);
                 };
                 later(show, 20000);
             })();
@@ -1926,15 +1951,30 @@
         <script id="load-hrf-version">
             const code = "........";
 
-            const js = document.createElement("script");
-            js.crossorigin = "use-credentials";
-            js.id = "script";
-            js.onerror = () => console.error("the game's script didn't load: " + js.src.split("?")[0]);
-
+            // The game's script (about 2.5 MB) is fetched again when it fails, 2 s, 4 s, 8 s ... then every minute, as the server is
+            // down for a few minutes at each deploy: a page opened then got no script, never started and showed the startup check's
+            // box (2026-12-18, ironhide on Discord, Company of Heroes on Android Chrome, opened two minutes after a deploy). Only
+            // after a failure, so it never runs twice. window.hrfScript says how it stands, for the startup check.
             const version = (window.location.search + "&version=").split("version=")[1].split("&")[0];
+            const later = (window.hrfNativeTimers || window).setTimeout;
+            const begun = Date.now();
+            let tries = 0;
 
             const load = (v) => {
-                js.src = "./target/scala-2.13/hrf-opt" + ((v == "") ? "" : "-" + v) + ".js?" + code;
+                tries += 1;
+                window.hrfScript = { state: "downloading", tries: tries, begun: begun };
+                const js = document.createElement("script");
+                js.crossorigin = "use-credentials";
+                js.id = "script";
+                js.onload = () => { window.hrfScript = { state: "loaded", tries: tries, begun: begun, took: Date.now() - begun } };
+                js.onerror = () => {
+                    console.error("the game's script didn't load: " + js.src.split("?")[0] + " (try " + tries + ")");
+                    js.remove();
+                    const wait = Math.min(60000, 1000 * Math.pow(2, tries));
+                    window.hrfScript = { state: "failed, fetching again in " + Math.round(wait / 1000) + " s", tries: tries, begun: begun };
+                    later(() => load(v), wait);
+                };
+                js.src = "./target/scala-2.13/hrf-opt" + ((v == "") ? "" : "-" + v) + ".js?" + code + ((tries > 1) ? "&try=" + tries : "");
                 document.head.appendChild(js);
             }
 
