@@ -1762,6 +1762,16 @@ case object CrossedEdgesBlock extends GameOption with ToggleOption {
     val group = "Damage".txt
     def valueOn = "A line cutting a Building's corner is blocked".txt
 }
+// every new game (2026-12-19, Bryk of Bad Crow Games on Discord, Crossing past Ford: his Panzer Grenadiers in a Kubelwagen in B9 wanted
+// to leave through the Soviet Scout Car assaulting in B8, not stopping there, and Assault the Conscripts in B7; a passenger was offered
+// only the empty hexes next to its vehicle): a move through units (one, or any number in a row with ThroughUnitsInARow) may end in an
+// Assault on the enemy past them, 1 CP a hex and 1 for the Assault, and a passenger leaves through units like any move, to an empty hex
+// past them or into such an Assault; older games keep them out, AssaultThroughUnitsAction(X) switching a running game
+case object AssaultThroughUnits extends GameOption with ToggleOption {
+    val group = "Maneuver".txt
+    def valueOn = "Moves through units may end in an Assault".txt
+}
+
 case object NoEdgeHalfHexes extends GameOption with ToggleOption {
     val group = "Map".txt
     def valueOn = "No edge half hexes".txt
@@ -2099,10 +2109,16 @@ case class RefundUpgradeAction(squad : Squad, slot : Int, then : Action) extends
 case class MirroredSpawnAreasAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to BlackGoldSpawnAreas through an hrf-games fix, from the step it wraps on
 case class BlackGoldSpawnAreasAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to AssaultThroughUnits through an hrf-games fix, from the step it wraps on
+case class AssaultThroughUnitsAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to FallBackFacing through an hrf-games fix, from the step it wraps on
 case class FallBackFacingAction(then : Action) extends ForcedAction with SkipValidate
 // switches a running game to CrossedEdgesBlock through an hrf-games fix, from the step it wraps on
 case class CrossedEdgesBlockAction(then : Action) extends ForcedAction with SkipValidate
+// AssaultThroughUnits: a unit (or a passenger leaving its vehicle) moves through the occupied hexes on the path and Assaults its last hex
+case class ThroughAssaultAction(self : Faction, squad : Squad, path : $[Hex], k : Int) extends BaseAction(squad, "in", (g : Game) => g.carrier(squad)./(_.elem).|(g.where(squad).elem))("Assault", (g : Game) => g.occupant(path.last)./(_.elem).|(Empty), "in", path.last, ("(through " + path.dropRight(1)./(_.name).mkString(", ") + ", " + path.num + " CP)").txt, (g : Game) => g.costNote(squad, path.num)) with HexKey { def hex = path.last }
+// AssaultThroughUnits: a passenger leaves through occupied hexes next to its vehicle to an empty hex past them, as any unit moves
+case class LeaveThroughAction(self : Faction, squad : Squad, path : $[Hex], k : Int) extends BaseAction(squad, "in", (g : Game) => g.carrier(squad).get.elem)("Leave to", path.last, ("(through " + path.dropRight(1)./(_.name).mkString(", ") + ", " + path.num + " CP)").txt, (g : Game) => g.costNote(squad, path.num)) with HexKey { def hex = path.last }
 case class DisembarkAction(self : Faction, squad : Squad, hex : Hex, k : Int) extends BaseAction(squad, "in", (g : Game) => g.carrier(squad).get.elem)("Leave to", hex, (g : Game) => g.costNote(squad, 1)) with HexKey
 case class SetUpAction(self : Faction, squad : Squad, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Set up to fire", (g : Game) => g.costNote(squad, 1))
 case class PackUpAction(self : Faction, squad : Squad, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Pack up to move", (g : Game) => g.costNote(squad, 1))
@@ -2932,6 +2948,25 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         go(from, $, n)
     }
 
+    // AssaultThroughUnits: a passenger leaving its vehicle goes through the occupied hexes next to it (one, or with
+    // ThroughUnitsInARow any number in a row) to an empty hex past them, 1 CP a hex, as a unit moves (Bad Crow's Bryk, 2026-12-19)
+    var leaveThrough = options.has(AssaultThroughUnits)
+    def leavesThrough(u : Squad) : $[$[Hex]] = leaveThrough.??{
+        val h = where(u)
+        val near = stepsFrom(u, h).%(occupant(_).none)
+        onward(u, h, h, pointsLeft(u)).%(p => p.num > 1 && near.has(p.last).not).distinctBy(_.last)
+    }
+
+    // AssaultThroughUnits: the Assaults at the end of a move through units, each path the occupied hexes moved through then the enemy's
+    def throughAssaults(u : Squad) : $[$[Hex]] = (leaveThrough && full && u.kind != Plane && (isPassenger(u) || mayMove(u))).??{
+        val start = where(u)
+        def target(h : Hex) = occupant(h).forall(_.kind != Plane) && canAssault(u, h) && assaultAt(h).not && occupant(h).exists(v => foe(v.faction, u.faction))
+        def go(at : Hex, p : $[Hex], n : Int) : $[$[Hex]] = (n > 0).??(Board.neighbors(at).%(m => m != start && p.has(m).not && occupant(m).any && Board.joined(at, m) && barred(at, m).not && unwired(u, at, m))./~{ m =>
+            (p.any && target(m)).$(p :+ m) ++ ((throughRow || p.none) && n > 1 && canEnter(u, m)).??(go(m, p :+ m, n - 1))
+        })
+        go(start, $, pointsLeft(u)).distinct
+    }
+
     // the moves of two hexes or more within the unit's CP left (MultiHexMoves), each a chain of the moves above, to every empty hex
     // the moves above don't reach: the cheapest path, then the one fewest set-up enemy machine guns cover (Overwatch), then the first
     def longMoves(u : Squad) : $[$[Hex]] = (options.has(MultiHexMoves) && pointsLeft(u) >= 2).??{
@@ -3005,7 +3040,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             heavyOptions(u)./{ case (p, e, true) => occupant(p.last).any.?(AssaultAction(f, u, p.last, e, k)).|(DefenseAssaultAction(f, u, p.last, e, k)) ; case (p, e, false) => HeavyMoveAction(f, u, p, e, k) } ++ mayMove(u).??(transports(u)./(v => EmbarkAction(f, u, v, where(v), k))) ++ noFireMode(u).$(NoFireModeAction(f, u, k)) ++ commanderActions(f, u, k) ++ printingActions(f, u, k)
         else
         if (full && isPassenger(u).not) {
-            val m = mayMove(u).??(moves(u)./(p => MoveAction(f, u, p, k)) ++ longMoves(u)./(p => LongMoveAction(f, u, p, k)) ++ assaultHexes(u)./(h => AssaultAction(f, u, h, -1, k)) ++ defenseAssaultHexes(u)./(h => DefenseAssaultAction(f, u, h, -1, k)) ++ transports(u)./(v => EmbarkAction(f, u, v, where(v), k)) ++
+            val m = mayMove(u).??(moves(u)./(p => MoveAction(f, u, p, k)) ++ longMoves(u)./(p => LongMoveAction(f, u, p, k)) ++ assaultHexes(u)./(h => AssaultAction(f, u, h, -1, k)) ++ throughAssaults(u)./(p => ThroughAssaultAction(f, u, p, k)) ++ defenseAssaultHexes(u)./(h => DefenseAssaultAction(f, u, h, -1, k)) ++ transports(u)./(v => EmbarkAction(f, u, v, where(v), k)) ++
                 // a Kradschützen at 2 Health may leave a rider on the hex it leaves
                 (u.utype == Kradschutzen && health(u) == 2 && passenger(u).none).??(moves(u)./(p => KradDropAction(f, u, p, k))))
             val s = setsUp(u).??(setUp.contains(u).?($(PackUpAction(f, u, k))).|((u.utype.noBuildingSetup && onBuilding(u)).not.??(0.until(6).$./(e => SetUpFacingAction(f, u, e, k)))))
@@ -3016,7 +3051,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         if (isPassenger(u))
             // a passenger leaves to an empty hex next to its vehicle, or boards another transport next to it (Bad Crow's Bryk, 2026-12-18:
             // Panzer Grenadiers couldn't hop from one Kubelwagen to the next; moving into a transport is a move like any, 4.1.5)
-            stepsFrom(u, where(u)).%(occupant(_).none)./(h => DisembarkAction(f, u, h, k)) ++ mayMove(u).??(transports(u)./(v => EmbarkAction(f, u, v, where(v), k)))
+            stepsFrom(u, where(u)).%(occupant(_).none)./(h => DisembarkAction(f, u, h, k)) ++ leavesThrough(u)./(p => LeaveThroughAction(f, u, p, k)) ++ throughAssaults(u)./(p => ThroughAssaultAction(f, u, p, k)) ++ mayMove(u).??(transports(u)./(v => EmbarkAction(f, u, v, where(v), k)))
         else {
             val m = mayMove(u).??(moves(u)./(p => MoveAction(f, u, p, k)) ++ longMoves(u)./(p => LongMoveAction(f, u, p, k)) ++ transports(u)./(v => EmbarkAction(f, u, v, where(v), k)) ++
                 (u.utype == Kradschutzen && health(u) == 2 && passenger(u).none).??(moves(u)./(p => KradDropAction(f, u, p, k))))
@@ -5491,6 +5526,32 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     log(u, "boarded", v, "in", h)
                 ManeuverAction(f, k)
 
+            case ThroughAssaultAction(f, u, path, k) =>
+                val through = path.dropRight(1)
+                noteLeave(u)
+                carrier(u).foreach { v =>
+                    carried -= u
+                    log(u, "left", v)
+                }
+                spend(u, through.num)
+                noteTrail(u, through)
+                log(u, "moved through", through./(_.name).mkString(", "))
+                through.foreach(h => overwatch(u, h, None))
+                if (pos.contains(u))
+                    Then(AssaultAction(f, u, path.last, -1, k))
+                else
+                    ManeuverAction(f, k)
+
+            case LeaveThroughAction(f, u, path, k) =>
+                noteLeave(u)
+                spend(u, path.num)
+                val v = carried(u)
+                carried -= u
+                moveSquad(u, path.last, path)
+                log(u, "left", v, "to", path.last, "through " + path.dropRight(1)./(_.name).mkString(", "))
+                path.foreach(h => overwatch(u, h, None))
+                ManeuverAction(f, k)
+
             case DisembarkAction(f, u, h, k) =>
                 noteLeave(u)
                 spend(u, 1)
@@ -6086,6 +6147,10 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             case BlackGoldSpawnAreasAction(then) =>
                 map = blackGoldSpawns(map, true)
                 Board.current = map
+                Then(then)
+
+            case AssaultThroughUnitsAction(then) =>
+                leaveThrough = true
                 Then(then)
 
             case FallBackFacingAction(then) =>

@@ -142,6 +142,12 @@ The Mission Booklet's 8.0, **Moro River, 3 Way Free-for-all** (`MoroRiverFFA` in
    the vehicle. A passenger may also board another empty transport of its own next to its vehicle for 1 CP, as boarding is
    a move like any (2026-12-18, Bad Crow's Bryk: Panzer Grenadiers couldn't hop from one Kubelwagen to the next); it only
    adds a choice, so no option.
+   In games with the hidden `AssaultThroughUnits` every new game gets (2026-12-19, Bad Crow's Bryk: in Crossing past Ford his Panzer
+   Grenadiers in a Kubelwagen in B9 wanted to leave through the Soviet Scout Car assaulting in B8, not stopping there, and Assault the
+   Conscripts in B7), a move through units may end in an Assault on the enemy unit past them (1 CP for each hex moved through and 1 for
+   the Assault; `throughAssaults`, `ThroughAssaultAction`), and a passenger leaving its vehicle moves through units like any move, to an
+   empty hex past them (`leavesThrough`, `LeaveThroughAction`) or into such an Assault; a passenger still never Assaults the hex next to
+   its vehicle straight from it. Older games keep both out, and `AssaultThroughUnitsAction(X)` switches a running game.
    In games made since 2026-12-01 (hidden `MultiHexMoves`; ironhide on Discord) a unit's moves also reach every empty hex its CP
    left take it to (`longMoves`, `LongMoveAction`): the cheapest path, then the one fewest set-up enemy machine guns cover, then the
    first found; it is played as one Move after another, each logged, and stops where the unit takes Overwatch damage (the CP of the
