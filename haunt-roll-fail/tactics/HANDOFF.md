@@ -79,6 +79,8 @@ played and the choices made.
   values each choice in points on the game as it stands, trying the unit on the hex a move takes it to, with the real dice for the
   damage it would take and deal there, the Control Points it walks toward (round the rivers, `HardPaths`), focus fire, pins and
   purchases that counter the enemy; it won 92% of 560 headless games against Easy on seven maps (its header has the numbers).
+  Made harder on 2026-12-19 (team focus fire, teammates splitting the Control Points, upgrades valued against the enemy's units,
+  less caution): 70% of 640 games against the bot as it was, 98% against Easy; `HARD_OLD=focus,claim,upg` plays without them.
   `ironbotos.scala`: "Ironbotos", the Hard bot with cheats (asked for on 2026-12-14, after Northgard's Robotos): 2 more starting
   Infantry, 2 more Manpower, Munitions, Fuel and XP each Supply Phase and a free tier 1 Infantry squad each Supply Phase before
   the purchases (`IronFreeAction`); a seat set to it gets the hidden `IronbotosOption` (`Meta.botOptions`), so every client and
