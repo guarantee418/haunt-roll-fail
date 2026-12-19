@@ -856,6 +856,10 @@ case class DraftCaptainsDealtAction(f : Faction, shuffled : $[KnaveCaptain]) ext
 trait GameImplicits {
 
     implicit def felineState(f : Feline)(implicit game : Game) = game.states(f).as[FelinePlayer].get
+    implicit def clockworkState(f : Clockwork)(implicit game : Game) = game.states(f).as[ClockworkState].get
+    implicit def mechanicalMarquiseState(f : MechanicalMarquise)(implicit game : Game) = game.states(f).as[MechanicalMarquisePlayer].get
+    implicit def electricEyrieState(f : ElectricEyrie)(implicit game : Game) = game.states(f).as[ElectricEyriePlayer].get
+    implicit def automatedAllianceState(f : AutomatedAlliance)(implicit game : Game) = game.states(f).as[AutomatedAlliancePlayer].get
     implicit def aviaryState(f : Aviary)(implicit game : Game) = game.states(f).as[AviaryPlayer].get
     implicit def marquistadorsState(f : Marquistadors)(implicit game : Game) = game.states(f).as[MarquistadorsPlayer].get
     implicit def insurgentState(f : Insurgent)(implicit game : Game) = game.states(f).as[InsurgentPlayer].get
@@ -1728,6 +1732,12 @@ class Game(val players : $[Player], val candidates : $[Faction], val recorded : 
             // first, to see what each action did for the Whisperers Guild's Insight
             WhisperersExpansion,
 
+            // the Clockwork bots: their shared rules, then each bot's turn, before the factions they share pieces with
+            ClockworkExpansion,
+            ClockworkMarquiseExpansion,
+            ClockworkEyrieExpansion,
+            ClockworkAllianceExpansion,
+
             // the Outsiders maps' rules: before the moves, removals and setup steps it adds to
             OutsidersMaps,
 
@@ -2046,6 +2056,8 @@ class Game(val players : $[Player], val candidates : $[Faction], val recorded : 
 
     // the Upstarts & Renegades deck
     val upstarts = new UpstartsState
+
+    val clockwork = new ClockworkGame
     val sorcery = new SorceryState
 
     def slots(c : Clearing) = OutsidersMaps.slots(c)(this).|(c.capacity) + UpstartsDeckExpansion.extraSlot(c)(this).??(1) + royalTree.has(c).??(1) + options.has(KeepExtraBuildingSlot).??(factions.of[Feline].%(game.states.contains).%(_.at(c).has(Keep)).num)

@@ -78,12 +78,15 @@ package object elem {
         }
 
         MC --> color("#d26228")
+        CWMC --> color("#d26228")
         BK --> color("#2d9dd7")
 
         ED --> color("#3b65a3")
+        CWED --> color("#3b65a3")
         PE --> color("#a33b42")
 
         WA --> color("#62ac4d")
+        CWWA --> color("#62ac4d")
         FU --> color("#e1c012")
         AF --> color("#e1c012")
 
@@ -438,10 +441,13 @@ package object elem {
         import rules._
 
         MC --> outline.color("#693114")
+        CWMC --> outline.color("#693114")
         BK --> outline.color("#164e6b")
         ED --> outline.color("#1e3352")
+        CWED --> outline.color("#1e3352")
         PE --> outline.color("#511d21")
         WA --> outline.color("#315627")
+        CWWA --> outline.color("#315627")
         FU --> outline.color("#706006")
         AF --> outline.color("#706006")
         VB --> outline.color("#666656")
@@ -494,10 +500,13 @@ package object elem {
         import rules._
 
         MC --> $(top("-1ch"))
+        CWMC --> $(top("-1ch"))
         BK --> $(top("-1ch"))
         ED --> $(width("16ch"), left("2ch"), top("-1.2ch"), clip.path("polygon(0% 0%, 89% 0%, 100% 58%, 96% 100%, 0% 100%)"))
+        CWED --> $(width("16ch"), left("2ch"), top("-1.2ch"), clip.path("polygon(0% 0%, 89% 0%, 100% 58%, 96% 100%, 0% 100%)"))
         PE --> $(width("16ch"), left("2ch"), top("-1.2ch"), clip.path("polygon(0% 0%, 89% 0%, 100% 58%, 96% 100%, 0% 100%)"))
         WA --> $(height("19ch"), width("auto"), left("-0.4ch"), top("-0.5ch"))
+        CWWA --> $(height("19ch"), width("auto"), left("-0.4ch"), top("-0.5ch"))
         FU --> $(height("19ch"), width("auto"), left("-0.4ch"), top("-0.5ch"))
         AF --> $(height("19ch"), width("auto"), left("-0.4ch"), top("-0.5ch"))
         VB --> Nil
