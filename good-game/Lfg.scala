@@ -1000,7 +1000,11 @@ object Lfg {
         val uid = str(user.get("id"))
         val name = Some(str(member.get("nick"))).filter(_.nonEmpty).orElse(Some(str(user.get("global_name"))).filter(_.nonEmpty)).getOrElse(str(user.get("username")))
         // (the server it was used in, for the commands that show less outside the site's own: Lookup.away)
-        val data = obj(i.get("data")) + ("guild_id" -> str(i.get("guild_id")))
+        // (a command shown under another name in that server, LfgGuests' "northgard as ngul", answered by its own name)
+        val raw = obj(i.get("data"))
+        val used = str(raw.get("name"))
+        val own = LfgGuests.of(str(i.get("guild_id"))).map(_.own(used)).getOrElse(used)
+        val data = raw + ("guild_id" -> str(i.get("guild_id"))) ++ (if (own != used) Map("name" -> own) else Map())
 
         // (answered as in the server it came from: another server's posts, LfgGuests.scala)
         Some(try LfgGuests.current.withValue(str(i.get("guild_id"))) {
@@ -1393,7 +1397,8 @@ object Lfg {
     }
 
     // a command's registration: its kinds' mode, players, title and options
-    def commandJson(cmd : String) : String = {
+    // shown: the name it has in the server it is registered in (LfgGuests' "northgard as ngul")
+    def commandJson(cmd : String, shown : String = "") : String = {
         val kk = kindsOf(cmd)
         val k = kk.head
         // (Discord refuses the whole list when any description is over 100 characters, 2026-12-03: so each option's is cut to 100, as
@@ -1405,7 +1410,7 @@ object Lfg {
         val mode = if (modeOption.isEmpty || k.modeAsked) "" else "," + modeOption
         val asked = if (modeOption.nonEmpty && k.modeAsked) modeOption + "," else ""
         val opts = kk.flatMap(LfgSetup.commandOptions).foldLeft(List[(String, String, List[(String, String)])]()) { case (l, o) => if (l.exists(_._1 == o._1)) l else l :+ o }
-        "{\"name\":" + json(k.command) + ",\"type\":1,\"description\":" + json(k.description) + ",\"options\":[" + asked +
+        "{\"name\":" + json(if (shown.nonEmpty) shown else k.command) + ",\"type\":1,\"description\":" + json(k.description) + ",\"options\":[" + asked +
         "{\"type\":4,\"name\":\"players\",\"description\":\"How many players (" + kk.map(_.minSeats).min + " to " + kk.map(_.maxSeats).max + (if (kk.map(k => (k.minSeats, k.maxSeats)).distinct.size > 1) ", " + (if (kk.last.meta == "arcs-br") "the campaign" else "the " + kk.last.mode) + " " + kk.last.minSeats + " to " + kk.last.maxSeats else "") + ", " + k.size + " if not given)\",\"required\":false,\"min_value\":" + kk.map(_.minSeats).min + ",\"max_value\":" + kk.map(_.maxSeats).max + "}," +
         "{\"type\":3,\"name\":\"title\",\"description\":\"The game's name (a random one if not given)\",\"required\":false,\"max_length\":32}" + mode +
         (if (k.times) ",{\"type\":3,\"name\":\"setup\",\"description\":\"Who sets it up: the bot (a setup panel), or the host on the site (the bot gathers the table)\",\"required\":false,\"choices\":[{\"name\":\"The bot (setup panel)\",\"value\":\"bot\"},{\"name\":\"The host on the site (the bot gathers the table and opens a thread)\",\"value\":\"site\"}]}" +
@@ -1429,7 +1434,7 @@ object Lfg {
                     app match {
                         case None => "not registered: Discord didn't give the bot's application"
                         case Some(a) =>
-                            val command = kinds.map(_.command).distinct.map(commandJson).++(BotCommands.all.filterNot(_.global).map(_.registration)).mkString("[", ",", "]")
+                            val command = kinds.map(_.command).distinct.map(c => commandJson(c)).++(BotCommands.all.filterNot(_.global).map(_.registration)).mkString("[", ",", "]")
                             // the global ones (/card, /rule, /mylinks, /newcode) for every server the bot is in and DMs; not in the server's own list
                             // too, or the server would show each twice (2026-12-16)
                             val global = BotCommands.all.filter(_.global).map(_.globalRegistration).mkString("[", ",", "]")
@@ -1438,9 +1443,10 @@ object Lfg {
                             // the other servers' LFG commands (LfgGuests.scala), a server turned off getting none
                             // (and /roles where the server has roles of its own for members to pick, SelfRoles.scala)
                             val guests = (rows(LfgGuests.file).flatMap(_.lift(1)) ++ SelfRoles.guestServers).distinct.filterNot(DiscordBot.guild.contains).map { gid =>
-                                val cc = LfgGuests.all().get(gid).toList.flatMap(_.commands).filter(c => kinds.exists(_.command == c)).distinct
+                                val guest = LfgGuests.all().get(gid)
+                                val cc = guest.toList.flatMap(_.commands).filter(c => kinds.exists(_.command == c)).distinct
                                 val roles = if (SelfRoles.listedIn(gid).nonEmpty) List(SelfRoles.registration) else Nil
-                                val ok = DiscordBot.send("PUT", "https://discord.com/api/v10/applications/" + a + "/guilds/" + gid + "/commands", (cc.map(commandJson) ++ roles).mkString("[", ",", "]"), Some(t)).nonEmpty
+                                val ok = DiscordBot.send("PUT", "https://discord.com/api/v10/applications/" + a + "/guilds/" + gid + "/commands", (cc.map(c => commandJson(c, guest.map(_.named(c)).getOrElse(c))) ++ roles).mkString("[", ",", "]"), Some(t)).nonEmpty
                                 if (ok) None else Some(gid)
                             }.flatten
                             (if (here) "registered" else "not registered: Discord refused it") + (if (everywhere) "; global commands registered" else "; global commands not registered: Discord refused them") +

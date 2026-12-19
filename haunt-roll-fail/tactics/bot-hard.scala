@@ -47,6 +47,18 @@ import HardSyntax._
 // Lake, 77 of 80 with the First Game Rules and 58 of 60 as a team in 2v2. What made it: distances walked round the rivers
 // (HardPaths), a steady pull toward far Control Points with CP cheap to spend (CP not spent are lost), and buying the stronger
 // units (resources left at the end score nothing); HARD_OFF, HARD_TIER, HARD_COST, HARD_APPROACH and HARD_CP try other values.
+//
+// Made harder on 2026-12-19 (Garrett: "the hard bot needs to be harder and smarter"), measured against a copy of the bot as it
+// was, each seat in turn, on Moro River, Across the Don, Between Two Rivers, Ardennes Forest, Frozen Lake, Road to Moscow, Siege of
+// Leningrad (2v2) and Between Two Rivers (2v2): it won 448 of 640 games (70%), and 313 of 320 (98%) against the Easy bot. What made it:
+// - focus: a unit is placed by what its dice add to the dice its team's other units already put on a target (`mateFire`), so
+//   units gather where their fire together destroys a unit (61% on its own);
+// - claim: a Control Point a teammate's capturer is nearer to pulls half as hard (`claimedBy`), so the team spreads out (54%);
+// - upg: upgrades valued by what they add against the enemy's units as they are (`upgradeWorth`; 57%);
+// - a little less caution: the damage a hex would take counts 0.7 (`riskW`; 55%).
+// Tried and dropped (no better, or worse): the starting units valued as purchases, one machine gun among them, the Operation card
+// by who is ahead, Commander tiers before upgrades, other weights for tiers, cost, Control Points and Retreats. HARD_OLD=focus,claim,upg
+// plays without those parts; HARD_RISK, HARD_OFFENSE, HARD_POINT, HARD_POT and HARD_RETREAT try other weights.
 
 class BotHard(f : Faction) extends EvalBot {
     def eval(actions : $[UserAction])(implicit game : Game) : Compute[$[ActionEval]] = {
@@ -73,7 +85,15 @@ object HardEvaluation {
     val cpW = sys.env.get("HARD_CP")./(_.toDouble).|(0.3)
     val tierW = sys.env.get("HARD_TIER")./(_.toDouble).|(6.0)
     val costW = sys.env.get("HARD_COST")./(_.toDouble).|(0.05)
+    val riskW = sys.env.get("HARD_RISK")./(_.toDouble).|(0.7)
+    val offenseW = sys.env.get("HARD_OFFENSE")./(_.toDouble).|(0.7)
+    val pointW = sys.env.get("HARD_POINT")./(_.toDouble).|(1.0)
+    val potentialW = sys.env.get("HARD_POT")./(_.toDouble).|(0.3)
+    val retreatAt = sys.env.get("HARD_RETREAT")./(_.toDouble).|(0.35)
     val off = sys.env.get("HARD_OFF")./(_.split(",").toList).|(Nil)
+    // HARD_OLD=focus,claim,upg (headless host): plays without those parts of 2026-12-19, to measure each
+    val old = sys.env.get("HARD_OLD")./(_.split(",").toList).|(Nil)
+    def on(k : String) = old.contains(k).not
     var fallbacks = Map[String, Int]()
     var fallbackCount = 0
     def fallback(k : String) {
@@ -251,7 +271,8 @@ class HardEvaluation(val game : Game, val self : Faction) {
             // stayed at home): each point's worth, less a share for each hex to walk, less most of it when a mate is already there
             val k = HardEvaluation.approachK
             val l = wanted./{ p =>
-                val w = pointWorth(p) * homeSide.getOrElse(p, 1.0) * occupiedByMate(p, u).?(0.4).|(1.0)
+                val claimed = HardEvaluation.on("claim") && claimedBy(p, u, HardPaths.walk(h, p))
+                val w = pointWorth(p) * homeSide.getOrElse(p, 1.0) * occupiedByMate(p, u).?(0.4).|(1.0) * claimed.?(0.5).|(1.0)
                 w * (2.0 - k * HardPaths.walk(h, p)).max(0.1 * (1.0 / (1 + HardPaths.walk(h, p))))
             }
             l.maxOr(0.0)
@@ -264,6 +285,10 @@ class HardEvaluation(val game : Game, val self : Faction) {
             -(max(0, d - r)) * 0.8
         }
     }
+
+    // another capturer of its team is nearer to p, so it is likely to go there
+    lazy val mateCapturers = setup.%(e => foe(e, self).not)./~(units).%(v => pos.contains(v) && isPassenger(v).not && capturer(v) && weaponTeam(v).not)
+    def claimedBy(p : Hex, u : Squad, d : Int) = mateCapturers.exists(v => v != u && HardPaths.walk(where(v), p) < d)
 
     def occupiedByMate(p : Hex, u : Squad) = occupant(p).exists(x => x != u && foe(x.faction, self).not)
 
@@ -343,7 +368,7 @@ class HardEvaluation(val game : Game, val self : Faction) {
                 // it may move into range before the Damage Phase
                 val raw = attacksOf(e).%(a => Matrix.resist(u.kind, a.dmg).any)
                 if (raw.any)
-                    potential += HardOdds.expected(damageOf(u, raw, $(where(e)))) * 0.3
+                    potential += HardOdds.expected(damageOf(u, raw, $(where(e)))) * HardEvaluation.potentialW
             }
         }
         val d = dice.any.?(damageOf(u, dice, from)).|(Map(0 -> 1.0))
@@ -355,23 +380,50 @@ class HardEvaluation(val game : Game, val self : Faction) {
         dmg * perHealth(u) * 0.6 + kill * worth(u)
     }
 
-    // the best damage u could deal from where it stands
+    // the best damage u could deal from where it stands; with "focus", what its dice add to its team's other units' dice on
+    // that target, so units gather where their fire together can destroy a unit
     def offense(u : Squad) : Double = {
         if (setsUp(u) && setUp.contains(u).not)
             0.0
         else
             enemyUnits./{ t =>
                 val d = diceOnFull(u, t)
-                d.any.?~(damageWorth(t, damageOf(t, d, $(where(u)))) + (u.utype.machineGun && t.kind == Infantry && inBuilding(where(t)).not).?~(pinWorth(t)))
+                d.any.?~{
+                    val dmg = if (HardEvaluation.on("focus")) {
+                        val (md, mf) = mateFire(u, t)
+                        damageWorth(t, damageOf(t, md ++ d, mf :+ where(u))) - md.any.?~(damageWorth(t, damageOf(t, md, mf)))
+                    }
+                    else
+                        damageWorth(t, damageOf(t, d, $(where(u))))
+                    dmg + (u.utype.machineGun && t.kind == Infantry && inBuilding(where(t)).not).?~(pinWorth(t))
+                }
             }.maxOr(0.0)
     }
+
+    // the dice the team's other units can put on t from where they stand, and from where
+    private var mateFireCache = Map[(Squad, Squad), ($[Attack], $[Hex])]()
+    def mateFire(u : Squad, t : Squad) : ($[Attack], $[Hex]) = mateFireCache.getOrElse((u, t), {
+        val ms = setup.%(e => foe(e, self).not)./~(units).%(m => m != u && pos.contains(m) && isPassenger(m).not && readyToFire(m) && retreating.contains(m).not)
+        var dice = $[Attack]()
+        var from = $[Hex]()
+        ms.foreach { m =>
+            val d = diceOnFull(m, t)
+            if (d.any) {
+                dice ++= d
+                from :+= where(m)
+            }
+        }
+        val r = (dice, from)
+        mateFireCache += (u, t) -> r
+        r
+    })
 
     // pinning an Infantry unit: it doesn't fire, neutralize or capture this round
     def pinWorth(t : Squad) : Double = (pinned.contains(t) || escorted(t)).?(0.0).|(2.0 + isPoint(where(t)).?~(pointWorth(where(t)) * 1.5) + attacksOf(t).num * 1.5)
 
     // a unit standing on h: what it is worth there
     def placeScore(u : Squad, h : Hex, face : |[Int] = None, up : |[Boolean] = None) : Double = at(u, h, face, up) {
-        pointValue(u, h) + offense(u) * 0.7 - riskCost(u) + approach(u, h)
+        pointValue(u, h) * HardEvaluation.pointW + offense(u) * HardEvaluation.offenseW - riskCost(u) * HardEvaluation.riskW + approach(u, h)
     }
 
     // the Overwatch of the enemy's set-up machine guns on a path (one damage each, certain)
@@ -443,6 +495,33 @@ class HardEvaluation(val game : Game, val self : Faction) {
         val mgs = enemyUnits.count(e => e.utype.machineGun)
         val antiMG = (mgs > 0 && t.attacks.exists(a => a.dmg == HE && a.indirect)).?~(3.0 * mgs)
         fight + needCapture + at + antiMG - dup
+    }
+
+    // what an upgrade adds, against the enemy's units as they are
+    def upgradeWorth(u : Squad, e : Effect) : Double = {
+        val vehicles = enemyUnits.count(_.utype.vehicle)
+        val infantry = enemyUnits.count(_.kind == Infantry)
+        val all = max(1, enemyUnits.num)
+        def attack(a : Attack) = a.dmg match {
+            case AP => 1.0 + 3.0 * vehicles / all
+            case AI => 1.0 + 3.0 * infantry / all
+            case HE | Flame => 2.5
+            case _ => 1.5
+        }
+        e match {
+            case AddAttack(a) => attack(a)
+            case AddAttacks(a) => attack(a) * 2
+            case HealthUp => perHealth(u) * 0.6
+            case HealthTwo | BredaUp => perHealth(u) * 1.2
+            case HealthNoSlow => perHealth(u) * 0.6 + 1.0
+            case DefenseUp => perHealth(u) * 0.5
+            case SplashUp => 1.5
+            case RangeUp | SightRangeUp | GurkhaRecon => 1.5
+            case Camouflage => 1.0
+            case SpeedUp | RemoveSlow => 0.5
+            case ReinforceUp => 0.5
+            case _ => 0.0
+        }
     }
 
     // keep resources for the next tier once there are enough units to hold the map
@@ -528,7 +607,7 @@ class HardEvaluation(val game : Game, val self : Faction) {
             val stay = placeScore(u, where(u))
             val go = at(u, end)(approach(u, end) - 0.2 * riskCost(u))
             // a unit likely lost is better saved, unless it holds a point
-            Some((kill > 0.35).?(kill * worth(u) + go - stay * 0.3 - 4).|(-20.0))
+            Some((kill > HardEvaluation.retreatAt).?(kill * worth(u) + go - stay * 0.3 - 4).|(-20.0))
         case FinalRetreatAction(_, u, _, e, _) =>
             if (retreating.contains(u))
                 Some(10.0 - Board.distance(e, where(u)))
@@ -576,7 +655,7 @@ class HardEvaluation(val game : Game, val self : Faction) {
             Some((units(self).num >= 3).?(28.0).|(4.0))
         case UpgradeAction(_, u, i, e) =>
             val (dmg, kill) = incoming(u)
-            Some(6.0 + u.utype.tier * 2 + health.getOrElse(u, 0) * 0.5 - kill * 8)
+            Some(6.0 + u.utype.tier * 2 + health.getOrElse(u, 0) * 0.5 - kill * 8 + HardEvaluation.on("upg").?~(upgradeWorth(u, e) * (1 - kill)))
         case PassAction(_) => Some(0.0)
         // Ironbotos' free Infantry squad
         case IronFreeSpawnAction(_, t, h, _) => Some(typeValue(t) + spawnScore(t, h))
