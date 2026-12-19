@@ -11,8 +11,9 @@ import java.nio.file.{Files, Paths}
 //     forum's (tactics-turns), where it is one more thread
 //   - the Company of Heroes site's server (Bad Crow's): "tactics-site-leaderboard <url>", else the site's turns forum's
 //     (tactics-site-turns, Sites.scala), one more thread beside the games'
-// With neither set a board isn't kept. Its thread and message are kept in turns/leaderboard-<board>.tsv ("url hash, thread, message"):
-// a webhook changed, or the message deleted in Discord, makes a new post. The tournament change "leaderboard" updates the boards now.
+// With neither set a board isn't kept. Its thread and message are kept in turns/leaderboard-<board>.tsv ("url hash, thread, message,
+// mode, url"): the message deleted in Discord makes a new post; a webhook changed doesn't, as each message is edited through the webhook
+// that posted it (2026-12-19). The tournament change "leaderboard" updates the boards now.
 // The ratings are worked out here as the client's Elo does (Elo.compute in hrf.scala: start 1000, K 32 split over the other sides, a
 // side rated by its people's average, fewer than 5 rated games provisional), from the same results (Ranking.list: no bot games, no
 // unranked or fan ones), and the leagues are Company of Heroes 3's (rankingTiers in tactics/meta.scala). Nobody is pinged.
@@ -204,47 +205,79 @@ object Leaderboard {
     def hash(url : String) = Ranking.sha(url).take(16)
 
     // the board's messages, one a size, posted or edited; a word on what happened, for the change's .result
+    // A message is always edited through the webhook that posted it (only that webhook can edit it; the bot can't), so a board whose
+    // webhook was changed (make-webhook ... | for tactics-site-turns, 2026-12-16) keeps editing its messages instead of posting new ones
+    // (2026-12-19, asked for: the leaderboard threads filled with copies). A row keeps that webhook's URL as its fifth field; older rows,
+    // with only its hash, find it among the webhooks the server knows (every slot's, and the ones kept for running games, -old.tsv).
+    // Each size keeps one message: any older copy is deleted through its own webhook, and the file keeps only the rows in use.
     def keep(l : Ladder, board : Board, contents : List[(String, String)]) : String = board.hook match {
         case None => l.game + " " + board.name + ": no webhook set"
         case Some(url) =>
             def body(content : String) = "{\"content\":" + Tournament.json(content) + ",\"allowed_mentions\":{\"parse\":[]},\"flags\":4}"
             def ok(r : java.net.http.HttpResponse[String]) = r.statusCode / 100 == 2
             def field(r : java.net.http.HttpResponse[String], name : String) = ("\"" + name + "\"\\s*:\\s*\"(\\d+)\"").r.findFirstMatchIn(r.body).map(_.group(1)).getOrElse("")
+            def at(hook : String, message : String, t : String) = hook + "/messages/" + message + (if (t.nonEmpty) "?thread_id=" + t else "")
 
-            // mode -> (thread, message); a row with no mode is the first mode's (the combined board before the sizes)
-            val kept = rows(board.file).filter(r => r.size >= 3 && r(0) == hash(url)).map(r => r.lift(3).filter(_.nonEmpty).getOrElse(l.keys.head) -> (r(1), r(2))).toMap
-            var thread = kept.values.map(_._1).find(_.nonEmpty)
+            val known = (url :: TurnPings.slots.flatMap(s => TurnPings.hookOf(s).toList ++ rows(TurnPings.oldThreads(s)).flatMap(_.lift(2)))).filter(_.startsWith("http")).map(u => hash(u) -> u).toMap
+
+            // every message the file names: (mode, thread, message, the webhook that posted it if known, its hash); a row with no mode is the first
+            // mode's (the combined board before the sizes)
+            case class Kept(mode : String, thread : String, message : String, hook : Option[String], key : String)
+            val listed = rows(board.file).filter(_.size >= 3).map(r => Kept(r.lift(3).filter(_.nonEmpty).getOrElse(l.keys.head), r(1), r(2), r.lift(4).filter(_.nonEmpty).orElse(known.get(r(0))), r(0)))
+            // each size's newest message that can still be edited
+            val kept = listed.filter(_.hook.nonEmpty).groupBy(_.mode).map { case (m, k) => m -> k.last }
+            var thread = (kept.get(l.keys.head).toList ++ kept.values).map(_.thread).find(_.nonEmpty)
+            var now = List[Kept]()
             var done = List[String]()
 
             contents.foreach { case (mode, content) =>
-                val edited = kept.get(mode).exists { case (t, message) =>
-                    val r = send("PATCH", url + "/messages/" + message + (if (t.nonEmpty) "?thread_id=" + t else ""), body(content))
+                val edited = kept.get(mode).filter { k =>
+                    val r = send("PATCH", at(k.hook.get, k.message, k.thread), body(content))
                     if (!ok(r)) println("Leaderboard " + board.name + " " + mode + " not edited: " + r.statusCode + " " + r.body.take(200))
                     ok(r)
                 }
 
-                if (edited)
-                    done :+= mode + " updated"
-                else {
-                    // in the board's thread, else a new thread: a forum takes a post only as one; a text channel refuses thread_name,
-                    // so it gets plain posts
-                    val inOld = thread.map(t => send("POST", url + "?wait=true&thread_id=" + t, body(content))).filter(ok)
-                    val (r, t) = inOld.map(r => (r, thread.get)).getOrElse {
-                        val forum = send("POST", url + "?wait=true", body(content).stripSuffix("}") + ",\"thread_name\":" + Tournament.json(l.title) + "}")
-                        if (ok(forum)) (forum, field(forum, "channel_id")) else (send("POST", url + "?wait=true", body(content)), "")
-                    }
-                    if (ok(r)) {
-                        if (t.nonEmpty) thread = Some(t)
-                        Files.createDirectories(board.file.getParent)
-                        Ranking.append(board.file, row(hash(url), t, field(r, "id"), mode))
-                        done :+= mode + " posted"
-                    }
-                    else {
-                        println("Leaderboard " + board.name + " " + mode + " not posted: " + r.statusCode + " " + r.body.take(200))
-                        done :+= mode + " not posted (" + r.statusCode + ")"
-                    }
+                edited match {
+                    case Some(k) =>
+                        now :+= k
+                        done :+= mode + " updated"
+                    case None =>
+                        // in the board's thread, else a new thread: a forum takes a post only as one; a text channel refuses thread_name,
+                        // so it gets plain posts
+                        val inOld = thread.map(t => send("POST", url + "?wait=true&thread_id=" + t, body(content))).filter(ok)
+                        val (r, t) = inOld.map(r => (r, thread.get)).getOrElse {
+                            val forum = send("POST", url + "?wait=true", body(content).stripSuffix("}") + ",\"thread_name\":" + Tournament.json(l.title) + "}")
+                            if (ok(forum)) (forum, field(forum, "channel_id")) else (send("POST", url + "?wait=true", body(content)), "")
+                        }
+                        if (ok(r)) {
+                            if (t.nonEmpty) thread = Some(t)
+                            now :+= Kept(mode, t, field(r, "id"), Some(url), hash(url))
+                            done :+= mode + " posted"
+                        }
+                        else {
+                            println("Leaderboard " + board.name + " " + mode + " not posted: " + r.statusCode + " " + r.body.take(200))
+                            done :+= mode + " not posted (" + r.statusCode + ")"
+                        }
                 }
             }
+
+            // the copies no longer used: deleted through the webhook that posted them (gone already is as good); one whose webhook isn't
+            // known stays in the file, so a later update can try again once it is
+            val used = now.map(_.message).toSet
+            val stale = listed.filterNot(k => used.contains(k.message)).distinctBy(_.message)
+            val left = stale.filter { k =>
+                !k.hook.exists { hook =>
+                    val r = send("DELETE", at(hook, k.message, k.thread), "")
+                    val gone = ok(r) || r.statusCode == 404
+                    if (!gone) println("Leaderboard " + board.name + " " + k.mode + " copy " + k.message + " not deleted: " + r.statusCode + " " + r.body.take(200))
+                    gone
+                }
+            }
+            if (stale.size > left.size)
+                done :+= (stale.size - left.size) + " old " + (if (stale.size - left.size == 1) "copy" else "copies") + " deleted"
+
+            Files.createDirectories(board.file.getParent)
+            Backup.write(board.file, Backup.lines((left ++ now).map(k => row(k.hook.map(hash).getOrElse(k.key), k.thread, k.message, k.mode, k.hook.getOrElse("")))))
             l.game + " " + board.name + ": " + done.mkString(", ")
     }
 
