@@ -862,6 +862,7 @@ trait GameImplicits {
     implicit def automatedAllianceState(f : AutomatedAlliance)(implicit game : Game) = game.states(f).as[AutomatedAlliancePlayer].get
     implicit def vagabotState(f : Vagabot)(implicit game : Game) = game.states(f).as[VagabotPlayer].get
     implicit def logicalLizardsState(f : LogicalLizards)(implicit game : Game) = game.states(f).as[LogicalLizardsPlayer].get
+    implicit def riverfolkRobotsState(f : RiverfolkRobots)(implicit game : Game) = game.states(f).as[RiverfolkRobotsPlayer].get
     implicit def drillbitDuchyState(f : DrillbitDuchy)(implicit game : Game) = game.states(f).as[DrillbitDuchyPlayer].get
     implicit def aviaryState(f : Aviary)(implicit game : Game) = game.states(f).as[AviaryPlayer].get
     implicit def marquistadorsState(f : Marquistadors)(implicit game : Game) = game.states(f).as[MarquistadorsPlayer].get
@@ -1736,6 +1737,8 @@ class Game(val players : $[Player], val candidates : $[Faction], val recorded : 
             WhisperersExpansion,
 
             // the Clockwork bots: their shared rules, then each bot's turn, before the factions they share pieces with
+            // the Riverfolk services bots buy come before the bots' own crafts and the Birdsong they skip
+            ClockworkRiverfolkExpansion,
             ClockworkExpansion,
             ClockworkMarquiseExpansion,
             ClockworkEyrieExpansion,

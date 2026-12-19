@@ -126,6 +126,9 @@ trait ClockworkState { self : FactionState =>
     def orderSuit : |[Suit] = orderCard./(_.suit)
 
     def escalated = orderSuit.has(Bird)
+
+    // the Riverfolk services bought this turn (Basic Services), by seller
+    var bought : $[Trader] = $
 }
 
 case class CWPriorityShuffledAction(shuffled : $[Clearing], then : ForcedAction) extends ShuffledAction[Clearing]
@@ -140,7 +143,7 @@ case class CWNightmareAction(f : Clockwork, then : ForcedAction) extends ForcedA
 case class CWHandSweepAction(then : ForcedAction) extends ForcedAction
 
 object Clockwork {
-    def all = $[Clockwork](CWMC, CWED, CWWA, CWVB, CWLC, CWUD)
+    def all = $[Clockwork](CWMC, CWED, CWWA, CWVB, CWLC, CWRF, CWUD)
 
     def difficultyText(f : Clockwork, d : CWDifficulty) : $[Elem] = $(f.title ~ " " ~ d.name.hh ~ SpacedDash ~ (d match {
         case CWDefault => "the rules as written.".txt
@@ -366,11 +369,11 @@ object ClockworkExpansion extends Expansion {
         case HandLimitAction(f : Clockwork, n, then) =>
             then
 
-        case a : TopLevelAction if factions.of[Clockwork].exists(_.hand.any) =>
+        case a : TopLevelAction if factions.of[Clockwork].%!(_.is[RiverfolkRobots]).exists(_.hand.any) =>
             CWHandSweepAction(a)
 
         case CWHandSweepAction(then) =>
-            factions.of[Clockwork].%(_.hand.any).foreach { f =>
+            factions.of[Clockwork].%!(_.is[RiverfolkRobots]).%(_.hand.any).foreach { f =>
                 val n = f.hand.num
                 f.hand --> discard.quiet
                 f.oscore(n)("for", (n > 1).?("cards").|("a card"), "given")

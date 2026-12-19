@@ -74,7 +74,7 @@ case object CWUD extends DrillbitDuchy {
     val name = "Drillbit Duchy"
     val short = "CWUD"
     val style = "ud"
-    val priority = "G"
+    val priority = "H"
 
     def advertising = 3.times(Tunnel.img(this)).merge
 }

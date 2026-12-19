@@ -96,6 +96,7 @@ package object elem {
         MB --> (color("#0000ff") :: text.shadow("-1px -1px 0px #ff0000, 1px -1px 0px #ff0000, -1px 1px 0px #ff0000, 1px 1px 0px #ff0000"))
 
         RF --> color("#5ebbab")
+        CWRF --> color("#5ebbab")
         WC --> color("#53e5cd")
 
         SF --> color("#e5ad02")
@@ -458,6 +459,7 @@ package object elem {
         NB --> outline.color("#777777")
         MB --> outline.color("#770077")
         RF --> outline.color("#2f5e56")
+        CWRF --> outline.color("#2f5e56")
         WC --> outline.color("#29722b")
         SF --> outline.color("#735601")
         LC --> outline.color("#5a7329")
@@ -520,6 +522,7 @@ package object elem {
         NB --> Nil
         MB --> Nil
         RF --> $(width("16ch"), top("-2ch"))
+        CWRF --> $(width("16ch"), top("-2ch"))
         WC --> $(width("16ch"), top("-2ch"))
         SF --> Nil
         LC --> Nil
