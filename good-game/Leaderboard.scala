@@ -18,7 +18,7 @@ import java.nio.file.{Files, Paths}
 // side rated by its people's average, fewer than 5 rated games provisional), from the same results (Ranking.list: no bot games, no
 // unranked or fan ones), and the leagues are Company of Heroes 3's (rankingTiers in tactics/meta.scala). Nobody is pinged.
 // Each game size is rated on its own (2026-12-17, Garrett: "Each type will get its own tab"): 1v1, 2v2, 3v3, 4v4, free-for-all and
-// uneven teams (a 2v1), each a message of its own in the thread, in that order, as the site's Rankings have a tab for each (modeOf
+// uneven teams (a 2v1), each its own ladder, shown together in one message since 2026-12-19 (combined), each size's top 5 or fewer, as the site's Rankings have a tab for each (modeOf
 // there). A team's rating is its players' average, as before. The board file's rows are "url hash, thread, message, mode"; a row
 // without a mode (the one combined board of 2026-12-16) is the first mode's message, edited in place.
 object Leaderboard {
@@ -299,10 +299,44 @@ object Leaderboard {
         if (done.isEmpty) "no leaderboard webhook set" else done.mkString("; ")
     }
 
+    // EVERY SIZE IN ONE MESSAGE (2026-12-19, asked for: "It should only show the top 3 to 5 anyway"): a ladder with sizes is one message,
+    // each size's top 5 (4, then 3 when they don't all fit under Discord's 2000 characters) in a small table under its heading, a size
+    // with no one placed yet saying how many are placing; the rest are on the site's Rankings, linked at the bottom. It is kept as the
+    // first size's message, so the other sizes' messages of before are deleted by keep.
+    def combined(l : Ladder, sized : List[(String, List[Player])], link : String) : String = {
+        def cut(s : String, n : Int) = { val c = s.replace("`", "'"); if (c.length <= n) c else c.take(n - 1) + "…" }
+        def pad(s : String, n : Int) = s + " " * (n - s.length).max(0)
+        def lpad(s : String, n : Int) = " " * (n - s.length).max(0) + s
+        def pct(p : Player) = if (p.games == 0) "" else (100.0 * p.wins / p.games).round + "%"
+        def record(p : Player) = p.wins + "-" + (p.games - p.wins)
+        val head = "## " + l.emoji + " " + l.title + "\nElo from every ranked online game of " + l.game + " on " + link.split('/').take(3).mkString("/").stripPrefix("https://") +
+            ", " + l.startLine + ". Top players of each size; updated after each ranked game, last <t:" + (System.currentTimeMillis / 1000) + ":R>.\n"
+        val foot = "\n[Full rankings, stats and every player's games](<" + link + ">)"
+        def section(mode : String, players : List[Player], top : Int) : String = {
+            val heading = l.modes.find(_._1 == mode).map(_._2).getOrElse(mode)
+            val placed = players.filter(_.games >= provisional)
+            val placing = players.size - placed.size
+            val more = if (placing > 0) placing + (if (placing == 1) " player" else " players") + " still placing" else ""
+            if (placed.isEmpty)
+                "\n**" + heading + "**: " + (if (players.isEmpty) "no ranked games yet" else more + " (fewer than " + provisional + " ranked games)") + "\n"
+            else {
+                val shown = placed.take(top)
+                val leagueW = (shown.zipWithIndex.map { case (p, i) => l.league(p.rating, i).length } :+ 6).max
+                val rows = shown.zipWithIndex.map { case (p, i) => lpad((i + 1).toString, 2) + " " + pad(cut(p.name, 12), 12) + " " + lpad(p.rating.round.toString, 4) + " " +
+                    pad(l.league(p.rating, i), leagueW) + " " + lpad(record(p), 5) + " " + lpad(pct(p), 4) }
+                val rest = List(if (placed.size > top) (placed.size - top) + " more ranked" else "", more).filter(_.nonEmpty).mkString(", ")
+                "\n**" + heading + "**\n```\n" + " # " + pad("Player", 12) + "  Elo " + pad("League", leagueW) + "   W-L  Win\n" + rows.mkString("\n") + "\n```\n" +
+                    (if (rest.nonEmpty) rest + "\n" else "")
+            }
+        }
+        def at(top : Int) = head + sized.map { case (m, ps) => section(m, ps, top) }.mkString + foot
+        List(5, 4, 3, 2, 1).map(at).find(_.length < 1900).getOrElse(at(1).take(1900))
+    }
+
     def update(l : Ladder) : String = try {
         val list = Ranking.list(l.metas, typed)
         val sized = l.keys.map(m => m -> compute(list, Some(m).filter(_ != all)))
-        l.boards.filter(_.hook.nonEmpty).map(b => try keep(l, b, sized.zipWithIndex.map { case ((m, players), i) => m -> text(l, players, link(l, b), b.site, m, i == 0, i == sized.size - 1) }) catch { case e : Exception => println("Leaderboard " + l.game + " " + b.name + ": " + e) ; l.game + " " + b.name + ": " + e.getMessage }).mkString(", ")
+        l.boards.filter(_.hook.nonEmpty).map(b => try keep(l, b, if (l.modes.nonEmpty) List(l.keys.head -> combined(l, sized, link(l, b))) else sized.zipWithIndex.map { case ((m, players), i) => m -> text(l, players, link(l, b), b.site, m, i == 0, i == sized.size - 1) }) catch { case e : Exception => println("Leaderboard " + l.game + " " + b.name + ": " + e) ; l.game + " " + b.name + ": " + e.getMessage }).mkString(", ")
     }
     catch { case e : Exception => println("Leaderboard " + l.game + " not worked out: " + e) ; l.game + ": not done: " + e.getMessage }
 
