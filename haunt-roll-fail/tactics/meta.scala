@@ -116,8 +116,8 @@ object Meta extends MetaGame { mmm =>
     // here, is Bronze 2 there too), and Challenger 5 to 1 at 1600+ for the top of the ladder: the game's top 50 (#1, 2-5, 6-10, 11-25,
     // 26-50), here the first five places, as the ladder is small; Placement until the provisional games are played (the game's 10 there)
     override def rankingTiers = {
-        def ch(n : Int, note : String) = RankingTier("Challenger " + n, |(1600), note, None, |("challenger"), |(n))
-        def t(league : String, n : Int, min : |[Double], note : String) = RankingTier(league + " " + n, min, note, None, |(league.toLowerCase))
+        def ch(n : Int, note : String) = RankingTier("Challenger " + n, |(1600), note, |("league-challenger-" + n), |("challenger"), |(n))
+        def t(league : String, n : Int, min : |[Double], note : String) = RankingTier(league + " " + n, min, note, |("league-" + league.toLowerCase + "-" + n), |(league.toLowerCase))
         $(
             ch(1, "The top of the ladder"), ch(2, "Second place at 1600 or more"), ch(3, "Third place at 1600 or more"), ch(4, "Fourth place at 1600 or more"), ch(5, "Fifth place at 1600 or more"),
             t("Gold", 1, |(1600), "1600 or more, outside the top five"), t("Gold", 2, |(1500), "1500 to 1599"), t("Gold", 3, |(1400), "1400 to 1499"),
@@ -429,6 +429,11 @@ object Meta extends MetaGame { mmm =>
     // the map's setup picture, for the map's info in the game
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "thumb", "thumb:", "webp", lzy = Laziness.OnDemand)(
         MapChoice.all./(c => ImageAsset(c.toString.toLowerCase, c.toString))
+    ) ::
+    // the Rankings' league badges, Company of Heroes 3's own (tools/league-icons.py, also the Discord leaderboard's); loaded only by the
+    // Rankings page, from its own sources (2026-12-19, Garrett: the page showed letters in circles, Northgard's its icons)
+    ConditionalAssetsList((factions : $[F], options : $[O]) => true, "ranking", "", "webp", lzy = Laziness.OnDemand)(
+        ($("challenger") ./~(l => 1.to(5)./(l + "-" + _)) ++ $("gold", "silver", "iron", "bronze", "brass")./~(l => 1.to(3)./(l + "-" + _)))./(n => ImageAsset("league-" + n, n))
     ) ::
     // the Building Boards as thumbnails, the Tier column's icon on the player panels (tools/board-icons.py; 2026-12-04)
     ConditionalAssetsList((factions : $[F], options : $[O]) => true, "boardicon", "boardicon:", "webp")(
