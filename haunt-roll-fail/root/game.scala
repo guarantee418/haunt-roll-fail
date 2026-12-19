@@ -863,6 +863,7 @@ trait GameImplicits {
     implicit def vagabotState(f : Vagabot)(implicit game : Game) = game.states(f).as[VagabotPlayer].get
     implicit def logicalLizardsState(f : LogicalLizards)(implicit game : Game) = game.states(f).as[LogicalLizardsPlayer].get
     implicit def riverfolkRobotsState(f : RiverfolkRobots)(implicit game : Game) = game.states(f).as[RiverfolkRobotsPlayer].get
+    implicit def cogwheelCorvidsState(f : CogwheelCorvids)(implicit game : Game) = game.states(f).as[CogwheelCorvidsPlayer].get
     implicit def drillbitDuchyState(f : DrillbitDuchy)(implicit game : Game) = game.states(f).as[DrillbitDuchyPlayer].get
     implicit def aviaryState(f : Aviary)(implicit game : Game) = game.states(f).as[AviaryPlayer].get
     implicit def marquistadorsState(f : Marquistadors)(implicit game : Game) = game.states(f).as[MarquistadorsPlayer].get
@@ -1746,6 +1747,7 @@ class Game(val players : $[Player], val candidates : $[Faction], val recorded : 
             ClockworkVagabotExpansion,
             ClockworkLizardsExpansion,
             ClockworkDuchyExpansion,
+            ClockworkCorvidsExpansion,
 
             // the Outsiders maps' rules: before the moves, removals and setup steps it adds to
             OutsidersMaps,

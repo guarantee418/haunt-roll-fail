@@ -81,6 +81,7 @@ object Host {
         case LC => fansi.Color.True(0xb4e553)(f.name)
         case CWLC => fansi.Color.True(0xb4e553)(f.name)
         case CC => fansi.Color.True(0x6615ad)(f.name)
+        case CWCC => fansi.Color.True(0x6615ad)(f.name)
         case RI => fansi.Color.True(0xdb0092)(f.name)
         case UD => fansi.Color.True(0xecba98)(f.name)
         case CWUD => fansi.Color.True(0xecba98)(f.name)
