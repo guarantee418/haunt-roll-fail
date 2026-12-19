@@ -1680,6 +1680,25 @@ case object TeamPointIncome extends GameOption with ToggleOption {
     val group = "Teams".txt
     def valueOn = "Every teammate collects from every Control Point the team holds".txt
 }
+// every new game (2026-12-19, Garrett: "Give Ironbotos more cp each round. He gets 5 every turn instead of 3"): a side played by
+// Ironbotos (ironbotos.scala) gets 5 CP a turn. Games made before give it 3, as everyone, so their replays don't change
+case object IronbotosFiveCP extends GameOption with ToggleOption {
+    val group = "Ironbotos".txt
+    def valueOn = "Ironbotos gets 5 CP a turn".txt
+}
+// every new game (2026-12-19, Garrett: some maps, team maps above all, haven't room in the Spawn Area for Ironbotos's extra units): a side
+// played by Ironbotos places its usual starting Infantry in the Spawn Area and its 2 extra ones, and its free Infantry each Supply Phase,
+// in empty hexes next to the Spawn Area (in it only when there are none), so its teammates still have room
+case object IronbotosOverflow extends GameOption with ToggleOption {
+    val group = "Ironbotos".txt
+    def valueOn = "Ironbotos spawns its extra units next to the Spawn Area".txt
+}
+// every new game (2026-12-19, Garrett: "give Ironbotos a free speed dice upgrade each supply phase"): each Supply Phase, before the
+// purchases, a side played by Ironbotos gives one of its units that hasn't had one a free +1 Speed Die (IronSpeedAction)
+case object IronbotosFreeSpeed extends GameOption with ToggleOption {
+    val group = "Ironbotos".txt
+    def valueOn = "Ironbotos gets a free Speed Die upgrade each Supply Phase".txt
+}
 case object FreeMoveOnLastCP extends GameOption with ToggleOption {
     val group = "Maneuver".txt
     def valueOn = "Free moves after the turn's last CP".txt
@@ -2362,6 +2381,22 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     lazy val ironbotos : $[Faction] = options.of[IronbotosOption]./(_.side).%(setup.has)
     def startInfantryOf(f : Faction) = startInfantry + ironbotos.has(f).??(Ironbotos.extraInfantry)
 
+    // the CP a turn: 3, and for Ironbotos 5 in games with IronbotosFiveCP
+    def turnCP(f : Faction) = 3 + (ironbotos.has(f) && options.has(IronbotosFiveCP)).??(Ironbotos.extraCP)
+
+    // Ironbotos's extra units go next to its team's Spawn Area (IronbotosOverflow): the empty hexes beside it, outside it
+    def ironOverflow(f : Faction) = ironbotos.has(f) && options.has(IronbotosOverflow)
+    def overflowHexes(f : Faction) : $[Hex] = {
+        val area = Board.spawn(team(f))
+        area./~(s => Board.neighbors(s).%(n => Board.joined(s, n) && area.has(n).not && terrainAt(n) != Water && occupant(n).none)).distinct
+    }
+    // where an extra unit of Ironbotos's may go: next to the Spawn Area, else where it would usually go
+    def overflowOr(f : Faction, usual : $[Hex]) : $[Hex] = ironOverflow(f).??(overflowHexes(f)).some.|(usual)
+
+    // the units that may take Ironbotos's free Speed Die (IronbotosFreeSpeed): one each, units that move
+    val ironSpeedSlot = 45
+    def ironSpeedTargets(f : Faction) : $[Squad] = units(f).%(u => u.utype.kind != Emplacement && u.utype.tierBuilding == 0 && bought.getOrElse(u, $[Bought]()).exists(_.slot == ironSpeedSlot).not)
+
     // the teams in turn order from team i
     def rotation(i : Int) : $[$[Faction]] = teams.drop(i) ++ teams.take(i)
 
@@ -2860,7 +2895,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // current player's panel and above the units' menus
     def cpCubes(f : Faction) : Elem = {
         val key = f match { case s : SecondFaction => s.first.id + "2" ; case _ => f.id }
-        Hint(cpLeft + " CP left this turn", 1.to(math.max(3, cpLeft))./(i => Image("icon:cube-" + (i <= cpLeft).?(key).|("spent"), styles.cube, (i <= cpLeft).?("CP").|("spent CP")) : Elem).merge)
+        Hint(cpLeft + " CP left this turn", 1.to(math.max(turnCP(f), cpLeft))./(i => Image("icon:cube-" + (i <= cpLeft).?(key).|("spent"), styles.cube, (i <= cpLeft).?("CP").|("spent CP")) : Elem).merge)
     }
     def cpNote(f : Faction) : Elem = cpCubes(f)
 
@@ -4558,7 +4593,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     def commandTargets(f : Faction) : $[Squad] = units(f).%(v => v.utype.vehicle && isPassenger(v).not && nativeCaptures(v).not)
 
-    def openings(f : Faction, k : Int) : $[UserAction] = (abilities && k < 2 && cpLeft == 3).??(
+    def openings(f : Faction, k : Int) : $[UserAction] = (abilities && k < 2 && cpLeft == turnCP(f)).??(
         Commander.opening.keys.$.%(a => onceLeft(f, a)).%(a => cpLeft >= Commander.opening(a)._1 && f.stock(Munitions) >= Commander.opening(a)._2)./~{
             case a @ (ReconSweep | PanzerwerferBarrage | ArtilleryEye) => Board.hexes./(h => OpeningHexAction(f, a, h, k))
             case a @ (P47Strike | FragmentationBomb | StukaAirborneAssault | IL2Strike | P47Strafing | StukaStrafe | PerimeterOverwatch | HawkerTyphoon | KatyushaStrike | StukaLoiter) => Board.hexes./(h => OpeningLineStartAction(f, a, h, k))
@@ -4899,7 +4934,8 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 Ask(f).each(UnitType.of(f).%(t => t.tier == 1 && t.kind == Infantry && t.commander.not) ++ brigadeStart(f))(t => StartPickAction(f, t, n))
 
             case StartPickAction(f, t, n) =>
-                Ask(f).each(Board.spawn(team(f)).%(occupant(_).none))(h => StartPlaceAction(f, t, h, n)).cancel
+                val area = Board.spawn(team(f)).%(occupant(_).none)
+                Ask(f).each((n >= startInfantry).?(overflowOr(f, area)).|(area))(h => StartPlaceAction(f, t, h, n)).cancel
 
             case StartPlaceAction(f, t, h, n) =>
                 val u = createSquad(f, t, h)
@@ -4976,7 +5012,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     current = f
                     turnStarts += f -> trails.num
                     fires = fires.%(x => x.victim.has(f).not)
-                    cpLeft = 3
+                    cpLeft = turnCP(f)
                     bonus = Map()
                     // the Operation's side gives only the most turns it may have (4 on top, 5 at the bottom), so the log says "max"
                     turnNum = k / teams.num + 1
@@ -6347,7 +6383,24 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
             // Ironbotos: a free Infantry squad each Supply Phase, before the purchases
             case IronFreeAction(Nil) =>
+                if (options.has(IronbotosFreeSpeed)) IronSpeedAction(ironbotos) else PurchaseAction(first)
+
+            // Ironbotos: a free +1 Speed Die for one of its units each Supply Phase (IronbotosFreeSpeed)
+            case IronSpeedAction(Nil) =>
                 PurchaseAction(first)
+
+            case IronSpeedAction(e :: rest) =>
+                if (ironSpeedTargets(e).none)
+                    IronSpeedAction(rest)
+                else {
+                    current = e
+                    Ask(e).each(ironSpeedTargets(e))(u => IronSpeedPickAction(e, u, rest))
+                }
+
+            case IronSpeedPickAction(e, u, rest) =>
+                bought += u -> (bought.getOrElse(u, $[Bought]()) :+ Bought(ironSpeedSlot, SpeedUp))
+                log(e, "(Ironbotos) upgraded", u, "in", where(u), "with", SpeedUp, "for free")
+                IronSpeedAction(rest)
 
             case IronFreeAction(e :: rest) =>
                 val types = Ironbotos.freeTypes(this, e)
@@ -6355,7 +6408,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     IronFreeAction(rest)
                 else {
                     current = e
-                    Ask(e).some(types)(t => spawnHexes(e, t)./(h => IronFreeSpawnAction(e, t, h, rest)))
+                    Ask(e).some(types)(t => overflowOr(e, spawnHexes(e, t))./(h => IronFreeSpawnAction(e, t, h, rest)))
                 }
 
             case IronFreeSpawnAction(e, t, h, rest) =>
