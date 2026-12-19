@@ -400,7 +400,10 @@ object TurnPings {
     def post(game : String, lobby : Lobby, text : String, ids : List[String], persona : String = "", now : Boolean = false, components : String = "", extra : String = "", asBot : Boolean = false, fallback : Option[(String, String)] = None, pinged : String = "", said : String = null) {
         // (a voice's post and the Major's round report are kept as "~<voice>" and "~report": only each one's newest stays in the thread)
         val kept = if (pinged.nonEmpty) pinged else if (persona.nonEmpty) "~" + Voices.field(persona, "username") else if (components.contains("cohreport:")) "~report" else ""
-        def go(f : () => Option[Posted]) = { val g = () => { val p = f() ; if (kept.nonEmpty) p.foreach(x => tidy(game, kept, x)) } ; if (now) g() else Tournament.poster.execute(() => g()) }
+        // (a Roast Me turn ping carries its heckler's jab, so it also takes the place of that voice's earlier post: 2026-12-19, Garrett: in
+        // Async ep rc the Court Crow's 10:44 post stayed when geffrey's 10:59 ping came with a new jab, as the ping was kept as the seat only)
+        val voice = if (pinged.nonEmpty && persona.nonEmpty && said != null) "~" + Voices.field(persona, "username") else ""
+        def go(f : () => Option[Posted]) = { val g = () => { val p = f() ; if (kept.nonEmpty) p.foreach(x => tidy(game, kept, x, voice)) } ; if (now) g() else Tournament.poster.execute(() => g()) }
         // the webhook, the thread's key, its name for a new thread, and the file its id is kept in
         val target : Option[(String, String, String, java.nio.file.Path)] = table(game) match {
             case Some((n, id)) =>
@@ -497,10 +500,11 @@ object TurnPings {
     val pingLock = new Object
 
     // a new turn ping posted (on the poster's thread): kept, and the game's stale ones deleted
-    def tidy(game : String, user : String, posted : Posted) {
+    // (voice: the "~<voice>" whose jab the new ping carries, whose earlier posts go too; the ping itself is kept as its seat's)
+    def tidy(game : String, user : String, posted : Posted, voice : String = "") {
         val waited = synchronized { latest.get(game).map(_.users).getOrElse(Set()) }
         // (a voice's post or a report goes only for a newer one of its own: "~" users)
-        val stale = keptOf(game).filter { case (u, p) => p.message != posted.message && (u == user || (!waited.contains(u) && !u.startsWith("~") && !user.startsWith("~"))) }
+        val stale = keptOf(game).filter { case (u, p) => p.message != posted.message && (u == user || (voice.nonEmpty && u == voice) || (!waited.contains(u) && !u.startsWith("~") && !user.startsWith("~"))) }
         pingLock.synchronized {
             keptPosts += game -> (keptOf(game) :+ (user, posted))
             Files.createDirectories(dir)
