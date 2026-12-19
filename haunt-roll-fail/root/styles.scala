@@ -91,6 +91,7 @@ package object elem {
         AF --> color("#e1c012")
 
         VB --> color("#ccccab")
+        CWVB --> color("#ccccab")
         NB --> (color("#000000") :: text.shadow("-1px -1px 0px #ffffff, 1px -1px 0px #ffffff, -1px 1px 0px #ffffff, 1px 1px 0px #ffffff"))
         MB --> (color("#0000ff") :: text.shadow("-1px -1px 0px #ff0000, 1px -1px 0px #ff0000, -1px 1px 0px #ff0000, 1px 1px 0px #ff0000"))
 
@@ -100,6 +101,7 @@ package object elem {
         SF --> color("#e5ad02")
 
         LC --> color("#b4e553")
+        CWLC --> color("#b4e553")
         CM --> color("#53e560")
 
         CC --> color("#6615ad")
@@ -451,12 +453,14 @@ package object elem {
         FU --> outline.color("#706006")
         AF --> outline.color("#706006")
         VB --> outline.color("#666656")
+        CWVB --> outline.color("#666656")
         NB --> outline.color("#777777")
         MB --> outline.color("#770077")
         RF --> outline.color("#2f5e56")
         WC --> outline.color("#29722b")
         SF --> outline.color("#735601")
         LC --> outline.color("#5a7329")
+        CWLC --> outline.color("#5a7329")
         CM --> outline.color("#297266")
         CC --> outline.color("#6614ae")
         RI --> outline.color("#6e0049")
@@ -510,12 +514,14 @@ package object elem {
         FU --> $(height("19ch"), width("auto"), left("-0.4ch"), top("-0.5ch"))
         AF --> $(height("19ch"), width("auto"), left("-0.4ch"), top("-0.5ch"))
         VB --> Nil
+        CWVB --> Nil
         NB --> Nil
         MB --> Nil
         RF --> $(width("16ch"), top("-2ch"))
         WC --> $(width("16ch"), top("-2ch"))
         SF --> Nil
         LC --> Nil
+        CWLC --> Nil
         CM --> Nil
         CC --> $(height("16ch"), width("auto"), left("-0.6ch"), top("2.2ch"), clip.path("polygon(1% 0%, 92% 0%, 92% 58%, 100% 60%, 100% 67%, 93% 73%, 83% 100%, 1% 100%)"))
         RI --> $(height("16ch"), width("auto"), left("-0.6ch"), top("2.2ch"), clip.path("polygon(1% 0%, 92% 0%, 92% 58%, 100% 60%, 100% 67%, 93% 73%, 83% 100%, 1% 100%)"))

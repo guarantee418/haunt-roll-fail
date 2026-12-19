@@ -100,6 +100,9 @@ case object HatesSurprises extends FactionEffect {
 class ClockworkGame {
     // the priority markers: 1 is the highest
     var priority : Map[Clearing, Int] = Map()
+
+    // building slots covered by the Vagabot's Scoundrel
+    var covered : $[Clearing] = $
 }
 
 trait ClockworkState { self : FactionState =>
@@ -137,19 +140,42 @@ case class CWNightmareAction(f : Clockwork, then : ForcedAction) extends ForcedA
 case class CWHandSweepAction(then : ForcedAction) extends ForcedAction
 
 object Clockwork {
-    def all = $[Clockwork](CWMC, CWED, CWWA)
+    def all = $[Clockwork](CWMC, CWED, CWWA, CWVB, CWLC)
 
     def difficultyText(f : Clockwork, d : CWDifficulty) : $[Elem] = $(f.title ~ " " ~ d.name.hh ~ SpacedDash ~ (d match {
         case CWDefault => "the rules as written.".txt
-        case _ => f.difficultyCards match { case _ => Clockwork.difficultyRule(f, d) }
+        case _ => Clockwork.difficultyRule(f, d)
     }))
 
-    def difficultyRule(f : Clockwork, d : CWDifficulty) : Elem = (f, d) match {
-        case (CWMC, CWEasy) => "Recruit two warriors during the recruit action.".txt
-        case (CWMC, CWChallenging) => "After recruiting, place two warriors in the highest priority clearing you rule matching the order card.".txt
-        case (CWMC, CWNightmare) => "After recruiting, place two warriors in the highest priority clearing you rule matching the order card. At the end of Evening, score 1 VP.".txt
-        case _ => Empty
-    }
+    // the difficulty cards' texts, by the bot's difficultyCards key
+    val difficultyTexts : Map[(String, CWDifficulty), String] = Map(
+        ("marquise", CWEasy) -> "Recruit two warriors during the recruit action.",
+        ("marquise", CWChallenging) -> "After recruiting, place two warriors in the highest priority clearing you rule matching the order card.",
+        ("marquise", CWNightmare) -> "After recruiting, place two warriors in the highest priority clearing you rule matching the order card. At the end of Evening, score 1 VP.",
+        ("eyrie", CWEasy) -> "During setup, place only one Loyal Vizier in the bird column.",
+        ("eyrie", CWChallenging) -> "During setup, take out one bird ambush from the deck and place it in the bird column.",
+        ("eyrie", CWNightmare) -> "During setup, take out one bird ambush from the deck and place it in the bird column. At the end of Evening, score 1 VP.",
+        ("woodland", CWEasy) -> "Organize if there are 4 or more warriors in the clearing.",
+        ("woodland", CWChallenging) -> "Organize if there are 2 or more warriors in the clearing.",
+        ("woodland", CWNightmare) -> "Organize if there are 2 or more warriors in the clearing. At the end of Evening, score 1 VP.",
+        ("vagabond", CWEasy) -> "Refresh one less item during Evening.",
+        ("vagabond", CWChallenging) -> "Refresh one more item during Evening.",
+        ("vagabond", CWNightmare) -> "Refresh one more item during Evening. At the end of Evening, score 1 VP.",
+        ("lizards", CWEasy) -> "When you perform Rituals, reveal only three cards from your Lost Souls.",
+        ("lizards", CWChallenging) -> "When you perform Rituals, instead reveal five cards from your Lost Souls.",
+        ("lizards", CWNightmare) -> "When you perform Rituals, instead reveal five cards from your Lost Souls. At the end of Evening, score 1 VP.",
+        ("riverfolk", CWEasy) -> "Whenever you Build and Garrison, place no warrior at the trade post.",
+        ("riverfolk", CWChallenging) -> "Whenever you Build and Garrison, instead place two warriors at the trade post.",
+        ("riverfolk", CWNightmare) -> "Whenever you Build and Garrison, instead place two warriors at the trade post. At the end of Evening, score 1 VP.",
+        ("duchy", CWEasy) -> "Whenever you Recruit, instead recruit only one warrior, plus one per Mole showing, into the Burrow.",
+        ("duchy", CWChallenging) -> "Whenever you Recruit, instead recruit three warriors, plus one per Mole showing, into the Burrow.",
+        ("duchy", CWNightmare) -> "Whenever you Recruit, instead recruit three warriors, plus one per Mole showing, into the Burrow. At the end of Evening, score 1 VP.",
+        ("corvids", CWEasy) -> "Whenever you Recruit, instead place only one warrior in each of two ordered clearings.",
+        ("corvids", CWChallenging) -> "Whenever you Recruit, instead place three warriors in each of two ordered clearings.",
+        ("corvids", CWNightmare) -> "Whenever you Recruit, instead place three warriors in each of two ordered clearings. At the end of Evening, score 1 VP.",
+    )
+
+    def difficultyRule(f : Clockwork, d : CWDifficulty) : Elem = difficultyTexts.get((f.difficultyCards, d))./(_.txt).|(Empty)
 
     // the Law of Rootbotics' priority charts (clearing names as on this site's maps)
     def chart(b : Board) : $[Clearing] = b match {
@@ -361,7 +387,7 @@ object ClockworkExpansion extends Expansion {
             val f = b.defender
             val max = f.as[Hero]./(_.swords).|(f.at(b.clearing).of[Warrior].num)
 
-            val arbiter = factions.but(b.attacker).but(b.defender).but(b.ally).but(b.arbiter).of[Hero].%(_.has(Protector)).%(_.at(b.clearing).any).%(_.swords > 0)
+            val arbiter = factions.but(b.attacker).but(b.defender).but(b.ally).but(b.arbiter).of[Hero].%(_.has(Protector)).%(_.at(b.clearing).any).%(_.arbiterHits > 0)
                 .%(a => max < 3 && max < b.attacker.at(b.clearing).num && f.vp > a.vp)
 
             arbiter.starting./(a => Force(BattleEnlistArbiterAction(f, b, a)) : Continue).|(Then(BattleAttackerPreRollAction(b)))
@@ -387,11 +413,13 @@ object ClockworkExpansion extends Expansion {
 
         // EXTRA HITS (the Electric Eyrie's longest column)
         case BattleBonusAction(b, f : Clockwork, o, fs, os, fr, or, fh, oh, fe, oe) if f.extraHits > 0 =>
+            val n = f.extraHits
+
             f.extraHits = 0
 
-            f.log("dealt an extra", 1.hit)
+            f.log("dealt", (n > 1).?(n.hlb ~ " extra hits").|("an extra " ~ 1.hit))
 
-            BattleBonusAction(b, f, o, fs, os, fr, or, fh, oh, fe + 1, oe)
+            BattleBonusAction(b, f, o, fs, os, fr, or, fh, oh, fe + n, oe)
 
         // THE LAKE'S FERRY: a point instead of a card
         case FerryAction(f : Clockwork, from, to, then) =>

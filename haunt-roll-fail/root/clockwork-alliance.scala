@@ -145,7 +145,11 @@ object ClockworkAllianceExpansion extends FactionExpansion[AutomatedAlliance] {
 
                     f.log("started", "Revolt".styled(f), "in", c)
 
-                    NukeAction(f, enemies(f).%(f.canRemove(c)), $(c), NukeType.ClearSector, AARevoltBaseAction(f, c, s, then))
+                    val base : ForcedAction = AARevoltBaseAction(f, c, s, then)
+                    // the Vagabot's Full Removal: three items damaged
+                    val next = enemies(f).of[Vagabot].%(_.at(c).any).foldLeft(base)((t, v) => VBTDamageAction(v, 3, t))
+
+                    NukeAction(f, enemies(f).%(f.canRemove(c)), $(c), NukeType.ClearSector, next)
 
                 case None =>
                     then

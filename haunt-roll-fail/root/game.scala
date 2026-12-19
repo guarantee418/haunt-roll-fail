@@ -860,6 +860,8 @@ trait GameImplicits {
     implicit def mechanicalMarquiseState(f : MechanicalMarquise)(implicit game : Game) = game.states(f).as[MechanicalMarquisePlayer].get
     implicit def electricEyrieState(f : ElectricEyrie)(implicit game : Game) = game.states(f).as[ElectricEyriePlayer].get
     implicit def automatedAllianceState(f : AutomatedAlliance)(implicit game : Game) = game.states(f).as[AutomatedAlliancePlayer].get
+    implicit def vagabotState(f : Vagabot)(implicit game : Game) = game.states(f).as[VagabotPlayer].get
+    implicit def logicalLizardsState(f : LogicalLizards)(implicit game : Game) = game.states(f).as[LogicalLizardsPlayer].get
     implicit def aviaryState(f : Aviary)(implicit game : Game) = game.states(f).as[AviaryPlayer].get
     implicit def marquistadorsState(f : Marquistadors)(implicit game : Game) = game.states(f).as[MarquistadorsPlayer].get
     implicit def insurgentState(f : Insurgent)(implicit game : Game) = game.states(f).as[InsurgentPlayer].get
@@ -1737,6 +1739,8 @@ class Game(val players : $[Player], val candidates : $[Faction], val recorded : 
             ClockworkMarquiseExpansion,
             ClockworkEyrieExpansion,
             ClockworkAllianceExpansion,
+            ClockworkVagabotExpansion,
+            ClockworkLizardsExpansion,
 
             // the Outsiders maps' rules: before the moves, removals and setup steps it adds to
             OutsidersMaps,
@@ -2064,7 +2068,7 @@ class Game(val players : $[Player], val candidates : $[Faction], val recorded : 
 
     def freeSlots(c : Clearing) = WarriorsWake.shadowed(c)(this).?(0).|(freeSlots0(c))
 
-    def freeSlots0(c : Clearing) = slots(c) - factions./(_.at(c).of[Building].num).sum - hirelings./(_.at(c).of[Building].num).sum - (ruins.get(c).any || caves.has(c)).??(1)
+    def freeSlots0(c : Clearing) = slots(c) - factions./(_.at(c).of[Building].num).sum - hirelings./(_.at(c).of[Building].num).sum - (ruins.get(c).any || caves.has(c)).??(1) - clockwork.covered.count(c)
 
     var ruins : Map[Clearing, Ruins] = Map()
 

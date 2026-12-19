@@ -18,7 +18,7 @@ trait Fanatic extends WarriorFaction {
 
     val warrior = Lizard
 
-    def abilities(options : $[Meta.O]) = $(LostSouls, EveningCraft)
+    def abilities(options : $[Meta.O]) : $[Effect] = $(LostSouls, EveningCraft)
 
     def pieces(options : $[Meta.O]) = Lizard *** 25 ++ Garden(Fox) *** 5 ++ Garden(Rabbit) *** 5 ++ Garden(Mouse) *** 5
 
