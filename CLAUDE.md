@@ -751,6 +751,11 @@ server. No session can reach the server, and none needs to.
     counts for every relic recovered (`RetinueRecoverContinueAction` in `root/faction-expedition.scala` carries the count). It ended
     after the first relic, so in Right of Betrayal (2026-11-25) a Jewel 2 after a Jewel 1 discarded the Faithful Retainer. New games
     get the hidden `SilverTongueWholeRecover`, in `RulesVersion6`; a running game can be switched over with `SilverTongueWholeRecoverAction(X)`.
+    Lilypad Diaspora's Settle (16.5.1) is one effect too: a clearing treated as ruled holds through the whole Settle, the moves in
+    (by `RuledMove`), then the battle or the Peaceful enclave, until `InvasiveEEEDoneAction` (`game.silverTongueHold`, which
+    `silverTongueSoft` leaves alone). The ruling ended as soon as the Settle was picked, so in Revolution and Upheaval (2026-12-19) only
+    the Lake's waterway moves were offered. New games get the hidden `SilverTongueWholeSettle`, in `RulesVersion15`; a running game can be
+    switched over with `SilverTongueWholeSettleAction(X)`.
   - Brazen Demagogue: the dominance can be activated only right when it is
     taken; the player keeps scoring (`demagogue` flag in `FactionState`).
   - Feather Rufflers, Spy Network, Silver-Tongue and Friend are usable from
