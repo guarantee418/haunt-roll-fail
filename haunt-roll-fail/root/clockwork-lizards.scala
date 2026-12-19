@@ -22,6 +22,7 @@ import root.elem._
 // - the conspiracy marker stops once it has gone round the track (five moves) without a conspiracy it can perform, acolytes kept
 // - a ritual's warrior goes in a matching clearing it can place in (free building slots, then most enemy buildings, then priority)
 // - Robot Revenge (the board: outside its turn) puts one of the warriors of each removal in the Acolytes box
+// - the three Lost Souls cards of its setup are drawn at its first Birdsong, as the deck is dealt after the factions' setup
 // - a Frog card revealed for a ritual does nothing and is returned with the others
 
 case object LizardsSpiteful extends CWTrait {
@@ -77,6 +78,9 @@ class LogicalLizardsPlayer(f : LogicalLizards)(implicit game : Game) extends Fan
     // the conspiracy marker: 0 to 4, Convert, Crusade, Convert, Crusade, Sanctify
     var marker = 4
 
+    // the three Lost Souls drawn at setup are drawn at its first Birdsong, once the deck is dealt
+    var souls = false
+
     override def orderSuit = outcastOrder
 
     def top = lost.$.lastOption
@@ -94,6 +98,7 @@ case class LLConvertDoneAction(f : LogicalLizards, c : Clearing, then : ForcedAc
 case class LLCrusadeAction(f : LogicalLizards, l : $[Clearing], tokens : Int, then : ForcedAction) extends ForcedAction
 case class LLRitualsAction(f : LogicalLizards, n : Int, then : ForcedAction) extends ForcedAction
 case class LLCraftAction(f : LogicalLizards, then : ForcedAction) extends ForcedAction
+case class LLDrawSoulsAction(f : LogicalLizards, n : Int, then : ForcedAction) extends ForcedAction
 case class LLErraticAction(f : LogicalLizards, then : ForcedAction) extends ForcedAction
 
 object ClockworkLizardsExpansion extends FactionExpansion[LogicalLizards] {
@@ -133,11 +138,6 @@ object ClockworkLizardsExpansion extends FactionExpansion[LogicalLizards] {
                 f.log("placed", Lizard.of(f), "in", x)
             }
 
-            val d = deck.$.take(3)
-            deck --> d --> f.lost
-
-            f.log("put", d, "in its", "Lost Souls".styled(f))
-
             SetupFactionsAction
 
         // ROBOT REVENGE
@@ -168,6 +168,30 @@ object ClockworkLizardsExpansion extends FactionExpansion[LogicalLizards] {
             then
 
         // BIRDSONG
+        case BirdsongNAction(40, f : LogicalLizards) if f.souls == false =>
+            f.souls = true
+
+            LLDrawSoulsAction(f, 3, BirdsongNAction(40, f))
+
+        case LLDrawSoulsAction(f, n, then) if n <= 0 =>
+            then
+
+        case LLDrawSoulsAction(f, n, then) =>
+            if (deck.none && pile.any)
+                Shuffle[DeckCard](pile, ShufflePileAction(_, LLDrawSoulsAction(f, n, then)))
+            else
+            deck.$.starting match {
+                case Some(d) =>
+                    deck --> d --> f.lost
+
+                    f.log("put", d, "in its", "Lost Souls".styled(f))
+
+                    LLDrawSoulsAction(f, n - 1, then)
+
+                case None =>
+                    then
+            }
+
         case BirdsongNAction(40, f : LogicalLizards) =>
             val ss = f.lost.$./(_.suit)
             val suits = $[Suit](Fox, Rabbit, Mouse, Bird)

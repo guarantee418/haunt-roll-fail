@@ -140,7 +140,7 @@ case class CWNightmareAction(f : Clockwork, then : ForcedAction) extends ForcedA
 case class CWHandSweepAction(then : ForcedAction) extends ForcedAction
 
 object Clockwork {
-    def all = $[Clockwork](CWMC, CWED, CWWA, CWVB, CWLC)
+    def all = $[Clockwork](CWMC, CWED, CWWA, CWVB, CWLC, CWUD)
 
     def difficultyText(f : Clockwork, d : CWDifficulty) : $[Elem] = $(f.title ~ " " ~ d.name.hh ~ SpacedDash ~ (d match {
         case CWDefault => "the rules as written.".txt

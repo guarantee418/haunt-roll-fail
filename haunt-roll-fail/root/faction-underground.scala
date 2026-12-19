@@ -18,7 +18,7 @@ trait Underground extends WarriorFaction {
 
     val warrior = Mole
 
-    def abilities(options : $[Meta.O]) = $(EveningCraft)
+    def abilities(options : $[Meta.O]) : $[Effect] = $(EveningCraft)
 
     def pieces(options : $[Meta.O]) = Mole *** 20 ++ Tunnel *** 3 ++ Citadel *** 3 ++ Market *** 3
 

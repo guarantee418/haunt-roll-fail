@@ -108,6 +108,7 @@ package object elem {
         RI --> color("#db0092")
 
         UD --> color("#ecba98")
+        CWUD --> color("#ecba98")
         DR --> color("#e6ec98")
 
         LH --> color("#cf002c")
@@ -465,6 +466,7 @@ package object elem {
         CC --> outline.color("#6614ae")
         RI --> outline.color("#6e0049")
         UD --> outline.color("#755c4b")
+        CWUD --> outline.color("#755c4b")
         DR --> outline.color("#73764c")
         LH --> outline.color("#690017")
         LK --> outline.color("#690017")
@@ -526,6 +528,7 @@ package object elem {
         CC --> $(height("16ch"), width("auto"), left("-0.6ch"), top("2.2ch"), clip.path("polygon(1% 0%, 92% 0%, 92% 58%, 100% 60%, 100% 67%, 93% 73%, 83% 100%, 1% 100%)"))
         RI --> $(height("16ch"), width("auto"), left("-0.6ch"), top("2.2ch"), clip.path("polygon(1% 0%, 92% 0%, 92% 58%, 100% 60%, 100% 67%, 93% 73%, 83% 100%, 1% 100%)"))
         UD --> $(height("17.6ch"), width("auto"), left("0.2ch"), top("0.8ch"), clip.path("polygon(0% 0%, 67% 0%, 100% 56%, 100% 60%, 75% 100%, 0% 100%)"))
+        CWUD --> $(height("17.6ch"), width("auto"), left("0.2ch"), top("0.8ch"), clip.path("polygon(0% 0%, 67% 0%, 100% 56%, 100% 60%, 75% 100%, 0% 100%)"))
         DR --> $(height("17.6ch"), width("auto"), left("0.2ch"), top("0.8ch"), clip.path("polygon(0% 0%, 67% 0%, 100% 56%, 100% 60%, 75% 100%, 0% 100%)"))
         LH --> $(height("18ch"), width("auto"), left("-2.2ch"), clip.path("polygon(1% 54%, 10% 63%, 10% 0%, 100% 0%, 100% 100%, 24% 100%, 20% 96%, 1% 76%)"))
         LK --> $(height("18ch"), width("auto"), left("-2.2ch"), clip.path("polygon(1% 54%, 10% 63%, 10% 0%, 100% 0%, 100% 100%, 24% 100%, 20% 96%, 1% 76%)"))

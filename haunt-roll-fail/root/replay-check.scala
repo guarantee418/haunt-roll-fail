@@ -294,7 +294,7 @@ object ReplayCheck {
             // "tournament": five official factions a game (no Vagabond), the flop of a four-seat tournament table
             case "official" => $($(MC, ED, WA, LC, RF), $(UD, CC, LH, KI, TC), $(KD, LDvE, MC, ED, UD), $(WA, RF, CC, KD, TC), $(LH, KI, LDvE, LC, ED))
             // the Clockwork bots (root/clockwork*.scala); "cwhard" plays them on Nightmare with every trait
-            case "cw" => $($(CWMC, CWED, CWWA, CWVB), $(CWMC, ED, CWLC, RF, CWVB), $(CWED, UD, CC, KD, CWVB), $(CWLC, CWED, TC, LDvE), $(CWVB, MC, KI, LH, CWLC), $(CWWA, MC, ED, CWLC))
+            case "cw" => $($(CWLC, CWED, CWUD, CWVB), $(CWMC, ED, CWLC, RF, CWUD), $(CWED, UD, CC, KD, CWVB), $(CWUD, CWED, TC, LDvE), $(CWVB, MC, KI, CWUD, CWLC), $(CWWA, MC, CWUD, CWLC))
             case "tc" => $($(MC, ED, WA, TC))
             case "kd" => $($(MC, ED, WA, KD))
             // "tckd": the Twilight Council with the Knaves, whose Captains a Banish moves last (BanishCaptainsLast)
