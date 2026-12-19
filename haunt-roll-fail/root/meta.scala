@@ -671,6 +671,15 @@ case object RunAwayAfterRemoval extends GameOption with ToggleOption {
     val valueOn = "Run Away!".hh ~ " after the removal"
 }
 
+// Lilypad Diaspora's Settle (16.5.1) is one effect, so a clearing it treats as ruled with Silver-Tongue stays ruled through the
+// whole Settle: the moves in (RuledMove), then the battle or the Peaceful enclave (2026-12-19, Revolution and Upheaval: the
+// ruling ended as soon as the Settle was picked, so only the Lake's waterway moves were offered). Hidden, in RulesVersion15;
+// older games keep the old way (SilverTongueWholeSettleAction switches a running one over).
+case object SilverTongueWholeSettle extends GameOption with ToggleOption {
+    val group = "Card Draft"
+    val valueOn = "Silver-Tongue".hh ~ " lasts the whole " ~ "Settle".hh
+}
+
 // Laborers (the Homeland Lilypad Diaspora's Frog cards), Charm Offensive and Cobbler all happen at the start of Evening, so the
 // player whose turn it is picks their order (Law of Root 1.1.3); Laborers always came first (2026-12-16, Tournament 1 Final: a
 // player wanted to draw with Charm Offensive before crafting with Rabbit Laborers). Hidden, in RulesVersion14; older games keep
@@ -2228,7 +2237,7 @@ object Meta extends MetaGame {
 
     // The hidden options of rules fixes, each gating a fix so the games started before it replay the same (most new games get through
     // their RulesVersion); not listed in a game's log (OptionsAction)
-    lazy val fixes : $[O] = $(FrogCardsAfterStartingHands, FrogCardsSkipLostSouls, FrogsCraftByClearing, LizardsCraftByClearing, CompanionsUntilSpent, HirelingsByTheCard, GovernorsStopEnclaveFlips, OutragePeekNeedsOk, CounterMiceInABush, KnavesCaptainsInDraft, SkipIdleRallyReconcile, GovernorsStopDelve, FrogAmbushToPondBottom, FrogAmbushBottomOnlyAsAmbush, CouncilRevealOnce, EntreatGainUnasked, BanishNeedsWarriors, FeatherRufflersOnCraft, SilverTongueOneEffect, GovernorsStopCrafting, MouseholdFromSupply, BuyServicesAgain, BanishAfterIgnoredHits, CouncilEveningClearPath, ReconcileOneAtATime, FearsAfterRemoval, RiverfolkCraftUngoverned, PrisonersFromCodefenders, GovernorsStopExposure, FrogCardsAtDiasporaSetup, HitsAndAmbushesSetup, DuskDeckFixes, BanishCaptainsLast, SuitedLandmarkAnySuit, NabFearsOrder, CharismaticPlacesWhatItCan, SilverTongueWholeRecover, LizardsOutcastOnly, BirdsongTowerAtTower, RankedFullDraft, KnavesCaptainTunnels, RunAwayAfterRemoval, CaptainsNotReplaced, StartOfEveningOrder)
+    lazy val fixes : $[O] = $(FrogCardsAfterStartingHands, FrogCardsSkipLostSouls, FrogsCraftByClearing, LizardsCraftByClearing, CompanionsUntilSpent, HirelingsByTheCard, GovernorsStopEnclaveFlips, OutragePeekNeedsOk, CounterMiceInABush, KnavesCaptainsInDraft, SkipIdleRallyReconcile, GovernorsStopDelve, FrogAmbushToPondBottom, FrogAmbushBottomOnlyAsAmbush, CouncilRevealOnce, EntreatGainUnasked, BanishNeedsWarriors, FeatherRufflersOnCraft, SilverTongueOneEffect, GovernorsStopCrafting, MouseholdFromSupply, BuyServicesAgain, BanishAfterIgnoredHits, CouncilEveningClearPath, ReconcileOneAtATime, FearsAfterRemoval, RiverfolkCraftUngoverned, PrisonersFromCodefenders, GovernorsStopExposure, FrogCardsAtDiasporaSetup, HitsAndAmbushesSetup, DuskDeckFixes, BanishCaptainsLast, SuitedLandmarkAnySuit, NabFearsOrder, CharismaticPlacesWhatItCan, SilverTongueWholeRecover, LizardsOutcastOnly, BirdsongTowerAtTower, RankedFullDraft, KnavesCaptainTunnels, RunAwayAfterRemoval, CaptainsNotReplaced, StartOfEveningOrder, SilverTongueWholeSettle)
 
     def unlisted : $[O] = fixes ++ settled ++ RulesVersion.all
 
@@ -5204,9 +5213,14 @@ case object RulesVersion14 extends RulesVersion(14) {
     def fixes = RulesVersion13.fixes ++ $[Meta.O](StartOfEveningOrder)
 }
 
+// A Silver-Tongue clearing stays ruled through Lilypad Diaspora's whole Settle (2026-12-19)
+case object RulesVersion15 extends RulesVersion(15) {
+    def fixes = RulesVersion14.fixes ++ $[Meta.O](SilverTongueWholeSettle)
+}
+
 object RulesVersion {
-    val all : $[RulesVersion] = $(RulesVersion1, RulesVersion2, RulesVersion3, RulesVersion4, RulesVersion5, RulesVersion6, RulesVersion7, RulesVersion8, RulesVersion9, RulesVersion10, RulesVersion11, RulesVersion12, RulesVersion13, RulesVersion14)
-    def latest : RulesVersion = RulesVersion14
+    val all : $[RulesVersion] = $(RulesVersion1, RulesVersion2, RulesVersion3, RulesVersion4, RulesVersion5, RulesVersion6, RulesVersion7, RulesVersion8, RulesVersion9, RulesVersion10, RulesVersion11, RulesVersion12, RulesVersion13, RulesVersion14, RulesVersion15)
+    def latest : RulesVersion = RulesVersion15
     def implied : $[Meta.O] = all./~(_.fixes).distinct
 
     def expand(l : $[Meta.O]) : $[Meta.O] = l ++ l.of[RulesVersion]./~(_.fixes).distinct.diff(l)
