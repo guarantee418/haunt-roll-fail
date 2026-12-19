@@ -1680,6 +1680,12 @@ case object TeamPointIncome extends GameOption with ToggleOption {
     val group = "Teams".txt
     def valueOn = "Every teammate collects from every Control Point the team holds".txt
 }
+// every new game (2026-12-19, Garrett: "Give Ironbotos more cp each round. He gets 5 every turn instead of 3"): a side played by
+// Ironbotos (ironbotos.scala) gets 5 CP a turn. Games made before give it 3, as everyone, so their replays don't change
+case object IronbotosFiveCP extends GameOption with ToggleOption {
+    val group = "Ironbotos".txt
+    def valueOn = "Ironbotos gets 5 CP a turn".txt
+}
 case object FreeMoveOnLastCP extends GameOption with ToggleOption {
     val group = "Maneuver".txt
     def valueOn = "Free moves after the turn's last CP".txt
@@ -2316,6 +2322,9 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     lazy val ironbotos : $[Faction] = options.of[IronbotosOption]./(_.side).%(setup.has)
     def startInfantryOf(f : Faction) = startInfantry + ironbotos.has(f).??(Ironbotos.extraInfantry)
 
+    // the CP a turn: 3, and for Ironbotos 5 in games with IronbotosFiveCP
+    def turnCP(f : Faction) = 3 + (ironbotos.has(f) && options.has(IronbotosFiveCP)).??(Ironbotos.extraCP)
+
     // the teams in turn order from team i
     def rotation(i : Int) : $[$[Faction]] = teams.drop(i) ++ teams.take(i)
 
@@ -2810,7 +2819,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // current player's panel and above the units' menus
     def cpCubes(f : Faction) : Elem = {
         val key = f match { case s : SecondFaction => s.first.id + "2" ; case _ => f.id }
-        Hint(cpLeft + " CP left this turn", 1.to(math.max(3, cpLeft))./(i => Image("icon:cube-" + (i <= cpLeft).?(key).|("spent"), styles.cube, (i <= cpLeft).?("CP").|("spent CP")) : Elem).merge)
+        Hint(cpLeft + " CP left this turn", 1.to(math.max(turnCP(f), cpLeft))./(i => Image("icon:cube-" + (i <= cpLeft).?(key).|("spent"), styles.cube, (i <= cpLeft).?("CP").|("spent CP")) : Elem).merge)
     }
     def cpNote(f : Faction) : Elem = cpCubes(f)
 
@@ -4468,7 +4477,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
 
     def commandTargets(f : Faction) : $[Squad] = units(f).%(v => v.utype.vehicle && isPassenger(v).not && nativeCaptures(v).not)
 
-    def openings(f : Faction, k : Int) : $[UserAction] = (abilities && k < 2 && cpLeft == 3).??(
+    def openings(f : Faction, k : Int) : $[UserAction] = (abilities && k < 2 && cpLeft == turnCP(f)).??(
         Commander.opening.keys.$.%(a => onceLeft(f, a)).%(a => cpLeft >= Commander.opening(a)._1 && f.stock(Munitions) >= Commander.opening(a)._2)./~{
             case a @ (ReconSweep | PanzerwerferBarrage | ArtilleryEye) => Board.hexes./(h => OpeningHexAction(f, a, h, k))
             case a @ (P47Strike | FragmentationBomb | StukaAirborneAssault | IL2Strike | P47Strafing | StukaStrafe | PerimeterOverwatch | HawkerTyphoon | KatyushaStrike | StukaLoiter) => Board.hexes./(h => OpeningLineStartAction(f, a, h, k))
@@ -4886,7 +4895,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                     current = f
                     turnStarts += f -> trails.num
                     fires = fires.%(x => x.victim.has(f).not)
-                    cpLeft = 3
+                    cpLeft = turnCP(f)
                     bonus = Map()
                     // the Operation's side gives only the most turns it may have (4 on top, 5 at the bottom), so the log says "max"
                     turnNum = k / teams.num + 1

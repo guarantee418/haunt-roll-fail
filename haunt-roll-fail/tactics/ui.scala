@@ -1481,11 +1481,12 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         val about : Elem = level match {
             case "Easy" => Div(f.elem ~ " is played by the " ~ "Easy".hl ~ " bot, which picks its moves at random.")
             case "Hard" => Div(f.elem ~ " is played by the " ~ "Hard".hl ~ " bot, which tries each choice on the game and picks the one that leaves its team best placed. It plays by the rules, with no cheats.")
-            case "Ironbotos" => Div(f.elem ~ " is played by " ~ "Ironbotos".hl ~ ", the Hard bot with cheats.") ~
+            case "Ironbotos" => Div(f.elem ~ " is played by " ~ "Ironbotos".hl ~ ", the Hard bot with cheats" ~ game.options.has(IronbotosFiveCP).?(", playing to overwhelm: it pushes for the Control Points and attacks, taking risks the Hard bot won't.").|(".")) ~
                 Div("Cheats".hlb) ~
                 Div(("Starts with " + Ironbotos.extraInfantry + " more Infantry (" + game.startInfantryOf(f) + " in all).").txt) ~
                 Div(("Gains " + Ironbotos.extraIncome + " more of each in every Supply Phase: ").txt ~ (Res.spent :+ XP)./(r => Ironbotos.extraIncome.hl ~ r.icon).join(" ")) ~
-                Div("Spawns a free tier 1 Infantry squad (not a weapon team) in every Supply Phase, before the purchases, while one fits.".txt)
+                Div("Spawns a free tier 1 Infantry squad (not a weapon team) in every Supply Phase, before the purchases, while one fits.".txt) ~
+                game.options.has(IronbotosFiveCP).?(Div(("Gets " + game.turnCP(f) + " CP a turn instead of 3 (each unit still takes at most 3 a round).").txt) : Elem).|(Empty)
             case l => Div(f.elem ~ " is played by a bot (" ~ l.hl ~ ").")
         }
         val c = game.commanderOf.get(f)

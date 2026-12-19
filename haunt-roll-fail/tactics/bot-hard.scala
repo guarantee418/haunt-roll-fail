@@ -94,6 +94,18 @@ object HardEvaluation {
     // HARD_OLD=focus,claim,upg (headless host): plays without those parts of 2026-12-19, to measure each
     val old = sys.env.get("HARD_OLD")./(_.split(",").toList).|(Nil)
     def on(k : String) = old.contains(k).not
+
+    // Ironbotos (2026-12-19, Garrett: "Ironbotos should play extremely aggressively and just try to overwhelm people and control
+    // points"): the same bot with other weights. IRON_CALM=all (or OKW,WM: those seats) plays it as the Hard bot; IRON_RISK, IRON_RETREAT, IRON_POINT,
+    // IRON_OFFENSE, IRON_ENEMY, IRON_CHASE and IRON_ASSAULT try other values
+    val ironCalm = sys.env.get("IRON_CALM")./(_.split(",").toList).|(Nil)
+    val ironRisk = sys.env.get("IRON_RISK")./(_.toDouble).|(0.3)
+    val ironRetreat = sys.env.get("IRON_RETREAT")./(_.toDouble).|(0.75)
+    val ironPoint = sys.env.get("IRON_POINT")./(_.toDouble).|(1.5)
+    val ironOffense = sys.env.get("IRON_OFFENSE")./(_.toDouble).|(1.0)
+    val ironEnemy = sys.env.get("IRON_ENEMY")./(_.toDouble).|(1.5)
+    val ironChase = sys.env.get("IRON_CHASE")./(_.toDouble).|(1.5)
+    val ironAssault = sys.env.get("IRON_ASSAULT")./(_.toDouble).|(4.0)
     var fallbacks = Map[String, Int]()
     var fallbackCount = 0
     def fallback(k : String) {
@@ -191,6 +203,13 @@ class HardEvaluation(val game : Game, val self : Faction) {
 
     val easy = new GameEvaluation(game, self)
 
+    // Ironbotos plays to overwhelm: the Control Points first (the enemy's most of all), into the fight, little caution, late Retreats
+    val aggro = ironbotos.has(self) && HardEvaluation.ironCalm.has("all").not && HardEvaluation.ironCalm.has(self.short).not
+    val riskW = aggro.?(HardEvaluation.ironRisk).|(HardEvaluation.riskW)
+    val retreatAt = aggro.?(HardEvaluation.ironRetreat).|(HardEvaluation.retreatAt)
+    val pointW = aggro.?(HardEvaluation.ironPoint).|(HardEvaluation.pointW)
+    val offenseW = aggro.?(HardEvaluation.ironOffense).|(HardEvaluation.offenseW)
+
     // POINTS: what things are worth, 1 Manpower = 1 point
 
     val vpWorth = 4.0
@@ -272,7 +291,9 @@ class HardEvaluation(val game : Game, val self : Faction) {
             val k = HardEvaluation.approachK
             val l = wanted./{ p =>
                 val claimed = HardEvaluation.on("claim") && claimedBy(p, u, HardPaths.walk(h, p))
-                val w = pointWorth(p) * homeSide.getOrElse(p, 1.0) * occupiedByMate(p, u).?(0.4).|(1.0) * claimed.?(0.5).|(1.0)
+                val enemy = aggro && control.get(p).exists(e => foe(e, self))
+                val side = aggro.?(1.0).|(homeSide.getOrElse(p, 1.0))
+                val w = pointWorth(p) * side * enemy.?(HardEvaluation.ironEnemy).|(1.0) * occupiedByMate(p, u).?(0.4).|(1.0) * claimed.?(0.5).|(1.0)
                 w * (2.0 - k * HardPaths.walk(h, p)).max(0.1 * (1.0 / (1 + HardPaths.walk(h, p))))
             }
             l.maxOr(0.0)
@@ -282,13 +303,14 @@ class HardEvaluation(val game : Game, val self : Faction) {
             val es = enemies(self)./~(units).%(e => pos.contains(e) && isPassenger(e).not)
             val r = max(1, rangeOf(u))
             val d = es./(e => HardPaths.walk(h, where(e))).minOr(10)
-            -(max(0, d - r)) * 0.8
+            -(max(0, d - r)) * aggro.?(HardEvaluation.ironChase).|(0.8)
         }
     }
 
     // another capturer of its team is nearer to p, so it is likely to go there
     lazy val mateCapturers = setup.%(e => foe(e, self).not)./~(units).%(v => pos.contains(v) && isPassenger(v).not && capturer(v) && weaponTeam(v).not)
-    def claimedBy(p : Hex, u : Squad, d : Int) = mateCapturers.exists(v => v != u && HardPaths.walk(where(v), p) < d)
+    // (a purchase's dummy, valued on a spawn hex, may be on the board when this is first worked out: it is never a mate)
+    def claimedBy(p : Hex, u : Squad, d : Int) = mateCapturers.exists(v => v != u && pos.contains(v) && HardPaths.walk(where(v), p) < d)
 
     def occupiedByMate(p : Hex, u : Squad) = occupant(p).exists(x => x != u && foe(x.faction, self).not)
 
@@ -423,7 +445,7 @@ class HardEvaluation(val game : Game, val self : Faction) {
 
     // a unit standing on h: what it is worth there
     def placeScore(u : Squad, h : Hex, face : |[Int] = None, up : |[Boolean] = None) : Double = at(u, h, face, up) {
-        pointValue(u, h) * HardEvaluation.pointW + offense(u) * HardEvaluation.offenseW - riskCost(u) * HardEvaluation.riskW + approach(u, h)
+        pointValue(u, h) * pointW + offense(u) * offenseW - riskCost(u) * riskW + approach(u, h)
     }
 
     // the Overwatch of the enemy's set-up machine guns on a path (one damage each, certain)
@@ -598,7 +620,7 @@ class HardEvaluation(val game : Game, val self : Faction) {
                     val theirs = attacksOf(d).%(x => Matrix.resist(u.kind, x.dmg).any)
                     val gain = at(u, h)(damageWorth(d, damageOf(d, mine, $(h))))
                     val loss = at(u, h)(damageWorth(u, damageOf(u, theirs, $(h))))
-                    Some(gain - loss * 1.2 + isPoint(h).?~(pointWorth(h)) - cpWorth - 3.0)
+                    Some(gain - loss * aggro.?(0.7).|(1.2) + isPoint(h).?~(pointWorth(h)) - cpWorth - 3.0 + aggro.?~(HardEvaluation.ironAssault))
                 case None => None
             }
 
@@ -607,13 +629,13 @@ class HardEvaluation(val game : Game, val self : Faction) {
             val stay = placeScore(u, where(u))
             val go = at(u, end)(approach(u, end) - 0.2 * riskCost(u))
             // a unit likely lost is better saved, unless it holds a point
-            Some((kill > HardEvaluation.retreatAt).?(kill * worth(u) + go - stay * 0.3 - 4).|(-20.0))
+            Some((kill > retreatAt).?(kill * worth(u) + go - stay * 0.3 - 4).|(-20.0))
         case FinalRetreatAction(_, u, _, e, _) =>
             if (retreating.contains(u))
                 Some(10.0 - Board.distance(e, where(u)))
             else {
                 val (dmg, kill) = incoming(u)
-                Some((kill > 0.4).?(kill * worth(u) - pointValue(u, where(u)) - 4).|(-20.0))
+                Some((kill > aggro.?(retreatAt).|(0.4)).?(kill * worth(u) - pointValue(u, where(u)) - 4).|(-20.0))
             }
         case RetreatDoneAction(_, _) => Some(0.0)
 

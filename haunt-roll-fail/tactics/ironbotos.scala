@@ -29,6 +29,8 @@ object IronbotosOption {
 object Ironbotos {
     val extraInfantry = 2
     val extraIncome = 2
+    // 2 more CP a turn, 5 in all (IronbotosFiveCP, every new game since 2026-12-19)
+    val extraCP = 2
 
     // the Infantry squads its free recruit may be: the tier 1 ones that capture (not the weapon teams), as Starting Infantry are
     def freeTypes(g : Game, f : Faction) : $[UnitType] =
