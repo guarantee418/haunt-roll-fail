@@ -439,7 +439,7 @@ object BattleExpansion extends Expansion {
                 NoAsk(f)(then)
 
         case BattleRaidFreeResourceAction(f, r, then) =>
-            game.heraldBattle.foreach(_.loot += 1)
+            game.heraldBattle.foreach(_.took("res:" + r))
 
             f.steal(Supply(r).first)
 
@@ -448,17 +448,17 @@ object BattleExpansion extends Expansion {
             then
 
         case BattleRaidResourceAction(f, e, r, k, then) =>
-            game.heraldBattle.foreach(_.loot += 1)
+            game.heraldBattle.foreach(_.took("res:" + (r match { case t : ResourceToken => t.resource.toString ; case o => o.toString })))
 
             StealResourceAction(f, e, r, k, then)
 
         case BattleRaidCourtCardAction(f, e, c, then) =>
-            game.heraldBattle.foreach(_.cards += 1)
+            game.heraldBattle.foreach(_.tookCard("card:" + c.effect.name))
 
             StealGuildCardAction(f, e, c, then)
 
         case BattleRaidTrophyAction(f, e, u, then) =>
-            game.heraldBattle.foreach(_.loot += 1)
+            game.heraldBattle.foreach(_.took("trophy:" + HeraldBattle.figure(u)))
 
             if (u.faction == f)
                 u --> f.reserve
@@ -470,7 +470,7 @@ object BattleExpansion extends Expansion {
             then
 
         case BattleRaidCaptiveAction(f, e, u, then) =>
-            game.heraldBattle.foreach(_.loot += 1)
+            game.heraldBattle.foreach(_.took("captive:" + HeraldBattle.figure(u)))
 
             if (u.faction == f)
                 u --> f.reserve

@@ -89,15 +89,57 @@ object Herald {
         else ""
 
     // the colors, as the jests name them (a seat is its short, "R"; Lfg.arcsPicks)
-    def side(s : String) : String = Lfg.arcsPicks.sides.find(x => x.value == s || x.label.equalsIgnoreCase(s)) match {
-        case Some(x) => x.emoji + " **" + x.label + "**"
-        case None => s match {
-            case "Free" => "the **Free States**"
-            case "Empire" => "the **Empire**"
-            case "Blights" => "the **Blight**"
-            case "" => "someone"
-            case x => "**" + x + "**"
+    // (2026-12-19, Garrett: "use the colored agents instead of the circles, and name the leader or the Fate instead of the color", and
+    // name the players, "@Poog, whatever his leader is, raids @GG", as a report seen a few turns later needs the context: the clients
+    // send each player as "<color>:<leader or Fate>", TurnReasons.side, and the server adds the seat's Discord mention, else its name;
+    // older clients send the color alone)
+    def side(s : String, named : String = "", who : String => String = _ => "") : String = {
+        val (color, leader) = named.split(":", 2).toList match {
+            case c :: n :: _ if n.replace('_', ' ').trim.nonEmpty => (c, Some(n.replace('_', ' ').trim))
+            case _ => (s, None)
         }
+        Lfg.arcsPicks.sides.find(x => x.value == color || x.label.equalsIgnoreCase(color)) match {
+            case Some(x) =>
+                val agent = Some(Lfg.lib("arcs", "figure", x.value.toLowerCase + "-agent")).filter(_.nonEmpty).getOrElse(x.emoji)
+                val player = who(x.value)
+                agent + " **" + leader.getOrElse(x.label) + "**" + (if (player.nonEmpty) " (" + player + ")" else "")
+            case None => color match {
+                case "Free" => "the **Free States**"
+                case "Empire" => "the **Empire**"
+                case "Blights" => "the **Blight**"
+                case "" => "someone"
+                case x => "**" + x + "**"
+            }
+        }
+    }
+
+    // a side's words alone, for a shouted headline ("BAD DAY FOR FUEL DRINKER"): no emoji, mention or bold, as an emoji's or mention's
+    // code can't be upper-cased
+    def plain(s : String) = s.replaceAll("<[^>]*>", "").replaceAll("\\([^)]*\\)", "").replace("**", "").replaceAll("[^\\p{L}\\p{N} '-]", "").trim
+
+    // a seat's player: their Discord mention (shown, never pinged: a voice's words are behind its button, or go out with no mentions
+    // allowed), else the name they play under
+    def player(lobby : TurnPings.Lobby)(seat : String) : String = {
+        val users = lobby.lines.map(_.split(' ').toList).collect { case "user" :: f :: u :: _ => f -> u }.toMap
+        users.get(seat).map(u => TurnPings.mentionOf(u).map(Lfg.mention).getOrElse(TurnPings.nameOf(lobby, u))).filter(n => n.nonEmpty && n != "an open seat").getOrElse("")
+    }
+
+    // what a raid took, from the clients' list (arcs/online.scala: res:<Resource>, card:<court card>, trophy:<figure>, captive:<figure>),
+    // each with its icon: "2 <fuel> Fuel, the court card **Mass Uprising** and a <ship> Red ship as a trophy"
+    def lootOf(list : String) : String = {
+        val items = list.split('+').toList.map(_.replace('_', ' ').trim).filter(_.nonEmpty)
+        def figure(f : String) = {
+            val parts = f.split('-').toList
+            val color = parts.headOption.flatMap(c => Lfg.arcsPicks.sides.find(_.value.equalsIgnoreCase(c))).map(_.label + " ").getOrElse("")
+            Some(Lfg.lib("arcs", "figure", f)).filter(_.nonEmpty).map(_ + " ").getOrElse("") + "a " + color + parts.lastOption.getOrElse(f)
+        }
+        val res = items.collect { case r if r.startsWith("res:") => r.drop(4) }.groupBy(identity).toList.sortBy(_._1).map { case (r, l) =>
+            l.size + " " + Some(Lfg.lib("arcs", "icon", r.toLowerCase)).filter(_.nonEmpty).map(_ + " ").getOrElse("") + r }
+        val cards = items.collect { case c if c.startsWith("card:") => "the court card **" + c.drop(5) + "**" }
+        val trophies = items.collect { case t if t.startsWith("trophy:") => figure(t.drop(7)) + " as a trophy" }
+        val captives = items.collect { case t if t.startsWith("captive:") => figure(t.drop(8)) + " as a captive" }
+        val all = res ++ cards ++ trophies ++ captives
+        if (all.size <= 1) all.mkString else all.init.mkString(", ") + " and " + all.last
     }
 
     def text(s : String) = s.replace('_', ' ').trim
@@ -147,23 +189,39 @@ object Herald {
 
     // the report for one event, if worth one: (text, gif, the Agitator's jests it covers: ("fleet", "city" or "outrage", the victim, the
     // system, or for an outrage its resource))
-    def reportOf(tag : String, seat : String, rest : List[String]) : Option[(String, String, List[(String, String, String)])] = {
+    def reportOf(tag : String, seat : String, rest : List[String], who : String => String = _ => "") : Option[(String, String, List[(String, String, String)])] = {
         val fields = rest.lift(1).getOrElse("").split('#').toList
         def n(i : Int) = fields.lift(i).flatMap(_.toIntOption).getOrElse(0)
         val where = text(fields.headOption.getOrElse(""))
         def fill(l : String, a : String, d : String, extra : Map[String, String] = Map()) =
-            tidy((extra + ("{a}" -> a) + ("{A}" -> a.toUpperCase) + ("{d}" -> d) + ("{where}" -> where) + ("{WHERE}" -> where.toUpperCase)).foldLeft(l) { case (s, (k, v)) => s.replace(k, v) })
+            tidy((extra + ("{a}" -> a) + ("{A}" -> plain(a).toUpperCase) + ("{d}" -> d) + ("{where}" -> where) + ("{WHERE}" -> where.toUpperCase)).foldLeft(l) { case (s, (k, v)) => s.replace(k, v) })
         tag match {
             case "herald" =>
                 // system, defender, skirmish dice, their hits, assault, raid dice, own damage, intercept hits, hits dealt, bombardment,
                 // keys, attacker's ships, defender's ships, attacker's ships lost, defender's ships lost, loot, court cards
-                val a = side(seat)
-                val d = side(fields.lift(1).getOrElse(""))
-                val (sk, skh, own, ic, dealt, bomb) = (n(2), n(3), n(6), n(7), n(8), n(9))
+                // (since 2026-12-19 also the attacker and the defender with their leaders or Fates, and what was taken)
+                // (the headline names them by their agent and leader, the line under it adds their players, once each)
+                val a = side(seat, fields.lift(17).getOrElse(""))
+                val d = side(fields.lift(1).getOrElse(""), fields.lift(18).getOrElse(""))
+                val aFull = side(seat, fields.lift(17).getOrElse(""), who)
+                val dFull = side(fields.lift(1).getOrElse(""), fields.lift(18).getOrElse(""), who)
+                val (sk, skh, as, ra, own, ic, dealt, bomb) = (n(2), n(3), n(4), n(5), n(6), n(7), n(8), n(9))
                 val (shipsA, shipsD, lostA, lostD, loot, cards) = (n(11), n(12), n(13), n(14), n(15), n(16))
                 val taken = own + ic
                 val given = dealt + bomb
-                val lootText = (List(loot).filter(_ > 0).map(plural(_, "prize", "prizes")) ++ List(cards).filter(_ > 0).map(plural(_, "court card", "court cards"))).mkString(" and ")
+                val lootText = Some(lootOf(fields.lift(19).getOrElse(""))).filter(_.nonEmpty).getOrElse(
+                    (List(loot).filter(_ > 0).map(plural(_, "prize", "prizes")) ++ List(cards).filter(_ > 0).map(plural(_, "court card", "court cards"))).mkString(" and "))
+                // the battle in a line under the headline, for a reader who comes to it turns later (2026-12-19, Garrett): who attacked whom
+                // where, the dice, the hits each way, the ships lost and what was taken
+                def die(kind : String, k : Int) = if (k > 0) Some(k + " " + Some(Lfg.lib("arcs", "icon", kind + "-die")).filter(_.nonEmpty).map(_ + " ").getOrElse("") + kind) else None
+                val dice = List(die("skirmish", sk), die("assault", as), die("raid", ra)).flatten
+                val outcome = List(
+                    Some(plural(given, "hit", "hits") + " dealt"),
+                    Some(plural(taken, "hit", "hits") + " taken").filter(_ => taken > 0),
+                    Some(plural(lostD, "ship", "ships") + " of the defender's destroyed").filter(_ => lostD > 0),
+                    Some(plural(lostA, "ship", "ships") + " of the attacker's destroyed").filter(_ => lostA > 0),
+                    Some("took " + lootText).filter(_ => lootText.nonEmpty)).flatten
+                val summary = "\n\n⚔️ " + aFull + " attacked " + dFull + " at **" + where + "**" + (if (dice.nonEmpty) " rolling " + dice.mkString(", ") else "") + ": " + outcome.mkString(", ") + "."
                 val extra = Map("{loot}" -> lootText, "{hits}" -> plural(ic, "hit", "hits"), "{own}" -> plural(taken, "hit", "hits"), "{dealt}" -> plural(given, "hit", "hits"), "{dice}" -> plural(sk, "skirmish die", "skirmish dice"))
                 // the most dramatic first
                 val kind =
@@ -177,21 +235,25 @@ object Herald {
                 // the owner: always a GIF when the attacker took more damage than the defender
                 val sys = Herald.system(fields.headOption.getOrElse(""))
                 val covers = kind.collect { case "fleet" => ("fleet", fields.lift(1).getOrElse(""), sys) ; case "fleetA" => ("fleet", seat, sys) }
-                kind.map(k => (fill(pick(lines(k)), a, d, extra), gif(if (k == "fleetA" || k == "whiff") "bad" else k, k == "fleet" || k == "fleetA" || taken > given), covers.toList))
+                kind.map(k => (fill(pick(lines(k)), a, d, extra) + summary, gif(if (k == "fleetA" || k == "whiff") "bad" else k, k == "fleet" || k == "fleetA" || taken > given), covers.toList))
             case "razed" =>
                 val res = fields.lift(2).getOrElse("").split('-').toList.filter(_.nonEmpty)
                 val about = if (res.isEmpty) "" else " about " + res.mkString(" and ")
                 // the attacker's outrage it provoked is in the report too, so the Agitator comments on it (2026-12-10)
-                Some((fill(pick(lines("razed")), side(seat), side(fields.lift(1).getOrElse("")), Map("{about}" -> about)), gif("city", true),
+                val line = "\n\n🏙️ " + side(seat, fields.lift(3).getOrElse(""), who) + " destroyed the city of " + side(fields.lift(1).getOrElse(""), fields.lift(4).getOrElse(""), who) + " at **" + where + "**" +
+                    (if (res.isEmpty) "" else ", provoking outrage over " + res.map(r => Some(Lfg.lib("arcs", "icon", r.toLowerCase + "-outrage")).filter(_.nonEmpty).map(_ + " ").getOrElse("") + r).mkString(" and ")) + "."
+                Some((fill(pick(lines("razed")), side(seat, fields.lift(3).getOrElse("")), side(fields.lift(1).getOrElse(""), fields.lift(4).getOrElse("")), Map("{about}" -> about)) + line, gif("city", true),
                     ("city", fields.lift(1).getOrElse(""), Herald.system(fields.headOption.getOrElse(""))) :: res.map(r => ("outrage", seat, r))))
             case "vault" =>
                 // a Vault destroyed unearthing it (Lost Vaults): the system, the planet's resources; the outrage is the digger's
                 val res = fields.lift(1).getOrElse("").split('-').toList.filter(_.nonEmpty)
                 val about = if (res.isEmpty) "" else " about " + res.mkString(" and ")
-                Some((fill(pick(lines("vault")), side(seat), "", Map("{about}" -> about)), gif("city", true), res.map(r => ("outrage", seat, r))))
+                val line = "\n\n⛏️ " + side(seat, fields.lift(2).getOrElse(""), who) + " brought down the Vault at **" + where + "**."
+                Some((fill(pick(lines("vault")), side(seat, fields.lift(2).getOrElse("")), "", Map("{about}" -> about)) + line, gif("city", true), res.map(r => ("outrage", seat, r))))
             case "broke" =>
-                val a = if (seat == "~") "the **Planet-Eater**" else side(seat)
-                Some((fill(pick(lines("broke")), a, ""), gif("broke", true), Nil))
+                val a = if (seat == "~") "the **Planet-Eater**" else side(seat, fields.lift(1).getOrElse(""))
+                val line = if (seat == "~") "" else "\n\n💥 " + side(seat, fields.lift(1).getOrElse(""), who) + " broke **" + where + "**."
+                Some((fill(pick(lines("broke")), a, "") + line, gif("broke", true), Nil))
             case _ => None
         }
     }
@@ -205,7 +267,7 @@ object Herald {
     def report(game : String, lobby : TurnPings.Lobby, events : List[List[String]]) : Set[(String, String, String)] = try {
         if ((lobby.meta == "arcs" || lobby.meta == "arcs-br") && TurnPings.webhookFor(lobby.meta, game).nonEmpty) {
             val posts = events.flatMap {
-                case tag :: seat :: rest => reportOf(tag, seat, rest)
+                case tag :: seat :: rest => reportOf(tag, seat, rest, player(lobby))
                 case _ => None
             }.take(4)
             posts.foreach { case (body, gif, _) => TurnPings.post(game, lobby, body, Nil, Heckler.persona(voice) + gif) }
