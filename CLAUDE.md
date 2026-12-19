@@ -754,6 +754,11 @@ server. No session can reach the server, and none needs to.
     counts for every relic recovered (`RetinueRecoverContinueAction` in `root/faction-expedition.scala` carries the count). It ended
     after the first relic, so in Right of Betrayal (2026-11-25) a Jewel 2 after a Jewel 1 discarded the Faithful Retainer. New games
     get the hidden `SilverTongueWholeRecover`, in `RulesVersion6`; a running game can be switched over with `SilverTongueWholeRecoverAction(X)`.
+    Lilypad Diaspora's Settle (16.5.1) is one effect too: a clearing treated as ruled holds through the whole Settle, the moves in
+    (by `RuledMove`), then the battle or the Peaceful enclave, until `InvasiveEEEDoneAction` (`game.silverTongueHold`, which
+    `silverTongueSoft` leaves alone). The ruling ended as soon as the Settle was picked, so in Revolution and Upheaval (2026-12-19) only
+    the Lake's waterway moves were offered. New games get the hidden `SilverTongueWholeSettle`, in `RulesVersion15`; a running game can be
+    switched over with `SilverTongueWholeSettleAction(X)`.
   - Brazen Demagogue: the dominance can be activated only right when it is
     taken; the player keeps scoring (`demagogue` flag in `FactionState`).
   - Feather Rufflers, Spy Network, Silver-Tongue and Friend are usable from
@@ -777,14 +782,14 @@ server. No session can reach the server, and none needs to.
   hand limit, and Service of the Foxes, Rabbits and Mice must be used at the next Birdsong (no "may"). `ReplayCheck <games> all dusk`
   plays it with every official faction and counts the cards' choices (empty regions are left out of its comparison, as the cards'
   `game.dawn`, `noon` and `dusk` are registered lazily).
-  New games (2026-12-18, site review; hidden `DuskDeckByPrint`, in `RulesVersion15`) play four cards by their print: Public Relations
+  New games (2026-12-18, site review; hidden `DuskDeckByPrint`, in `RulesVersion16`) play four cards by their print: Public Relations
   adds its card only at the Evening hand limit (`HandLimit` in `root/cards.scala`), Forest Vigil counts a clearing with any of the
   faction's pieces, tokens and pawns too (`ruleValue`), and the three Services remove every enemy piece in the clearing,
   Governors' assemblies, locks and peace tokens too, as a mini Favor (`NukeType.Sweeping` in `root/removal.scala`, which the Council's
   Governors intercept lets through; owner, 2026-12-18), and are discarded at the next Birdsong even when they remove nothing (owner,
   2026-12-18; as in every game); the card's hint says so. Merchants
   and Hoarders still exhaust crafted items for good, as no rule refreshes them. Shadow Council's battle is a recorded step in new games
-  (hidden `ShadowCouncilRecorded`, `RulesVersion15`), not a soft `ForceAction`, the pattern that once broke the Duchy's March.
+  (hidden `ShadowCouncilRecorded`, `RulesVersion16`), not a soft `ForceAction`, the pattern that once broke the Duchy's March.
   `ReplayCheck <games> <pool> <deck> effectsall effectpicks` deals every crafted effect out and takes each effect's own choice whenever
   it is offered, for the effects the bots never chose.
 - The fan-made Doomed Expansion for Root (slugfacekillah; BGG 482234, PnP files on Google Drive, rules "LAW of DOOM", section D3;

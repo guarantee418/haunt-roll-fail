@@ -1669,6 +1669,9 @@ class Game(val players : $[Player], val candidates : $[Faction], val recorded : 
     var banishCaptainsLast = false
     var nabFearsOrder = false
     var startOfEveningOrder = false
+    var silverTongueWholeSettle = false
+    // a Silver-Tongue ruling held through a multi-step effect (SilverTongueWholeSettle)
+    var silverTongueHold = false
     var runAwayAfterRemoval = false
     var captainsNotReplaced = false
     var knavesCaptainTunnels = false
