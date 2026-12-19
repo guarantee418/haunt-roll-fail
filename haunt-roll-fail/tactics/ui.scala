@@ -1470,6 +1470,35 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
     // the panels show the factions' names in place of the players' (tapping a name swaps them all)
     var showFactions = false
 
+    // the bot playing a seat and its level, None for a person: Ironbotos from the game's own option, else the seats the game was
+    // started with (callbacks.bot: an online game's lobby lines, a local game's save). Display only
+    def botLevel(f : Faction) : |[String] = game.ironbotos.has(f).?("Ironbotos").orElse(callbacks.bot(f))
+
+    // what a bot has in the game: its level and what it means, Ironbotos' cheats, then its Commander and the abilities unlocked, its
+    // Lost Brigade and its units' upgrades
+    def botInfo(f : Faction) : Elem = {
+        val level = botLevel(f).|("Bot")
+        val about : Elem = level match {
+            case "Easy" => Div(f.elem ~ " is played by the " ~ "Easy".hl ~ " bot, which picks its moves at random.")
+            case "Hard" => Div(f.elem ~ " is played by the " ~ "Hard".hl ~ " bot, which tries each choice on the game and picks the one that leaves its team best placed. It plays by the rules, with no cheats.")
+            case "Ironbotos" => Div(f.elem ~ " is played by " ~ "Ironbotos".hl ~ ", the Hard bot with cheats.") ~
+                Div("Cheats".hlb) ~
+                Div(("Starts with " + Ironbotos.extraInfantry + " more Infantry (" + game.startInfantryOf(f) + " in all).").txt) ~
+                Div(("Gains " + Ironbotos.extraIncome + " more of each in every Supply Phase: ").txt ~ (Res.spent :+ XP)./(r => Ironbotos.extraIncome.hl ~ r.icon).join(" ")) ~
+                Div("Spawns a free tier 1 Infantry squad (not a weapon team) in every Supply Phase, before the purchases, while one fits.".txt)
+            case l => Div(f.elem ~ " is played by a bot (" ~ l.hl ~ ").")
+        }
+        val c = game.commanderOf.get(f)
+        val n = game.tiersOf.getOrElse(f, 0)
+        val commander : Elem = c./(c => Div("Commander: ".hlb ~ c.elem ~ " " ~ (n + "/4 unlocked").spn(styles.small)) ~
+            c.tiers.zipWithIndex./{ case (t, i) => Div(((i < n).?("✔ ").|("· ")).txt ~ t.ability.elem ~ ": " ~ t.ability.text.txt ~ (i < n).not.?(" (not unlocked)".spn(styles.small)).|(Empty)) }.merge).|(
+                game.commanders.?(Div("Commander: none taken yet".txt)).|(Empty))
+        val brigade : Elem = game.brigadeOf.get(f)./(b => Div("Lost Brigade: ".hlb ~ b.elem) ~ b.abilities./(a => Div("✔ ".txt ~ a.elem ~ ": " ~ a.text.txt)).merge).|(Empty)
+        val ups = game.units(f).filter(u => mapUpgrades(u).any).map(u => (u, mapUpgrades(u)))
+        val upgrades : Elem = Div("Upgrades".hlb) ~ (ups.any.?(ups./{ case (u, l) => Div(u.elem ~ ": " ~ l./(_.elem).comma) }.merge).|(Div("None on its units yet.".txt)))
+        Div(Div(f.elem ~ " · " ~ level.hl, styles.title) ~ about ~ commander ~ brigade ~ upgrades, styles.legend)
+    }
+
     def factionStatus(f : Faction) {
         val container = statuses(game.setup.indexOf(f))
 
@@ -1484,7 +1513,11 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
         val teamMark : Elem = game.teamGame.?(OnClick("teams", Span(Hint(SideOption.name(game.axisSide(f)) + " team: " + game.mates(f)./(_.name).mkString(", ") + " (tap for both teams)",
             Image("status:" + SideOption.marker(game.axisSide(f)), styles.teamMarker, SideOption.name(game.axisSide(f)))), xlo.pointer)) ~ " " : Elem).|(Empty)
 
-        val title = Div(teamMark ~ Image("emblem:" + f.id, styles.token) ~ " " ~ Span(name).styled(f) ~ badge, styles.name, styles.title)
+        // a seat played by a bot: Northgard's robot head before the emblem, tapped, its level (Easy, Hard, Ironbotos) and, for every bot,
+        // its cheats, Commander, Lost Brigade and upgrades (Garrett, 2026-12-19: "make it easily identify when you're playing against the bot")
+        val botMark : Elem = botLevel(f)./(l => OnClick(("bot-info", f), Span(Hint(l + " bot (tap for more)", Image("status:bot", styles.teamMarker, "Bot")), xlo.pointer)) ~ " " : Elem).|(Empty)
+
+        val title = Div(botMark ~ teamMark ~ Image("emblem:" + f.id, styles.token) ~ " " ~ Span(name).styled(f) ~ badge, styles.name, styles.title)
 
         val p = game.states(f)
 
@@ -2403,6 +2436,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
 
         case "map-info" =>
             showOverlay(overlayScrollX(Div(mapInfo ~ roundSteps, styles.legend)), onClick)
+
+        case ("bot-info", f : Faction) =>
+            showOverlay(overlayScrollX(botInfo(f)), onClick)
 
         // a player's Commander card (or the three drawn), its tiers marked as unlocked
         case ("commander", f : Faction) =>

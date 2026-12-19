@@ -1414,8 +1414,13 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
                     def reportResult(g : meta.G, winners : $[Any], note : Elem => Unit) {
                         if (reported.not && HRF.replay.not && meta.ranking.any && server.any) {
                             reported = true
-                            val sides = meta.rankingSides(g, winners)./{ case (l, won) => (l./~(f => users.get(f)./(_ + meta.rankingSeat(g, f)./(_.token).|(""))), won) }.filter(_._1.any)
-                            if (sides.num >= 2 && sides.exists(_._2) && sides.exists(_._2.not))
+                            // a bot's seat goes with no user ("/<faction>/..."), so a game against bots, or whose people are all on one
+                            // team, has a result too, for its final scores in Discord; the rankings count no game with a bot (its lobby's
+                            // "bot" lines), so no rating changes (2026-12-19: The River past the Chapel, two people against two Hard bots,
+                            // reported nothing, as a result needed people on two sides)
+                            val sides = meta.rankingSides(g, winners)./{ case (l, won) => (l./(f => users.get(f).|("") + meta.rankingSeat(g, f)./(_.token).|("")).%(_.nonEmpty), won) }.filter(_._1.any)
+                            val people = sides.exists(_._1.exists(_.startsWith("/").not))
+                            if (people && sides.exists(_._2) && sides.exists(_._2.not))
                                 post(HRF.server.get + "/report-result/" + user + "/" + HRF.secret.get + "/" + server.get, (meta.name +: title.|("%untitled%") +: (sides./{ case (l, won) => (won.?("W").|("L") +: l).join(" ") } ++ meta.rankingFan(g).$("X fan") ++ draftLines(g))).join("\n"))(_ => showRatings(note))
                         }
                     }
