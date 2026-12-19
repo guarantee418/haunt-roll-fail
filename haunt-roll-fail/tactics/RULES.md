@@ -128,7 +128,9 @@ The Mission Booklet's 8.0, **Moro River, 3 Way Free-for-all** (`MoroRiverFFA` in
    Buildings or Destroyed Buildings. Weapon teams move only packed up and fire only set up (Mortars and the AT Gun not in
    Buildings). Infantry boards its own transport (Jeep, Kubelwagen) next to it for 1 CP and leaves to a hex next to it
    for 1 CP; the vehicle carries it; regular Infantry fires from inside, nobody can target it, and it is destroyed with
-   the vehicle.
+   the vehicle. A passenger may also board another empty transport of its own next to its vehicle for 1 CP, as boarding is
+   a move like any (2026-12-18, Bad Crow's Bryk: Panzer Grenadiers couldn't hop from one Kubelwagen to the next); it only
+   adds a choice, so no option.
    In games made since 2026-12-01 (hidden `MultiHexMoves`; ironhide on Discord) a unit's moves also reach every empty hex its CP
    left take it to (`longMoves`, `LongMoveAction`): the cheapest path, then the one fewest set-up enemy machine guns cover, then the
    first found; it is played as one Move after another, each logged, and stops where the unit takes Overwatch damage (the CP of the
@@ -165,7 +167,9 @@ What the rulebook's grey boxes add (`full` in `game.scala`), and Moro River's ow
   assaulting) may Retreat: free, up to six hexes toward a Retreat Point the player picks: a hex of the team's Spawn Area,
   or a non-Building hex next to the Major (the Retreat Point icon on its board). A set-up Weapon Team packs up for free.
   After the turns, each team in turn order has its **final Retreats**: it may start more, and its Retreating units not
-  yet on a Retreat Point go on (those it doesn't move go toward the nearest one). A Retreating unit spends no CP and
+  yet on a Retreat Point go on (those it doesn't move go toward the nearest one), except, in games with the hidden
+  `OneRetreatPerRound` every new game gets, those that Retreated during that round's turns: a unit Retreats once a round
+  (Bryk of Bad Crow Games, 2026-12-18; older games moved them again). A Retreating unit spends no CP and
   can't attack, spot, neutralize, capture, build, reinforce or be reinforced; it keeps its Cover. The status ends at the
   end of the Supply Phase (before Reinforcing) for units on a Retreat Point.
 - **Assault** (6.0): any unit may move (1 CP, normal movement) into an adjacent hex held by an enemy unit where no other

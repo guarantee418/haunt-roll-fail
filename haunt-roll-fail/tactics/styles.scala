@@ -150,7 +150,7 @@ package object elem {
         object boxDie extends CustomStyle(SimpleCSSRule("border-radius", "0.25em"), SimpleCSSRule("box-shadow", "0 0 0 0.12em #e9e2cf, 0 0 0 0.2em #777777"), margin("0.2em"))
         object boxColumn extends CustomStyle(display("flex"), flex.direction("column"), height("100%"))
         object boxButtons extends CustomStyle(display("flex"), SimpleCSSRule("flex", "0 0 auto"), SimpleCSSRule("gap", "0.6ex"), padding("0.4ex"), text.align("center"))
-        object boxButton extends CustomStyle(SimpleCSSRule("flex", "1 1 0"), padding("0.4ex 0.3ex"), white.space("nowrap"), overflow("hidden"), SimpleCSSRule("border", "1px solid #999999"), background.color("#111111"), font.size("90%"))
+        object boxButton extends CustomStyle(display("flex"), SimpleCSSRule("align-items", "center"), SimpleCSSRule("justify-content", "center"), SimpleCSSRule("line-height", "1.1"), SimpleCSSRule("flex", "1 1 0"), padding("0.4ex 0.3ex"), SimpleCSSRule("border", "1px solid #999999"), background.color("#111111"), font.size("90%"))
         // the game info box scrolls when it doesn't fit (2026-12-02: the map line pushed the dice out of sight), centred when it does
         object statusScroll extends CustomStyle(width("100%"), SimpleCSSRule("flex", "1 1 auto"), min.height("0"), overflow.y("auto"), overflow.x("hidden"), display("flex"), flex.direction("column"))
         object statusIn extends CustomStyle(margin("auto"), width("100%"), padding.top("0.4ex"), padding.bottom("0.4ex"))
