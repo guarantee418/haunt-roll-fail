@@ -200,9 +200,12 @@ object Leaderboard {
 
     lazy val client = java.net.http.HttpClient.newHttpClient()
 
-    def send(method : String, url : String, body : String) : java.net.http.HttpResponse[String] = {
-        val request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(url)).timeout(java.time.Duration.ofSeconds(15))
-            .header("Content-Type", "application/json").method(method, java.net.http.HttpRequest.BodyPublishers.ofString(body, UTF_8)).build()
+    // auth: the bot's token, for its own posts (keep)
+    def send(method : String, url : String, body : String, auth : Option[String] = None) : java.net.http.HttpResponse[String] = {
+        val builder = java.net.http.HttpRequest.newBuilder(java.net.URI.create(url)).timeout(java.time.Duration.ofSeconds(15))
+            .header("Content-Type", "application/json").method(method, java.net.http.HttpRequest.BodyPublishers.ofString(body, UTF_8))
+        auth.foreach(t => builder.header("Authorization", "Bot " + t))
+        val request = builder.build()
         var r = client.send(request, java.net.http.HttpResponse.BodyHandlers.ofString(UTF_8))
         var tries = 0
         while (r.statusCode == 429 && tries < 3) {
@@ -217,79 +220,117 @@ object Leaderboard {
     def hash(url : String) = Ranking.sha(url).take(16)
 
     // the board's messages, one a size, posted or edited; a word on what happened, for the change's .result
-    // A message is always edited through the webhook that posted it (only that webhook can edit it; the bot can't), so a board whose
-    // webhook was changed (make-webhook ... | for tactics-site-turns, 2026-12-16) keeps editing its messages instead of posting new ones
-    // (2026-12-19, asked for: the leaderboard threads filled with copies). A row keeps that webhook's URL as its fifth field; older rows,
-    // with only its hash, find it among the webhooks the server knows (every slot's, and the ones kept for running games, -old.tsv).
-    // Each size keeps one message: any older copy is deleted through its own webhook, and the file keeps only the rows in use.
-    def keep(l : Ladder, board : Board, contents : List[(String, String)]) : String = board.hook match {
+    // A message is always edited by whoever posted it (only that webhook, or the bot, can edit it), so a board whose webhook was changed
+    // (make-webhook ... | for tactics-site-turns, 2026-12-16) keeps editing its messages instead of posting new ones (2026-12-19, asked
+    // for: the leaderboard threads filled with copies). A row keeps that webhook's URL as its fifth field, "bot" for the bot's own post;
+    // older rows, with only its hash, find it among the webhooks the server knows (every slot's, and the ones kept for running games,
+    // -old.tsv). Each size keeps one message: any older copy is deleted by whoever posted it, and the file keeps only the rows in use.
+    // THE BOT POSTS THE BOARD (2026-12-19, Garrett: the emojis in the table, "the gold, steel ... bronze, the tiers and everything"):
+    // the bot's own emojis show only in its own posts, so once the board's thread is there the bot posts the board (Rich, embeds with
+    // the leagues' badges and each player's faction or clan) and the webhook's copy is deleted; a forum thread's first post, which can't
+    // go without deleting the thread's opening, is edited into a line pointing below (kept as the mode "intro"). Where the bot can't
+    // post (no token, a thread that refuses it), the webhook keeps the plain board (a code block, no emojis), as before.
+    case class Rich(content : String, embeds : String)
+    val intro = "intro"
+    def keep(l : Ladder, board : Board, contents : List[(String, Rich, String)]) : String = board.hook match {
         case None => l.game + " " + board.name + ": no webhook set"
         case Some(url) =>
             def body(content : String) = "{\"content\":" + Tournament.json(content) + ",\"allowed_mentions\":{\"parse\":[]},\"flags\":4}"
+            def richBody(r : Rich) = "{\"content\":" + Tournament.json(r.content) + ",\"embeds\":" + r.embeds + ",\"allowed_mentions\":{\"parse\":[]}}"
             def ok(r : java.net.http.HttpResponse[String]) = r.statusCode / 100 == 2
             def field(r : java.net.http.HttpResponse[String], name : String) = ("\"" + name + "\"\\s*:\\s*\"(\\d+)\"").r.findFirstMatchIn(r.body).map(_.group(1)).getOrElse("")
             def at(hook : String, message : String, t : String) = hook + "/messages/" + message + (if (t.nonEmpty) "?thread_id=" + t else "")
+            val bot = DiscordBot.token
+            val api = "https://discord.com/api/v10/channels/"
 
             val known = (url :: TurnPings.slots.flatMap(s => TurnPings.hookOf(s).toList ++ rows(TurnPings.oldThreads(s)).flatMap(_.lift(2)))).filter(_.startsWith("http")).map(u => hash(u) -> u).toMap
 
-            // every message the file names: (mode, thread, message, the webhook that posted it if known, its hash); a row with no mode is the first
+            // every message the file names: (mode, thread, message, who posted it if known, its hash); a row with no mode is the first
             // mode's (the combined board before the sizes)
-            case class Kept(mode : String, thread : String, message : String, hook : Option[String], key : String)
+            case class Kept(mode : String, thread : String, message : String, hook : Option[String], key : String) {
+                def byBot = hook.contains("bot")
+                def call(method : String, b : String) = if (byBot) send(method, api + thread + "/messages/" + message, b, bot) else send(method, at(hook.get, message, thread), b)
+            }
             val listed = rows(board.file).filter(_.size >= 3).map(r => Kept(r.lift(3).filter(_.nonEmpty).getOrElse(l.keys.head), r(1), r(2), r.lift(4).filter(_.nonEmpty).orElse(known.get(r(0))), r(0)))
-            // each size's newest message that can still be edited
-            val kept = listed.filter(_.hook.nonEmpty).groupBy(_.mode).map { case (m, k) => m -> k.last }
-            var thread = (kept.get(l.keys.head).toList ++ kept.values).map(_.thread).find(_.nonEmpty)
-            var now = List[Kept]()
+            // each size's newest message that can still be edited; the forum thread's opening, pointing below
+            val kept = listed.filter(k => k.hook.nonEmpty && k.mode != intro).groupBy(_.mode).map { case (m, k) => m -> k.last }
+            val intros = listed.filter(k => k.mode == intro && k.hook.nonEmpty)
+            var thread = (kept.get(l.keys.head).toList ++ kept.values ++ intros).map(_.thread).find(_.nonEmpty)
+            var now = intros
             var done = List[String]()
 
-            contents.foreach { case (mode, content) =>
-                val edited = kept.get(mode).filter { k =>
-                    val r = send("PATCH", at(k.hook.get, k.message, k.thread), body(content))
-                    if (!ok(r)) println("Leaderboard " + board.name + " " + mode + " not edited: " + r.statusCode + " " + r.body.take(200))
-                    ok(r)
-                }
+            val introText = "## " + l.emoji + " " + l.title + "\nThe ladder is right below this, updated after each ranked game."
 
-                edited match {
-                    case Some(k) =>
+            // the bot's board in the thread, if it can
+            def botPost(rich : Rich, mode : String) : Option[Kept] = if (bot.isEmpty) None else thread.flatMap { th =>
+                val r = send("POST", api + th + "/messages", richBody(rich), bot)
+                if (!ok(r)) println("Leaderboard " + board.name + " " + mode + " not posted by the bot: " + r.statusCode + " " + r.body.take(200))
+                Some(r).filter(ok).map(r => Kept(mode, th, field(r, "id"), Some("bot"), "bot"))
+            }
+            // a webhook's post that the bot's now stands for: a forum thread's opening (its id is the thread's) is kept as the intro
+            def moved(k : Kept) = if (k.message == k.thread && !now.exists(_.message == k.message)) {
+                if (ok(k.call("PATCH", body(introText)))) now :+= k.copy(mode = intro)
+            }
+
+            contents.foreach { case (mode, rich, plain) =>
+                kept.get(mode) match {
+                    case Some(k) if k.byBot && ok(k.call("PATCH", richBody(rich))) =>
                         now :+= k
                         done :+= mode + " updated"
-                    case None =>
-                        // in the board's thread, else a new thread: a forum takes a post only as one; a text channel refuses thread_name,
-                        // so it gets plain posts
-                        val inOld = thread.map(t => send("POST", url + "?wait=true&thread_id=" + t, body(content))).filter(ok)
-                        val (r, t) = inOld.map(r => (r, thread.get)).getOrElse {
-                            val forum = send("POST", url + "?wait=true", body(content).stripSuffix("}") + ",\"thread_name\":" + Tournament.json(l.title) + "}")
-                            if (ok(forum)) (forum, field(forum, "channel_id")) else (send("POST", url + "?wait=true", body(content)), "")
-                        }
-                        if (ok(r)) {
-                            if (t.nonEmpty) thread = Some(t)
-                            now :+= Kept(mode, t, field(r, "id"), Some(url), hash(url))
-                            done :+= mode + " posted"
-                        }
-                        else {
-                            println("Leaderboard " + board.name + " " + mode + " not posted: " + r.statusCode + " " + r.body.take(200))
-                            done :+= mode + " not posted (" + r.statusCode + ")"
+                    case Some(k) if !k.byBot && botPost(rich, mode).map { b => now :+= b ; moved(k) ; b }.nonEmpty =>
+                        done :+= mode + " posted by the bot"
+                    case Some(k) if !k.byBot && ok(k.call("PATCH", body(plain))) =>
+                        now :+= k
+                        done :+= mode + " updated"
+                    case other =>
+                        other.foreach(k => println("Leaderboard " + board.name + " " + mode + " not edited"))
+                        botPost(rich, mode) match {
+                            case Some(b) =>
+                                now :+= b
+                                done :+= mode + " posted by the bot"
+                            case None =>
+                                // in the board's thread, else a new thread: a forum takes a post only as one; a text channel refuses
+                                // thread_name, so it gets plain posts
+                                val inOld = thread.map(t => send("POST", url + "?wait=true&thread_id=" + t, body(plain))).filter(ok)
+                                val (r, t) = inOld.map(r => (r, thread.get)).getOrElse {
+                                    val forum = send("POST", url + "?wait=true", body(plain).stripSuffix("}") + ",\"thread_name\":" + Tournament.json(l.title) + "}")
+                                    if (ok(forum)) (forum, field(forum, "channel_id")) else (send("POST", url + "?wait=true", body(plain)), "")
+                                }
+                                if (ok(r)) {
+                                    if (t.nonEmpty) thread = Some(t)
+                                    val k = Kept(mode, t, field(r, "id"), Some(url), hash(url))
+                                    // a new thread: the bot posts the board under its opening at once, when it can
+                                    botPost(rich, mode) match {
+                                        case Some(b) => now :+= b ; moved(k) ; if (!now.exists(_.message == k.message)) k.call("DELETE", "")
+                                        case None => now :+= k
+                                    }
+                                    done :+= mode + " posted"
+                                }
+                                else {
+                                    println("Leaderboard " + board.name + " " + mode + " not posted: " + r.statusCode + " " + r.body.take(200))
+                                    done :+= mode + " not posted (" + r.statusCode + ")"
+                                }
                         }
                 }
             }
 
-            // the copies no longer used: deleted through the webhook that posted them (gone already is as good); one whose webhook isn't
-            // known stays in the file, so a later update can try again once it is
+            // the copies no longer used: deleted by whoever posted them (gone already is as good); one whose webhook isn't known stays in
+            // the file, so a later update can try again once it is
             val used = now.map(_.message).toSet
             val stale = listed.filterNot(k => used.contains(k.message)).distinctBy(_.message)
             val left = stale.filter { k =>
-                !k.hook.exists { hook =>
-                    val r = send("DELETE", at(hook, k.message, k.thread), "")
+                !(k.hook.nonEmpty && {
+                    val r = k.call("DELETE", "")
                     val gone = ok(r) || r.statusCode == 404
                     if (!gone) println("Leaderboard " + board.name + " " + k.mode + " copy " + k.message + " not deleted: " + r.statusCode + " " + r.body.take(200))
                     gone
-                }
+                })
             }
             if (stale.size > left.size)
                 done :+= (stale.size - left.size) + " old " + (if (stale.size - left.size == 1) "copy" else "copies") + " deleted"
 
             Files.createDirectories(board.file.getParent)
-            Backup.write(board.file, Backup.lines((left ++ now).map(k => row(k.hook.map(hash).getOrElse(k.key), k.thread, k.message, k.mode, k.hook.getOrElse("")))))
+            Backup.write(board.file, Backup.lines((left ++ now).map(k => row(if (k.byBot) "bot" else k.hook.map(hash).getOrElse(k.key), k.thread, k.message, k.mode, k.hook.getOrElse("")))))
             l.game + " " + board.name + ": " + done.mkString(", ")
     }
 
@@ -334,10 +375,52 @@ object Leaderboard {
         List(5, 4, 3, 2, 1).map(at).find(_.length < 1900).getOrElse(at(1).take(1900))
     }
 
+    // THE BOT'S BOARD (2026-12-19, Garrett: "use the emojis in the table ... the gold, steel, limestone, or bronze, the tiers and
+    // everything"): the same top players, each line its place (🥇🥈🥉, then 4️⃣ 5️⃣), its league's badge (Company of Heroes 3's, with
+    // the tier's numeral, or Northgard's, the bot's own emojis lib:<meta>:league:<name>, tools/lfg-emoji.py), the faction or clan the
+    // player played most, then the name, Elo and W-L in a monospaced span, so the columns line up behind the emojis, which are all one
+    // width; a code block shows no emojis. Kept narrow (no win rate, names cut at 10) so a line doesn't wrap on a phone. Each size is an embed of its own (its heading the embed's title), as embeds hold
+    // up to 6000 characters where a message's text holds 2000, and each custom emoji takes about 40.
+    def rich(l : Ladder, sized : List[(String, List[Player])], link : String) : Rich = {
+        def cut(s : String, n : Int) = { val c = s.replace("`", "'"); if (c.length <= n) c else c.take(n - 1) + "…" }
+        def pad(s : String, n : Int) = s + " " * (n - s.length).max(0)
+        def lpad(s : String, n : Int) = " " * (n - s.length).max(0) + s
+        def record(p : Player) = p.wins + "-" + (p.games - p.wins)
+        val places = List("🥇", "🥈", "🥉", "4️⃣", "5️⃣")
+        val blank = "▫️"
+        def league(p : Player, i : Int) = Some(Lfg.lib(l.meta, "league", l.league(p.rating, i).replace(' ', '_'))).filter(_.nonEmpty).getOrElse(blank)
+        def faction(p : Player) = p.factions.groupBy(identity).toList.sortBy(x => (-x._2.size, x._1)).headOption
+            .map(f => TurnPings.factionIcon(l.meta, f._1).trim).filter(_.nonEmpty).getOrElse(blank)
+        val content = "## " + l.emoji + " " + l.title + "\nElo from every ranked online game of " + l.game + " on " + link.split('/').take(3).mkString("/").stripPrefix("https://") +
+            ", " + l.startLine + ". " + (if (l.modes.isEmpty) "Top players" else "Top players of each size") + "; updated after each ranked game, last <t:" + (System.currentTimeMillis / 1000) + ":R>.\n" +
+            "[Full rankings, stats and every player's games](<" + link + ">)"
+        val color = if (l.meta == "tactics") 0x7a8b3c else 0xb08a3e
+        def section(mode : String, players : List[Player], top : Int) : (String, String) = {
+            val heading = l.modes.find(_._1 == mode).map(_._2).getOrElse(if (mode == all) "Ladder" else mode)
+            val placed = players.filter(_.games >= provisional)
+            val placing = players.size - placed.size
+            val more = if (placing > 0) placing + (if (placing == 1) " player" else " players") + " still placing" else ""
+            val text = if (placed.isEmpty)
+                (if (players.isEmpty) "No ranked games yet." else more.capitalize + " (fewer than " + provisional + " ranked games).")
+            else {
+                val shown = placed.take(top)
+                val head = "#️⃣ 🏅 " + l.emoji + " `" + pad("Player", 10) + "  Elo   W-L`"
+                val rows = shown.zipWithIndex.map { case (p, i) => places(i) + " " + league(p, i) + " " + faction(p) + " `" + pad(cut(p.name, 10), 10) + " " +
+                    lpad(p.rating.round.toString, 4) + " " + lpad(record(p), 5) + "`" }
+                val rest = List(if (placed.size > top) (placed.size - top) + " more ranked" else "", more).filter(_.nonEmpty).mkString(", ")
+                (head :: rows).mkString("\n") + (if (rest.nonEmpty) "\n-# " + rest else "")
+            }
+            (heading, text)
+        }
+        def at(top : Int) = sized.map { case (m, ps) => section(m, ps, top) }
+        val parts = List(5, 4, 3, 2, 1).map(at).find(ps => ps.map(x => x._1.length + x._2.length).sum + content.length < 5800 && ps.forall(_._2.length < 4000)).getOrElse(at(1))
+        Rich(content, parts.map { case (h, t) => "{\"title\":" + Tournament.json(h) + ",\"description\":" + Tournament.json(t.take(4000)) + ",\"color\":" + color + "}" }.mkString("[", ",", "]"))
+    }
+
     def update(l : Ladder) : String = try {
         val list = Ranking.list(l.metas, typed)
         val sized = l.keys.map(m => m -> compute(list, Some(m).filter(_ != all)))
-        l.boards.filter(_.hook.nonEmpty).map(b => try keep(l, b, List(l.keys.head -> combined(l, sized, link(l, b)))) catch { case e : Exception => println("Leaderboard " + l.game + " " + b.name + ": " + e) ; l.game + " " + b.name + ": " + e.getMessage }).mkString(", ")
+        l.boards.filter(_.hook.nonEmpty).map(b => try keep(l, b, List((l.keys.head, rich(l, sized, link(l, b)), combined(l, sized, link(l, b))))) catch { case e : Exception => println("Leaderboard " + l.game + " " + b.name + ": " + e) ; l.game + " " + b.name + ": " + e.getMessage }).mkString(", ")
     }
     catch { case e : Exception => println("Leaderboard " + l.game + " not worked out: " + e) ; l.game + ": not done: " + e.getMessage }
 
