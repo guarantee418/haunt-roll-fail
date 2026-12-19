@@ -256,8 +256,6 @@ object DuskDeckExpansion extends Expansion {
 
         // SERVICE OF THE
         case ServiceOfMainAction(f, s) =>
-            val byPrint = options.has(DuskDeckByPrint)
-
             Ask(f)
                 .each(clearings.%(_.cost.matched(s)))(c =>
                     ServiceOfAction(f, s, c)
@@ -266,7 +264,6 @@ object DuskDeckExpansion extends Expansion {
                         .!(f.as[Hero].?(_.inv.count(Torch) == 0), "no torch")
                         .!(f.as[Hero].?(_.inv.notDamaged.count(Torch) == 0), "damaged torch")
                         .!(f.enemies.exists(_.present(c)).not, "no enemies")
-                        .!(byPrint && f.enemies.%(f.canRemove(c)).exists(_.present(c)).not, "can't remove")
                 )
                 .bailout(ServiceOfFailAction(f, s))
                 .cancel
@@ -277,7 +274,7 @@ object DuskDeckExpansion extends Expansion {
 
             f.log("was granted", ServiceOfThe(s), "in", c)
 
-            NukeAction(f, options.has(DuskDeckByPrint).?(f.enemies.%(f.canRemove(c))).|(f.enemies), $(c), NukeType.ClearSector, Repeat)
+            NukeAction(f, f.enemies, $(c), options.has(DuskDeckByPrint).?(NukeType.Sweeping).|(NukeType.ClearSector), Repeat)
 
         case ServiceOfFailAction(f, s) =>
             f.removeStuckEffect(ServiceOfThe(s))

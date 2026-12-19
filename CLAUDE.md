@@ -778,8 +778,9 @@ server. No session can reach the server, and none needs to.
   `game.dawn`, `noon` and `dusk` are registered lazily).
   New games (2026-12-18, site review; hidden `DuskDeckByPrint`, in `RulesVersion15`) play four cards by their print: Public Relations
   adds its card only at the Evening hand limit (`HandLimit` in `root/cards.scala`), Forest Vigil counts a clearing with any of the
-  faction's pieces, tokens and pawns too (`ruleValue`), and the three Services remove only the pieces that can be
-  (`canRemove`: Governors, locks, peace tokens) and are discarded at the next Birdsong even when they remove nothing (owner,
+  faction's pieces, tokens and pawns too (`ruleValue`), and the three Services remove every enemy piece in the clearing,
+  Governors' assemblies, locks and peace tokens too, as a mini Favor (`NukeType.Sweeping` in `root/removal.scala`, which the Council's
+  Governors intercept lets through; owner, 2026-12-18), and are discarded at the next Birdsong even when they remove nothing (owner,
   2026-12-18; as in every game); the card's hint says so. Merchants
   and Hoarders still exhaust crafted items for good, as no rule refreshes them. Shadow Council's battle is a recorded step in new games
   (hidden `ShadowCouncilRecorded`, `RulesVersion15`), not a soft `ForceAction`, the pattern that once broke the Duchy's March.
