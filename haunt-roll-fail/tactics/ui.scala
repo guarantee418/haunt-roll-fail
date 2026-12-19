@@ -1486,7 +1486,9 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, val resources : Resource
                 Div(("Starts with " + Ironbotos.extraInfantry + " more Infantry (" + game.startInfantryOf(f) + " in all).").txt) ~
                 Div(("Gains " + Ironbotos.extraIncome + " more of each in every Supply Phase: ").txt ~ (Res.spent :+ XP)./(r => Ironbotos.extraIncome.hl ~ r.icon).join(" ")) ~
                 Div("Spawns a free tier 1 Infantry squad (not a weapon team) in every Supply Phase, before the purchases, while one fits.".txt) ~
-                game.options.has(IronbotosFiveCP).?(Div(("Gets " + game.turnCP(f) + " CP a turn instead of 3 (each unit still takes at most 3 a round).").txt) : Elem).|(Empty)
+                game.options.has(IronbotosFiveCP).?(Div(("Gets " + game.turnCP(f) + " CP a turn instead of 3 (each unit still takes at most 3 a round).").txt) : Elem).|(Empty) ~
+                game.options.has(IronbotosOverflow).?(Div("Places its usual starting Infantry in the Spawn Area, and its extra ones and its free squad in the empty hexes next to it, so its teammates keep their room.".txt) : Elem).|(Empty) ~
+                game.options.has(IronbotosFreeSpeed).?(Div("Gives one of its units a free +1 Speed Die in every Supply Phase (one each).".txt) : Elem).|(Empty)
             case l => Div(f.elem ~ " is played by a bot (" ~ l.hl ~ ").")
         }
         val c = game.commanderOf.get(f)

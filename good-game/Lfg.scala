@@ -1158,7 +1158,7 @@ object Lfg {
         case "Easy" => "Plays at random"
         case "Hard" => "Tries each choice and keeps the best"
         case "Robotos" => "The Hard bot, with cheats"
-        case "Ironbotos" => "The Hard bot, with cheats: more Infantry, supply and CP, and it attacks"
+        case "Ironbotos" => "The Hard bot, with cheats: more Infantry, supply, CP and speed, and it attacks"
         case _ => ""
     }
 

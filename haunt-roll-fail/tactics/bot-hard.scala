@@ -681,6 +681,10 @@ class HardEvaluation(val game : Game, val self : Faction) {
         case PassAction(_) => Some(0.0)
         // Ironbotos' free Infantry squad
         case IronFreeSpawnAction(_, t, h, _) => Some(typeValue(t) + spawnScore(t, h))
+        // and its free Speed Die
+        case IronSpeedPickAction(_, u, _) =>
+            val (dmg, kill) = incoming(u)
+            Some(u.utype.tier * 2 + health.getOrElse(u, 0) * 0.5 - kill * 8 + upgradeWorth(u, SpeedUp) * (1 - kill))
 
         case _ => None
     }
