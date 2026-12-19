@@ -230,7 +230,10 @@ What the rulebook's grey boxes add (`full` in `game.scala`), and Moro River's ow
 - **Firing Arcs and facing** (4.1.3, 4.1.7): a Weapon Team setting up picks one of the six hex sides to face, and fires
   only into its arc; packing up drops it. Heavy Vehicles always face a hex side (picked when spawned): each CP moves one
   forward or backward, turning one side before or after, or turns one side in place; through an occupied hex it goes
-  straight on to the next for 2 CP. Fixed guns (straight arrows on the board) fire only into the arc: the Panzer IV's AI
+  on to the next for 2 CP, each CP a move of its own that may turn one side before or after, so it may turn in the hex it
+  passes through (hidden `HeavyTurnThroughUnits`, every new game; 2026-12-19, Bryk of Bad Crow Games on Discord: a Luchs in J6
+  could pass the Universal Carrier in I6 only straight on, as a vehicle can't enter H6, not on to H5; older games go straight on,
+  `HeavyTurnThroughUnitsAction(X)` switching a running game; `TACTICS_OLD_HEAVY_THROUGH=1` in `tactics.Host`). Fixed guns (straight arrows on the board) fire only into the arc: the Panzer IV's AI
   (and its AI upgrade), the Brummbar's HE; the others are turreted. A Heavy Vehicle may put each damage type on a target of
   its own (5.0.2).
 - **Frontal Armor** (5.7): a Heavy Vehicle hit by AP from a unit in its frontal arc (not from its own hex) rolls 2 more
