@@ -16,7 +16,7 @@ import root.elem._
 trait Hero extends Faction {
     val clashKey = VB
 
-    def abilities(options : $[Meta.O]) = $(Nimble)
+    def abilities(options : $[Meta.O]) : $[Effect] = $(Nimble)
 
     override val transports : $[$[Transport]] = $($(FreeMove))
 
@@ -322,6 +322,9 @@ class HeroPlayer(val faction : Hero)(implicit val game : Game) extends FactionSt
     val dontCount = $(Teapot, Teapot, Teapot, Coins, Coins, Coins, Bag, Bag, Bag)./(_.ref(false, false))
 
     def swords = inv.notDamaged.count(Sword)
+
+    // what an Arbiter adds to the defender's maximum rolled hits (the Vagabot: the items on its Battle Track)
+    def arbiterHits = swords
 
     def craft = region.as[Clearing].%(c => Council.governs(faction, c).not)./(c => ready(Hammer).times(c.asset)).|($)
 

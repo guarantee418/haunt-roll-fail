@@ -522,7 +522,7 @@ object BattleExpansion extends MandatoryExpansion {
         case BattleDefenderPreRollAction(b) =>
             val f = b.defender
 
-            val arbiter = factions.but(b.attacker).but(b.defender).but(b.ally).but(b.arbiter).of[Hero].%(_.has(Protector)).%(_.at(b.clearing).any).%(_.swords > 0)
+            val arbiter = factions.but(b.attacker).but(b.defender).but(b.ally).but(b.arbiter).of[Hero].%(_.has(Protector)).%(_.at(b.clearing).any).%(_.arbiterHits > 0)
 
             val codefender = (b.codef.none && f.has(FundsDefense)).??(f @@ {
                 case f : Trader => factions.but(b.attacker).but(b.defender).but(b.ally).of[WarriorFaction].%(d => f.funds.$.%(_.faction == d).any).%(_.at(b.clearing).of[Warrior].any)
@@ -638,7 +638,7 @@ object BattleExpansion extends MandatoryExpansion {
             }
 
             val ds = b.arbiter @@ {
-                case Some(a) => a.swords
+                case Some(a) => a.arbiterHits
                 case _ => 0
             } + b.codef @@ {
                 case Some(d) => d.at(c).of[Warrior].num

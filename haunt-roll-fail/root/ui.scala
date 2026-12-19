@@ -44,7 +44,8 @@ object UI extends BaseUI {
 object UIAdset extends BaseUI {
     val mmeta = MetaAdset
 
-    def create(uir : ElementAttachmentPoint, arity : Int, options : $[mmeta.O], resources : Resources, title : String, callbacks : hrf.Callbacks) = new UI(uir, arity, options, resources, title, callbacks)
+    // the Clockwork bots seated beside the players (AdsetBotOption) get panels of their own
+    def create(uir : ElementAttachmentPoint, arity : Int, options : $[mmeta.O], resources : Resources, title : String, callbacks : hrf.Callbacks) = new UI(uir, arity + options.of[AdsetBotOption].num, options, resources, title, callbacks)
 }
 
 
@@ -3318,7 +3319,14 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
                 , xstyles.smaller85)
         }
 
-        val s = Gap ~ title ~ vphand ~ fs.div(styles.warline) ~ effects ~ trade
+        // a Clockwork bot: its difficulty, traits and the order card it revealed this turn
+        val bot : Elem = f.as[Clockwork]./{ b =>
+            val st = game.states(b).asInstanceOf[ClockworkState]
+            Hint("Bot, " + st.difficulty.name + " difficulty" + st.traits.any.??("\nTraits: " + st.traits./(_.name).mkString(", ")) + st.orderCard./(d => "\nOrder card: " + d.name).|(""),
+                (("Bot".txt ~ " " ~ st.difficulty.name.hh ~ st.traits.any.?(" +" ~ st.traits.num.hl ~ " " ~ (st.traits.num > 1).?("traits").|("trait")).|(Empty)) ~ st.orderCard./(d => " order ".txt ~ d.name.styled(d.suit)).|(Empty)).div(xstyles.smaller85))
+        }.|(Empty)
+
+        val s = Gap ~ title ~ bot ~ vphand ~ fs.div(styles.warline) ~ effects ~ trade
 
         container.replace(s.div(xstyles.fillHeight).pointer.onClick.param(f), nameres, {
             case List(f, "fun-name") =>
@@ -3484,6 +3492,41 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
         }
 
         faction @@ {
+            // a Clockwork bot: its board, difficulty, traits and order card, with a link to its chapter of the Law of Rootbotics
+            case f : Clockwork if game.states.contains(f) =>
+                val st = game.states(f).asInstanceOf[ClockworkState]
+                val slug = f @@ {
+                    case _ : MechanicalMarquise => "mechanical-marquise-20"
+                    case _ : ElectricEyrie => "electric-eyrie"
+                    case _ : AutomatedAlliance => "automated-alliance"
+                    case _ : Vagabot => "vagabot"
+                    case _ : LogicalLizards => "logical-lizards"
+                    case _ : RiverfolkRobots => "riverfolk-robots"
+                    case _ : DrillbitDuchy => "drillbit-duchy"
+                    case _ : CogwheelCorvids => "cogwheel-corvids"
+                    case _ => "new-rules"
+                }
+
+                showOverlay(overlayScrollX((
+                    HGap ~
+                    HGap ~
+                    f.elem.larger.larger ~
+                    HGap ~
+                    desc("A " ~ "Clockwork".hh ~ " bot: it plays by its order card and its board's rules, draws no cards (it scores " ~ 1.vp ~ " instead) and never ambushes.") ~
+                    HGap ~
+                    boardImage(f)./(Image(_)(styles.factionboard)) ~
+                    HGap ~
+                    desc("Difficulty".hh ~ ": ") ~ Clockwork.difficultyText(f, st.difficulty)./(e => desc(e)).merge ~
+                    HGap ~
+                    st.traits.any.?(desc("Traits".hh) ~ st.traits./(t => desc(t.name.styled(f).styled(xstyles.bold) ~ SpacedDash ~ t.text)).merge).|(desc("No traits")) ~
+                    HGap ~
+                    st.orderCard./(d => desc("Order card".hh ~ ": " ~ d.name.styled(d.suit))).|(Empty) ~
+                    HGap ~
+                    desc("The rules: " ~ Link("https://www.therootdatabase.com/law/" + slug + "/en/", f.name + " in the Law of Rootbotics", $(xstyles.link)) ~ ", and the " ~ Link("https://www.therootdatabase.com/law/new-rules/en/", "general bot rules", $(xstyles.link)) ~ ".") ~
+                    HGap ~
+                    HGap
+                ).div(xlo.flexvcenter)), close)
+
             case f if game.states.contains(f).not =>
                 showOverlay(overlayScrollX((
                     HGap ~

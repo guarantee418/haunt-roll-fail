@@ -2076,13 +2076,18 @@ object Meta extends MetaGame {
     val clones = $[Faction](BK, PE, FU, NB, CM, /*WC,*/ DR, RI, LK)
     val fun = $[Faction](KDvA, TCvA, FH, WW, DU, WG, EE, DM, DV, NW, XC, BP, WM, OF, TW, OMT, NX, UDC, AA, CUv2, CU, OK, AF, SF, MB)
 
-    val factions = official ++ homeland ++ clones ++ fun
+    // the Clockwork bots (Law of Rootbotics), played only by bots (botOnly)
+    lazy val clockwork = Clockwork.all
+
+    val factions = official ++ homeland ++ clones ++ fun ++ Clockwork.all
 
     // The playtest Lilypad Diaspora versions and the Tidepool Diaspora, no longer offered (2026-11-17), still read so older games load
     val retiredFactions = $[Faction](LDvD, LDvC, LDvB, TD)
 
     // the official Homeland factions are listed with the other official ones, after the Keepers (2026-11-20)
-    override def factionGroup(f : F) : |[Elem] = clones.has(f).?("Mirror Factions".txt) || fun.has(f).?("Fan Factions".txt)
+    override def factionGroup(f : F) : |[Elem] = clones.has(f).?("Mirror Factions".txt) || fun.has(f).?("Fan Factions".txt) || f.is[Clockwork].?("Clockwork Bots".txt)
+
+    override def botOnly(f : F) = f.is[Clockwork]
 
     // the picker's Fan Factions fold, like the setup's fan sections
     override def foldedFactionGroups : $[String] = $("Fan Factions")
@@ -2140,6 +2145,7 @@ object Meta extends MetaGame {
         l.of[Expedition].any.$(ColumnBonusCardVP) ++
         l.of[Knaves].any.$(DoomedCaptains) ++
         l.of[Horde].any.$(SeparateItemsInRuins) ++
+        clockworkOptions(l) ++
         $,
         $(NoHirelings, ThreeDemotedHirelings, TwoDemotedOneNormalHirelings, OneDemotedTwoNormalHirelings, ThreeNormalHirelings, ThreeRandomHirelings, SelectedHirelings) ++
         $(HirelingHirelingClash, FactionHirelingClash) ++
@@ -2207,6 +2213,7 @@ object Meta extends MetaGame {
         l.of[Expedition].any.$(ColumnBonusCardVP) ++
         l.of[Knaves].any.$(DoomedCaptains) ++
         l.of[Horde].any.$(SeparateItemsInRuins) ++
+        clockworkOptions(l) ++
         $(MapDefaultLandmarks, MountainSuitedLandmark, MountainBirdsongTower, NoLandmarks, FerryLandmark, LostCityLandmark, TowerLandmark, MouseholdLandmark, FoxburrowLandmark, RabbittownLandmark) ++
         $(SimpleForgeLandmark, SimpleMarketLandmark, BirdsongTowerLandmark, RoyalTreeLandmark) ++
         $(NoHirelings, ThreeDemotedHirelings, TwoDemotedOneNormalHirelings, OneDemotedTwoNormalHirelings, ThreeNormalHirelings, ThreeRandomHirelings, SelectedHirelings) ++
@@ -2215,6 +2222,11 @@ object Meta extends MetaGame {
         $(TurnOverHirelings) ++
         turnlings./(IncludeHireling) ++
         legendsOptions
+
+    // the Clockwork bots' difficulties and traits, and Fully Cooperative play
+    def clockworkOptions(l : $[F]) : $[GameOption] =
+        l.of[Clockwork].any.$(FullyCooperative) ++
+        l.of[Clockwork]./~(f => CWDifficulty.all./(CWDifficultyOption(f, _)) ++ f.traitList./(CWTraitOption(f, _)))
 
     // the Doomed Expansion's Legends Scenarios (root/legends.scala)
     def legendsOptions : $[GameOption] =
@@ -2278,7 +2290,7 @@ object Meta extends MetaGame {
     // offered only in Advanced Setup (MetaAdset), listed here so every game reads them
     lazy val adsetOnly : $[O] = $(InsurgentLockOn, InsurgentLockOff)
 
-    val options = optionsFor(4, factions) ++ hiddenOptions ++ (factions ++ retiredFactions)./(IncludeFaction) ++ adsetOnly
+    val options = optionsFor(4, factions) ++ clockworkOptions(Clockwork.all) ++ hiddenOptions ++ (factions ++ retiredFactions)./(IncludeFaction) ++ adsetOnly
 
     override def mandatoryFor(n : Int, l : $[F]) : $[O] = l./(IncludeFaction) ++ newGame
 
@@ -2298,7 +2310,7 @@ object Meta extends MetaGame {
         MountainSuitedLandmark,
         DeepWoodsSettling,
         WastelandsWater,
-        NoHirelings) ++ hirelings./(IncludeHireling)
+        NoHirelings) ++ hirelings./(IncludeHireling) ++ l.of[Clockwork]./(CWDifficultyOption(_, CWDefault))
 
     // Two presets (2026-10-31): the hirelings one repeated the Hirelings section, Sunday Games was JT's group's house rules
     override def presetsFor(n : Int, l : $[F]) = $(

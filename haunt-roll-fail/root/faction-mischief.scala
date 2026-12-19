@@ -18,7 +18,7 @@ trait Mischief extends WarriorFaction { self =>
 
     val warrior = Raven
 
-    def abilities(options : $[Meta.O]) = $(Nimble, MorningCraft, EmbeddedAgents)
+    def abilities(options : $[Meta.O]) : $[Effect] = $(Nimble, MorningCraft, EmbeddedAgents)
 
     override val transports : $[$[Transport]] = $($(FreeMove))
 

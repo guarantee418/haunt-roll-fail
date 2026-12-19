@@ -4535,7 +4535,7 @@ class HRFMetaUI(val ui : HRFUI, val meta : MetaGame, delayMainMenu : Int)(baseRe
 
             import meta.tagF
 
-            Runner.run(meta)(seating, options, resources, renderer, (g, f) => f.as[meta.F]./(f => ask(g, f)).|!("unsuitable ask"), journal, (g, w, note) => { ended = true ; onOver(g, w, note) })
+            Runner.run(meta)(seating, options, resources, renderer, (g, f) => f.as[meta.F]./(f => ask(g, f)).||(meta.builtInBot(g, f)./(b => AskBot((actions : $[UserAction]) => b.ask(actions, 0.01)(g)) : AskResult)).|!("unsuitable ask"), journal, (g, w, note) => { ended = true ; onOver(g, w, note) })
         }
 
     }

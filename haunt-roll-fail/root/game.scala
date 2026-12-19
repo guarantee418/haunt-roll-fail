@@ -856,6 +856,15 @@ case class DraftCaptainsDealtAction(f : Faction, shuffled : $[KnaveCaptain]) ext
 trait GameImplicits {
 
     implicit def felineState(f : Feline)(implicit game : Game) = game.states(f).as[FelinePlayer].get
+    implicit def clockworkState(f : Clockwork)(implicit game : Game) = game.states(f).as[ClockworkState].get
+    implicit def mechanicalMarquiseState(f : MechanicalMarquise)(implicit game : Game) = game.states(f).as[MechanicalMarquisePlayer].get
+    implicit def electricEyrieState(f : ElectricEyrie)(implicit game : Game) = game.states(f).as[ElectricEyriePlayer].get
+    implicit def automatedAllianceState(f : AutomatedAlliance)(implicit game : Game) = game.states(f).as[AutomatedAlliancePlayer].get
+    implicit def vagabotState(f : Vagabot)(implicit game : Game) = game.states(f).as[VagabotPlayer].get
+    implicit def logicalLizardsState(f : LogicalLizards)(implicit game : Game) = game.states(f).as[LogicalLizardsPlayer].get
+    implicit def riverfolkRobotsState(f : RiverfolkRobots)(implicit game : Game) = game.states(f).as[RiverfolkRobotsPlayer].get
+    implicit def cogwheelCorvidsState(f : CogwheelCorvids)(implicit game : Game) = game.states(f).as[CogwheelCorvidsPlayer].get
+    implicit def drillbitDuchyState(f : DrillbitDuchy)(implicit game : Game) = game.states(f).as[DrillbitDuchyPlayer].get
     implicit def aviaryState(f : Aviary)(implicit game : Game) = game.states(f).as[AviaryPlayer].get
     implicit def marquistadorsState(f : Marquistadors)(implicit game : Game) = game.states(f).as[MarquistadorsPlayer].get
     implicit def insurgentState(f : Insurgent)(implicit game : Game) = game.states(f).as[InsurgentPlayer].get
@@ -1728,6 +1737,18 @@ class Game(val players : $[Player], val candidates : $[Faction], val recorded : 
             // first, to see what each action did for the Whisperers Guild's Insight
             WhisperersExpansion,
 
+            // the Clockwork bots: their shared rules, then each bot's turn, before the factions they share pieces with
+            // the Riverfolk services bots buy come before the bots' own crafts and the Birdsong they skip
+            ClockworkRiverfolkExpansion,
+            ClockworkExpansion,
+            ClockworkMarquiseExpansion,
+            ClockworkEyrieExpansion,
+            ClockworkAllianceExpansion,
+            ClockworkVagabotExpansion,
+            ClockworkLizardsExpansion,
+            ClockworkDuchyExpansion,
+            ClockworkCorvidsExpansion,
+
             // the Outsiders maps' rules: before the moves, removals and setup steps it adds to
             OutsidersMaps,
 
@@ -1822,7 +1843,10 @@ class Game(val players : $[Player], val candidates : $[Faction], val recorded : 
         ordered
     }
 
-    var expansions : $[Expansion] = expansionsFor(candidates ++ options.of[IncludeFaction]./(_.faction))
+    var expansions : $[Expansion] = expansionsFor(candidates ++ players.of[Faction] ++ options.of[IncludeFaction]./(_.faction))
+
+    // the players who draft in Advanced Setup: the seats, not the Clockwork bots playing beside them (AdsetBotOption)
+    def drafters = players.%!(_.is[Clockwork])
 
     def extraMoveFrom(f : Faction) = {
         expansions./~(_.extraMoveFrom(f))
@@ -2046,13 +2070,15 @@ class Game(val players : $[Player], val candidates : $[Faction], val recorded : 
 
     // the Upstarts & Renegades deck
     val upstarts = new UpstartsState
+
+    val clockwork = new ClockworkGame
     val sorcery = new SorceryState
 
     def slots(c : Clearing) = OutsidersMaps.slots(c)(this).|(c.capacity) + UpstartsDeckExpansion.extraSlot(c)(this).??(1) + royalTree.has(c).??(1) + options.has(KeepExtraBuildingSlot).??(factions.of[Feline].%(game.states.contains).%(_.at(c).has(Keep)).num)
 
     def freeSlots(c : Clearing) = WarriorsWake.shadowed(c)(this).?(0).|(freeSlots0(c))
 
-    def freeSlots0(c : Clearing) = slots(c) - factions./(_.at(c).of[Building].num).sum - hirelings./(_.at(c).of[Building].num).sum - (ruins.get(c).any || caves.has(c)).??(1)
+    def freeSlots0(c : Clearing) = slots(c) - factions./(_.at(c).of[Building].num).sum - hirelings./(_.at(c).of[Building].num).sum - (ruins.get(c).any || caves.has(c)).??(1) - clockwork.covered.count(c)
 
     var ruins : Map[Clearing, Ruins] = Map()
 

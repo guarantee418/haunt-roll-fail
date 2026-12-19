@@ -17,6 +17,9 @@ object ReplayCheck {
     var marsh = false
     // "mountain": the Mountain map (its rubble paths) with the Twilight Council, to check Clear Path in its Evening
     var mountain = false
+    var cwHard = false
+    var cwLog = false
+    var botAsk = false
     var lckd = false
     // "nolm": the Mountain map with No Landmarks in place of Map Default (with "birdsong", the Birdsong Tower takes the Tower's place)
     var noLandmarks = false
@@ -82,7 +85,9 @@ object ReplayCheck {
     // "mtbirdsong": with "mountain", the Landmarks choice Map Default, or Birdsong Tower on Mountain (MountainBirdsongTower)
     var mtBirdsong = false
 
-    def players(seating : $[Faction]) : $[Player] = adset.?(1.to(seating.num - 1).$./(n => PlayerN(n) : Player)).|(seating)
+    // with Clockwork bots in Advanced Setup ("cwadset"), the bots are players of their own beside the seats (AdsetBotOption)
+    def players(seating : $[Faction]) : $[Player] = adset.?(1.to(seating.%!(_.is[Clockwork]).num - 1).$./(n => PlayerN(n) : Player) ++ seating.of[Clockwork]).|(seating)
+    def cands(seating : $[Faction]) : $[Faction] = adset.?(seating.%!(_.is[Clockwork])).|(seating)
 
     def baseOptions(seating : $[Faction]) : $[Meta.O] = mountain.?($[Meta.O](
         MountainMap, NoClustersClearings, SetupTypeCorners, MixedDeck, AdSetBuffOn, NoHirelings,
@@ -109,7 +114,7 @@ object ReplayCheck {
         case SetupOrderPriority => SetupOrderReverse
         case CardDraftStandard => CardDraftFive
         case o => o
-    }).|(o)).map(o => (draft && o == CardDraftStandard).?[Meta.O](CardDraftFive).|(o)).map(o => (exiles && o == MixedDeck).?[Meta.O](ExilesDeck).|(o)).map(o => (squires && o == MixedDeck).?[Meta.O](SquiresDeck).|(o)).map(o => (franken && o == MixedDeck).?[Meta.O](FrankenDeck).|(o)).map(o => (dusk && o == MixedDeck).?[Meta.O](DuskDeck).|(o)).map(o => (dark && o == MixedDeck).?[Meta.O](DarkDeck).|(o)).map(o => (upstartsDeck && o == MixedDeck).?[Meta.O](UpstartsDeck).|(o)).map(o => (sorceryDeck && o == MixedDeck).?[Meta.O](SorceryDeck).|(o)).map(o => (capitalists && o == MixedDeck).?[Meta.O](CapitalistsDeck).|(o)) ++ sorceryAll.$(SorceryTestDeal) ++ capitalistsAll.$(CapitalistsTestDeal) ++ kdTunnels.$(KnavesTunnelsTestDeal) ++ laborers.$(LaborersTestDeal) ++ upstartsAll.$(UpstartsTestDeal).map(o => (hire.any && o == NoHirelings).?[Meta.O](SelectedHirelings).|(o)) ++ hire.any.??($(HirelingHirelingClash, FactionHirelingClash) ++ oldHire.not.$(HirelingsByTheCard) ++ hire./(IncludeHireling)) ++ exiles.$(ErrataCoffinMakers) ++ oldFrogs.not.??($[Meta.O](RulesVersion.latest, OutragePeekNeedsOk, KnavesCaptainsInDraft)) ++ (async || chooseHits).??($[Meta.O](AutoHitsAssignmentMode, AutoAmbushSkippingMode, ForcedAsyncMode)) ++ chooseHits.$(ForcedAsyncChooseHits) ++ offline.??($[Meta.O](HitsAndAmbushesSetup, OffTurnFieldHospitals)) ++ preset.$(OffTurnHitsPreset) ++ action.$(ActionBooster) ++ doomedVB.$(DoomedVagabonds, RandomCharacter) ++ doomedCap.$(DoomedCaptains) ++ turnOver.$(TurnOverHirelings) ++ legends ++ mapRules ++ adset.??($(InsurgentLockOn, RandomCharacter)) ++ seating./(IncludeFaction)
+    }).|(o)).map(o => (draft && o == CardDraftStandard).?[Meta.O](CardDraftFive).|(o)).map(o => (exiles && o == MixedDeck).?[Meta.O](ExilesDeck).|(o)).map(o => (squires && o == MixedDeck).?[Meta.O](SquiresDeck).|(o)).map(o => (franken && o == MixedDeck).?[Meta.O](FrankenDeck).|(o)).map(o => (dusk && o == MixedDeck).?[Meta.O](DuskDeck).|(o)).map(o => (dark && o == MixedDeck).?[Meta.O](DarkDeck).|(o)).map(o => (upstartsDeck && o == MixedDeck).?[Meta.O](UpstartsDeck).|(o)).map(o => (sorceryDeck && o == MixedDeck).?[Meta.O](SorceryDeck).|(o)).map(o => (capitalists && o == MixedDeck).?[Meta.O](CapitalistsDeck).|(o)) ++ sorceryAll.$(SorceryTestDeal) ++ capitalistsAll.$(CapitalistsTestDeal) ++ kdTunnels.$(KnavesTunnelsTestDeal) ++ laborers.$(LaborersTestDeal) ++ upstartsAll.$(UpstartsTestDeal).map(o => (hire.any && o == NoHirelings).?[Meta.O](SelectedHirelings).|(o)) ++ hire.any.??($(HirelingHirelingClash, FactionHirelingClash) ++ oldHire.not.$(HirelingsByTheCard) ++ hire./(IncludeHireling)) ++ exiles.$(ErrataCoffinMakers) ++ oldFrogs.not.??($[Meta.O](RulesVersion.latest, OutragePeekNeedsOk, KnavesCaptainsInDraft)) ++ (async || chooseHits).??($[Meta.O](AutoHitsAssignmentMode, AutoAmbushSkippingMode, ForcedAsyncMode)) ++ chooseHits.$(ForcedAsyncChooseHits) ++ offline.??($[Meta.O](HitsAndAmbushesSetup, OffTurnFieldHospitals)) ++ preset.$(OffTurnHitsPreset) ++ action.$(ActionBooster) ++ doomedVB.$(DoomedVagabonds, RandomCharacter) ++ doomedCap.$(DoomedCaptains) ++ turnOver.$(TurnOverHirelings) ++ legends ++ mapRules ++ adset.??($(InsurgentLockOn, RandomCharacter)) ++ cands(seating)./(IncludeFaction) ++ adset.??(seating.of[Clockwork]./(AdsetBotOption)) ++ seating.of[Clockwork]./~(f => cwHard.?(CWDifficultyOption(f, CWNightmare) +: f.traitList./(CWTraitOption(f, _))).|($(CWDifficultyOption(f, CWDefault))))
 
     def options(seating : $[Faction]) : $[Meta.O] = tournament.?(baseOptions(seating).notOf[MapOption].notOf[DeckOption].notOf[ClearingsOption] :+ TournamentDraft).|(baseOptions(seating))
 
@@ -183,7 +188,7 @@ object ReplayCheck {
     }
 
     def rebuild(seating : $[Faction], recorded : $[ExternalAction]) : (Game, Continue) = {
-        val g = new Game(players(seating), seating, options(seating))
+        val g = new Game(players(seating), cands(seating), options(seating))
         g.logging = false
         recorded.dropRight(1).foreach(g.performVoid)
         val c = settle(g, g.performContinue(|(g.continue), recorded.last, false).nest)
@@ -215,6 +220,9 @@ object ReplayCheck {
         val games = args.lift(0)./(_.toInt).|(6)
         marsh = args.exists(_.startsWith("marsh"))
         mountain = args.exists(_.startsWith("mountain"))
+        cwHard = args.contains("cwhard")
+        cwLog = args.contains("cwlog")
+        botAsk = args.contains("botask")
         lckd = args.contains("lckd")
         noLandmarks = args.contains("nolm")
         exiles = args.contains("exiles")
@@ -250,7 +258,7 @@ object ReplayCheck {
         exposeAll = args.lift(1).has("cctc")
         oldFrogs = args.contains("oldfrogs")
         draft = args.contains("draft")
-        adset = args.contains("adset") || args.contains("tournament")
+        adset = args.contains("adset") || args.contains("tournament") || args.contains("cwadset")
         tournament = args.contains("tournament")
         mtBirdsong = args.contains("mtbirdsong")
         fanMap = args.contains("urban").$(UrbanMap).++(args.contains("legendsmap").$(LegendsMap)).++(args.contains("deepwoods").$(DeepWoodsMap)).++(args.contains("wastelands").$(WastelandsMap)).headOption
@@ -289,6 +297,10 @@ object ReplayCheck {
             case "dovearachnid" => $($(MC, ED, WA, UDC, AA, RF), $(UDC, AA, UD, VB, LC), $(MC, AA, KD, TC, UDC, CC))
             // "tournament": five official factions a game (no Vagabond), the flop of a four-seat tournament table
             case "official" => $($(MC, ED, WA, LC, RF), $(UD, CC, LH, KI, TC), $(KD, LDvE, MC, ED, UD), $(WA, RF, CC, KD, TC), $(LH, KI, LDvE, LC, ED))
+            // the Clockwork bots (root/clockwork*.scala); "cwhard" plays them on Nightmare with every trait
+            case "cw" => $($(CWLC, CWED, CWUD, CWVB, CWRF), $(CWMC, ED, CWCC, RF, CWUD), $(CWED, UD, CC, KD, CWRF), $(CWUD, CWCC, TC, LDvE), $(CWVB, MC, KI, CWRF, CWCC), $(CWWA, CC, CWUD, CWCC))
+            // "cwadset": Clockwork bots beside the seats of an Advanced Setup game (AdsetBotOption); the factions they replace aren't drawn
+            case "cwadset" => $($(CWMC, ED, WA, KD, RF, CWCC), $(CWED, MC, ED, UD, LC, CWRF), $(CWVB, VB, MC, TC), $(CWUD, CWLC, MC, ED, WA, KI, LDvE), $(CWWA, WA, CC, KD, UD, RF))
             case "tc" => $($(MC, ED, WA, TC))
             case "kd" => $($(MC, ED, WA, KD))
             // "tckd": the Twilight Council with the Knaves, whose Captains a Banish moves last (BanishCaptainsLast)
@@ -316,8 +328,11 @@ object ReplayCheck {
 
         0.until(games).foreach { gi =>
             val seating = pool(gi % pool.num).shuffle
-            val game = new Game(players(seating), seating, options(seating))
-            game.logging = false
+            // "cwlog": the first game's log, to read the Clockwork bots' turns
+            val game = if (cwLog && gi == sys.env.getOrElse("CWGAME", "0").toInt) new Game(players(seating), cands(seating), options(seating)) {
+                override def log(s : Any*) { println(desc(s : _*)(ModeLog).text) }
+            } else new Game(players(seating), cands(seating), options(seating))
+            game.logging = cwLog && gi == sys.env.getOrElse("CWGAME", "0").toInt
 
             var recorded : $[ExternalAction] = $
             var snapshots : Map[Int, (String, String)] = Map()
@@ -417,6 +432,8 @@ object ReplayCheck {
                             chosen = |(a)
                             if (a.isSoft.not && a.is[DontRecord].not) record(a)
                         case Ask(f : Faction, l) =>
+                            // "botask": every question put to a Clockwork bot (they should only get Next and info)
+                            if (botAsk && f.is[Clockwork]) println("BOTASK " + f + " " + l./(_.unwrap.toString).mkString(" | ").take(300))
                             // "lckd": CaptainsNotReplaced, a Convert or Propaganda Bureau never offers a Knaves Captain (older games still
                             // do); the bots pick inside those menus themselves, so each one offered is opened on a rebuilt copy of the game
                             if (lckd) l.foreach(x => x.unwrap match {
@@ -569,6 +586,8 @@ object ReplayCheck {
             }
 
             +++("game", gi, seating./(_.name).mkString(", "), "-", recorded.num, "recorded actions", over.?("finished").|("stopped"))
+            if (cwHard || cwLog || pool.flatten.exists(_.is[Clockwork]))
+                +++("  vp", seating./(f => f.name + " " + game.states.get(f)./(_.vp).|(0)).mkString(", "))
             if (steps >= 6000)
                 recorded.takeRight(30).foreach(a => +++("    last", a.unwrap))
             // "cctc": exposures a Council's Governors kept from removing a plot (GovernorsStopExposure)

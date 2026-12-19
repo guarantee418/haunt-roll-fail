@@ -78,31 +78,39 @@ package object elem {
         }
 
         MC --> color("#d26228")
+        CWMC --> color("#d26228")
         BK --> color("#2d9dd7")
 
         ED --> color("#3b65a3")
+        CWED --> color("#3b65a3")
         PE --> color("#a33b42")
 
         WA --> color("#62ac4d")
+        CWWA --> color("#62ac4d")
         FU --> color("#e1c012")
         AF --> color("#e1c012")
 
         VB --> color("#ccccab")
+        CWVB --> color("#ccccab")
         NB --> (color("#000000") :: text.shadow("-1px -1px 0px #ffffff, 1px -1px 0px #ffffff, -1px 1px 0px #ffffff, 1px 1px 0px #ffffff"))
         MB --> (color("#0000ff") :: text.shadow("-1px -1px 0px #ff0000, 1px -1px 0px #ff0000, -1px 1px 0px #ff0000, 1px 1px 0px #ff0000"))
 
         RF --> color("#5ebbab")
+        CWRF --> color("#5ebbab")
         WC --> color("#53e5cd")
 
         SF --> color("#e5ad02")
 
         LC --> color("#b4e553")
+        CWLC --> color("#b4e553")
         CM --> color("#53e560")
 
         CC --> color("#6615ad")
+        CWCC --> color("#6615ad")
         RI --> color("#db0092")
 
         UD --> color("#ecba98")
+        CWUD --> color("#ecba98")
         DR --> color("#e6ec98")
 
         LH --> color("#cf002c")
@@ -438,23 +446,31 @@ package object elem {
         import rules._
 
         MC --> outline.color("#693114")
+        CWMC --> outline.color("#693114")
         BK --> outline.color("#164e6b")
         ED --> outline.color("#1e3352")
+        CWED --> outline.color("#1e3352")
         PE --> outline.color("#511d21")
         WA --> outline.color("#315627")
+        CWWA --> outline.color("#315627")
         FU --> outline.color("#706006")
         AF --> outline.color("#706006")
         VB --> outline.color("#666656")
+        CWVB --> outline.color("#666656")
         NB --> outline.color("#777777")
         MB --> outline.color("#770077")
         RF --> outline.color("#2f5e56")
+        CWRF --> outline.color("#2f5e56")
         WC --> outline.color("#29722b")
         SF --> outline.color("#735601")
         LC --> outline.color("#5a7329")
+        CWLC --> outline.color("#5a7329")
         CM --> outline.color("#297266")
         CC --> outline.color("#6614ae")
+        CWCC --> outline.color("#6614ae")
         RI --> outline.color("#6e0049")
         UD --> outline.color("#755c4b")
+        CWUD --> outline.color("#755c4b")
         DR --> outline.color("#73764c")
         LH --> outline.color("#690017")
         LK --> outline.color("#690017")
@@ -494,23 +510,31 @@ package object elem {
         import rules._
 
         MC --> $(top("-1ch"))
+        CWMC --> $(top("-1ch"))
         BK --> $(top("-1ch"))
         ED --> $(width("16ch"), left("2ch"), top("-1.2ch"), clip.path("polygon(0% 0%, 89% 0%, 100% 58%, 96% 100%, 0% 100%)"))
+        CWED --> $(width("16ch"), left("2ch"), top("-1.2ch"), clip.path("polygon(0% 0%, 89% 0%, 100% 58%, 96% 100%, 0% 100%)"))
         PE --> $(width("16ch"), left("2ch"), top("-1.2ch"), clip.path("polygon(0% 0%, 89% 0%, 100% 58%, 96% 100%, 0% 100%)"))
         WA --> $(height("19ch"), width("auto"), left("-0.4ch"), top("-0.5ch"))
+        CWWA --> $(height("19ch"), width("auto"), left("-0.4ch"), top("-0.5ch"))
         FU --> $(height("19ch"), width("auto"), left("-0.4ch"), top("-0.5ch"))
         AF --> $(height("19ch"), width("auto"), left("-0.4ch"), top("-0.5ch"))
         VB --> Nil
+        CWVB --> Nil
         NB --> Nil
         MB --> Nil
         RF --> $(width("16ch"), top("-2ch"))
+        CWRF --> $(width("16ch"), top("-2ch"))
         WC --> $(width("16ch"), top("-2ch"))
         SF --> Nil
         LC --> Nil
+        CWLC --> Nil
         CM --> Nil
         CC --> $(height("16ch"), width("auto"), left("-0.6ch"), top("2.2ch"), clip.path("polygon(1% 0%, 92% 0%, 92% 58%, 100% 60%, 100% 67%, 93% 73%, 83% 100%, 1% 100%)"))
+        CWCC --> $(height("16ch"), width("auto"), left("-0.6ch"), top("2.2ch"), clip.path("polygon(1% 0%, 92% 0%, 92% 58%, 100% 60%, 100% 67%, 93% 73%, 83% 100%, 1% 100%)"))
         RI --> $(height("16ch"), width("auto"), left("-0.6ch"), top("2.2ch"), clip.path("polygon(1% 0%, 92% 0%, 92% 58%, 100% 60%, 100% 67%, 93% 73%, 83% 100%, 1% 100%)"))
         UD --> $(height("17.6ch"), width("auto"), left("0.2ch"), top("0.8ch"), clip.path("polygon(0% 0%, 67% 0%, 100% 56%, 100% 60%, 75% 100%, 0% 100%)"))
+        CWUD --> $(height("17.6ch"), width("auto"), left("0.2ch"), top("0.8ch"), clip.path("polygon(0% 0%, 67% 0%, 100% 56%, 100% 60%, 75% 100%, 0% 100%)"))
         DR --> $(height("17.6ch"), width("auto"), left("0.2ch"), top("0.8ch"), clip.path("polygon(0% 0%, 67% 0%, 100% 56%, 100% 60%, 75% 100%, 0% 100%)"))
         LH --> $(height("18ch"), width("auto"), left("-2.2ch"), clip.path("polygon(1% 54%, 10% 63%, 10% 0%, 100% 0%, 100% 100%, 24% 100%, 20% 96%, 1% 76%)"))
         LK --> $(height("18ch"), width("auto"), left("-2.2ch"), clip.path("polygon(1% 54%, 10% 63%, 10% 0%, 100% 0%, 100% 100%, 24% 100%, 20% 96%, 1% 76%)"))

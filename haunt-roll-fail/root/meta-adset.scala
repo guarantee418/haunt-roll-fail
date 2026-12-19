@@ -54,6 +54,7 @@ object MetaAdset extends MetaGame {
     override def setupRowsLabel = "Players"
     override def optionTile(o : O) = o match {
         case IncludeFaction(f) => Meta.factionTile(f)
+        case AdsetBotOption(f) => Meta.factionTile(f)
         case _ => None
     }
     override def seatingNote(selected : $[O]) : Elem = selected.has(SeatingRandom).?("Seats are drawn at random when the game starts.".txt : Elem).|("Seats are in the order listed.".txt)
@@ -70,7 +71,10 @@ object MetaAdset extends MetaGame {
 
     val options = Meta.options
 
-    override def optionsFor(n : Int, l : $[F]) = Meta.optionsFor(n, realFactions) ++ Meta.adsetOnly
+    // the Clockwork bots (Law of Root A.3), each with its difficulty and traits, shown once picked (optionShown)
+    val bots = Clockwork.all./(AdsetBotOption)
+
+    override def optionsFor(n : Int, l : $[F]) = Meta.optionsFor(n, realFactions) ++ Meta.adsetOnly ++ bots ++ Meta.clockworkOptions(Clockwork.all)
 
     override val hiddenOptions = Meta.hiddenOptions
         .diff($(SeatingGiven, SeatingRandom))
@@ -84,10 +88,15 @@ object MetaAdset extends MetaGame {
     override def completeSaved(n : Int, l : $[F], options : $[O]) = Meta.settlingOn(Meta.autoHitsOn(Meta.randomOfficial(options).diff(Meta.retired).diff(RulesVersion.implied).diff($(AdSetBuffOff, SetupTypeCorners))))
 
     override def groupInfo(o : O) = Meta.groupInfo(o)
-    override def optionShown(o : O, selected : $[O]) = Meta.optionShown(o, selected)
+    override def optionShown(o : O, selected : $[O]) = o match {
+        case CWDifficultyOption(f, _) => selected.has(AdsetBotOption(f))
+        case CWTraitOption(f, _) => selected.has(AdsetBotOption(f))
+        case FullyCooperative => selected.of[AdsetBotOption].any
+        case _ => Meta.optionShown(o, selected)
+    }
 
     override def optionPages(n : Int, l : $[F]) : $[$[GameOption]] = Meta.optionPages(n, realFactions) match {
-        case first :: rest => (first ++ Meta.adsetOnly) +: rest
+        case first :: rest => (first ++ Meta.adsetOnly) +: rest :+ (bots ++ Meta.clockworkOptions(Clockwork.all))
         case pages => pages
     }
 
@@ -113,7 +122,7 @@ object MetaAdset extends MetaGame {
         DeepWoodsSettling,
         WastelandsWater,
         NoHirelings
-    ) ++ defaultFactions./(IncludeFaction) ++ Meta.hirelings./(IncludeHireling)
+    ) ++ defaultFactions./(IncludeFaction) ++ Meta.hirelings./(IncludeHireling) ++ Clockwork.all./(CWDifficultyOption(_, CWDefault))
 
     // Two presets, as in the standard setup (2026-10-31)
     override def presetsFor(n : Int, l : $[F]) = $(
@@ -156,11 +165,20 @@ object MetaAdset extends MetaGame {
 
     def validateFactionCombination(factions : $[F]) = InfoResult("")
 
+    // the factions the draft can draw: those picked, but for any whose bot plays (AdsetBotOption)
+    def draftable(options : $[O]) = {
+        val keys = options.of[AdsetBotOption]./(_.f.clashKey)
+        realFactions.%(f => options.has(IncludeFaction(f)) && (f.clashKey.in(keys).not || f.is[Hero]))
+    }
+
     def validateFactionSeatingOptions(factions : $[F], options : $[O]) =
-        (if (realFactions./(IncludeFaction).intersect(options).num < factions.num)
+        (if (factions.num + options.of[AdsetBotOption].num > 8)
+            ErrorResult("At most eight players and bots")
+        else
+        if (draftable(options).num < factions.num)
             ErrorResult("Not enough factions selected")
         else
-        if (realFactions./(IncludeFaction).intersect(options).num < factions.num + 1)
+        if (draftable(options).num < factions.num + 1)
             WarningResult("Not enough factions selected")
         else
             InfoResult("")) && Meta.rankedCheck($, options) && options.has(RankedGame).??{
@@ -181,7 +199,8 @@ object MetaAdset extends MetaGame {
     override def glyph(g : G) : Option[String] = Meta.glyph(g)
     override def glyph(g : G, f : F) : Option[String] = Some(f)./~(g.ptf.get)./~(f => Some(f.style + "-glyph").%!(_ => g.highlightFaction.has(f) && hrf.HRF.uptime() / 1000 % 2 == 1))
 
-    def createGame(factions : $[F], options : $[O]) = new Game(factions, options.of[IncludeFaction]./(_.faction), options)
+    // the bots picked (AdsetBotOption) join the seats as players of their own; a faction whose bot plays isn't drawn (Clockwork.adsetPool)
+    def createGame(factions : $[F], options : $[O]) = new Game(factions ++ options.of[AdsetBotOption]./(_.f), options.of[IncludeFaction]./(_.faction), options)
 
     // The site's tournament (root/tournament.scala): Advanced Setup with the tournament draft, which picks the deck, the map and
     // the Mountain's landmark in the game, and the official factions but the Vagabond (2026-11-20)
@@ -222,7 +241,7 @@ object MetaAdset extends MetaGame {
     override def overview(g : G) = Meta.overviewOf(g)
     override def status(g : G) = Meta.statusOf(g, f => turnSeat(g, f))
     // games started before RankedFullDraft keep counting as they did (owner: new games only)
-    override def rankingFan(g : G) = Meta.rankFan(g) || (g.options.has(RankedFullDraft) && draftMissing(g.options).any)
+    override def rankingFan(g : G) = Meta.rankFan(g) || g.players.of[Clockwork].any || (g.options.has(RankedFullDraft) && draftMissing(g.options).any)
     override def rankingUnapproved(o : O) = Meta.rankingUnapproved(o)
     override def rankingDraft(g : G) = Meta.rankDraft(g)
     override def rankingSetup(g : G) = Meta.rankSetup(g)
@@ -232,6 +251,9 @@ object MetaAdset extends MetaGame {
     override def defaultBot(f : PlayerN) = "None"
 
     def getBot(f : F, b : String) = new BotAdset(f)
+
+    // the Clockwork bots seated beside the players (AdsetBotOption): their few questions are answered by the game's own bot
+    override def builtInBot(g : G, f : Any) = f.as[Clockwork]./(f => new BotXX(f))
 
     override def turnReason(g : G, f : Any, actions : $[Any]) : String = TurnReasons.of(g, f, actions)
     override def jests(g : G) = Jests.report(g, f => turnSeat(g, f))
