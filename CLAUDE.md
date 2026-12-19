@@ -1736,7 +1736,11 @@ server. No session can reach the server, and none needs to.
   or the Planet-Eater). Star Wars and Star Trek GIFs from GIPHY, newsreel footage only (ships blowing up, troopers occupying, raiders escaping; never a character reacting, as the Agitator comments; owner, 2026-12-09): always for a broken world (the Death Star destroying Alderaan), a city, a
   wiped fleet and an attacker taking more damage; else one time in three (`good-game/Herald.scala`). The clients note the events as jests
   (`WarReports` and `game.heraldBattle` in `arcs/online.scala`, tags `herald`, `razed`, `broke`), so display only; a jest's spaces are now
-  `_` (the Agitator's systems were cut at their space). The Agitator never reports what the Herald just did: for a fleet wiped out or a city destroyed that the Herald posted, a troll member gets the Agitator's comment on the report, posted after it (`agitatorOnHerald` in `good-game/Heckler.scala`, from the set `Herald.report` returns; owner, 2026-12-09).
+  `_` (the Agitator's systems were cut at their space). Each player is named by their agent in their color and their leader or Fate (the color before one is picked), and a line under the
+  headline says who attacked whom where, with the players' Discord mentions (shown behind the button, never pinged) or names, the dice, the
+  hits each way, the ships lost and what a raid took, each resource, court card, trophy and captive by name and icon (2026-12-19, Garrett:
+  a report read turns later needs the context; the jests' last fields, `WarReports.named` and `HeraldBattle.taken` in `arcs/online.scala`,
+  `side`, `player`, `lootOf` in `good-game/Herald.scala`; older clients' reports keep the color and the counts). The Agitator never reports what the Herald just did: for a fleet wiped out or a city destroyed that the Herald posted, a troll member gets the Agitator's comment on the report, posted after it (`agitatorOnHerald` in `good-game/Heckler.scala`, from the set `Herald.report` returns; owner, 2026-12-09).
 - Announcements can carry pictures (2026-12-03, asked for: the Pincer Leaders and Lore cards): a line `image: <path>` in an
   `announcements/<name>.md` (a picture `/art` serves, so one `webp2/lfg/cards.tsv` lists, e.g. `image: pincer/images/leader/wade.webp`)
   puts it under its message as an embed, in grids of four, eight to a message (`posts` and `embeds` in `good-game/Announce.scala`).

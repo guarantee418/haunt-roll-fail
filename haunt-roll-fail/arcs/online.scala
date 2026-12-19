@@ -134,20 +134,38 @@ object Jests {
 //   herald/<attacker>/<defender if a player>/<system>#<defender>#<skirmish dice>#<their hits>#<assault dice>#<raid dice>#<own damage>
 //          #<intercept hits>#<hits dealt>#<bombardment>#<keys>#<attacker's ships>#<defender's ships>#<attacker's ships lost>
 //          #<defender's ships lost>#<resources, trophies and captives taken>#<court cards taken>
-//   razed/<attacker>/<owner if a player>/<system>#<owner>#<the planet's resources>, a city destroyed, provoking outrage
-//   vault/<faction>//<system>#<the planet's resources>, a Vault destroyed by a hit rolled unearthing it, provoking outrage
-//   broke/<Planet Breaker, or ~ for the Planet-Eater>//<system>, a world broken
+//          #<attacker as TurnReasons.side>#<defender as TurnReasons.side>#<what was taken>
+//          (the last three since 2026-12-19, asked for: the report names each player by their leader or Fate and says what was taken;
+//          what was taken is "+"-separated: res:<Resource>, card:<court card>, trophy:<figure>, captive:<figure>, a figure <color>-<piece>)
+//   razed/<attacker>/<owner if a player>/<system>#<owner>#<the planet's resources>#<attacker side>#<owner side>, a city destroyed, provoking outrage
+//   vault/<faction>//<system>#<the planet's resources>#<side>, a Vault destroyed by a hit rolled unearthing it, provoking outrage
+//   broke/<Planet Breaker, or ~ for the Planet-Eater>//<system>#<side>, a world broken
 case class HeraldBattle(attacker : Faction, defender : Color, system : System, skirmish : Int, skirmishHits : Int, assault : Int, raid : Int,
     own : Int, intercept : Int, dealt : Int, bombard : Int, keys : Int, attackerShips : Int, defenderShips : Int) {
     var lostA = 0
     var lostD = 0
     var loot = 0
     var cards = 0
+    var taken : $[String] = $
+
+    def took(what : String) { loot += 1 ; taken :+= what }
+    def tookCard(what : String) { cards += 1 ; taken :+= what }
 
     def lost(l : $[Figure]) {
         lostA += l.count(u => u.faction == attacker && u.piece == Ship)
         lostD += l.count(u => u.faction == defender && u.piece == Ship)
     }
+}
+
+object HeraldBattle {
+    // a figure as the bot's emoji library names Arcs' figures (r-ship, imperial-ship, ...)
+    def figure(u : Figure) : String = (u.faction match {
+        case f : Faction => f.short.toLowerCase
+        case Empire => "imperial"
+        case Blights => "blight"
+        case Free => "free"
+        case c => c.toString.toLowerCase
+    }) + "-" + u.piece.toString.toLowerCase
 }
 
 object WarReports {
@@ -156,32 +174,39 @@ object WarReports {
             game.jests :+= e
     }
 
-    def clean(s : String) = s.replace('/', ' ').replace('#', ' ').replace(' ', '_')
+    def clean(s : String) = s.replace('+', ' ').replace('/', ' ').replace('#', ' ').replace(' ', '_')
 
     def side(c : Color) = c match {
         case f : Faction => f.short
         case c => c.toString
     }
 
+    // a player with their leader or Fate (TurnReasons.side, "R:Fuel_Drinker"), so the report names them by it
+    def named(c : Color)(implicit game : Game) = c match {
+        case f : Faction => TurnReasons.side(f).replace('#', ' ')
+        case c => c.toString
+    }
+
     def report(game : Game) {
+        implicit val g = game
         game.heraldBattle.foreach { b =>
             game.heraldBattle = None
             val fields = $(clean(b.system.name), side(b.defender), b.skirmish, b.skirmishHits, b.assault, b.raid, b.own, b.intercept, b.dealt, b.bombard, b.keys,
-                b.attackerShips, b.defenderShips, b.lostA, b.lostD, b.loot, b.cards)
+                b.attackerShips, b.defenderShips, b.lostA, b.lostD, b.loot, b.cards, named(b.attacker), named(b.defender), b.taken./(clean).mkString("+"))
             note(game, "herald/" + b.attacker.short + "/" + b.defender.as[Faction]./(_.short).|("") + "/" + fields.mkString("#"))
         }
     }
 
     def razed(game : Game, f : Faction, owner : Color, s : System) {
-        note(game, "razed/" + f.short + "/" + owner.as[Faction]./(_.short).|("") + "/" + clean(s.name) + "#" + side(owner) + "#" + game.resources(s).distinct./(_.toString).mkString("-"))
+        note(game, "razed/" + f.short + "/" + owner.as[Faction]./(_.short).|("") + "/" + clean(s.name) + "#" + side(owner) + "#" + game.resources(s).distinct./(_.toString).mkString("-") + "#" + named(f)(game) + "#" + named(owner)(game))
     }
 
     // a Vault (a Free city) destroyed by a hit rolled unearthing it (Lost Vaults), provoking outrage (2026-12-10: the Herald missed it)
     def vault(game : Game, f : Faction, s : System) {
-        note(game, "vault/" + f.short + "//" + clean(s.name) + "#" + game.resources(s).distinct./(_.toString).mkString("-"))
+        note(game, "vault/" + f.short + "//" + clean(s.name) + "#" + game.resources(s).distinct./(_.toString).mkString("-") + "#" + named(f)(game))
     }
 
     def broke(game : Game, f : Color, s : System) {
-        note(game, "broke/" + f.as[Faction]./(_.short).|("~") + "//" + clean(s.name))
+        note(game, "broke/" + f.as[Faction]./(_.short).|("~") + "//" + clean(s.name) + f.as[Faction]./(x => "#" + named(x)(game)).|(""))
     }
 }
