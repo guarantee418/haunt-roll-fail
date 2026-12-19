@@ -299,7 +299,8 @@ object Leaderboard {
         if (done.isEmpty) "no leaderboard webhook set" else done.mkString("; ")
     }
 
-    // EVERY SIZE IN ONE MESSAGE (2026-12-19, asked for: "It should only show the top 3 to 5 anyway"): a ladder with sizes is one message,
+    // EVERY SIZE IN ONE MESSAGE (2026-12-19, asked for: "It should only show the top 3 to 5 anyway"; Northgard's too, the same day, its one
+    // ladder under "Ladder"): a ladder is one message,
     // each size's top 5 (4, then 3 when they don't all fit under Discord's 2000 characters) in a small table under its heading, a size
     // with no one placed yet saying how many are placing; the rest are on the site's Rankings, linked at the bottom. It is kept as the
     // first size's message, so the other sizes' messages of before are deleted by keep.
@@ -310,10 +311,10 @@ object Leaderboard {
         def pct(p : Player) = if (p.games == 0) "" else (100.0 * p.wins / p.games).round + "%"
         def record(p : Player) = p.wins + "-" + (p.games - p.wins)
         val head = "## " + l.emoji + " " + l.title + "\nElo from every ranked online game of " + l.game + " on " + link.split('/').take(3).mkString("/").stripPrefix("https://") +
-            ", " + l.startLine + ". Top players of each size; updated after each ranked game, last <t:" + (System.currentTimeMillis / 1000) + ":R>.\n"
+            ", " + l.startLine + ". " + (if (l.modes.isEmpty) "Top players" else "Top players of each size") + "; updated after each ranked game, last <t:" + (System.currentTimeMillis / 1000) + ":R>.\n"
         val foot = "\n[Full rankings, stats and every player's games](<" + link + ">)"
         def section(mode : String, players : List[Player], top : Int) : String = {
-            val heading = l.modes.find(_._1 == mode).map(_._2).getOrElse(mode)
+            val heading = l.modes.find(_._1 == mode).map(_._2).getOrElse(if (mode == all) "Ladder" else mode)
             val placed = players.filter(_.games >= provisional)
             val placing = players.size - placed.size
             val more = if (placing > 0) placing + (if (placing == 1) " player" else " players") + " still placing" else ""
@@ -336,7 +337,7 @@ object Leaderboard {
     def update(l : Ladder) : String = try {
         val list = Ranking.list(l.metas, typed)
         val sized = l.keys.map(m => m -> compute(list, Some(m).filter(_ != all)))
-        l.boards.filter(_.hook.nonEmpty).map(b => try keep(l, b, if (l.modes.nonEmpty) List(l.keys.head -> combined(l, sized, link(l, b))) else sized.zipWithIndex.map { case ((m, players), i) => m -> text(l, players, link(l, b), b.site, m, i == 0, i == sized.size - 1) }) catch { case e : Exception => println("Leaderboard " + l.game + " " + b.name + ": " + e) ; l.game + " " + b.name + ": " + e.getMessage }).mkString(", ")
+        l.boards.filter(_.hook.nonEmpty).map(b => try keep(l, b, List(l.keys.head -> combined(l, sized, link(l, b)))) catch { case e : Exception => println("Leaderboard " + l.game + " " + b.name + ": " + e) ; l.game + " " + b.name + ": " + e.getMessage }).mkString(", ")
     }
     catch { case e : Exception => println("Leaderboard " + l.game + " not worked out: " + e) ; l.game + ": not done: " + e.getMessage }
 
