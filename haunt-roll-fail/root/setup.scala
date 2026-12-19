@@ -569,10 +569,19 @@ object SetupExpansion extends MandatoryExpansion {
                 DraftCardsAction
 
         case DraftCardsAction if options.has(CardDraftFive) =>
-            if (deck.num < game.arity * 5 && pile.any)
+            // bots in Advanced Setup (Law of Rootbotics 3.4): with one or two humans the dominance cards leave the deck before the draft
+            if (players.of[Clockwork].any && (game.drafters.num <= 2 || Clockwork.coop) && deck.$.of[Dominance].any) {
+                deck --> deck.$.of[Dominance] --> game.outOfGameCards
+
+                log("The dominance cards were set aside, as bots play")
+
+                DraftCardsAction
+            }
+            else
+            if (deck.num < game.drafters.num * 5 && pile.any)
                 Shuffle[DeckCard](pile, ShufflePileAction(_, DraftCardsAction))
             else {
-                val pp = players.%(p => game.predrafts(p).none)
+                val pp = game.drafters.%(p => game.predrafts(p).none)
 
                 if (pp.any) {
                     val p = pp(0)
@@ -598,17 +607,22 @@ object SetupExpansion extends MandatoryExpansion {
             DraftFactionsAction
 
         case DraftFactionsAction =>
+            val players = game.drafters
+
+            // a faction whose bot plays (AdsetBotOption) isn't drawn: the bot replaces it (Law of Rootbotics 3.2)
+            val botKeys = game.players.of[Clockwork]./(_.clashKey)
+
             val factions =
-                if (options.has(FactionHirelingClash))
+                (if (options.has(FactionHirelingClash))
                     game.candidates
                 else
-                    game.candidates.%(_.clashKey.in(game.unhired./(_.clashKey)).not)
+                    game.candidates.%(_.clashKey.in(game.unhired./(_.clashKey)).not)).%!(f => f.clashKey.in(botKeys) && f.is[Hero].not)
 
             val militant = factions.of[Feline] ++ factions.of[Aviary] ++ factions.of[Underground] ++ factions.of[Horde] ++ factions.of[Expedition] ++ factions.of[InvasiveEEE]
 
             val all =
                 if (factions.num == players.num)
-                    $(game.candidates)
+                    $(game.players.of[Clockwork].any.?(factions).|(game.candidates))
                 else
                 if (militant.any)
                     militant./~(m => factions.but(m)./~(l => factions.but(m).but(l).combinations(players.num - 1)./(c => m +: (c :+ l))))
@@ -617,7 +631,7 @@ object SetupExpansion extends MandatoryExpansion {
 
             // with a Doomed Expansion faction in the pool, no draw that could seat factions that can't play together
             // (pools without one draw as before, so older games replay the same)
-            val combinations = factions.intersect(AdvancedSetup.doomed).any.?(all.%(t => AdvancedSetup.clash(t, players.num).not).some.|(all)).|(all)
+            val combinations = factions.intersect(AdvancedSetup.doomed).any.?(all.%(t => AdvancedSetup.clash(t, game.players.num).not).some.|(all)).|(all)
 
             Random[$[Faction]](combinations, t => FactionsCombinationAction(t))
 
@@ -672,6 +686,18 @@ object SetupExpansion extends MandatoryExpansion {
 
             SetupFactionIndexAction(f, n)
 
+        // a Clockwork bot seated in Advanced Setup (AdsetBotOption) sets up in its seat's turn, picking nothing
+        case SetupNextFactionAction(indices, remaining) if options.has(FactionSeatingRandom) && options.has(SetupOrderReverse) && game.seating(indices.max).is[Clockwork] =>
+            val f = game.seating(indices.max).asInstanceOf[Clockwork]
+
+            SetupFactionIndexAction(f, indices.max)
+
+        // setting up by priority, the bots first
+        case SetupNextFactionAction(indices, remaining) if options.has(FactionSeatingRandom) && options.has(SetupOrderPriority) && indices.exists(n => game.seating(n).is[Clockwork]) =>
+            val n = indices.%(n => game.seating(n).is[Clockwork]).first
+
+            SetupFactionIndexAction(game.seating(n).asInstanceOf[Clockwork], n)
+
         case SetupNextFactionAction(indices, remaining) if options.has(FactionSeatingRandom) && options.has(SetupOrderPriority) =>
             val f = remaining.minBy(_.priority)
 
@@ -683,7 +709,7 @@ object SetupExpansion extends MandatoryExpansion {
             val l = game.drawn./(f => f.as[Hero]./(h => FactionCharacterChoice(h, game.chars(h))).|(FactionChoice(f)))
 
             // InsurgentLockOn: the last faction drawn, if insurgent, can't be picked until a militant faction has been
-            val locked = options.has(InsurgentLockOn).??(game.drawn.drop(players.num).any.??(game.drawn.lastOption.%(f => AdvancedSetup.militant(f).not).$.%(_ => game.drawn.diff(remaining).exists(AdvancedSetup.militant).not)))
+            val locked = options.has(InsurgentLockOn).??(game.drawn.drop(game.drafters.num).any.??(game.drawn.lastOption.%(f => AdvancedSetup.militant(f).not).$.%(_ => game.drawn.diff(remaining).exists(AdvancedSetup.militant).not)))
 
             YYSelectObjectsAction(game.seating(n), l)
                 .withGroup(locked.any.?("Choose faction" ~ " (" ~ locked./(_.elem).comma ~ " is locked until a militant faction is picked)").|("Choose faction"))

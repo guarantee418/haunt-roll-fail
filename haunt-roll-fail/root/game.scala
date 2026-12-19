@@ -1843,7 +1843,10 @@ class Game(val players : $[Player], val candidates : $[Faction], val recorded : 
         ordered
     }
 
-    var expansions : $[Expansion] = expansionsFor(candidates ++ options.of[IncludeFaction]./(_.faction))
+    var expansions : $[Expansion] = expansionsFor(candidates ++ players.of[Faction] ++ options.of[IncludeFaction]./(_.faction))
+
+    // the players who draft in Advanced Setup: the seats, not the Clockwork bots playing beside them (AdsetBotOption)
+    def drafters = players.%!(_.is[Clockwork])
 
     def extraMoveFrom(f : Faction) = {
         expansions./~(_.extraMoveFrom(f))

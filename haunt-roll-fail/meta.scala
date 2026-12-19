@@ -485,6 +485,10 @@ trait MetaBots extends MetaBase {
     def getBot(f : F, bot : String) : gaming.Bot
     def defaultBot(f : F) : String
 
+    // a player of the game that isn't one of its seats, played by the game itself (Root's Clockwork bots in Advanced Setup, whose
+    // seats are PlayerN): the runner asks this bot for it
+    def builtInBot(g : G, f : Any) : |[gaming.Bot] = None
+
     val quickMin : Int
     val quickMax : Int
     def quickFactions = factions

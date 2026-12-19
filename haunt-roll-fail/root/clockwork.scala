@@ -64,15 +64,28 @@ case class CWDifficultyOption(f : Clockwork, d : CWDifficulty) extends GameOptio
     val group = f.title ~ " Difficulty"
     override def oneOf = (f, "difficulty")
     val valueOn = d.name.hh
-    override def required(all : $[BaseOption]) = $($(IncludeFaction(f)))
+    override def required(all : $[BaseOption]) = $($(IncludeFaction(f)), $(AdsetBotOption(f)))
     override val explain = Clockwork.difficultyText(f, d)
 }
 
 case class CWTraitOption(f : Clockwork, t : CWTrait) extends GameOption with ToggleOption with FoldedOption {
     val group = f.title ~ " Traits"
     val valueOn = t.name.hh
-    override def required(all : $[BaseOption]) = $($(IncludeFaction(f)))
+    override def required(all : $[BaseOption]) = $($(IncludeFaction(f)), $(AdsetBotOption(f)))
     override val explain = $(t.name.styled(f).styled(xstyles.bold) ~ SpacedDash ~ t.text)
+}
+
+// Advanced Setup's bots (Law of Root A.3, "As a group, you may choose to play with bots"): each picked bot joins the seats, is seated
+// at random with them (A.4) and sets up in its turn of the faction setup, but takes no part in the card and faction drafts; a faction
+// whose bot plays isn't drawn for the draft (Law of Rootbotics 3.2: the bot replaces it)
+case class AdsetBotOption(f : Clockwork) extends GameOption with ToggleOption {
+    val group = "Clockwork Bots"
+    override def fold = |("root.Clockwork Bots")
+    val valueOn = f.elem
+    override val explain = $(
+        f.elem ~ " plays as a bot, beside the players: seated at random with them, it sets up in its turn and takes no part in the drafts.",
+        "Its difficulty and traits are picked below. A game with a bot is unranked."
+    )
 }
 
 case object FullyCooperative extends GameOption with ToggleOption with FoldedOption {
@@ -383,6 +396,10 @@ object ClockworkExpansion extends Expansion {
 
         // HATES SURPRISES
         case BattleAskAmbushAction(b, then) if b.attacker.is[Clockwork] =>
+            then
+
+        // bots never ambush (the Riverfolk Robots' Market is not a hand to play from)
+        case BattleAskAmbushAction(b, then) if b.defender.is[Clockwork] =>
             then
 
         // a bot defender enlists an Arbiter when it can't roll 3 hits, has fewer than the attacker's pieces and more VP than the Arbiter

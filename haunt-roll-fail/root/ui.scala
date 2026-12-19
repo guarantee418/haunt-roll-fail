@@ -44,7 +44,8 @@ object UI extends BaseUI {
 object UIAdset extends BaseUI {
     val mmeta = MetaAdset
 
-    def create(uir : ElementAttachmentPoint, arity : Int, options : $[mmeta.O], resources : Resources, title : String, callbacks : hrf.Callbacks) = new UI(uir, arity, options, resources, title, callbacks)
+    // the Clockwork bots seated beside the players (AdsetBotOption) get panels of their own
+    def create(uir : ElementAttachmentPoint, arity : Int, options : $[mmeta.O], resources : Resources, title : String, callbacks : hrf.Callbacks) = new UI(uir, arity + options.of[AdsetBotOption].num, options, resources, title, callbacks)
 }
 
 
@@ -3318,7 +3319,14 @@ class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val
                 , xstyles.smaller85)
         }
 
-        val s = Gap ~ title ~ vphand ~ fs.div(styles.warline) ~ effects ~ trade
+        // a Clockwork bot: its difficulty, traits and the order card it revealed this turn
+        val bot : Elem = f.as[Clockwork]./{ b =>
+            val st = game.states(b).asInstanceOf[ClockworkState]
+            Hint("Bot, " + st.difficulty.name + " difficulty" + st.traits.any.??("\nTraits: " + st.traits./(_.name).mkString(", ")) + st.orderCard.??(d => "\nOrder card: " + d.name),
+                (("Bot".txt ~ " " ~ st.difficulty.name.hh ~ st.traits.any.??(" +" ~ st.traits.num.hl ~ " " ~ (st.traits.num > 1).?("traits").|("trait"))) ~ st.orderCard./(d => " order ".txt ~ d.name.styled(d.suit)).|(Empty)).div(xstyles.smaller85))
+        }.|(Empty)
+
+        val s = Gap ~ title ~ bot ~ vphand ~ fs.div(styles.warline) ~ effects ~ trade
 
         container.replace(s.div(xstyles.fillHeight).pointer.onClick.param(f), nameres, {
             case List(f, "fun-name") =>
