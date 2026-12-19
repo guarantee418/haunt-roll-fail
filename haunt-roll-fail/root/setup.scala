@@ -570,7 +570,7 @@ object SetupExpansion extends MandatoryExpansion {
 
         case DraftCardsAction if options.has(CardDraftFive) =>
             // bots in Advanced Setup (Law of Rootbotics 3.4): with one or two humans the dominance cards leave the deck before the draft
-            if (players.of[Clockwork].any && (game.drafters.num <= 2 || Clockwork.coop) && deck.$.of[Dominance].any) {
+            if (game.adsetBots.any && (game.drafters.num <= 2 || Clockwork.coop) && deck.$.of[Dominance].any) {
                 deck --> deck.$.of[Dominance] --> game.outOfGameCards
 
                 log("The dominance cards were set aside, as bots play")
@@ -610,7 +610,7 @@ object SetupExpansion extends MandatoryExpansion {
             val players = game.drafters
 
             // a faction whose bot plays (AdsetBotOption) isn't drawn: the bot replaces it (Law of Rootbotics 3.2)
-            val botKeys = game.players.of[Clockwork]./(_.clashKey)
+            val botKeys = game.adsetBots.of[Faction]./(_.clashKey)
 
             val factions =
                 (if (options.has(FactionHirelingClash))
@@ -622,7 +622,7 @@ object SetupExpansion extends MandatoryExpansion {
 
             val all =
                 if (factions.num == players.num)
-                    $(game.players.of[Clockwork].any.?(factions).|(game.candidates))
+                    $(game.adsetBots.any.?(factions).|(game.candidates))
                 else
                 if (militant.any)
                     militant./~(m => factions.but(m)./~(l => factions.but(m).but(l).combinations(players.num - 1)./(c => m +: (c :+ l))))
@@ -687,14 +687,14 @@ object SetupExpansion extends MandatoryExpansion {
             SetupFactionIndexAction(f, n)
 
         // a Clockwork bot seated in Advanced Setup (AdsetBotOption) sets up in its seat's turn, picking nothing
-        case SetupNextFactionAction(indices, remaining) if options.has(FactionSeatingRandom) && options.has(SetupOrderReverse) && game.seating(indices.max).is[Clockwork] =>
+        case SetupNextFactionAction(indices, remaining) if options.has(FactionSeatingRandom) && options.has(SetupOrderReverse) && game.adsetBots.has(game.seating(indices.max)) =>
             val f = game.seating(indices.max).asInstanceOf[Clockwork]
 
             SetupFactionIndexAction(f, indices.max)
 
         // setting up by priority, the bots first
-        case SetupNextFactionAction(indices, remaining) if options.has(FactionSeatingRandom) && options.has(SetupOrderPriority) && indices.exists(n => game.seating(n).is[Clockwork]) =>
-            val n = indices.%(n => game.seating(n).is[Clockwork]).first
+        case SetupNextFactionAction(indices, remaining) if options.has(FactionSeatingRandom) && options.has(SetupOrderPriority) && indices.exists(n => game.adsetBots.has(game.seating(n))) =>
+            val n = indices.%(n => game.adsetBots.has(game.seating(n))).first
 
             SetupFactionIndexAction(game.seating(n).asInstanceOf[Clockwork], n)
 

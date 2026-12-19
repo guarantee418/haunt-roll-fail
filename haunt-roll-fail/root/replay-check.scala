@@ -329,10 +329,14 @@ object ReplayCheck {
         0.until(games).foreach { gi =>
             val seating = pool(gi % pool.num).shuffle
             // "cwlog": the first game's log, to read the Clockwork bots' turns
+            // "failog": every game's last log lines are kept, and printed if the game fails
+            var tail = $[String]()
             val game = if (cwLog && gi == sys.env.getOrElse("CWGAME", "0").toInt) new Game(players(seating), cands(seating), options(seating)) {
                 override def log(s : Any*) { println(desc(s : _*)(ModeLog).text) }
+            } else if (args.contains("failog")) new Game(players(seating), cands(seating), options(seating)) {
+                override def log(s : Any*) { tail = (tail :+ desc(s : _*)(ModeLog).text).takeRight(25) }
             } else new Game(players(seating), cands(seating), options(seating))
-            game.logging = cwLog && gi == sys.env.getOrElse("CWGAME", "0").toInt
+            game.logging = (cwLog && gi == sys.env.getOrElse("CWGAME", "0").toInt) || args.contains("failog")
 
             var recorded : $[ExternalAction] = $
             var snapshots : Map[Int, (String, String)] = Map()
@@ -580,6 +584,7 @@ object ReplayCheck {
             }
             catch {
                 case e : Throwable =>
+                    tail.foreach(l => +++("    log:", l))
                     +++("game", gi, "live play failed:", e); e.getStackTrace.take(12).foreach(s => +++("   at", s.toString)); failures += 1
                     (recorded.num - 6).until(recorded.num).%(_ >= 0).foreach(i => +++("    recorded", i, ":", recorded(i).unwrap.toString.take(300)))
                     Option(e.getCause).foreach { c => +++("  cause:", c); c.getStackTrace.take(14).foreach(t => +++("     ", t)) }

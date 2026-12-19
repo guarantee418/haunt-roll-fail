@@ -44,12 +44,13 @@ object UI extends BaseUI {
 object UIAdset extends BaseUI {
     val mmeta = MetaAdset
 
-    // the Clockwork bots seated beside the players (AdsetBotOption) get panels of their own
-    def create(uir : ElementAttachmentPoint, arity : Int, options : $[mmeta.O], resources : Resources, title : String, callbacks : hrf.Callbacks) = new UI(uir, arity + options.of[AdsetBotOption].num, options, resources, title, callbacks)
+    def create(uir : ElementAttachmentPoint, arity : Int, options : $[mmeta.O], resources : Resources, title : String, callbacks : hrf.Callbacks) = new UI(uir, arity, options, resources, title, callbacks)
 }
 
 
-class UI(val uir : ElementAttachmentPoint, arity : Int, options : $[Meta.O], val resources : Resources, title : String, callbacks : hrf.Callbacks) extends GUI {
+class UI(val uir : ElementAttachmentPoint, seats : Int, options : $[Meta.O], val resources : Resources, title : String, callbacks : hrf.Callbacks) extends GUI {
+    // the Clockwork bots seated beside the players in Advanced Setup (AdsetBotOption) get panels of their own
+    val arity = seats + options.of[AdsetBotOption].num
     def factionElem(f : Player) = (currentGame != null).?(currentGame.ptf.get(f).|(f)).|(f) @@ {
         case f : Faction => f.name.styled(f).styled(styles.condensed, styles.italic)
         case PlayerN(n) => ("Player " ~ ("#" + n).hl).spn(styles.condensed)(styles.italic)
