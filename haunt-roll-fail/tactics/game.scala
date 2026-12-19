@@ -1738,6 +1738,30 @@ case object MoroRiverPointErratum extends GameOption with ToggleOption {
     val group = "Map".txt
     def valueOn = "Moro River Fuel and Munitions point erratum".txt
 }
+// every new game (2026-12-19, Rudy of Bad Crow Games on Discord: "Black gold map spawn is 1 hex to large. should be 4 away from the
+// mun/fuel points"): Black Gold's Spawn Areas are seven whole hexes each, B2 to H2 and G12 to M12 (BlackGoldSpawns), not eight (I2 and
+// F12 too); only with NoEdgeHalfHexes. Games made before keep eight; BlackGoldSpawnAreasAction(X) switches a running game
+case object BlackGoldSpawnAreas extends GameOption with ToggleOption {
+    val group = "Map".txt
+    def valueOn = "Black Gold Spawn Areas of seven hexes".txt
+}
+// every new game (2026-12-19, Rudy of Bad Crow Games on Discord: "when a tank retreats from a failed assault it should change the facing
+// on how it moved as well"): a Heavy Vehicle falling back from a failed Assault faces the way it moved, the side of its new hex away
+// from the hex it left; games made before keep the facing it assaulted with. FallBackFacingAction(X) switches a running game
+case object FallBackFacing extends GameOption with ToggleOption {
+    val group = "Retreats".txt
+    def valueOn = "A Heavy Vehicle falling back faces the way it moved".txt
+}
+// every new game (2026-12-19, Rudy of Bad Crow Games on Discord, River by Ford: the 76mm AT Gun in C11 was offered the Panzerjaeger in
+// B7, the line cutting a corner of the Building in B9): only a line running along hex sides (straight north or south, or 30 degrees off
+// east or west, through the corners) is spared by a Building, a Destroyed Building or Smoke at its side, as 5.6.1 says ("not just run
+// along the edge of them"); a line crossing a side into the hex, through the middle of the side, cuts its corner, crossing two of its
+// lines, and is blocked. Games with BuildingEdgesSee or SmokeEdgesSee made before let such a line through too, the cube rounding taking
+// the middle of a side for a run along it (Board.lineCrosses). CrossedEdgesBlockAction(X) switches a running game
+case object CrossedEdgesBlock extends GameOption with ToggleOption {
+    val group = "Damage".txt
+    def valueOn = "A line cutting a Building's corner is blocked".txt
+}
 case object NoEdgeHalfHexes extends GameOption with ToggleOption {
     val group = "Map".txt
     def valueOn = "No edge half hexes".txt
@@ -2073,6 +2097,12 @@ case class MoroRiverErratumAction(then : Action) extends ForcedAction with SkipV
 case class RefundUpgradeAction(squad : Squad, slot : Int, then : Action) extends ForcedAction with SkipValidate
 // switches a running game to MirroredSpawnAreas through an hrf-games fix, from the step it wraps on
 case class MirroredSpawnAreasAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to BlackGoldSpawnAreas through an hrf-games fix, from the step it wraps on
+case class BlackGoldSpawnAreasAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to FallBackFacing through an hrf-games fix, from the step it wraps on
+case class FallBackFacingAction(then : Action) extends ForcedAction with SkipValidate
+// switches a running game to CrossedEdgesBlock through an hrf-games fix, from the step it wraps on
+case class CrossedEdgesBlockAction(then : Action) extends ForcedAction with SkipValidate
 case class DisembarkAction(self : Faction, squad : Squad, hex : Hex, k : Int) extends BaseAction(squad, "in", (g : Game) => g.carrier(squad).get.elem)("Leave to", hex, (g : Game) => g.costNote(squad, 1)) with HexKey
 case class SetUpAction(self : Faction, squad : Squad, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Set up to fire", (g : Game) => g.costNote(squad, 1))
 case class PackUpAction(self : Faction, squad : Squad, k : Int) extends BaseAction(squad, "in", (g : Game) => g.where(squad).elem)("Pack up to move", (g : Game) => g.costNote(squad, 1))
@@ -2366,13 +2396,17 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
         val b = (options.has(BookletMaps) && (m.booklet.any || m.bookletPoints.any)).?(m.withBooklet).|(m)
         val o = (options.has(OptionalMapFeatures) && b.optional.any).?(b.withOptional).|(b)
         val h = options.has(NoEdgeHalfHexes).?(o.withoutHalves).|(o)
-        moroErratum(mirroredSpawns(moroSpawns(h, options.has(MoroRiverSpawnAreas)), options.has(MirroredSpawnAreas)), options.has(MoroRiverPointErratum))
+        blackGoldSpawns(moroErratum(mirroredSpawns(moroSpawns(h, options.has(MoroRiverSpawnAreas)), options.has(MirroredSpawnAreas)), options.has(MoroRiverPointErratum)), options.has(BlackGoldSpawnAreas))
     }
     Board.current = map
 
     // MoroRiverSpawnAreas: Moro River's booklet Spawn Areas of eight whole hexes each
     def moroSpawns(h : MapData, on : Boolean) : MapData =
         (on && options.has(BookletMaps) && options.has(NoEdgeHalfHexes) && options.of[MapChoice].single./(_.map).has(MoroRiver)).?(h.withAreas(MoroRiverSpawns.areas)).|(h)
+
+    // BlackGoldSpawnAreas: Black Gold's Spawn Areas of seven whole hexes each, as long as the sheet's bars
+    def blackGoldSpawns(h : MapData, on : Boolean) : MapData =
+        (on && options.has(NoEdgeHalfHexes) && options.of[MapChoice].single./(_.map).has(BlackGold)).?(h.withAreas(BlackGoldSpawns.areas)).|(h)
 
     // MoroRiverPointErratum: Moro River's Team 1 Fuel and Munitions point at I5, not the booklet picture's I4
     def moroErratum(h : MapData, on : Boolean) : MapData =
@@ -3103,16 +3137,21 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // a line between two hexes not blocked by Buildings or Destroyed Buildings (the map's, as Board.clear), whatever the Smoke
     def buildingsClear(a : Hex, b : Hex) = {
         val bld = (h : Hex) => Board.blocks(h) && Board.sameBuilding(h, a).not && Board.sameBuilding(h, b).not
-        if (edgesSee) Board.lineBlocked(a, b, bld).not else blocked(a, b, bld).not
+        if (edgesSee) alongBlocked(a, b, bld).not else blocked(a, b, bld).not
     }
+
+    // CrossedEdgesBlock: where a line along a side is let through (BuildingEdgesSee, SmokeEdgesSee), only a run along hex sides is, not
+    // a line through the middle of a side, cutting the corner of the hex past it
+    var crossedEdges = options.has(CrossedEdgesBlock)
+    def alongBlocked(a : Hex, b : Hex, block : Hex => Boolean) = if (crossedEdges) Board.lineCrosses(a, b, block) else Board.lineBlocked(a, b, block)
 
     // a line not blocked by Buildings, Destroyed Buildings or Smoke (Commanders) between its ends
     // (with BuildingEdgesSee a Building blocks only a line that crosses it, Smoke one that touches its edge too; with SmokeEdgesSee
     // Smoke too only a line that crosses it)
     def lineClear(a : Hex, b : Hex) = {
         val bld = (h : Hex) => Board.blocks(h) && sameBuilding(h, a).not && sameBuilding(h, b).not
-        if (smokeEdgesSee) Board.lineBlocked(a, b, h => bld(h) || smoke.contains(h)).not
-        else if (edgesSee) Board.lineBlocked(a, b, h => bld(h) || smoke.contains(h)).not && (edgesBlock.not || smoke.none || Board.lineTouches(a, b, smoke.contains).not)
+        if (smokeEdgesSee) alongBlocked(a, b, h => bld(h) || smoke.contains(h)).not
+        else if (edgesSee) alongBlocked(a, b, h => bld(h) || smoke.contains(h)).not && (edgesBlock.not || smoke.none || Board.lineTouches(a, b, smoke.contains).not)
         else blocked(a, b, h => bld(h) || smoke.contains(h)).not
     }
 
@@ -3127,7 +3166,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     def spots(s : Squad) = smokeByTheBook.not || pos.get(s).forall(h => smoke.contains(h).not)
 
     // indirect fire goes past a smoked hex only in games made before SmokeByTheBook
-    def indirectPast(a : Hex, b : Hex) = smokeByTheBook.not || smoke.none || (if (smokeEdgesSee) Board.lineBlocked(a, b, smoke.contains) else blocked(a, b, smoke.contains)).not
+    def indirectPast(a : Hex, b : Hex) = smokeByTheBook.not || smoke.none || (if (smokeEdgesSee) alongBlocked(a, b, smoke.contains) else blocked(a, b, smoke.contains)).not
 
     def seenBy(u : Squad, t : Squad) = visible(u.faction, t) || (spots(u).not && isPassenger(t).not && sees(u, t))
 
@@ -3749,6 +3788,7 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
     // a unit falling back from a failed Assault, with its passenger; with ForcedRetreatTowardPoint every kind is Retreating until the
     // round ends (6.0: "This Retreat occurs even for units that do not normally Retreat, such as Vehicles")
     def fallBackTo(a : Squad, x : Hex) {
+        val from = where(a)
         noteTrail(a, $(x))
         pos += a -> x
         passenger(a).foreach(p => pos += p -> x)
@@ -3762,7 +3802,22 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
                 retreatEnds += p
             }
         log(a, "failed the Assault and fell back to", x)
+        if (fallBackFacing && full && a.kind == HeavyVehicle && facing.contains(a))
+            movedFacing(from, x).foreach { e =>
+                facing += a -> e
+                log(a, "faces", Facing.names(e))
+            }
     }
+
+    // FallBackFacing: a Heavy Vehicle falling back from a failed Assault faces the way it moved
+    var fallBackFacing = options.has(FallBackFacing)
+
+    // the side of hex x facing away from hex from: the one toward which it moved from there (next to it, straight; further, the side
+    // of x most nearly away from where it came from)
+    def movedFacing(from : Hex, x : Hex) : |[Int] = (from != x).??(0.until(6).find(e => Board.toward(from, e).has(x)).orElse {
+        def off(e : Int) = (((Board.angle(from, x) - Board.normals(e)) % 360 + 540) % 360 - 180).abs
+        |(0.until(6).minBy(off))
+    })
 
     def fallBackLost(a : Squad) {
         log(a, "failed the Assault, had nowhere to fall back and was destroyed")
@@ -6026,6 +6081,19 @@ class Game(val setup : $[Faction], val options : $[Meta.O]) extends BaseGame wit
             case MoroRiverSpawnAreasAction(then) =>
                 map = moroSpawns(map, true)
                 Board.current = map
+                Then(then)
+
+            case BlackGoldSpawnAreasAction(then) =>
+                map = blackGoldSpawns(map, true)
+                Board.current = map
+                Then(then)
+
+            case FallBackFacingAction(then) =>
+                fallBackFacing = true
+                Then(then)
+
+            case CrossedEdgesBlockAction(then) =>
+                crossedEdges = true
                 Then(then)
 
             case MoroRiverErratumAction(then) =>
