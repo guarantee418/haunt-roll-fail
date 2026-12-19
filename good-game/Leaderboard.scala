@@ -148,35 +148,47 @@ object Leaderboard {
     def text(l : Ladder, players : List[Player], link : String, away : Boolean, mode : String, first : Boolean, last : Boolean) : String = {
         val placed = players.filter(_.games >= provisional)
         val placing = players.filter(_.games < provisional)
-        val medals = List("🥇", "🥈", "🥉")
         val heading = l.modes.find(_._1 == mode).map(_._2).getOrElse(mode)
         val head = (if (first) "## " + l.emoji + " " + l.title + "\nElo from every ranked online game of " + l.game + " on " + link.split('/').take(3).mkString("/").stripPrefix("https://") +
             ", " + l.startLine + ". Updated after each ranked game, last <t:" + (System.currentTimeMillis / 1000) + ":R>.\n\n" else "") +
             (if (l.modes.isEmpty) "" else "### " + heading + "\n")
-        val ranked = placed.zipWithIndex.map { case (p, i) =>
-            (if (i < 3) medals(i) else "`" + (i + 1) + ".`") + " " + icon(l, p, away) + "**" + p.name + "** · " + p.rating.round + " · " + l.league(p.rating, i) + " · " + wl(p)
-        }
-        val unplaced = placing.sortBy(p => (-p.games, -p.rating)).map(p => "▫️ " + icon(l, p, away) + p.name + " · " + p.rating.round + "? · " + wl(p))
         val foot = if (last) "\n[Full rankings, stats and every player's games](<" + link + ">)" else ""
+
+        // a small table, like the site's Rankings (2026-12-19, asked for: "a mini version of the rankings page"): Discord has no table
+        // markup, so it is a code block with its columns padded; names are cut to fit a phone's width, and emojis left out, as they
+        // aren't one character wide there
+        def cut(s : String, n : Int) = { val c = s.replace("`", "'"); if (c.length <= n) c else c.take(n - 1) + "…" }
+        def pad(s : String, n : Int) = s + " " * (n - s.length).max(0)
+        def lpad(s : String, n : Int) = " " * (n - s.length).max(0) + s
+        def pct(p : Player) = if (p.games == 0) "" else (100.0 * p.wins / p.games).round + "%"
+        def record(p : Player) = p.wins + "-" + (p.games - p.wins)
+        val leagueW = (placed.zipWithIndex.map { case (p, i) => l.league(p.rating, i).length } :+ 6).max
+        def rankedRow(p : Player, i : Int) = lpad((i + 1).toString, 3) + " " + pad(cut(p.name, 12), 12) + " " + lpad(p.rating.round.toString, 4) + " " +
+            pad(l.league(p.rating, i), leagueW) + " " + lpad(record(p), 5) + " " + lpad(pct(p), 4)
+        val rankedHead = "  # " + pad("Player", 12) + "  Elo " + pad("League", leagueW) + "   W-L  Win"
+        def placingRow(p : Player) = pad(cut(p.name, 12), 12) + " " + lpad(p.rating.round.toString + "?", 5) + " " + lpad(record(p), 5) + " " + lpad(p.games.toString, 5)
+        val placingHead = pad("Player", 12) + "   Elo   W-L Games"
 
         val b = new StringBuilder(head)
         if (players.isEmpty)
             b ++= (if (mode == all) "No ranked games yet." else if (mode == "Teams") "No ranked games with uneven teams yet." else "No ranked " + heading.take(1).toLowerCase + heading.drop(1) + " games yet.") + "\n"
-        def add(lines : List[String], heading : String) = if (lines.nonEmpty) {
-            val h = heading + "\n"
-            if (b.length + h.length + lines.head.length + foot.length < 1900) {
-                b ++= h
+        // a heading and its table, as many rows as fit under Discord's 2000 characters with the footer
+        def add(heading : String, top : String, lines : List[String]) = if (lines.nonEmpty) {
+            val open = heading + "\n```\n" + top + "\n"
+            if (b.length + open.length + lines.head.length + 5 + foot.length < 1900) {
+                b ++= open
                 var left = lines
                 while (left.nonEmpty && b.length + left.head.length + 1 + foot.length + 40 < 1900) {
                     b ++= left.head + "\n"
                     left = left.tail
                 }
+                b ++= "```\n"
                 if (left.nonEmpty)
                     b ++= "…and " + left.size + " more\n"
             }
         }
-        add(ranked, "**Ladder**")
-        add(unplaced, (if (ranked.nonEmpty) "\n" else "") + "**Placement** (fewer than " + provisional + " ranked games)")
+        add("**Ladder**", rankedHead, placed.zipWithIndex.map { case (p, i) => rankedRow(p, i) })
+        add((if (placed.nonEmpty) "\n" else "") + "**Placement** (fewer than " + provisional + " ranked games)", placingHead, placing.sortBy(p => (-p.games, -p.rating)).map(placingRow))
         b ++= foot
         b.toString
     }
