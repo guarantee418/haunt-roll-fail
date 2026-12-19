@@ -779,6 +779,20 @@ server. No session can reach the server, and none needs to.
   hand limit, and Service of the Foxes, Rabbits and Mice must be used at the next Birdsong (no "may"). `ReplayCheck <games> all dusk`
   plays it with every official faction and counts the cards' choices (empty regions are left out of its comparison, as the cards'
   `game.dawn`, `noon` and `dusk` are registered lazily).
+- The Clockwork bots (Leder's Clockwork Expansions 1 and 2, the Law of Rootbotics; asked for on 2026-12-19): Mechanical Marquise 2.0,
+  Electric Eyrie, Automated Alliance, Vagabot, Logical Lizards, Riverfolk Robots, Drillbit Duchy and Cogwheel Corvids (`CWMC` ... `CWCC`,
+  `root/clockwork-<faction>.scala`, each header listing the readings), with the general bot rules, difficulties, traits, priority markers,
+  the Map Interactions, the Riverfolk Basic Services and the Corvid Bot Interactions in `root/clockwork.scala` (`ClockworkExpansion`,
+  `ClockworkRiverfolkExpansion`). Each bot extends its human faction's trait with `Clockwork`, its state the human state with
+  `ClockworkState`. In the standard setup they are the picker's "Clockwork Bots" group, played only by bots (`Meta.botOnly`), each with its
+  "Difficulty" and "Traits" sections and Fully Cooperative (`Meta.clockworkOptions`). In Advanced Setup (Law of Root A.3) each is a toggle,
+  "Clockwork Bots" (`AdsetBotOption`): a picked bot is a player of its own beside the seats (`MetaAdset.createGame`), seated at random with
+  them, set up in its turn of the faction setup, and left out of the card and faction drafts (`game.drafters`); the faction it replaces isn't
+  drawn (Vagabonds aside), and with one or two humans the dominance cards leave the deck before the card draft. The runner asks the meta's
+  `builtInBot` for a player that isn't a seat. Bots never ambush. A game with a bot is unranked. The panel shows a line with the bot's
+  difficulty, traits and order card, and its overlay the rules and a link to its Law of Rootbotics chapter. Not played: the Riverfolk
+  Advanced Services and the fan bots. `ReplayCheck <games> cw` (`cwhard`: Nightmare with every trait, `cwlog`: the game `CWGAME`'s log)
+  and `cwadset draft` play them.
 - The fan-made Doomed Expansion for Root (slugfacekillah; BGG 482234, PnP files on Google Drive, rules "LAW of DOOM", section D3;
   asked for on 2026-11-13, its three "Decks & Things" first): the Frankendeck is the Deck choice "Frankendeck (fan-made)"
   (`FrankenDeck` in `root/meta.scala`): a core of 30 in its own art (`card/franken/`, cut from the PnP 63x88 PNGs with their

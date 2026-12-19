@@ -19,6 +19,7 @@ object ReplayCheck {
     var mountain = false
     var cwHard = false
     var cwLog = false
+    var botAsk = false
     var lckd = false
     // "nolm": the Mountain map with No Landmarks in place of Map Default (with "birdsong", the Birdsong Tower takes the Tower's place)
     var noLandmarks = false
@@ -221,6 +222,7 @@ object ReplayCheck {
         mountain = args.exists(_.startsWith("mountain"))
         cwHard = args.contains("cwhard")
         cwLog = args.contains("cwlog")
+        botAsk = args.contains("botask")
         lckd = args.contains("lckd")
         noLandmarks = args.contains("nolm")
         exiles = args.contains("exiles")
@@ -430,7 +432,8 @@ object ReplayCheck {
                             chosen = |(a)
                             if (a.isSoft.not && a.is[DontRecord].not) record(a)
                         case Ask(f : Faction, l) =>
-                            if (f.is[Clockwork]) println("BOTASK " + f + " " + l./(_.unwrap.toString).mkString(" | ").take(300))
+                            // "botask": every question put to a Clockwork bot (they should only get Next and info)
+                            if (botAsk && f.is[Clockwork]) println("BOTASK " + f + " " + l./(_.unwrap.toString).mkString(" | ").take(300))
                             // "lckd": CaptainsNotReplaced, a Convert or Propaganda Bureau never offers a Knaves Captain (older games still
                             // do); the bots pick inside those menus themselves, so each one offered is opened on a rebuilt copy of the game
                             if (lckd) l.foreach(x => x.unwrap match {
