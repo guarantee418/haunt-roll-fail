@@ -52,7 +52,12 @@ object ReplayCheck {
     var legends = $[Meta.O]()
     var legendPicks = false
     var turnPicks = false
+    var effectPicks = false
     var dusk = false
+    var effectsAll = false
+    // "countall": count every kind of recorded action, to see which choices the bots took
+    var countAll = false
+    var duskAll = false
     // "action": with the Action! Deck Booster (pool "six" or "seven" for more players)
     var action = false
     // "async": Forced Async Mode; "choosehits": with Players Choose Hits too
@@ -109,7 +114,7 @@ object ReplayCheck {
         case SetupOrderPriority => SetupOrderReverse
         case CardDraftStandard => CardDraftFive
         case o => o
-    }).|(o)).map(o => (draft && o == CardDraftStandard).?[Meta.O](CardDraftFive).|(o)).map(o => (exiles && o == MixedDeck).?[Meta.O](ExilesDeck).|(o)).map(o => (squires && o == MixedDeck).?[Meta.O](SquiresDeck).|(o)).map(o => (franken && o == MixedDeck).?[Meta.O](FrankenDeck).|(o)).map(o => (dusk && o == MixedDeck).?[Meta.O](DuskDeck).|(o)).map(o => (dark && o == MixedDeck).?[Meta.O](DarkDeck).|(o)).map(o => (upstartsDeck && o == MixedDeck).?[Meta.O](UpstartsDeck).|(o)).map(o => (sorceryDeck && o == MixedDeck).?[Meta.O](SorceryDeck).|(o)).map(o => (capitalists && o == MixedDeck).?[Meta.O](CapitalistsDeck).|(o)) ++ sorceryAll.$(SorceryTestDeal) ++ capitalistsAll.$(CapitalistsTestDeal) ++ kdTunnels.$(KnavesTunnelsTestDeal) ++ laborers.$(LaborersTestDeal) ++ upstartsAll.$(UpstartsTestDeal).map(o => (hire.any && o == NoHirelings).?[Meta.O](SelectedHirelings).|(o)) ++ hire.any.??($(HirelingHirelingClash, FactionHirelingClash) ++ oldHire.not.$(HirelingsByTheCard) ++ hire./(IncludeHireling)) ++ exiles.$(ErrataCoffinMakers) ++ oldFrogs.not.??($[Meta.O](RulesVersion.latest, OutragePeekNeedsOk, KnavesCaptainsInDraft)) ++ (async || chooseHits).??($[Meta.O](AutoHitsAssignmentMode, AutoAmbushSkippingMode, ForcedAsyncMode)) ++ chooseHits.$(ForcedAsyncChooseHits) ++ offline.??($[Meta.O](HitsAndAmbushesSetup, OffTurnFieldHospitals)) ++ preset.$(OffTurnHitsPreset) ++ action.$(ActionBooster) ++ doomedVB.$(DoomedVagabonds, RandomCharacter) ++ doomedCap.$(DoomedCaptains) ++ turnOver.$(TurnOverHirelings) ++ legends ++ mapRules ++ adset.??($(InsurgentLockOn, RandomCharacter)) ++ seating./(IncludeFaction)
+    }).|(o)).map(o => (draft && o == CardDraftStandard).?[Meta.O](CardDraftFive).|(o)).map(o => (exiles && o == MixedDeck).?[Meta.O](ExilesDeck).|(o)).map(o => (squires && o == MixedDeck).?[Meta.O](SquiresDeck).|(o)).map(o => (franken && o == MixedDeck).?[Meta.O](FrankenDeck).|(o)).map(o => (dusk && o == MixedDeck).?[Meta.O](DuskDeck).|(o)).map(o => (dark && o == MixedDeck).?[Meta.O](DarkDeck).|(o)).map(o => (upstartsDeck && o == MixedDeck).?[Meta.O](UpstartsDeck).|(o)).map(o => (sorceryDeck && o == MixedDeck).?[Meta.O](SorceryDeck).|(o)).map(o => (capitalists && o == MixedDeck).?[Meta.O](CapitalistsDeck).|(o)) ++ sorceryAll.$(SorceryTestDeal) ++ capitalistsAll.$(CapitalistsTestDeal) ++ duskAll.$(DuskTestDeal) ++ effectsAll.$(EffectsTestDeal) ++ kdTunnels.$(KnavesTunnelsTestDeal) ++ laborers.$(LaborersTestDeal) ++ upstartsAll.$(UpstartsTestDeal).map(o => (hire.any && o == NoHirelings).?[Meta.O](SelectedHirelings).|(o)) ++ hire.any.??($(HirelingHirelingClash, FactionHirelingClash) ++ oldHire.not.$(HirelingsByTheCard) ++ hire./(IncludeHireling)) ++ exiles.$(ErrataCoffinMakers) ++ oldFrogs.not.??($[Meta.O](RulesVersion.latest, OutragePeekNeedsOk, KnavesCaptainsInDraft)) ++ (async || chooseHits).??($[Meta.O](AutoHitsAssignmentMode, AutoAmbushSkippingMode, ForcedAsyncMode)) ++ chooseHits.$(ForcedAsyncChooseHits) ++ offline.??($[Meta.O](HitsAndAmbushesSetup, OffTurnFieldHospitals)) ++ preset.$(OffTurnHitsPreset) ++ action.$(ActionBooster) ++ doomedVB.$(DoomedVagabonds, RandomCharacter) ++ doomedCap.$(DoomedCaptains) ++ turnOver.$(TurnOverHirelings) ++ legends ++ mapRules ++ adset.??($(InsurgentLockOn, RandomCharacter)) ++ seating./(IncludeFaction)
 
     def options(seating : $[Faction]) : $[Meta.O] = tournament.?(baseOptions(seating).notOf[MapOption].notOf[DeckOption].notOf[ClearingsOption] :+ TournamentDraft).|(baseOptions(seating))
 
@@ -234,13 +239,17 @@ object ReplayCheck {
         doomedCap = args.contains("doomedcap")
         turnOver = args.contains("turnover")
         turnPicks = args.contains("turn")
+        effectPicks = args.contains("effectpicks")
         legendPicks = args.contains("legend")
         legends = args.contains("castles").$(CastlesAndCatacombs) ++ args.contains("fifth").$(TheFifthRuin) ++
             args.contains("rituals").$(DarkRituals) ++ args.contains("hunt").$(HuntTheLegend) ++
             args.find(_.startsWith("monster:"))./~(a => Meta.legendsOptions.%(_.toString == a.drop(8))) ++
             args.find(_.startsWith("ring:"))./~(a => Meta.legendsOptions.%(_.toString == a.drop(5))) ++
             args.find(_.startsWith("capture:"))./~(a => Meta.legendsOptions.%(_.toString == a.drop(8)))
-        dusk = args.contains("dusk")
+        dusk = args.exists(_.startsWith("dusk"))
+        duskAll = args.contains("duskall")
+        effectsAll = args.contains("effectsall")
+        countAll = args.contains("countall")
         action = args.contains("action")
         async = args.contains("async")
         chooseHits = args.contains("choosehits")
@@ -253,7 +262,7 @@ object ReplayCheck {
         adset = args.contains("adset") || args.contains("tournament")
         tournament = args.contains("tournament")
         mtBirdsong = args.contains("mtbirdsong")
-        fanMap = args.contains("urban").$(UrbanMap).++(args.contains("legendsmap").$(LegendsMap)).++(args.contains("deepwoods").$(DeepWoodsMap)).++(args.contains("wastelands").$(WastelandsMap)).headOption
+        fanMap = args.contains("urban").$(UrbanMap).++(args.contains("legendsmap").$(LegendsMap)).++(args.contains("deepwoods").$(DeepWoodsMap)).++(args.contains("wastelands").$(WastelandsMap)).++(args.find(_.startsWith("map:"))./~(a => Meta.options.%(_.toString == a.drop(4)))).headOption
         mapRules = args.contains("settling").$(DeepWoodsSettling) ++ args.contains("water").$(WastelandsWater)
         // "simplelm": the four Simple Landmarks (root/simple-landmarks.scala), beside the map's own landmarks
         mapRules ++= args.contains("simplelm").$(SimpleForgeLandmark, SimpleMarketLandmark, BirdsongTowerLandmark, RoyalTreeLandmark)
@@ -296,6 +305,8 @@ object ReplayCheck {
             // "lckd": the Lizard Cult with the Knaves, whose Captains a Convert can't replace (CaptainsNotReplaced)
             case "lckd" => $($(MC, LC, KD, ED), $(WA, LC, KD, VB))
             case "ki" => $($(MC, KI, WA, TC))
+            // "p2" ... "p8": random official factions, that many a game
+            case n if n.startsWith("p") && n.drop(1).forall(_.isDigit) && n.length > 1 => 1.to(12).$./(_ => $[Faction](MC, ED, WA, VB, RF, LC, UD, CC, LH, KI, TC, KD, LDvE).shuffle.take(n.drop(1).toInt))
             case "ldkd" => $($(MC, ED, LDvE, KD), $(MC, WA, LDvE, KD))
             case "ldlc" => $($(MC, ED, LDvE, LC), $(MC, WA, LDvE, LC))
             case "ldtc" => $($(MC, ED, LDvE, TC), $(MC, WA, LDvE, TC))
@@ -322,7 +333,15 @@ object ReplayCheck {
             var recorded : $[ExternalAction] = $
             var snapshots : Map[Int, (String, String)] = Map()
 
+            var dealtShown = false
             def record(a : Action) = a match {
+                case a : ExternalAction if countAll && dealtShown.not && game.turn == 2 =>
+                    dealtShown = true
+                    seating.%(game.states.contains).foreach(f => +++("  dealt", f.name, game.states(f).effects./(_.toString).mkString(", ")))
+                    recordAny(a)
+                case a => recordAny(a)
+            }
+            def recordAny(a : Action) = a match {
                 case a : ExternalAction =>
                     // every recorded action must write and parse back to itself, or saved games can't be loaded
                     val w = Serialize.write(a.unwrap)
@@ -333,7 +352,7 @@ object ReplayCheck {
                     }
                     recorded :+= a
                     val n = a.unwrap.getClass.getSimpleName
-                    if (keys.exists(n.contains))
+                    if (keys.exists(n.contains) || countAll)
                         used += n -> (used.getOrElse(n, 0) + 1)
                     // "action": moves and battles paid with an Action! card, and ambushes cancelled with a Secret! card
                     "KnavesCommitAction[(]KD, *Knaves([A-Za-z]+), *[$A-Za-z]*[(]Teapot[)], *[$A-Za-z]*[(][)]".r.findAllMatchIn(w).map(_.group(1)).filter(_ != "Revel").foreach { a =>
@@ -502,6 +521,11 @@ object ReplayCheck {
                             // "turn": a Turnling's choice, half of the times one is offered (a menu may be cancelled and offered again)
                             val turnKeys = $("Murderers", "Infected", "Spirits", "KnightTurnling", "GoldenPig", "RougeAgents", "Caravan", "Union", "Demand", "Coup", "Bugs", "CureAll", "Grunts", "Swine", "Feeder")
                             val turn = (turnPicks && scala.util.Random.nextBoolean()).??(l.shuffle.%(_.is[Choice]).%(x => turnKeys.exists(x.unwrap.getClass.getSimpleName.contains)).%(x => x.unwrap.getClass.getSimpleName.contains("Skip").not).take(1))
+                            // "effectpicks": a crafted effect's own choice whenever one is offered, for the effects the bots never chose
+                            // (2026-12-18, site review), with effectsall dealing them out at the start
+                            val effectKeys = $("Sappers", "RoyalClaim", "StandAndDeliver", "TaxCollector", "CommandWarren", "Cobbler", "BetterBurrowBank", "ScoutingParty", "Codebreakers", "FalseOrders", "HiddenWarrens", "LeagueOfAdventurousMice", "Lookouts", "MiceInABush", "PropagandaBureau", "SilverTongue", "Tactician", "StandardBearer", "BoldLeadership", "SupplyTrain", "RaidingParty", "Informants", "BoatBuilders", "CorvidPlanners", "MasterEngravers", "MurineBrokers", "SoupKitchens")
+                            val eff = effectPicks.??(l.shuffle.%(_.is[Choice]).%(_.is[Info].not).%(x => effectKeys.exists(k => x.unwrap.getClass.getSimpleName.startsWith(k) || x.unwrap.toString.take(160).contains(k))).%(x => x.unwrap.getClass.getSimpleName.contains("Skip").not && x.unwrap.getClass.getSimpleName.contains("Cancel").not && x.unwrap.getClass.getSimpleName.contains("Explode").not).take(1))
+                            eff.foreach(x => used += ("effect " + effectKeys.find(k => x.unwrap.getClass.getSimpleName.startsWith(k) || x.unwrap.toString.take(160).contains(k)).get) -> (used.getOrElse("effect " + effectKeys.find(k => x.unwrap.getClass.getSimpleName.startsWith(k) || x.unwrap.toString.take(160).contains(k)).get, 0) + 1))
                             val legendKeys = $("RallyRound", "Friendship", "Prince", "Merchandising", "Precious", "ReturnKing", "Schwartz", "CaptureDeclare", "Pickpockets", "FilchMove", "Appease", "Slay", "Ritual", "Investigate", "Bushblazer", "Mauler")
                             val legend = (legendPicks && scala.util.Random.nextBoolean()).??(l.shuffle.%(_.is[Choice]).%(x => legendKeys.exists(x.unwrap.getClass.getSimpleName.contains)).take(1))
                             legend.foreach(x => used += ("offered " + x.unwrap.getClass.getSimpleName) -> (used.getOrElse("offered " + x.unwrap.getClass.getSimpleName, 0) + 1))
@@ -522,7 +546,7 @@ object ReplayCheck {
                                 case _ : KnavesNabMoveFirstAction => used += "Nab order asked" -> (used.getOrElse("Nab order asked", 0) + 1)
                                 case _ =>
                             })
-                            val a = if (nab.any) nab(0) else if (act.any) act(0) else if (doom.any) doom(0) else if (cap0.any) cap0(0) else if (cap.any) cap(0) else if (turn.any) turn(0) else if (legend.any) legend(0) else if (expose.any) expose(0) else if (buy.any) buy(0) else if (l.num == 1) l(0) else new BotXX(f).ask(keep(l), 0)(game).immediate
+                            val a = if (nab.any) nab(0) else if (eff.any) eff(0) else if (act.any) act(0) else if (doom.any) doom(0) else if (cap0.any) cap0(0) else if (cap.any) cap(0) else if (turn.any) turn(0) else if (legend.any) legend(0) else if (expose.any) expose(0) else if (buy.any) buy(0) else if (l.num == 1) l(0) else new BotXX(f).ask(keep(l), 0)(game).immediate
                             chosen = |(a)
                             // KnavesCaptainTunnels: a Knaves move Tunnels made, and one that needed the Acting Captain's clearing
                             a.unwrap match {
@@ -569,6 +593,8 @@ object ReplayCheck {
             }
 
             +++("game", gi, seating./(_.name).mkString(", "), "-", recorded.num, "recorded actions", over.?("finished").|("stopped"))
+            if (countAll)
+                seating.%(game.states.contains).foreach(f => +++("  effects", f.name, game.states(f).effects./(_.toString).mkString(", ")))
             if (steps >= 6000)
                 recorded.takeRight(30).foreach(a => +++("    last", a.unwrap))
             // "cctc": exposures a Council's Governors kept from removing a plot (GovernorsStopExposure)

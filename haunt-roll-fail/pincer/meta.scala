@@ -63,6 +63,8 @@ object Meta extends MetaGame { mmm =>
 
     val quickMin = 2
     val quickMax = 4
+    // a Quick Game plays the site's defaults: the fan Leaders and Lore and Court modules were each drawn at even odds (2026-12-18)
+    override def quickOptions = Map()
 
     override val about = $[Elem](
         "Pincer: A Gentleman's War".hlb ~ " by Julian Birke (Birke Publishing), a work in progress played here from the second draft of its rulebook.",

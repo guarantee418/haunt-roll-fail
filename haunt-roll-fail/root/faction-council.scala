@@ -311,7 +311,7 @@ object CouncilExpansion extends FactionExpansion[Council] {
             then
 
         // Governors: no removal outside battle at Governing assemblies
-        case NukeAction(e, affects, l, nuke, then) if l.exists(c => Council.governs(e, c)) =>
+        case NukeAction(e, affects, l, nuke, then) if nuke != NukeType.Sweeping && l.exists(c => Council.governs(e, c)) =>
             val g = l.%(c => Council.governs(e, c))
 
             g.foreach(c => e.log("could not remove pieces in", c, "due to", CouncilGovernors.of(factions.of[Council].%(_.at(c).has(GoverningAssembly)).first)))

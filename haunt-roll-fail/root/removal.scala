@@ -39,6 +39,8 @@ object NukeType {
     case object ClearSector extends NukeType
     case object AntiMaterial extends NukeType
     case object AntiPersonnel extends NukeType
+    // every enemy piece, past Governors, locks and peace tokens (the Dawn and Dusk Services by print, like a Favor; owner, 2026-12-18)
+    case object Sweeping extends NukeType
 }
 
 
@@ -90,11 +92,11 @@ object RemovalExpansion extends MandatoryExpansion {
 
         case NukeAction(f, affects, l, nuke, then) =>
             // TARGETS
-            val damaged : $[(Hero, Clearing)] = (nuke.in(NukeType.ClearSector, NukeType.TotalAnnihilation)).??(affects.of[Hero])./~(e => l./~(c => e.at(c).has(Vagabond).?(e -> c)))
+            val damaged : $[(Hero, Clearing)] = (nuke.in(NukeType.ClearSector, NukeType.TotalAnnihilation, NukeType.Sweeping)).??(affects.of[Hero])./~(e => l./~(c => e.at(c).has(Vagabond).?(e -> c)))
 
             val dd : $[EnemyPiece] = l./~(c => affects./~(e => e.at(c).%{
                 case _ : Tenacious => false
-                case _ if nuke == NukeType.TotalAnnihilation => true
+                case _ if nuke == NukeType.TotalAnnihilation || nuke == NukeType.Sweeping => true
                 case _ if f.canRemove(c)(e).not => false
                 case _ if nuke == NukeType.ClearSector => true
                 case _ : Building if nuke == NukeType.AntiMaterial => true

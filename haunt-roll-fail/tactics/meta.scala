@@ -60,13 +60,13 @@ object Meta extends MetaGame { mmm =>
 
     val minPlayers = 2
 
-    val options = $[O]() ++ RankingOption.all ++ RulesChoice.all ++ CommandersChoice.all ++ $(ExpansionCommanders) ++ $(LostBrigades) ++ $(BanOneOfFour) ++ $(ThirdPrintingCommanders, ThirdPrintingBrigades, Barricades, BlitzCubes, Planes, TroopTransports) ++ MapChoice.ordered ++ $(OptionalMapFeatures) ++ Length.all ++ SideOption.all ++ hiddenOptions
+    val options = $[O]() ++ RankingOption.all ++ RulesChoice.all ++ CommandersChoice.all ++ $(ExpansionCommanders) ++ $(LostBrigades) ++ $(BanOneOfFour) ++ $(ThirdPrintingCommanders, ThirdPrintingBrigades, Barricades, BlitzCubes, Planes, TroopTransports) ++ $(RandomMapOption) ++ MapChoice.ordered ++ $(OptionalMapFeatures) ++ Length.all ++ SideOption.all ++ hiddenOptions
 
     // hidden rules fixes every new game gets, so games made before keep their rules
     override def settingsList = super.settingsList ++ $(ShowOpponentMoves, HideOpponentMoves, ShowAttackLines, HideAttackLines, RectangleFlags, TriangleFlags, InsigniaFlags)
     override def settingsDefaults = super.settingsDefaults ++ $(ShowOpponentMoves, ShowAttackLines, RectangleFlags)
 
-    override def hiddenOptions = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie, ArcFromFront, HeavyArcFromFront, SmokeByTheBook, CommandMarkerEachRound, Flak88BothUpgrades, KingTigerThreeAP, ForwardSpawnSlow, PickPassengerExit, PassengerExitInSpawn, PickBuildingRetreat, ThroughUnitsInARow, HeavyTurnThroughUnits, FreeMoveOnLastCP, NoSandbagsWhenAssaulted, OneRetreatPerRound, EdgesBlockSight, OverwatchSmokeBlocks, BuildingEdgesSee, SmokeEdgesSee, TwoDefensesPerCP, ForcedRetreatTowardPoint, MoroRiverSpawnAreas, MirroredSpawnAreas, MoroRiverPointErratum, TeamPointIncome, TutorialOption) ++ IronbotosOption.all ++ HostOption.all
+    override def hiddenOptions = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie, ArcFromFront, HeavyArcFromFront, SmokeByTheBook, CommandMarkerEachRound, Flak88BothUpgrades, KingTigerThreeAP, ForwardSpawnSlow, PickPassengerExit, PassengerExitInSpawn, PickBuildingRetreat, ThroughUnitsInARow, HeavyTurnThroughUnits, FreeMoveOnLastCP, NoSandbagsWhenAssaulted, OneRetreatPerRound, EdgesBlockSight, OverwatchSmokeBlocks, BuildingEdgesSee, SmokeEdgesSee, TwoDefensesPerCP, ForcedRetreatTowardPoint, MoroRiverSpawnAreas, MirroredSpawnAreas, MoroRiverPointErratum, SideSpawnsInward, TeamPointIncome, TutorialOption) ++ IronbotosOption.all ++ HostOption.all
 
     // The main menu's "Tutorial" (tutorial.scala): lessons on the First Game Rules as the US Forces, then on the Full Game Rules,
     // each part with a practice game against the Wehrmacht's Easy bot with a tip for every choice
@@ -75,7 +75,7 @@ object Meta extends MetaGame { mmm =>
     override def tutorialGames = Tutorial.games
     override def tutorialLessonGroup(i : Int) = Tutorial.groupOf(i)
 
-    override def mandatoryFor(n : Int, l : $[F]) = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie, ArcFromFront, HeavyArcFromFront, SmokeByTheBook, CommandMarkerEachRound, Flak88BothUpgrades, KingTigerThreeAP, ForwardSpawnSlow, PickPassengerExit, PassengerExitInSpawn, PickBuildingRetreat, ThroughUnitsInARow, HeavyTurnThroughUnits, FreeMoveOnLastCP, NoSandbagsWhenAssaulted, OneRetreatPerRound, EdgesBlockSight, OverwatchSmokeBlocks, BuildingEdgesSee, SmokeEdgesSee, TwoDefensesPerCP, ForcedRetreatTowardPoint, MoroRiverSpawnAreas, MirroredSpawnAreas, MoroRiverPointErratum, TeamPointIncome)
+    override def mandatoryFor(n : Int, l : $[F]) = $[O](TeamRetreatPoints, BookletMaps, NoEdgeHalfHexes, MultiHexMoves, AssaultDefenses, SecondEditionDie, ArcFromFront, HeavyArcFromFront, SmokeByTheBook, CommandMarkerEachRound, Flak88BothUpgrades, KingTigerThreeAP, ForwardSpawnSlow, PickPassengerExit, PassengerExitInSpawn, PickBuildingRetreat, ThroughUnitsInARow, HeavyTurnThroughUnits, FreeMoveOnLastCP, NoSandbagsWhenAssaulted, OneRetreatPerRound, EdgesBlockSight, OverwatchSmokeBlocks, BuildingEdgesSee, SmokeEdgesSee, TwoDefensesPerCP, ForcedRetreatTowardPoint, MoroRiverSpawnAreas, MirroredSpawnAreas, MoroRiverPointErratum, SideSpawnsInward, TeamPointIncome)
 
     // new games play the Full Game Rules (2026-11-24); a game with neither choice (made before) plays the First Game Rules
     // (a map that fits the players: six a 3-panel one, seven or eight a 4-panel one, as the Discord setup panel takes the count's default; 2026-12-04)
@@ -101,7 +101,7 @@ object Meta extends MetaGame { mmm =>
     // for each of its Spawn Areas (or the count it names), a skirmish two, a 3v3 a map of three panels or more (2026-11-28), and seven
     // or eight (4v3, 4v4) one of four panels or more (2026-12-04)
     override def lfgPlayersFor(o : O) : $[Int] = o match {
-        case c : MapChoice => c.map.players./($(_)).|((c.map.areas.num > 2).?($(c.map.areas.num)).|(lfgPlayers.%(n => n < 6 || c.map.panels * c.map.rows >= Meta.panelsFor(n))))
+        case c : MapChoice => c.map.players./($(_)).|((c.map.areas.num > 2).?($(c.map.areas.num)).|(lfgPlayers.%(n => n <= 2 || n <= c.maxPlayers)))
         case _ => lfgPlayers
     }
 
@@ -152,6 +152,10 @@ object Meta extends MetaGame { mmm =>
 
     val quickMin = 2
     val quickMax = 2
+    // a Quick Game is a 1v1 on the site's defaults, on a random map the booklet recommends for 1v1 (2026-12-18: every option was drawn
+    // at even odds, so a quick game could come with the First Game Rules, Draw four ban one, Planes or a free-for-all map refused at
+    // the start)
+    override def quickOptions = MapChoice.all.%(_.bestFor == "1v1")./(c => (c : O) -> 0.5).toMap
 
     override val about = $[Elem](
         "Company of Heroes: The Board Game".hlb ~ ", 2nd Edition, by Bad Crow Games, licensed from SEGA and Relic Entertainment: a work in progress played here by a team helping to test it.",
@@ -219,6 +223,22 @@ object Meta extends MetaGame { mmm =>
             InfoResult("Company of Heroes")
 
     // a free-for-all mission takes its number of players (3 or 4); three or more on another map play Allies against Axis
+    // the team whose Spawn Area has fewer hexes than its starting Infantry, as Game places them (startInfantry, teams)
+    def spawnShort(factions : $[Faction], options : $[O]) : |[String] = {
+        val map = GameMap.of(options)
+        if (map.areas.num > 2 || factions.num < 2)
+            None
+        else {
+            val teamGame = factions.num > 2
+            val teams = if (teamGame) { val (a, b) = factions.partition(f => SideOption.axisOf(f, options) == SideOption.axisOf(factions(0), options)) ; $(a, b) } else factions./(f => $(f))
+            val each = map.infantry.|(teamGame.?(2).|(3))
+            val bots = options.of[IronbotosOption]./(_.side)
+            teams.zipWithIndex.filter { case (t, i) => t.num > 0 && i < 2 && t./(f => each + bots.has(f).??(Ironbotos.extraInfantry)).sum > map.spawn(i).num }.headOption./ { case (t, i) =>
+                map.name + ": " + t./(_.short).mkString(" + ") + " need " + t./(f => each + bots.has(f).??(Ironbotos.extraInfantry)).sum + " starting Infantry and their Spawn Area has " + map.spawn(i).num + " hexes"
+            }
+        }
+    }
+
     def validateFactionSeatingOptions(factions : $[Faction], options : $[O]) = {
         val ffa = options.of[MapChoice].single.exists(_.map.areas.num > 2)
         val players = options.of[MapChoice].single./~(_.map.players)
@@ -245,6 +265,11 @@ object Meta extends MetaGame { mmm =>
         if (factions.num > 5 && options.of[MapChoice].single.exists(c => c.map.panels * c.map.rows < 3))
             ErrorResult("3v3 needs a map of three panels or more")
         else
+        // each player places their starting Infantry in their team's Spawn Area, so it must have a free hex for every one
+        // (2026-12-18: a 3v2 on a map of 5 spawn hexes a side, Across the Don, Hill 331, Tobruk..., stopped at the third player's)
+        if (options.of[MapChoice].single.any && spawnShort(factions, options).any)
+            ErrorResult(spawnShort(factions, options).get)
+        else
         if (factions.num > 2)
             InfoResult("Team game: Allies " + factions.%(f => axis(f).not)./(_.short).mkString(" + ") + " against Axis " + factions.%(axis)./(_.short).mkString(" + "))
         else
@@ -264,6 +289,7 @@ object Meta extends MetaGame { mmm =>
     override def setupDesign = true
     override def menuImages = Faction.all./(f => ("menu-" + f.id) -> ("/hrf/webp2/tactics/images/emblem/" + f.id + ".webp")).toMap ++
         MapChoice.all./(c => ("thumb-" + c.toString.toLowerCase) -> ("/hrf/webp2/tactics/images/thumb/" + c + ".webp")).toMap ++
+        MapChoice.all./(c => ("preview-" + c.toString.toLowerCase) -> ("/hrf/webp2/tactics/images/preview/" + c + ".webp")).toMap ++
         // the resource icons in the Tutorial's lessons, under their game asset names, as the lessons show in the menu and in the game
         // (XP is the boards' medal, "icon:xp", Res.image; it was missing, so lessons 5, 6 and 14 failed with "asset icon:xp not found")
         $(Manpower, Munitions, Fuel, VP, XP)./(r => r.image -> ("/hrf/webp2/tactics/images/" + r.image.replace(":", "/") + ".webp")).toMap ++
@@ -271,12 +297,30 @@ object Meta extends MetaGame { mmm =>
 
     // the Map choices as tiles: the map's picture with its Spawn Areas and Control Points (tools/map-thumbs.py), its name, panels and
     // players; an image is fetched only when its section is open
+    // (2026-12-18, site review: one short line under the name, the match-up only where it isn't the section's, beside its heading)
     override def optionTile(o : O) = o match {
         case c : MapChoice => |(Image("thumb-" + c.toString.toLowerCase, $(xstyles.tilePicture)) ~ Div(c.map.name.hlb) ~
-            Div((c.panelsText + ", " + c.playersText).spn(xstyles.smaller85)) ~ Div(("Best for " + c.bestFor).spn(xstyles.smaller85)))
+            Div((c.panelsText + " · " + c.playersText).spn(xstyles.smaller85)) ~
+            MapChoice.sectionBest(c.section).has(c.bestFor).not.?(Div(("Best for " + c.bestFor).spn(xstyles.smaller85))).|(Empty))
+        case RandomMapOption => |(Div("🎲".spn(ExternalStyle("setup-dice"))) ~ Div("Random map".hlb) ~ Div("one that fits the players, drawn at the start".spn(xstyles.smaller85)))
         case _ => None
     }
-    override def optionTileWide(o : O) = o.is[MapChoice]
+    override def optionTileWide(o : O) = o.is[MapChoice] || o == RandomMapOption
+    // maps for another number of players are left out of the picker until "Show all maps" (2026-12-18, site review)
+    override def hideUnfit : |[String] = |("Map")
+    override def startOptions(options : $[O], players : Int) : $[O] =
+        options.has(RandomMapOption).?(options./{
+            case RandomMapOption => MapChoice.randomFor(players)
+            case o => o
+        }).|(options)
+    // a map for another number of players is dimmed with the reason (2026-12-18): a free-for-all its count, a skirmish two, the rest
+    // up to MapChoice.maxPlayers (panels and Spawn Area hexes)
+    override def optionUnfit(o : O, players : Int) = o match {
+        case c : MapChoice if players >= 2 => c.map.players.%(_ != players)./(n => "Takes " + n + " players").orElse(
+            (c.map.areas.num > 2 && c.map.areas.num != players).?("Takes " + c.map.areas.num + " players").orElse(
+            (c.map.areas.num <= 2 && c.map.players.none && players > c.maxPlayers).?("Up to " + c.maxPlayers + " players")))
+        case _ => None
+    }
     // each map section says the match-up the Mission Booklet recommends for its maps, and so does each map in Discord (2026-12-17)
     override def groupNote(o : O) = o match {
         case c : MapChoice => MapChoice.sectionBest(c.section)./(b => ("(best for " + b + ")").txt)

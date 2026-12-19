@@ -354,7 +354,7 @@ object LfgSetup {
         // the posts' titles, with no server emoji
         "title" -> "🌳", "title-nort" -> "🪓", "title-pincer" -> "🥁", "title-tactics" -> "🎖️", "title-cyclades" -> "🏛️", "title-arcs" -> "🚀",
         // Company of Heroes (2026-11-27)
-        "#Rules" -> "📜", "#Commanders" -> "🎖️", "#Lost Brigades" -> "🪖", "#Map: options" -> "🧱", "#Map: Core missions" -> "🗺️",
+        "#Rules" -> "📜", "#Commanders" -> "🎖️", "#Lost Brigades" -> "🪖", "#Map: options" -> "🧱", "#Map: Random" -> "🎲", "RandomMapOption" -> "🎲", "#Map: Core missions" -> "🗺️",
         "#Map: Skirmishes" -> "🗺️", "#Map: Core panels, 3 panels" -> "🗺️", "#Map: Large Map Pack, 2 panels" -> "🗺️",
         "FullGameRules" -> "📕", "FirstGameRules" -> "📗", "ShortGame" -> "⏱️", "MediumGame" -> "⏳", "LongGame" -> "⌛",
         "DrawCommanders" -> "🎖️", "ExpansionCommanders" -> "➕", "LostBrigades" -> "🪖", "OptionalMapFeatures" -> "🧱")
@@ -477,12 +477,12 @@ object LfgSetup {
     // Map Pack; its 4-panel and square maps; the 3rd printing's scenarios; and the free-for-alls, each for as many players as its Spawn
     // Areas (since 2026-11-28, with every map's player counts in the catalog, MetaGame.lfgPlayersFor, so a map picked takes the players
     // it needs, `open`, and a game whose seats don't fit it isn't created, Lfg.cohPicks))
-    val tacticsMaps = List("Map: Core missions", "Map: Skirmishes", "Map: Core panels, 3 panels", "Map: Large Map Pack, 3 panels")
+    val tacticsMaps = List("Map: Random", "Map: Core missions", "Map: Skirmishes", "Map: Core panels, 3 panels", "Map: Large Map Pack, 3 panels")
     val tacticsLargeMaps = List("Map: Large Map Pack, 2 panels")
     val tacticsBigMaps = List("Map: Large Map Pack, 4 panels", "Map: Large Map Pack, square")
     val tacticsPrintingMaps = List("Map: 3rd printing")
     val tacticsFreeForAll = List("Map: Free-for-all")
-    val tacticsCommand = List(("ranked", "Ranked or unranked (ranked if not given)", rankingSection), ("map", "Core missions (best 1v1), skirmishes (1v1), 3-panel maps (best 2v2; a 3v3 needs 3+ panels)", tacticsMaps.mkString("|")),
+    val tacticsCommand = List(("ranked", "Ranked or unranked (ranked if not given)", rankingSection), ("map", "Random (fits the players), core missions (1v1), skirmishes, 3-panel maps (2v2; 3v3 needs 3+)", tacticsMaps.mkString("|")),
         ("large_map", "Or a Large Map Pack 2-panel map: best for 1v1 (up to five players)", tacticsLargeMaps.mkString("|")),
         ("big_map", "Or a Large Map Pack map of 4 panels or square: best for 3v3 or 4v4 (a 4v4 needs one)", tacticsBigMaps.mkString("|")),
         ("printing_map", "Or a 3rd printing scenario: 1v1", tacticsPrintingMaps.mkString("|")),

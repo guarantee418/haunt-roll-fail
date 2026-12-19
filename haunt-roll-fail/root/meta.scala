@@ -689,6 +689,31 @@ case object StartOfEveningOrder extends GameOption with ToggleOption {
     val valueOn = "Start of Evening".hh ~ " effects in any order"
 }
 
+// Dawn and Dusk by the printed cards (2026-12-18, site review): a Service of the Foxes, Rabbits or Mice removes every enemy piece in
+// the clearing, Governors' assemblies, locks and peace tokens too, as a mini Favor (owner, 2026-12-18; NukeType.Sweeping), and is
+// discarded at the next Birdsong even when it removes nothing; Forest Vigil adds its piece in every clearing with any of the owner's pieces, tokens and pawns too ("any of your pieces");
+// Public Relations keeps one more card only in Evening ("Once in Evening, when discarding cards from your hand"). Hidden, in
+// RulesVersion16; older games keep the earlier readings.
+case object DuskDeckByPrint extends GameOption with ToggleOption {
+    val group = "Card Draft"
+    val valueOn = "Dawn and Dusk".hh ~ " by the printed cards"
+}
+
+// The Favors of the Foxes, Rabbits and Mice remove every enemy piece in their clearings, Governors' assemblies, locks and peace tokens
+// too (owner, 2026-12-19: as the Services do, NukeType.Sweeping); they stopped at an enemy Council's Governing assemblies. Hidden, in
+// RulesVersion16; older games keep the old way.
+case object FavorsSweep extends GameOption with ToggleOption {
+    val group = "Card Draft"
+    val valueOn = "Favors".hh ~ " remove Governors, locks and peace tokens"
+}
+
+// Shadow Council's battle is a recorded step (NoAsk) instead of a soft action forced after a recorded one, the pattern that broke the
+// Duchy's March on reload (2026-12-18, site review). Hidden, in RulesVersion16; older games keep the forced step so they replay unchanged.
+case object ShadowCouncilRecorded extends GameOption with ToggleOption {
+    val group = "Card Draft"
+    val valueOn = "Shadow Council".hh ~ " battle recorded"
+}
+
 // Captains can't be replaced (Law of Root 18.2.5), so the Lizard Cult's Convert and Propaganda Bureau don't offer the Knaves'
 // Captains (2026-12-15, Discord root-feedback: a Convert took a Captain in Beach). Hidden, in RulesVersion13; older games keep
 // offering them so their recorded moves load (CaptainsNotReplacedAction switches a running one over).
@@ -868,6 +893,19 @@ case object KnavesTunnelsTestDeal extends GameOption with ToggleOption {
 case object LaborersTestDeal extends GameOption with ToggleOption {
     val group = "Card Draft"
     val valueOn = "Charm Offensive".hh ~ " and " ~ "Laborers".hh ~ " dealt crafted"
+}
+
+// ReplayCheck's "effectsall": every Might and Right, Exiles and Partisans or Squires and Disciples persistent effect dealt out crafted at
+// the first Birdsong
+case object EffectsTestDeal extends GameOption with ToggleOption {
+    val group = "Card Draft"
+    val valueOn = "Deck".hh ~ " effects dealt"
+}
+
+// ReplayCheck's "duskall": every Dawn and Dusk persistent effect dealt out crafted at the first Birdsong
+case object DuskTestDeal extends GameOption with ToggleOption {
+    val group = "Card Draft"
+    val valueOn = "Dawn and Dusk".hh ~ " effects dealt"
 }
 
 // ReplayCheck's "capitalistsall": the Capitalists and Anarchists effects that stay dealt out crafted at the first Birdsong, the ones
@@ -2237,7 +2275,7 @@ object Meta extends MetaGame {
 
     // The hidden options of rules fixes, each gating a fix so the games started before it replay the same (most new games get through
     // their RulesVersion); not listed in a game's log (OptionsAction)
-    lazy val fixes : $[O] = $(FrogCardsAfterStartingHands, FrogCardsSkipLostSouls, FrogsCraftByClearing, LizardsCraftByClearing, CompanionsUntilSpent, HirelingsByTheCard, GovernorsStopEnclaveFlips, OutragePeekNeedsOk, CounterMiceInABush, KnavesCaptainsInDraft, SkipIdleRallyReconcile, GovernorsStopDelve, FrogAmbushToPondBottom, FrogAmbushBottomOnlyAsAmbush, CouncilRevealOnce, EntreatGainUnasked, BanishNeedsWarriors, FeatherRufflersOnCraft, SilverTongueOneEffect, GovernorsStopCrafting, MouseholdFromSupply, BuyServicesAgain, BanishAfterIgnoredHits, CouncilEveningClearPath, ReconcileOneAtATime, FearsAfterRemoval, RiverfolkCraftUngoverned, PrisonersFromCodefenders, GovernorsStopExposure, FrogCardsAtDiasporaSetup, HitsAndAmbushesSetup, DuskDeckFixes, BanishCaptainsLast, SuitedLandmarkAnySuit, NabFearsOrder, CharismaticPlacesWhatItCan, SilverTongueWholeRecover, LizardsOutcastOnly, BirdsongTowerAtTower, RankedFullDraft, KnavesCaptainTunnels, RunAwayAfterRemoval, CaptainsNotReplaced, StartOfEveningOrder, SilverTongueWholeSettle)
+    lazy val fixes : $[O] = $(FrogCardsAfterStartingHands, FrogCardsSkipLostSouls, FrogsCraftByClearing, LizardsCraftByClearing, CompanionsUntilSpent, HirelingsByTheCard, GovernorsStopEnclaveFlips, OutragePeekNeedsOk, CounterMiceInABush, KnavesCaptainsInDraft, SkipIdleRallyReconcile, GovernorsStopDelve, FrogAmbushToPondBottom, FrogAmbushBottomOnlyAsAmbush, CouncilRevealOnce, EntreatGainUnasked, BanishNeedsWarriors, FeatherRufflersOnCraft, SilverTongueOneEffect, GovernorsStopCrafting, MouseholdFromSupply, BuyServicesAgain, BanishAfterIgnoredHits, CouncilEveningClearPath, ReconcileOneAtATime, FearsAfterRemoval, RiverfolkCraftUngoverned, PrisonersFromCodefenders, GovernorsStopExposure, FrogCardsAtDiasporaSetup, HitsAndAmbushesSetup, DuskDeckFixes, BanishCaptainsLast, SuitedLandmarkAnySuit, NabFearsOrder, CharismaticPlacesWhatItCan, SilverTongueWholeRecover, LizardsOutcastOnly, BirdsongTowerAtTower, RankedFullDraft, KnavesCaptainTunnels, RunAwayAfterRemoval, CaptainsNotReplaced, StartOfEveningOrder, SilverTongueWholeSettle, DuskDeckByPrint, ShadowCouncilRecorded, FavorsSweep)
 
     def unlisted : $[O] = fixes ++ settled ++ RulesVersion.all
 
@@ -2416,11 +2454,30 @@ object Meta extends MetaGame {
             InfoResult("Reach " + reach(factions))
     }
 
+    // the clashes of validateFactionCombination that no other pick can mend (a count can still grow)
+    override def factionClash(picked : $[Faction], f : Faction) : |[String] = {
+        val l = picked :+ f
+        if (picked.num >= 8) |("Max eight factions")
+        else if (l.of[Knaves].any && l.of[Hero].any) |("Can't play with " + (f.is[Knaves].?("the Vagabond").|("the Knaves of the Deepwood")))
+        else if (l.has(DV) && l.of[Hero].num > 1) |("The Doomed Vagabond can't play with another Vagabond")
+        else if (l.has(EE) && l.but(EE).of[Aviary].any) |("Eyrie's End can't play with the Eyrie Dynasties")
+        else if (l.has(DM) && l.of[Feline].any) |("Dawn of the Marquistadors can't play with the Marquise de Cat")
+        else if (l.has(NW) && l.but(NW).of[Knaves].any) |("The Naifs can't play with the Knaves of the Deepwood")
+        else None
+    }
+
+    // the factions whose setup takes a map corner in the Corners setup (StartingCornerAction)
+    def cornerFaction(f : Faction) = f match {
+        case _ : Feline | _ : Aviary | _ : Fanatic | _ : Underground | _ : Horde => true
+        case _ : Council | _ : Expedition | _ : OldExpedition | _ : Doomsayers | _ : WarriorsWake | _ : Utopia => true
+        case _ => false
+    }
+
     def validateFactionSeatingOptions(factions : $[Faction], options : $[O]) = {
         val ff = factions.of[Hero]./(h => (factions.dropWhile(_ != h) ++ factions.takeWhile(_ != h)).drop(1).takeWhile(_.is[Hero].not).num)
 
         validateFactionCombination(factions) && rankedCheck(factions, options) && (
-            if (factions.of[Feline].num + factions.of[Aviary].num + factions.of[Fanatic].num + factions.of[Underground].num + factions.of[Horde].num > 4 && options.has(SetupTypeCorners))
+            if (factions.%(cornerFaction).num > 4 && options.has(SetupTypeCorners))
                 ErrorResult("Too many corner factions")
             else
             if (ff.maxOr(0) - ff.minOr(0) > 1)
@@ -5218,9 +5275,14 @@ case object RulesVersion15 extends RulesVersion(15) {
     def fixes = RulesVersion14.fixes ++ $[Meta.O](SilverTongueWholeSettle)
 }
 
+// Dawn and Dusk by the printed cards, Shadow Council's battle recorded (2026-12-18)
+case object RulesVersion16 extends RulesVersion(16) {
+    def fixes = RulesVersion15.fixes ++ $[Meta.O](DuskDeckByPrint, ShadowCouncilRecorded, FavorsSweep)
+}
+
 object RulesVersion {
-    val all : $[RulesVersion] = $(RulesVersion1, RulesVersion2, RulesVersion3, RulesVersion4, RulesVersion5, RulesVersion6, RulesVersion7, RulesVersion8, RulesVersion9, RulesVersion10, RulesVersion11, RulesVersion12, RulesVersion13, RulesVersion14, RulesVersion15)
-    def latest : RulesVersion = RulesVersion15
+    val all : $[RulesVersion] = $(RulesVersion1, RulesVersion2, RulesVersion3, RulesVersion4, RulesVersion5, RulesVersion6, RulesVersion7, RulesVersion8, RulesVersion9, RulesVersion10, RulesVersion11, RulesVersion12, RulesVersion13, RulesVersion14, RulesVersion15, RulesVersion16)
+    def latest : RulesVersion = RulesVersion16
     def implied : $[Meta.O] = all./~(_.fixes).distinct
 
     def expand(l : $[Meta.O]) : $[Meta.O] = l ++ l.of[RulesVersion]./~(_.fixes).distinct.diff(l)

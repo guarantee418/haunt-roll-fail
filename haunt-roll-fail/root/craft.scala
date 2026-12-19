@@ -123,7 +123,7 @@ object CraftExpansion extends MandatoryExpansion {
         case CraftPerformAction(f, d @ Favor(suit, _, _), m) =>
             f.hand --> d --> discard.quiet
 
-            CraftFavorAction(f, d, m, NukeAction(f, f.enemies, clearings.%(c => suit.matches(c.cost)), NukeType.ClearSector, Repeat))
+            CraftFavorAction(f, d, m, NukeAction(f, f.enemies, clearings.%(c => suit.matches(c.cost)), options.has(FavorsSweep).?(NukeType.Sweeping).|(NukeType.ClearSector), Repeat))
 
         case CraftScoreAction(f, d, n, m, then) =>
             f.nscore(n)("crafting", d.item)(f, "crafted", d.item, d, "(" ~ d.cost.ss ~ ")", ForVP, m)
