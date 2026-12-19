@@ -11,13 +11,14 @@ import java.nio.file.{Files, Paths}
 //     forum's (tactics-turns), where it is one more thread
 //   - the Company of Heroes site's server (Bad Crow's): "tactics-site-leaderboard <url>", else the site's turns forum's
 //     (tactics-site-turns, Sites.scala), one more thread beside the games'
-// With neither set a board isn't kept. Its thread and message are kept in turns/leaderboard-<board>.tsv ("url hash, thread, message"):
-// a webhook changed, or the message deleted in Discord, makes a new post. The tournament change "leaderboard" updates the boards now.
+// With neither set a board isn't kept. Its thread and message are kept in turns/leaderboard-<board>.tsv ("url hash, thread, message,
+// mode, url"): the message deleted in Discord makes a new post; a webhook changed doesn't, as each message is edited through the webhook
+// that posted it (2026-12-19). The tournament change "leaderboard" updates the boards now.
 // The ratings are worked out here as the client's Elo does (Elo.compute in hrf.scala: start 1000, K 32 split over the other sides, a
 // side rated by its people's average, fewer than 5 rated games provisional), from the same results (Ranking.list: no bot games, no
 // unranked or fan ones), and the leagues are Company of Heroes 3's (rankingTiers in tactics/meta.scala). Nobody is pinged.
 // Each game size is rated on its own (2026-12-17, Garrett: "Each type will get its own tab"): 1v1, 2v2, 3v3, 4v4, free-for-all and
-// uneven teams (a 2v1), each a message of its own in the thread, in that order, as the site's Rankings have a tab for each (modeOf
+// uneven teams (a 2v1), each its own ladder, shown together in one message since 2026-12-19 (combined), each size's top 5 or fewer, as the site's Rankings have a tab for each (modeOf
 // there). A team's rating is its players' average, as before. The board file's rows are "url hash, thread, message, mode"; a row
 // without a mode (the one combined board of 2026-12-16) is the first mode's message, edited in place.
 object Leaderboard {
@@ -147,35 +148,47 @@ object Leaderboard {
     def text(l : Ladder, players : List[Player], link : String, away : Boolean, mode : String, first : Boolean, last : Boolean) : String = {
         val placed = players.filter(_.games >= provisional)
         val placing = players.filter(_.games < provisional)
-        val medals = List("🥇", "🥈", "🥉")
         val heading = l.modes.find(_._1 == mode).map(_._2).getOrElse(mode)
         val head = (if (first) "## " + l.emoji + " " + l.title + "\nElo from every ranked online game of " + l.game + " on " + link.split('/').take(3).mkString("/").stripPrefix("https://") +
             ", " + l.startLine + ". Updated after each ranked game, last <t:" + (System.currentTimeMillis / 1000) + ":R>.\n\n" else "") +
             (if (l.modes.isEmpty) "" else "### " + heading + "\n")
-        val ranked = placed.zipWithIndex.map { case (p, i) =>
-            (if (i < 3) medals(i) else "`" + (i + 1) + ".`") + " " + icon(l, p, away) + "**" + p.name + "** · " + p.rating.round + " · " + l.league(p.rating, i) + " · " + wl(p)
-        }
-        val unplaced = placing.sortBy(p => (-p.games, -p.rating)).map(p => "▫️ " + icon(l, p, away) + p.name + " · " + p.rating.round + "? · " + wl(p))
         val foot = if (last) "\n[Full rankings, stats and every player's games](<" + link + ">)" else ""
+
+        // a small table, like the site's Rankings (2026-12-19, asked for: "a mini version of the rankings page"): Discord has no table
+        // markup, so it is a code block with its columns padded; names are cut to fit a phone's width, and emojis left out, as they
+        // aren't one character wide there
+        def cut(s : String, n : Int) = { val c = s.replace("`", "'"); if (c.length <= n) c else c.take(n - 1) + "…" }
+        def pad(s : String, n : Int) = s + " " * (n - s.length).max(0)
+        def lpad(s : String, n : Int) = " " * (n - s.length).max(0) + s
+        def pct(p : Player) = if (p.games == 0) "" else (100.0 * p.wins / p.games).round + "%"
+        def record(p : Player) = p.wins + "-" + (p.games - p.wins)
+        val leagueW = (placed.zipWithIndex.map { case (p, i) => l.league(p.rating, i).length } :+ 6).max
+        def rankedRow(p : Player, i : Int) = lpad((i + 1).toString, 3) + " " + pad(cut(p.name, 12), 12) + " " + lpad(p.rating.round.toString, 4) + " " +
+            pad(l.league(p.rating, i), leagueW) + " " + lpad(record(p), 5) + " " + lpad(pct(p), 4)
+        val rankedHead = "  # " + pad("Player", 12) + "  Elo " + pad("League", leagueW) + "   W-L  Win"
+        def placingRow(p : Player) = pad(cut(p.name, 12), 12) + " " + lpad(p.rating.round.toString + "?", 5) + " " + lpad(record(p), 5) + " " + lpad(p.games.toString, 5)
+        val placingHead = pad("Player", 12) + "   Elo   W-L Games"
 
         val b = new StringBuilder(head)
         if (players.isEmpty)
             b ++= (if (mode == all) "No ranked games yet." else if (mode == "Teams") "No ranked games with uneven teams yet." else "No ranked " + heading.take(1).toLowerCase + heading.drop(1) + " games yet.") + "\n"
-        def add(lines : List[String], heading : String) = if (lines.nonEmpty) {
-            val h = heading + "\n"
-            if (b.length + h.length + lines.head.length + foot.length < 1900) {
-                b ++= h
+        // a heading and its table, as many rows as fit under Discord's 2000 characters with the footer
+        def add(heading : String, top : String, lines : List[String]) = if (lines.nonEmpty) {
+            val open = heading + "\n```\n" + top + "\n"
+            if (b.length + open.length + lines.head.length + 5 + foot.length < 1900) {
+                b ++= open
                 var left = lines
                 while (left.nonEmpty && b.length + left.head.length + 1 + foot.length + 40 < 1900) {
                     b ++= left.head + "\n"
                     left = left.tail
                 }
+                b ++= "```\n"
                 if (left.nonEmpty)
                     b ++= "…and " + left.size + " more\n"
             }
         }
-        add(ranked, "**Ladder**")
-        add(unplaced, (if (ranked.nonEmpty) "\n" else "") + "**Placement** (fewer than " + provisional + " ranked games)")
+        add("**Ladder**", rankedHead, placed.zipWithIndex.map { case (p, i) => rankedRow(p, i) })
+        add((if (placed.nonEmpty) "\n" else "") + "**Placement** (fewer than " + provisional + " ranked games)", placingHead, placing.sortBy(p => (-p.games, -p.rating)).map(placingRow))
         b ++= foot
         b.toString
     }
@@ -204,47 +217,79 @@ object Leaderboard {
     def hash(url : String) = Ranking.sha(url).take(16)
 
     // the board's messages, one a size, posted or edited; a word on what happened, for the change's .result
+    // A message is always edited through the webhook that posted it (only that webhook can edit it; the bot can't), so a board whose
+    // webhook was changed (make-webhook ... | for tactics-site-turns, 2026-12-16) keeps editing its messages instead of posting new ones
+    // (2026-12-19, asked for: the leaderboard threads filled with copies). A row keeps that webhook's URL as its fifth field; older rows,
+    // with only its hash, find it among the webhooks the server knows (every slot's, and the ones kept for running games, -old.tsv).
+    // Each size keeps one message: any older copy is deleted through its own webhook, and the file keeps only the rows in use.
     def keep(l : Ladder, board : Board, contents : List[(String, String)]) : String = board.hook match {
         case None => l.game + " " + board.name + ": no webhook set"
         case Some(url) =>
             def body(content : String) = "{\"content\":" + Tournament.json(content) + ",\"allowed_mentions\":{\"parse\":[]},\"flags\":4}"
             def ok(r : java.net.http.HttpResponse[String]) = r.statusCode / 100 == 2
             def field(r : java.net.http.HttpResponse[String], name : String) = ("\"" + name + "\"\\s*:\\s*\"(\\d+)\"").r.findFirstMatchIn(r.body).map(_.group(1)).getOrElse("")
+            def at(hook : String, message : String, t : String) = hook + "/messages/" + message + (if (t.nonEmpty) "?thread_id=" + t else "")
 
-            // mode -> (thread, message); a row with no mode is the first mode's (the combined board before the sizes)
-            val kept = rows(board.file).filter(r => r.size >= 3 && r(0) == hash(url)).map(r => r.lift(3).filter(_.nonEmpty).getOrElse(l.keys.head) -> (r(1), r(2))).toMap
-            var thread = kept.values.map(_._1).find(_.nonEmpty)
+            val known = (url :: TurnPings.slots.flatMap(s => TurnPings.hookOf(s).toList ++ rows(TurnPings.oldThreads(s)).flatMap(_.lift(2)))).filter(_.startsWith("http")).map(u => hash(u) -> u).toMap
+
+            // every message the file names: (mode, thread, message, the webhook that posted it if known, its hash); a row with no mode is the first
+            // mode's (the combined board before the sizes)
+            case class Kept(mode : String, thread : String, message : String, hook : Option[String], key : String)
+            val listed = rows(board.file).filter(_.size >= 3).map(r => Kept(r.lift(3).filter(_.nonEmpty).getOrElse(l.keys.head), r(1), r(2), r.lift(4).filter(_.nonEmpty).orElse(known.get(r(0))), r(0)))
+            // each size's newest message that can still be edited
+            val kept = listed.filter(_.hook.nonEmpty).groupBy(_.mode).map { case (m, k) => m -> k.last }
+            var thread = (kept.get(l.keys.head).toList ++ kept.values).map(_.thread).find(_.nonEmpty)
+            var now = List[Kept]()
             var done = List[String]()
 
             contents.foreach { case (mode, content) =>
-                val edited = kept.get(mode).exists { case (t, message) =>
-                    val r = send("PATCH", url + "/messages/" + message + (if (t.nonEmpty) "?thread_id=" + t else ""), body(content))
+                val edited = kept.get(mode).filter { k =>
+                    val r = send("PATCH", at(k.hook.get, k.message, k.thread), body(content))
                     if (!ok(r)) println("Leaderboard " + board.name + " " + mode + " not edited: " + r.statusCode + " " + r.body.take(200))
                     ok(r)
                 }
 
-                if (edited)
-                    done :+= mode + " updated"
-                else {
-                    // in the board's thread, else a new thread: a forum takes a post only as one; a text channel refuses thread_name,
-                    // so it gets plain posts
-                    val inOld = thread.map(t => send("POST", url + "?wait=true&thread_id=" + t, body(content))).filter(ok)
-                    val (r, t) = inOld.map(r => (r, thread.get)).getOrElse {
-                        val forum = send("POST", url + "?wait=true", body(content).stripSuffix("}") + ",\"thread_name\":" + Tournament.json(l.title) + "}")
-                        if (ok(forum)) (forum, field(forum, "channel_id")) else (send("POST", url + "?wait=true", body(content)), "")
-                    }
-                    if (ok(r)) {
-                        if (t.nonEmpty) thread = Some(t)
-                        Files.createDirectories(board.file.getParent)
-                        Ranking.append(board.file, row(hash(url), t, field(r, "id"), mode))
-                        done :+= mode + " posted"
-                    }
-                    else {
-                        println("Leaderboard " + board.name + " " + mode + " not posted: " + r.statusCode + " " + r.body.take(200))
-                        done :+= mode + " not posted (" + r.statusCode + ")"
-                    }
+                edited match {
+                    case Some(k) =>
+                        now :+= k
+                        done :+= mode + " updated"
+                    case None =>
+                        // in the board's thread, else a new thread: a forum takes a post only as one; a text channel refuses thread_name,
+                        // so it gets plain posts
+                        val inOld = thread.map(t => send("POST", url + "?wait=true&thread_id=" + t, body(content))).filter(ok)
+                        val (r, t) = inOld.map(r => (r, thread.get)).getOrElse {
+                            val forum = send("POST", url + "?wait=true", body(content).stripSuffix("}") + ",\"thread_name\":" + Tournament.json(l.title) + "}")
+                            if (ok(forum)) (forum, field(forum, "channel_id")) else (send("POST", url + "?wait=true", body(content)), "")
+                        }
+                        if (ok(r)) {
+                            if (t.nonEmpty) thread = Some(t)
+                            now :+= Kept(mode, t, field(r, "id"), Some(url), hash(url))
+                            done :+= mode + " posted"
+                        }
+                        else {
+                            println("Leaderboard " + board.name + " " + mode + " not posted: " + r.statusCode + " " + r.body.take(200))
+                            done :+= mode + " not posted (" + r.statusCode + ")"
+                        }
                 }
             }
+
+            // the copies no longer used: deleted through the webhook that posted them (gone already is as good); one whose webhook isn't
+            // known stays in the file, so a later update can try again once it is
+            val used = now.map(_.message).toSet
+            val stale = listed.filterNot(k => used.contains(k.message)).distinctBy(_.message)
+            val left = stale.filter { k =>
+                !k.hook.exists { hook =>
+                    val r = send("DELETE", at(hook, k.message, k.thread), "")
+                    val gone = ok(r) || r.statusCode == 404
+                    if (!gone) println("Leaderboard " + board.name + " " + k.mode + " copy " + k.message + " not deleted: " + r.statusCode + " " + r.body.take(200))
+                    gone
+                }
+            }
+            if (stale.size > left.size)
+                done :+= (stale.size - left.size) + " old " + (if (stale.size - left.size == 1) "copy" else "copies") + " deleted"
+
+            Files.createDirectories(board.file.getParent)
+            Backup.write(board.file, Backup.lines((left ++ now).map(k => row(k.hook.map(hash).getOrElse(k.key), k.thread, k.message, k.mode, k.hook.getOrElse("")))))
             l.game + " " + board.name + ": " + done.mkString(", ")
     }
 
@@ -254,10 +299,45 @@ object Leaderboard {
         if (done.isEmpty) "no leaderboard webhook set" else done.mkString("; ")
     }
 
+    // EVERY SIZE IN ONE MESSAGE (2026-12-19, asked for: "It should only show the top 3 to 5 anyway"; Northgard's too, the same day, its one
+    // ladder under "Ladder"): a ladder is one message,
+    // each size's top 5 (4, then 3 when they don't all fit under Discord's 2000 characters) in a small table under its heading, a size
+    // with no one placed yet saying how many are placing; the rest are on the site's Rankings, linked at the bottom. It is kept as the
+    // first size's message, so the other sizes' messages of before are deleted by keep.
+    def combined(l : Ladder, sized : List[(String, List[Player])], link : String) : String = {
+        def cut(s : String, n : Int) = { val c = s.replace("`", "'"); if (c.length <= n) c else c.take(n - 1) + "…" }
+        def pad(s : String, n : Int) = s + " " * (n - s.length).max(0)
+        def lpad(s : String, n : Int) = " " * (n - s.length).max(0) + s
+        def pct(p : Player) = if (p.games == 0) "" else (100.0 * p.wins / p.games).round + "%"
+        def record(p : Player) = p.wins + "-" + (p.games - p.wins)
+        val head = "## " + l.emoji + " " + l.title + "\nElo from every ranked online game of " + l.game + " on " + link.split('/').take(3).mkString("/").stripPrefix("https://") +
+            ", " + l.startLine + ". " + (if (l.modes.isEmpty) "Top players" else "Top players of each size") + "; updated after each ranked game, last <t:" + (System.currentTimeMillis / 1000) + ":R>.\n"
+        val foot = "\n[Full rankings, stats and every player's games](<" + link + ">)"
+        def section(mode : String, players : List[Player], top : Int) : String = {
+            val heading = l.modes.find(_._1 == mode).map(_._2).getOrElse(if (mode == all) "Ladder" else mode)
+            val placed = players.filter(_.games >= provisional)
+            val placing = players.size - placed.size
+            val more = if (placing > 0) placing + (if (placing == 1) " player" else " players") + " still placing" else ""
+            if (placed.isEmpty)
+                "\n**" + heading + "**: " + (if (players.isEmpty) "no ranked games yet" else more + " (fewer than " + provisional + " ranked games)") + "\n"
+            else {
+                val shown = placed.take(top)
+                val leagueW = (shown.zipWithIndex.map { case (p, i) => l.league(p.rating, i).length } :+ 6).max
+                val rows = shown.zipWithIndex.map { case (p, i) => lpad((i + 1).toString, 2) + " " + pad(cut(p.name, 12), 12) + " " + lpad(p.rating.round.toString, 4) + " " +
+                    pad(l.league(p.rating, i), leagueW) + " " + lpad(record(p), 5) + " " + lpad(pct(p), 4) }
+                val rest = List(if (placed.size > top) (placed.size - top) + " more ranked" else "", more).filter(_.nonEmpty).mkString(", ")
+                "\n**" + heading + "**\n```\n" + " # " + pad("Player", 12) + "  Elo " + pad("League", leagueW) + "   W-L  Win\n" + rows.mkString("\n") + "\n```\n" +
+                    (if (rest.nonEmpty) rest + "\n" else "")
+            }
+        }
+        def at(top : Int) = head + sized.map { case (m, ps) => section(m, ps, top) }.mkString + foot
+        List(5, 4, 3, 2, 1).map(at).find(_.length < 1900).getOrElse(at(1).take(1900))
+    }
+
     def update(l : Ladder) : String = try {
         val list = Ranking.list(l.metas, typed)
         val sized = l.keys.map(m => m -> compute(list, Some(m).filter(_ != all)))
-        l.boards.filter(_.hook.nonEmpty).map(b => try keep(l, b, sized.zipWithIndex.map { case ((m, players), i) => m -> text(l, players, link(l, b), b.site, m, i == 0, i == sized.size - 1) }) catch { case e : Exception => println("Leaderboard " + l.game + " " + b.name + ": " + e) ; l.game + " " + b.name + ": " + e.getMessage }).mkString(", ")
+        l.boards.filter(_.hook.nonEmpty).map(b => try keep(l, b, List(l.keys.head -> combined(l, sized, link(l, b)))) catch { case e : Exception => println("Leaderboard " + l.game + " " + b.name + ": " + e) ; l.game + " " + b.name + ": " + e.getMessage }).mkString(", ")
     }
     catch { case e : Exception => println("Leaderboard " + l.game + " not worked out: " + e) ; l.game + ": not done: " + e.getMessage }
 
