@@ -391,6 +391,11 @@ for f in sorted(os.listdir(T + 'icon')):
         continue
     else:
         lib('symbol', n, 'coh_i_' + compact(n, 22), fit(T + 'icon/' + f))
+# the leagues' badges, Company of Heroes 3's own (tactics/tools/league-icons.py), keyed by the league as the site names it, "Gold_1",
+# "Challenger_3", for the Discord leaderboard (good-game/Leaderboard.scala; 2026-12-19, asked for)
+for f in sorted(os.listdir(T + 'ranking')):
+    league, tier = f[:-5].split('-')
+    lib('league', league.capitalize() + '_' + tier, 'coh_l_' + league + tier, fit(T + 'ranking/' + f))
 
 # COMMAND WARREN'S LIBRARY (2026-12-18, Garrett: "build out its emoji library for every single game, the same way you did for Company
 # of Heroes ... every single Root emoji possible, every single Arcs emoji possible, every single Northgard emoji possible, every single
@@ -515,6 +520,12 @@ for f in webps(N + 'token'):
 for n in ['axe', 'skull', 'bot', 'card-discard', 'card-draw', 'card-hand', 'card-played', 'faith', 'fame', 'first-player', 'food', 'gem',
           'harvest', 'iron', 'lore', 'militia', 'mxp', 'ship', 'stone', 'target', 'unit-supply', 'unit', 'winter', 'wood']:
     glib('nort', 'icon', n, 'ni_' + compact(n, 25), fit(N + 'ui/' + n + '.webp'))
+# the leagues (Wood to Rimesteel) and the ranks by wins (Villager to Norse God), the video game's own (nort/tools/league-icons.py), for
+# the Discord leaderboard (good-game/Leaderboard.scala; 2026-12-19, asked for), keyed by name, "Gold", "Norse_God"
+RANKS = {'highking': 'High_King', 'norsegod': 'Norse_God'}
+for f in webps(N + 'ranking'):
+    kind, n = stem(f).split('-', 1)
+    glib('nort', kind, RANKS.get(n, n.capitalize()), 'n' + kind[0] + '_' + compact(n, 25), fit(N + 'ranking/' + f))
 
 # PINCER: every piece in every color ("piece", by file; one road and bridge each), the action icons, the Royal Seals, the dice faces, the
 # Leaders' portraits and the Lore
