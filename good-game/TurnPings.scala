@@ -258,6 +258,7 @@ object TurnPings {
     // at the server's start: the games Turns knows of and this file doesn't, then the sweep every 10 seconds
     def start() {
         endedFromResults()
+        finalsDue()
         try {
             Turns.all.foreach { case (g, (n, factions)) => if (!latest.contains(g)) seed(g, n, factions) }
         }
@@ -576,13 +577,37 @@ object TurnPings {
     // bulletins of its last moves (the Propaganda War's last Damage Phase, the Herald's, the hecklers'), which come with the closing
     // turn report a moment later, are posted first and the scores are the thread's last post (2026-12-13, asked for: Mill past
     // Crossing's scores were missed under the last bulletin). The poster posts in order, so anything queued before then goes first.
+    // (the minute's wait is a timer a restart loses: The River over the Mill's result came in at 22:30:48 on 2026-12-18, a deploy
+    // restarted the server within the minute and its scores were never posted; so a game whose scores are due is kept in finals.tsv,
+    // "<game> due" then "<game> done", and the server's start posts the ones still due from the last two days, finalsDue)
+    val finals = dir.resolve("finals.tsv")
+
     def finishedLater(game : String, sides : String) : Unit = if (discordFor(game)) {
         synchronized { ended += game }
+        try { Files.createDirectories(dir) ; Ranking.append(finals, row(game, "due", System.currentTimeMillis)) }
+        catch { case e : Exception => println("Turn pings: final scores not kept: " + e) }
         timer.schedule(new Runnable { def run() = finished(game, sides) }, 60, java.util.concurrent.TimeUnit.SECONDS)
     }
 
+    // at the server's start: the final scores due and not posted before a restart, each from the result its game reported
+    def finalsDue() : Unit = try {
+        val rr = rows(finals)
+        val done = rr.collect { case g :: "done" :: _ => g }.toSet
+        val since = System.currentTimeMillis - 2 * 24 * 3600 * 1000L
+        val due = rr.collect { case g :: "due" :: t :: _ if !done.contains(g) && t.toLongOption.exists(_ > since) => g }.distinct
+        val results = Ranking.recorded()
+        due.zipWithIndex.foreach { case (g, i) =>
+            results.filter(_.headOption.contains(g)).lastOption.flatMap(_.lift(4)).foreach { sides =>
+                timer.schedule(new Runnable { def run() = finished(g, sides) }, 60 + 5 * i, java.util.concurrent.TimeUnit.SECONDS)
+            }
+        }
+    }
+    catch { case e : Exception => println("Turn pings: final scores due not read: " + e) }
+
     def finished(game : String, sides : String) : Unit = try {
         synchronized { ended += game }
+        try { Files.createDirectories(dir) ; Ranking.append(finals, row(game, "done", System.currentTimeMillis)) }
+        catch { case e : Exception => println("Turn pings: final scores not kept: " + e) }
         if (table(game).isEmpty) lobbyOf(game).filter(l => metas.contains(l.meta) && webhookFor(l.meta, game).nonEmpty).foreach { lobby =>
             case class S(won : Boolean, user : String, faction : String, seat : Int, score : String) {
                 def rank = if (score == "D") Int.MaxValue else score.toIntOption.getOrElse(-1)

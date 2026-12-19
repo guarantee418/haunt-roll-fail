@@ -90,6 +90,9 @@ package object elem {
         object stackedItem extends CustomStyle(display("inline-block"), text.align("center"), vertical.align("top"), margin.left("0.5ex"), margin.right("0.5ex"))
         object panelLine extends CustomStyle(white.space("nowrap"))
         object ledger extends CustomStyle(display("grid"), SimpleCSSRule("grid-template-columns", "repeat(7, auto)"), SimpleCSSRule("width", "max-content"), margin.left("auto"), margin.right("auto"), margin.top("0.3ex"), margin.bottom("0.3ex"), white.space("nowrap"), SimpleCSSRule("border-top", "1px solid rgba(255, 255, 255, 0.3)"), SimpleCSSRule("border-left", "1px solid rgba(255, 255, 255, 0.3)"))
+        // with the team's income row (team games), a first column heading each income row: the faction's emblem, the team's marker
+        object ledger8 extends CustomStyle(SimpleCSSRule("grid-template-columns", "repeat(8, auto)"))
+        object ledgerHead extends CustomStyle(height("2.2ex"), vertical.align("middle"))
         object ledgerCell extends CustomStyle(padding("0.1ex 0.6ex"), display("flex"), SimpleCSSRule("align-items", "center"), SimpleCSSRule("justify-content", "center"), SimpleCSSRule("border-right", "1px solid rgba(255, 255, 255, 0.3)"), SimpleCSSRule("border-bottom", "1px solid rgba(255, 255, 255, 0.3)"))
         object boardIcon extends CustomStyle(height("1.45em"), vertical.align("middle"), border.radius("0.15em"))
         // the team marker before the emblem in team games, and larger over each team in the teams window (2026-12-17)
