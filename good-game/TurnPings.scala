@@ -611,29 +611,38 @@ object TurnPings {
         if (table(game).isEmpty) lobbyOf(game).filter(l => metas.contains(l.meta) && webhookFor(l.meta, game).nonEmpty).foreach { lobby =>
             case class S(won : Boolean, user : String, faction : String, seat : Int, score : String) {
                 def rank = if (score == "D") Int.MaxValue else score.toIntOption.getOrElse(-1)
+                // a seat with no user is a bot's: the clients report bots' seats too since 2026-12-19, with no user, so a game against
+                // bots, or whose people are all on one team, has a result and final scores (The River past the Chapel, two people and
+                // two Hard bots, had none, as a result needed people on two sides)
+                def bot = user.isEmpty
             }
             val seats = sides.split(';').toList.flatMap(t => t.split(":", 2).toList match {
                 case w :: rest :: Nil if w == "W" || w == "L" => rest.split(',').toList.flatMap(x => x.split("/", -1).toList match {
-                    case u :: f :: seat :: _ :: sc :: _ if u.nonEmpty && u != "*" => Some(S(w == "W", u, f.replace('_', ' '), seat.toIntOption.getOrElse(99), sc))
+                    case u :: f :: seat :: _ :: sc :: _ if u != "*" && (u.nonEmpty || f.nonEmpty) => Some(S(w == "W", u, f.replace('_', ' '), seat.toIntOption.getOrElse(99), sc))
                     case _ => None
                 })
                 case _ => Nil
-            }).distinctBy(_.user)
+            }).distinctBy(s => if (s.bot) "/" + s.faction + "/" + s.seat else s.user)
+            // a bot's level by its seat's faction ("bot <faction> <level>" in the lobby), "Bot" when none matches
+            val bots = lobby.lines.map(_.split(' ').toList).collect { case "bot" :: f :: level :: _ => (f, level) }
+            def botName(s : S) = bots.find { case (f, _) => sideLabel(lobby.meta, f).equalsIgnoreCase(s.faction) || f.equalsIgnoreCase(s.faction) }
+                .orElse(bots.find { case (f, _) => s.faction.toLowerCase.contains(f.toLowerCase) }).map(_._2 + " bot").getOrElse("Bot")
+            def label(s : S) = if (s.bot) botName(s) else nameOf(lobby, s.user)
 
             if (seats.nonEmpty) {
                 val unit = if (rootMetas.contains(lobby.meta) || lobby.meta == "tactics") "VP" else if (lobby.meta.startsWith("nort")) "fame" else if (lobby.meta == "pincer") "Royal Seals" else if (lobby.meta.startsWith("arcs")) "Power" else "points"
                 def points(s : S) = if (s.score == "D") "dominance" else if (s.score.isEmpty) "" else s.score + " " + unit
                 def icon(s : S) = factionIcon(lobby.meta, s.faction)
                 val winners = seats.filter(_.won)
-                val ids = winners.flatMap(w => mentionOf(w.user))
-                def who(s : S) = "**" + nameOf(lobby, s.user) + "**" + mentionOf(s.user).map(i => " (<@" + i + ">)").getOrElse("")
+                val ids = winners.filterNot(_.bot).flatMap(w => mentionOf(w.user))
+                def who(s : S) = "**" + label(s) + "**" + (if (s.bot) "" else mentionOf(s.user).map(i => " (<@" + i + ">)").getOrElse(""))
                 val title = "**" + (if (lobby.title.nonEmpty) lobby.title else "the game") + "**"
                 val head = winners match {
                     case Nil => "🏁 " + title + " has ended."
                     case w :: Nil => "🎉 Congratulations to " + who(w) + " on winning " + title + " as the **" + w.faction + "**" + (if (points(w).nonEmpty) ", with " + points(w) else "") + "!"
                     case ww => "🎉 Congratulations to " + ww.map(who).mkString(" and ") + " on winning " + title + " together!"
                 }
-                val lines = seats.sortBy(s => (!s.won, -s.rank, s.seat)).map(s => (if (s.won) "🏆 " else "▫️ ") + icon(s) + nameOf(lobby, s.user) + " (" + s.faction + ")" + (if (points(s).nonEmpty) " · " + points(s) else ""))
+                val lines = seats.sortBy(s => (!s.won, -s.rank, s.seat)).map(s => (if (s.won) "🏆 " else "▫️ ") + icon(s) + label(s) + " (" + s.faction + ")" + (if (points(s).nonEmpty) " · " + points(s) else ""))
                 post(game, lobby, head + "\n**Final scores**\n" + lines.mkString("\n"), ids)
             }
         }
