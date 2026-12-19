@@ -16,6 +16,7 @@ import java.nio.file.Files
 // File turns/lfg-guests.tsv: time, server ID, commands (comma-separated, "off" for none), role name, server name; the last row of a
 // server counts. Set by the tournament changes
 //   lfg-server <server ID or name> -> <command>[, <command>...] [| role <role name>]    e.g. lfg-server Bad Crow Games -> coh | role LFG
+//                                     a command may be "<command> as <name>", shown as /<name> there: northgard as ngul (2026-12-19)
 //   lfg-server <server ID or name> off
 //   lfg-servers                       lists the servers the bot is in and the LFG commands each has
 //   bot-profile <server ID or name> | nick <name> [| avatar <file>]
@@ -35,13 +36,23 @@ object LfgGuests {
 
     val file = TurnPings.dir.resolve("lfg-guests.tsv")
 
-    case class Guest(guild : String, commands : List[String], role : String, name : String) {
+    // commands: the site's own names (northgard); shown: the name a command has in that server, where it isn't its own (northgard -> ngul,
+    // 2026-12-19, Garrett: in the official Northgard server, mostly the video game's players, /northgard would confuse them)
+    case class Guest(guild : String, commands : List[String], role : String, name : String, shown : Map[String, String] = Map()) {
         def kinds = Lfg.kinds.filter(k => commands.contains(k.command))
         def has(command : String) = commands.contains(command)
+        def named(command : String) = shown.getOrElse(command, command)
+        // the site's own name of a command used in that server, as Discord sends its shown name
+        def own(used : String) = shown.find(_._2 == used).map(_._1).getOrElse(used)
     }
 
+    // a command in the file: "northgard", or "northgard=ngul" for one shown under another name
+    def entry(c : String) = c.split("=", 2).toList.map(_.trim) match { case a :: b :: Nil if b.nonEmpty => (a, Some(b)) ; case l => (l.head, None) }
+
     def all() : Map[String, Guest] = rows(file).collect {
-        case _ :: g :: cc :: rest => g -> Guest(g, if (cc == "off") Nil else cc.split(',').toList.map(_.trim).filter(_.nonEmpty), rest.headOption.getOrElse(""), rest.lift(1).getOrElse(""))
+        case _ :: g :: cc :: rest =>
+            val ee = if (cc == "off") Nil else cc.split(',').toList.map(_.trim).filter(_.nonEmpty).map(entry)
+            g -> Guest(g, ee.map(_._1), rest.headOption.getOrElse(""), rest.lift(1).getOrElse(""), ee.collect { case (a, Some(b)) => a -> b }.toMap)
     }.toMap.filter(_._2.commands.nonEmpty)
 
     def of(guild : String) : Option[Guest] = if (guild.isEmpty || DiscordBot.guild.contains(guild)) None else all().get(guild)
@@ -116,7 +127,7 @@ object LfgGuests {
             val ss = servers()
             if (ss.isEmpty) "the bot is in no server, or there is no bot"
             else ss.map { case (id, n) =>
-                n + " (" + id + "): " + (if (DiscordBot.guild.contains(id)) "the site's own server" else g.get(id).map(x => x.commands.map("/" + _).mkString(", ") + (if (x.role.nonEmpty) ", role " + x.role else "")).getOrElse("no LFG commands"))
+                n + " (" + id + "): " + (if (DiscordBot.guild.contains(id)) "the site's own server" else g.get(id).map(x => x.commands.map(c => "/" + x.named(c) + (if (x.named(c) != c) " (/" + c + ")" else "")).mkString(", ") + (if (x.role.nonEmpty) ", role " + x.role else "")).getOrElse("no LFG commands"))
             }.mkString("; ")
         case "lfg-server" =>
             val (who, what) = rest.split(" -> ", 2).toList match {
@@ -133,16 +144,24 @@ object LfgGuests {
                 case Some((id, _)) if DiscordBot.guild.contains(id) => "not done: that is the site's own server, which has every LFG command"
                 case Some((id, name)) =>
                     val parts = what.split("\\|").toList.map(_.trim)
-                    val cc = if (parts.head == "off") List("off") else parts.head.split(',').toList.map(_.trim.stripPrefix("/")).filter(_.nonEmpty)
+                    // "northgard as ngul": the command shown as /ngul in that server
+                    val ee = if (parts.head == "off") List("off" -> None) else parts.head.split(',').toList.map(_.trim).filter(_.nonEmpty).map(_.split(" as ", 2).toList.map(_.trim.stripPrefix("/")) match {
+                        case a :: b :: Nil if b.nonEmpty => a -> Some(b.toLowerCase)
+                        case l => l.head -> None
+                    })
+                    val cc = ee.map(_._1)
                     val unknown = cc.filter(c => c != "off" && !Lfg.kinds.exists(_.command == c))
+                    val bad = ee.flatMap(_._2).filter(n => !n.matches("[a-z0-9_-]{1,32}") || BotCommands.all.exists(_.name == n) || Lfg.kinds.exists(k => k.command == n && !cc.contains(n)))
                     val role = parts.drop(1).collectFirst { case r if r.startsWith("role ") => r.drop(5).trim.stripPrefix("@") }.getOrElse("")
                     if (unknown.nonEmpty)
                         "not done: no LFG command " + unknown.mkString(", ") + " (" + Lfg.kinds.map("/" + _.command).distinct.mkString(", ") + ")"
+                    else if (bad.nonEmpty)
+                        "not done: " + bad.mkString(", ") + " can't be a command's name there (lower case letters, digits, - and _, and not another command's)"
                     else {
                         Files.createDirectories(TurnPings.dir)
-                        Ranking.append(file, row(Ranking.now(), id, cc.mkString(","), role, name))
+                        Ranking.append(file, row(Ranking.now(), id, ee.map { case (c, n) => c + n.map("=" + _).getOrElse("") }.mkString(","), role, name))
                         val sites = cc.filter(_ != "off").flatMap(c => Lfg.kinds.filter(_.command == c)).map(_.meta).distinct.map(m => m + " games on " + Sites.forMeta(m).map(_.host).getOrElse("the main site (no separate site shows them)"))
-                        (if (cc == List("off")) "removed" else "set: " + cc.map("/" + _).mkString(", ") + (if (sites.nonEmpty) "; " + sites.mkString(", ") else "")) + "; " + Lfg.register()
+                        (if (cc == List("off")) "removed" else "set: " + ee.map { case (c, n) => "/" + n.getOrElse(c) + n.map(_ => " (/" + c + ")").getOrElse("") }.mkString(", ") + (if (sites.nonEmpty) "; " + sites.mkString(", ") else "")) + "; " + Lfg.register()
                     }
             }
         case "bot-profile" =>
